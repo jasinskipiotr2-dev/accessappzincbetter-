@@ -1,0 +1,66 @@
+flowchart TD
+
+%% 使用者流程
+A[📱 掃描二維碼<br>Scan QR Code<br>→ Launch WeChat Applet] --> 
+B[👤 選擇身份<br>Select Role<br>Logistics / Supplier / Visitor]
+B --> 
+C[📝 填寫基本資料<br>Fill Basic Info<br>Name, Phone, Purpose...]
+C --> 
+D[🧾 同意安全規定並上傳<br>Agree to Safety Rules<br>Upload Signature & IDs]
+
+%% 雲端互動
+D --> 
+E[☁️ 雲函數處理提交<br>Cloud Function: Validate & Process Submission]
+E --> 
+F[(🗄️ 雲資料庫<br>Cloud Database: Store User Info & Records)]
+E --> 
+G[🖼️ 雲儲存<br>Cloud Storage: Upload ID, License, Signature]
+
+%% 管理員審核
+F --> 
+H[📩 發送通知給管理員<br>Send Notification to Manager<br>via Subscribe Message]
+H --> 
+I[👨‍💼 管理員開啟後臺/小程序<br>Manager Checks Backend / WeChat Applet<br>→ View Pending Requests]
+I --> 
+J{是否允許入廠？<br>Approve Entry?}
+J -->|✅ 通過<br>Approve| K[✅ 更新狀態=已核准<br>Update DB Status = Approved]
+J -->|❌ 拒絕<br>Reject| L[❌ 更新狀態=拒絕<br>Update DB Status = Rejected]
+
+%% 入廠後流程
+K --> 
+M[🚪 入廠通行<br>Show Entry QR Code]
+M --> 
+N[📱 出廠時再掃描<br>Scan Again at Exit<br>→ Launch WeChat Applet]
+N --> 
+O[📦 若為物流司機<br>If Logistics Driver:<br>Show Waybill & Confirm Delivery]
+O --> 
+P[👮 管理員確認出廠<br>Manager Confirms Exit<br>Update Status = Checked Out]
+P --> 
+Q[📊 資料庫更新紀錄<br>DB Update: Historical Records<br>Available for Query]
+
+%% 工具標註區塊
+subgraph 客戶端微信小程序 / WeChat Applet
+    B
+    C
+    D
+end
+subgraph 微信雲 / WeChat Cloud
+    F
+    G
+    E
+    H
+end
+subgraph 管理後臺 / WeChat Applet
+    I
+    J
+    K
+    L
+end
+subgraph 客戶端微信小程序 / WeChat Applet
+    N
+    O
+    P
+end
+subgraph 微信雲 / WeChat Cloud
+    Q
+end
