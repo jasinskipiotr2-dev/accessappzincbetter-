@@ -1,0 +1,4 @@
+<!-- /pages/login/login.wxml -->
+<view class="container">
+  <button type="primary" bindtap="handleLogin">Log In with WeChat</button>
+</view>
