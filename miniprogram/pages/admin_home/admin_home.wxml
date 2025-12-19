@@ -1,0 +1,59 @@
+<!-- miniprogram/pages/admin_home/admin_home.wxml -->
+<view class="container">
+  <text class="title">Admin Console</text>
+
+  <view class="card">
+    <text class="label">OpenID</text>
+    <text class="value">{{auth.openid}}</text>
+  </view>
+  <view class="card">
+    <text class="label">Role</text>
+    <text class="value">{{auth.role}}</text>
+  </view>
+  <view class="card">
+    <text class="label">Scopes</text>
+    <text class="value">{{scopesText}}</text>
+  </view>
+
+  <!-- Admin management -->
+  <view wx:if="{{canAdminManage}}" class="section">
+    <text class="sectionTitle">Admin Management</text>
+
+    <button bindtap="refreshAdmins">Refresh Admin List</button>
+
+    <view class="list">
+      <view class="row header">
+        <text class="col openid">openid</text>
+        <text class="col role">role</text>
+        <text class="col status">status</text>
+      </view>
+
+      <view wx:for="{{admins}}" wx:key="openid" class="row">
+        <text class="col openid">{{item.openid}}</text>
+        <text class="col role">{{item.role}}</text>
+        <text class="col status">{{item.status}}</text>
+
+        <view class="actions">
+          <button size="mini" data-openid="{{item.openid}}" data-status="active" bindtap="setStatus">Enable</button>
+          <button size="mini" data-openid="{{item.openid}}" data-status="disabled" bindtap="setStatus">Disable</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="label">Create Admin</text>
+      <input class="input" placeholder="openid (fake: any string)" value="{{newOpenid}}" bindinput="onNewOpenid"/>
+      <picker mode="selector" range="{{roleOptions}}" value="{{roleIndex}}" bindchange="onRolePick">
+        <view class="picker">Role: {{roleOptions[roleIndex]}}</view>
+      </picker>
+      <input class="input" placeholder="scopes (comma separated)" value="{{newScopes}}" bindinput="onNewScopes"/>
+      <button bindtap="createAdmin">Create</button>
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="sectionTitle">Navigation</text>
+    <button bindtap="goClient">Go to Client Role Page</button>
+    <button bindtap="logout">Logout</button>
+  </view>
+</view>

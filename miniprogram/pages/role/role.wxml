@@ -1,0 +1,8 @@
+<!--pages/role/role.wxml-->
+<view class="container">
+  <text class="title">Select Your Role</text>
+
+  <button bindtap="goLogistics">Logistics</button>
+  <button bindtap="goSupplier">Supplier</button>
+  <button bindtap="goVisitor">Visitor</button>
+</view>

@@ -1,0 +1,38 @@
+/* miniprogram/pages/admin_home/admin_home.wxss */
+.container { padding: 24px; }
+.title { font-size: 22px; margin-bottom: 16px; }
+
+.card {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7f7f7;
+  margin-bottom: 12px;
+}
+.label { font-size: 12px; color: #666; }
+.value { display: block; margin-top: 6px; font-size: 14px; }
+
+.section { margin-top: 16px; }
+.sectionTitle { display: block; margin-bottom: 10px; font-size: 14px; color: #333; }
+
+.input {
+  background: #fff;
+  padding: 10px;
+  border-radius: 10px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.picker {
+  background: #fff;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.list { margin-top: 12px; }
+.row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
+.row.header { font-weight: 600; border-bottom: 1px solid #ddd; }
+.col.openid { width: 55%; font-size: 12px; }
+.col.role { width: 20%; font-size: 12px; }
+.col.status { width: 15%; font-size: 12px; }
+.actions { display: flex; gap: 6px; }

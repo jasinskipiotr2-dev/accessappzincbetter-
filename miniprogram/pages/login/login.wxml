@@ -1,0 +1,34 @@
+<!-- miniprogram/pages/login/login.wxml -->
+<view class="page">
+  <view class="topbar">
+
+    <!-- DEV Role Switch (FAKE ONLY) -->
+    <view wx:if="{{isFake}}" class="dev">
+      <text class="dev-label" bindtap="toggleDevMenu">{{devRoleLabel}}</text>
+      <view class="dev-menu {{devMenuOpen ? 'open' : ''}}">
+        <view class="dev-item" data-role="SUPER_ADMIN" bindtap="selectDevRole">SUPER_ADMIN</view>
+        <view class="dev-item" data-role="SENIOR_ADMIN" bindtap="selectDevRole">SENIOR_ADMIN</view>
+        <view class="dev-item" data-role="ADMIN" bindtap="selectDevRole">ADMIN</view>
+        <view class="dev-item" data-role="USER" bindtap="selectDevRole">USER</view>
+      </view>
+    </view>
+
+    <!-- Language switch -->
+    <view class="lang">
+      <image class="lang-icon" src="/assets/icons/language.png" mode="aspectFit" bindtap="toggleLangMenu" />
+      <view class="lang-menu {{langMenuOpen ? 'open' : ''}}">
+        <view class="lang-item" data-lang="en" bindtap="selectLang">English</view>
+        <view class="lang-item" data-lang="zh_CN" bindtap="selectLang">中文</view>
+        <view class="lang-item" data-lang="zh_TW" bindtap="selectLang">中文(繁體)</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="container">
+    <button type="primary" loading="{{loading}}" disabled="{{loading}}" bindtap="handleLogin">
+      {{i18n.loginButton}}
+    </button>
+  </view>
+
+  <view wx:if="{{langMenuOpen || devMenuOpen}}" class="mask" bindtap="closeAllMenus"></view>
+</view>

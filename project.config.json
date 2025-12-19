@@ -21,5 +21,8 @@
     "include": []
   },
   "appid": "wxcc053ff570911802",
-  "editorSetting": {}
+  "editorSetting": {},
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/"
+
 }

@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/admin_home/admin_home",
+    "pages/role/role",
+    "pages/logistics/form",
+    "pages/supplier/form",
+    "pages/visitor/form"
+  ],
+  "window": {
+    "navigationBarTitleText": "Access System",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
