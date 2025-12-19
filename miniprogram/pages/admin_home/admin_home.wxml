@@ -36,6 +36,8 @@
         <view class="actions">
           <button size="mini" data-openid="{{item.openid}}" data-status="active" bindtap="setStatus">Enable</button>
           <button size="mini" data-openid="{{item.openid}}" data-status="disabled" bindtap="setStatus">Disable</button>
+          <button size="mini" data-openid="{{item.openid}}" 
+          bindtap="deleteAdmin">Delete</button>
         </view>
       </view>
     </view>

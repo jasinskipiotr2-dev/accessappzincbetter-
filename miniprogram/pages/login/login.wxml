@@ -2,14 +2,41 @@
 <view class="page">
   <view class="topbar">
 
-    <!-- DEV Role Switch (FAKE ONLY) -->
+    <!-- DEV OpenID Switch (FAKE ONLY) -->
     <view wx:if="{{isFake}}" class="dev">
-      <text class="dev-label" bindtap="toggleDevMenu">{{devRoleLabel}}</text>
+      <text class="dev-label" bindtap="toggleDevMenu">{{devOpenidLabel}}</text>
+
       <view class="dev-menu {{devMenuOpen ? 'open' : ''}}">
-        <view class="dev-item" data-role="SUPER_ADMIN" bindtap="selectDevRole">SUPER_ADMIN</view>
-        <view class="dev-item" data-role="SENIOR_ADMIN" bindtap="selectDevRole">SENIOR_ADMIN</view>
-        <view class="dev-item" data-role="ADMIN" bindtap="selectDevRole">ADMIN</view>
-        <view class="dev-item" data-role="USER" bindtap="selectDevRole">USER</view>
+        <!-- Presets + dynamic admin openids + fake users -->
+        <view
+          wx:for="{{devOpenidItems}}"
+          wx:key="openid"
+          class="dev-row"
+        >
+          <!-- click openid to switch -->
+          <view
+            class="dev-openid"
+            data-openid="{{item.openid}}"
+            bindtap="selectDevOpenid"
+          >
+            {{item.openid}}
+          </view>
+
+          <!-- delete only for fake-user-* -->
+          <image
+            wx:if="{{item.canDelete}}"
+            class="dev-del-icon"
+            src="/assets/icons/delete.png"
+            mode="aspectFit"
+            data-openid="{{item.openid}}"
+            catchtap="deleteDevUserOpenid"
+          />
+        </view>
+
+        <!-- Generate a new user openid -->
+        <view class="dev-item" data-openid="__NEW_USER__" bindtap="selectDevOpenid">
+          Generate New User OpenID
+        </view>
       </view>
     </view>
 

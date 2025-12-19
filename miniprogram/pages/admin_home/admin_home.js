@@ -1,6 +1,12 @@
 // miniprogram/pages/admin_home/admin_home.js
 import { callFunction } from "../../cloud/index";
 
+const ROLE_OPTIONS_BY_ROLE = {
+  SUPER_ADMIN: ["ADMIN", "SENIOR_ADMIN"],
+  SENIOR_ADMIN: ["ADMIN"],
+  ADMIN: [] // normally no create
+};
+
 Page({
   data: {
     auth: {},
@@ -10,6 +16,7 @@ Page({
     admins: [],
     newOpenid: "",
     newScopes: "",
+
     roleOptions: ["ADMIN", "SENIOR_ADMIN"],
     roleIndex: 0
   },
@@ -22,13 +29,22 @@ Page({
     }
 
     const scopes = auth.scopes || [];
+    const canAdminManage = scopes.includes("admin_manage");
+
+    // ✅ role-based UI options
+    const myRole = auth.role || "ADMIN";
+    const roleOptions = ROLE_OPTIONS_BY_ROLE[myRole] || [];
+
     this.setData({
       auth,
       scopesText: scopes.length ? scopes.join(", ") : "(none)",
-      canAdminManage: scopes.includes("admin_manage")
+      canAdminManage,
+
+      roleOptions,
+      roleIndex: 0 // reset to first available
     });
 
-    if (scopes.includes("admin_manage")) {
+    if (canAdminManage) {
       this.refreshAdmins();
     }
   },
@@ -61,6 +77,12 @@ Page({
       return;
     }
 
+    // ✅ If SENIOR_ADMIN, roleOptions will only be ["ADMIN"]
+    if (!this.data.roleOptions.length) {
+      wx.showToast({ title: "No permission to create admins", icon: "none" });
+      return;
+    }
+
     const role = this.data.roleOptions[this.data.roleIndex] || "ADMIN";
     const scopes = (this.data.newScopes || "")
       .split(",")
@@ -75,10 +97,35 @@ Page({
 
       wx.showToast({ title: "Created", icon: "success" });
       this.setData({ newOpenid: "", newScopes: "" });
+
+      // refresh list (and login dropdown if you added devListLoginOpenids)
       this.refreshAdmins();
     } catch (e) {
       wx.showToast({ title: e.message || "Create failed", icon: "none" });
     }
+  },
+
+  async deleteAdmin(e) {
+    const openid = e.currentTarget.dataset.openid;
+    if (!openid) return;
+
+    wx.showModal({
+      title: "Confirm Delete",
+      content: `Delete admin: ${openid} ?`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      success: async (res) => {
+        if (!res.confirm) return;
+
+        try {
+          await callFunction({ name: "adminDeleteUser", data: { openid } });
+          wx.showToast({ title: "Deleted", icon: "success" });
+          this.refreshAdmins();
+        } catch (err) {
+          wx.showToast({ title: err.message || "Delete failed", icon: "none" });
+        }
+      }
+    });
   },
 
   async setStatus(e) {

@@ -51,6 +51,7 @@ function ensureBootstrap() {
   db.admin_users = db.admin_users || [];
   db.event_records = db.event_records || [];
   db.templates = db.templates || [];
+  db.dev_user_openids = db.dev_user_openids || [];
 
   // ✅ 確保唯一 SUPER_ADMIN（固定 openid）
   upsertAdmin(db, {
@@ -190,6 +191,32 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true };
     }
 
+    case "adminDeleteUser": {
+      const me = requireAdmin(db, requesterOpenid);
+      requireAdminManage(me);
+    
+      const { openid } = (data || {});
+      const targetOpenid = String(openid || "").trim();
+      if (!targetOpenid) throw new Error("Missing openid");
+    
+      const idx = (db.admin_users || []).findIndex(u => u.openid === targetOpenid);
+      if (idx < 0) throw new Error("User not found");
+    
+      const target = db.admin_users[idx];
+    
+      // Cannot delete SUPER_ADMIN
+      if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
+    
+      // Hierarchy check (SUPER can delete SENIOR/ADMIN; SENIOR can delete ADMIN only)
+      if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
+    
+      // Hard delete
+      db.admin_users.splice(idx, 1);
+      dbSet(db);
+    
+      return { ok: true };
+    }    
+
     case "adminSetStatus": {
       const me = requireAdmin(db, requesterOpenid);
       requireAdminManage(me);
@@ -225,6 +252,71 @@ export async function fakeCallFunction({ name, data }) {
 
       target.scopes = normalizeScopes(scopes);
       dbSet(db);
+      return { ok: true };
+    }
+
+    // ✅ NEW: Provide OpenID options for Login DEV dropdown
+    case "devListLoginOpenids": {
+      // Presets you asked for
+      const presets = [
+        "fake-super-admin",
+        "fake-senior-admin",
+        "fake-admin-logistics",
+        "fake-user-example"
+      ];
+
+      const admins = (db.admin_users || []).map(u => u.openid);
+      const users = (db.dev_user_openids || []);
+
+      // Merge + unique + keep presets first
+      const set = new Set();
+      const merged = [];
+      [...presets, ...admins, ...users].forEach(id => {
+        const openid = String(id || "").trim();
+        if (!openid) return;
+        if (set.has(openid)) return;
+        set.add(openid);
+        merged.push(openid);
+      });
+
+      return { openids: merged };
+    }
+
+    case "devGenerateUserOpenid": {
+      const openid = "fake-user-" + now();
+      db.dev_user_openids = db.dev_user_openids || [];
+      db.dev_user_openids.unshift(openid);
+    
+      // optional: keep last 30 users to avoid infinite growth
+      db.dev_user_openids = db.dev_user_openids.slice(0, 30);
+    
+      dbSet(db);
+      wx.setStorageSync(DEV_OPENID_KEY, openid);
+      return { ok: true, openid };
+    }
+
+    case "devDeleteUserOpenid": {
+      const { openid } = (data || {});
+      const target = String(openid || "").trim();
+      if (!target) throw new Error("Missing openid");
+
+      // 只允許刪 fake-user-*
+      if (!target.startsWith("fake-user-")) {
+        throw new Error("Only fake-user-* can be deleted");
+      }
+
+      db.dev_user_openids = db.dev_user_openids || [];
+
+      // 從 fake DB 清單移除
+      db.dev_user_openids = db.dev_user_openids.filter(id => String(id) !== target);
+      dbSet(db);
+
+      // 如果刪的是目前 DEV_CURRENT_OPENID，切回 super admin
+      const current = wx.getStorageSync(DEV_OPENID_KEY);
+      if (String(current) === target) {
+        wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");
+      }
+
       return { ok: true };
     }
 

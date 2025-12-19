@@ -6,6 +6,7 @@ function load() {
     admin_users: [],
     event_records: [],
     templates: [],
+    dev_user_openids: [],
   };
 }
 
