@@ -1,8 +1,71 @@
-<!--pages/role/role.wxml-->
-<view class="container">
-  <text class="title">Select Your Role</text>
+<!-- miniprogram/pages/role/role.wxml -->
+<view class="page">
+  <!-- Top-right Settings -->
+  <view class="topbar">
+    <view class="spacer"></view>
 
-  <button bindtap="goLogistics">Logistics</button>
-  <button bindtap="goSupplier">Supplier</button>
-  <button bindtap="goVisitor">Visitor</button>
+    <view class="settings">
+      <image
+        class="icon-btn"
+        src="/assets/icons/settings.png"
+        mode="aspectFit"
+        bindtap="toggleSettingsMenu"
+      />
+
+      <view class="settings-menu {{settingsOpen ? 'open' : ''}}">
+        <!-- Language item -->
+        <view class="menu-item" bindtap="toggleLangMenu">
+          <image class="menu-icon" src="/assets/icons/language.png" mode="aspectFit" />
+          <text class="menu-text">{{i18n.settingsLanguage}}</text>
+          <text class="menu-right">{{langLabel}}</text>
+        </view>
+
+        <!-- Language sub-menu (dynamic) -->
+        <view wx:if="{{langMenuOpen}}" class="submenu">
+          <view
+            wx:for="{{langOptions}}"
+            wx:key="code"
+            class="submenu-item"
+            data-lang="{{item.code}}"
+            bindtap="selectLang"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <!-- Logout item -->
+        <view class="menu-item danger" bindtap="logout">
+          <image class="menu-icon" src="/assets/icons/logout.png" mode="aspectFit" />
+          <text class="menu-text">{{i18n.settingsLogout}}</text>
+          <text class="menu-right"></text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Title -->
+  <view class="title-wrap">
+    <text class="title">{{i18n.title}}</text>
+  </view>
+
+  <!-- Role cards -->
+  <view class="cards">
+    <view class="card" bindtap="goLogistics">
+      <image class="card-img" src="/images/logistics.png" mode="aspectFit" />
+      <text class="card-text">{{i18n.logistics}}</text>
+    </view>
+
+    <view class="card" bindtap="goSupplier">
+      <image class="card-img" src="/images/supplier.png" mode="aspectFit" />
+      <text class="card-text">{{i18n.supplier}}</text>
+    </view>
+
+    <view class="card" bindtap="goVisitor">
+      <image class="card-img" src="/images/visitor.png" mode="aspectFit" />
+      <text class="card-text">{{i18n.visitor}}</text>
+    </view>
+  </view>
+
+  <!-- mask -->
+  <view wx:if="{{settingsOpen}}" class="mask" bindtap="closeMenus"></view>
 </view>
