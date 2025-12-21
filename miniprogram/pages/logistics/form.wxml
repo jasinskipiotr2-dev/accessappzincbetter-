@@ -1,7 +1,0 @@
-<!--pages/logistics/form.wxml-->
-<view class="container">
-  <text class="title">Logistics Information</text>
-
-  <!-- 後面再補欄位 -->
-  <text>Form contents to be added...</text>
-</view>

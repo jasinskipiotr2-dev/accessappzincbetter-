@@ -5,17 +5,6 @@ const zh_TW = require("./zh_TW");
 
 const LANG_MAP = { en, zh_CN, zh_TW };
 
-// ✅ 單一來源：所有支援語言都在這裡管理
-const SUPPORTED_LANGS = [
-  { code: "en", label: "English" },
-  { code: "zh_CN", label: "中文" },
-  { code: "zh_TW", label: "中文(繁體)" }
-];
-
-function getSupportedLangs() {
-  return SUPPORTED_LANGS.slice();
-}
-
 function getLang() {
   return wx.getStorageSync("lang") || "";
 }
@@ -24,24 +13,24 @@ function setLang(lang) {
   wx.setStorageSync("lang", lang);
 }
 
-function langToLabel(lang) {
-  const item = SUPPORTED_LANGS.find(x => x.code === lang);
-  return item ? item.label : "English";
-}
-
 function t(keyPath) {
   const lang = getLang();
   const obj = LANG_MAP[lang] || LANG_MAP.en;
 
   const keys = keyPath.split(".");
   let result = obj;
-  for (const k of keys) {
-    result = result ? result[k] : "";
-  }
+  for (const k of keys) result = result ? result[k] : "";
   return result || "";
 }
 
-// 建議：用 page namespace 產生 page 專用 i18n 物件
+// ✅ 取某個 namespace 內的 raw object（例如 placeholders）
+function i18nByKey(namespace, key) {
+  const lang = getLang();
+  const obj = LANG_MAP[lang] || LANG_MAP.en;
+  const ns = obj && obj[namespace] ? obj[namespace] : {};
+  return key ? (ns[key] || {}) : ns;
+}
+
 function buildI18n(namespace) {
   switch (namespace) {
     case "login":
@@ -56,15 +45,62 @@ function buildI18n(namespace) {
         logistics: t("role.logistics"),
         supplier: t("role.supplier"),
         visitor: t("role.visitor"),
-
         settingsLanguage: t("role.settingsLanguage"),
         settingsLogout: t("role.settingsLogout"),
-
         logoutTitle: t("role.logoutTitle"),
         logoutConfirm: t("role.logoutConfirm"),
         logoutOk: t("role.logoutOk"),
         logoutCancel: t("role.logoutCancel")
       };
+
+    // ✅ 你現有 namespace：basicForm（不要改名）
+    case "basicForm": {
+      const ph = i18nByKey("basicFormPH"); // placeholders object
+      return {
+        // titles
+        titleLogistics: t("basicForm.titleLogistics"),
+        titleSupplier: t("basicForm.titleSupplier"),
+        titleVisitor: t("basicForm.titleVisitor"),
+
+        // common
+        required: t("basicForm.required"),
+        invalidPhone: t("basicForm.invalidPhone"),
+        saving: t("basicForm.saving"),
+        saved: t("basicForm.saved"),
+        submit: t("basicForm.submit"),
+
+        // labels - logistics
+        logisticsCompany: t("basicForm.logisticsCompany"),
+        cargoInfo: t("basicForm.cargoInfo"),
+        driverName: t("basicForm.driverName"),
+        phone: t("basicForm.phone"),
+        plateProvince: t("basicForm.plateProvince"),
+        plateNumber: t("basicForm.plateNumber"),
+        plateNumberFull: t("basicForm.plateNumberFull"),
+        loadType: t("basicForm.loadType"),
+        load: t("basicForm.load"),
+        unload: t("basicForm.unload"),
+        vehicleWeight: t("basicForm.vehicleWeight"),
+        cargoWeight: t("basicForm.cargoWeight"),
+
+        waybill: t("basicForm.waybill"),
+        uploadImage: t("basicForm.uploadImage"),
+        uploadFile: t("basicForm.uploadFile"),
+        waybillRequired: t("basicForm.waybillRequired"),
+
+        // labels - supplier / visitor
+        name: t("basicForm.name"),
+        company: t("basicForm.company"),
+        purpose: t("basicForm.purpose"),
+        host: t("basicForm.host"),
+
+        // ✅ 新增：你前面需求有「車牌號」在 supplier 也會用到
+        plate: t("basicForm.plate") || t("basicForm.plateNumberFull"),
+
+        // ✅ placeholders 統一放在 i18n.ph
+        ph
+      };
+    }
 
     default:
       return {};
@@ -76,6 +112,5 @@ module.exports = {
   setLang,
   getLang,
   buildI18n,
-  getSupportedLangs,
-  langToLabel
+  i18nByKey
 };

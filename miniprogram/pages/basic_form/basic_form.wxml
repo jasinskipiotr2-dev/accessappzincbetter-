@@ -1,0 +1,276 @@
+<!-- miniprogram/pages/basic_form/basic_form.wxml -->
+<view class="bf-page">
+
+<!-- Top-right Settings -->
+<view class="bf-topbar">
+  <view class="bf-spacer"></view>
+
+  <view class="bf-settings">
+    <image
+      class="bf-icon-btn"
+      src="/assets/icons/settings.png"
+      mode="aspectFit"
+      bindtap="toggleSettingsMenu"
+    />
+
+    <view class="bf-settings-menu {{settingsOpen ? 'open' : ''}}">
+      <!-- Language item -->
+      <view class="bf-menu-item" bindtap="toggleLangMenu">
+        <image class="bf-menu-icon" src="/assets/icons/language.png" mode="aspectFit" />
+        <text class="bf-menu-text">{{i18n.settingsLanguage}}</text>
+        <text class="bf-menu-right">{{langLabel}}</text>
+      </view>
+
+      <!-- Language sub-menu -->
+      <view wx:if="{{langMenuOpen}}" class="bf-submenu">
+        <view
+          wx:for="{{langOptions}}"
+          wx:key="code"
+          class="bf-submenu-item"
+          data-lang="{{item.code}}"
+          bindtap="selectLang"
+        >
+          {{item.label}}
+        </view>
+      </view>
+
+      <!-- Logout item -->
+      <view class="bf-menu-item bf-danger" bindtap="logout">
+        <image class="bf-menu-icon" src="/assets/icons/logout.png" mode="aspectFit" />
+        <text class="bf-menu-text">{{i18n.settingsLogout}}</text>
+        <text class="bf-menu-right"></text>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- mask -->
+<view wx:if="{{settingsOpen}}" class="bf-mask" bindtap="closeMenus"></view>
+
+<!-- Content -->
+<view class="bf-wrap">
+  <text class="bf-title">{{pageTitle}}</text>
+
+  <!-- Common fields -->
+  <view class="bf-field">
+    <text class="bf-label">{{i18n.name}} <text class="bf-req">*</text></text>
+    <input
+      class="bf-input"
+      value="{{form.name}}"
+      data-k="name"
+      bindinput="onInput"
+      placeholder="{{i18n.namePh}}"
+      placeholder-class="bf-ph"
+    />
+  </view>
+
+  <view class="bf-field">
+    <text class="bf-label">{{i18n.phone}} <text class="bf-req">*</text></text>
+    <input
+      class="bf-input"
+      value="{{form.phone}}"
+      data-k="phone"
+      bindinput="onInput"
+      placeholder="{{i18n.phonePh}}"
+      placeholder-class="bf-ph"
+    />
+  </view>
+
+  <!-- Logistics -->
+  <view wx:if="{{role==='logistics'}}">
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.logCompany}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.logCompany}}"
+        data-k="logCompany"
+        bindinput="onInput"
+        placeholder="{{i18n.logCompanyPh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.cargoInfo}} <text class="bf-req">*</text></text>
+      <textarea
+        class="bf-textarea"
+        value="{{form.cargoInfo}}"
+        data-k="cargoInfo"
+        bindinput="onInput"
+        placeholder="{{i18n.cargoInfoPh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.driverName}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.driverName}}"
+        data-k="driverName"
+        bindinput="onInput"
+        placeholder="{{i18n.driverNamePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.plateProvince}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.plateProvince}}"
+        data-k="plateProvince"
+        bindinput="onInput"
+        placeholder="{{i18n.plateProvincePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.plateNumber}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.plateNumber}}"
+        data-k="plateNumber"
+        bindinput="onInput"
+        placeholder="{{i18n.plateNumberPh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.loadType}} <text class="bf-req">*</text></text>
+      <radio-group class="bf-radio-row" bindchange="onLoadTypeChange">
+        <label class="bf-radio-item">
+          <radio value="load" checked="{{form.loadType==='load'}}" />
+          <text class="bf-radio-text">{{i18n.load}}</text>
+        </label>
+        <label class="bf-radio-item">
+          <radio value="unload" checked="{{form.loadType==='unload'}}" />
+          <text class="bf-radio-text">{{i18n.unload}}</text>
+        </label>
+      </radio-group>
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.vehicleWeight}}</text>
+      <input
+        class="bf-input"
+        value="{{form.vehicleWeight}}"
+        data-k="vehicleWeight"
+        bindinput="onInput"
+        placeholder="{{i18n.vehicleWeightPh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.cargoWeight}}</text>
+      <input
+        class="bf-input"
+        value="{{form.cargoWeight}}"
+        data-k="cargoWeight"
+        bindinput="onInput"
+        placeholder="{{i18n.cargoWeightPh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <!-- Waybill uploader -->
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.waybill}} <text class="bf-req">*</text></text>
+
+      <view class="bf-upload-row">
+        <button class="bf-upload-btn" bindtap="pickWaybillImage">{{i18n.uploadPhoto}}</button>
+        <button class="bf-upload-btn" bindtap="pickWaybillFile">{{i18n.uploadFile}}</button>
+      </view>
+
+      <view wx:if="{{(form.waybill && form.waybill.length)}}">
+        <view class="bf-file-list">
+          <view wx:for="{{form.waybill}}" wx:key="url" class="bf-file-item">
+            <text class="bf-file-name">{{item.name}}</text>
+            <text class="bf-file-type">{{item.type}}</text>
+            <text class="bf-file-del" data-idx="{{index}}" bindtap="removeWaybill">×</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Supplier -->
+  <view wx:if="{{role==='supplier'}}">
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.companyName}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.companyName}}"
+        data-k="companyName"
+        bindinput="onInput"
+        placeholder="{{i18n.companyNamePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.visitPurpose}} <text class="bf-req">*</text></text>
+      <textarea
+        class="bf-textarea"
+        value="{{form.visitPurpose}}"
+        data-k="visitPurpose"
+        bindinput="onInput"
+        placeholder="{{i18n.visitPurposePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.plate}}</text>
+      <input
+        class="bf-input"
+        value="{{form.plate}}"
+        data-k="plate"
+        bindinput="onInput"
+        placeholder="{{i18n.platePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+  </view>
+
+  <!-- Visitor -->
+  <view wx:if="{{role==='visitor'}}">
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.invitee}} <text class="bf-req">*</text></text>
+      <input
+        class="bf-input"
+        value="{{form.invitee}}"
+        data-k="invitee"
+        bindinput="onInput"
+        placeholder="{{i18n.inviteePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+
+    <view class="bf-field">
+      <text class="bf-label">{{i18n.visitPurpose}} <text class="bf-req">*</text></text>
+      <textarea
+        class="bf-textarea"
+        value="{{form.visitPurpose}}"
+        data-k="visitPurpose"
+        bindinput="onInput"
+        placeholder="{{i18n.visitPurposePh}}"
+        placeholder-class="bf-ph"
+      />
+    </view>
+  </view>
+
+  <button
+    class="bf-submit"
+    type="primary"
+    loading="{{submitting}}"
+    disabled="{{submitting}}"
+    bindtap="submit"
+  >
+    {{i18n.submit}}
+  </button>
+</view>
+</view>

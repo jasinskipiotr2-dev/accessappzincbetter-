@@ -21,7 +21,7 @@
         </view>
 
         <!-- Language sub-menu (dynamic) -->
-        <view wx:if="{{langMenuOpen}}" class="submenu">
+        <view wx:if="{{langMenuOpen}}" class="submenu" catchtap="noop">
           <view
             wx:for="{{langOptions}}"
             wx:key="code"

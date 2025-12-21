@@ -16,7 +16,7 @@ function now() {
 
 function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return [];
-  return scopes.map(s => String(s)).filter(Boolean);
+  return scopes.map(s => String(s).trim()).filter(Boolean);
 }
 
 function upsertAdmin(db, record) {
@@ -24,20 +24,21 @@ function upsertAdmin(db, record) {
   const idx = db.admin_users.findIndex(u => u.openid === record.openid);
 
   const fixed = {
-    openid: record.openid,
-    role: record.role,
+    openid: String(record.openid || "").trim(),
+    role: String(record.role || ROLE.ADMIN).trim(),
     scopes: normalizeScopes(record.scopes),
     status: record.status || "active",
     created_at: record.created_at || now(),
     created_by: record.created_by || "system"
   };
 
+  if (!fixed.openid) return;
+
   if (idx >= 0) {
-    // ✅ 修復舊資料：強制把 role/status/scopes 調回正確
     db.admin_users[idx] = {
       ...db.admin_users[idx],
       ...fixed,
-      // 保留最早 created_at / created_by（可選）
+      // 保留最早 created_at/created_by（可選）
       created_at: db.admin_users[idx].created_at || fixed.created_at,
       created_by: db.admin_users[idx].created_by || fixed.created_by
     };
@@ -53,7 +54,7 @@ function ensureBootstrap() {
   db.templates = db.templates || [];
   db.dev_user_openids = db.dev_user_openids || [];
 
-  // ✅ 確保唯一 SUPER_ADMIN（固定 openid）
+  // ✅ 固定唯一 SUPER_ADMIN
   upsertAdmin(db, {
     openid: "fake-super-admin",
     role: ROLE.SUPER,
@@ -66,11 +67,10 @@ function ensureBootstrap() {
     created_by: "system"
   });
 
-  // ✅ 確保 SENIOR_ADMIN 可登入
+  // ✅ SENIOR_ADMIN（可管理 admin，但不可建立 SENIOR）
   upsertAdmin(db, {
     openid: "fake-senior-admin",
     role: ROLE.SENIOR,
-    // 你說：高級管理員可以建立/刪除 ADMIN，所以給 admin_manage
     scopes: [
       "logistics", "supplier", "visitor",
       "admin_manage",
@@ -81,11 +81,10 @@ function ensureBootstrap() {
     created_by: "fake-super-admin"
   });
 
-  // ✅ 確保 ADMIN 可登入
+  // ✅ 一個範例 ADMIN
   upsertAdmin(db, {
     openid: "fake-admin-logistics",
     role: ROLE.ADMIN,
-    // ADMIN 不應有 admin_manage
     scopes: ["logistics", "event_audit"],
     status: "active",
     created_by: "fake-super-admin"
@@ -131,10 +130,15 @@ function requireAdminManage(me) {
 
 export async function fakeCallFunction({ name, data }) {
   ensureBootstrap();
+
+  // ⚠️ 每次都重新讀 db，避免 stale object 造成「刪了但列表還在」
   const db = dbGet();
-  const requesterOpenid = getCurrentOpenid(); // current dev identity
+  const requesterOpenid = getCurrentOpenid();
 
   switch (name) {
+    // -------------------------
+    // Auth
+    // -------------------------
     case "authLogin": {
       const openid = requesterOpenid;
       const me = findMe(db, openid);
@@ -153,12 +157,16 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true, openid: String(openid) };
     }
 
-    // admin management
+    // -------------------------
+    // Admin Management
+    // -------------------------
     case "adminListUsers": {
       const me = requireAdmin(db, requesterOpenid);
       requireAdminManage(me);
 
       let users = db.admin_users || [];
+
+      // SENIOR 只能看到自己 + ADMIN
       if (me.role === ROLE.SENIOR) {
         users = users.filter(u => u.role === ROLE.ADMIN || u.openid === me.openid);
       }
@@ -194,28 +202,24 @@ export async function fakeCallFunction({ name, data }) {
     case "adminDeleteUser": {
       const me = requireAdmin(db, requesterOpenid);
       requireAdminManage(me);
-    
+
       const { openid } = (data || {});
       const targetOpenid = String(openid || "").trim();
       if (!targetOpenid) throw new Error("Missing openid");
-    
+
       const idx = (db.admin_users || []).findIndex(u => u.openid === targetOpenid);
       if (idx < 0) throw new Error("User not found");
-    
+
       const target = db.admin_users[idx];
-    
-      // Cannot delete SUPER_ADMIN
+
       if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
-    
-      // Hierarchy check (SUPER can delete SENIOR/ADMIN; SENIOR can delete ADMIN only)
       if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
-    
-      // Hard delete
+
       db.admin_users.splice(idx, 1);
       dbSet(db);
-    
+
       return { ok: true };
-    }    
+    }
 
     case "adminSetStatus": {
       const me = requireAdmin(db, requesterOpenid);
@@ -255,7 +259,9 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true };
     }
 
-    // ✅ NEW: Provide OpenID options for Login DEV dropdown
+    // -------------------------
+    // DEV: Login OpenID options
+    // -------------------------
     case "devListLoginOpenids": {
       // Presets you asked for
       const presets = [
@@ -268,7 +274,6 @@ export async function fakeCallFunction({ name, data }) {
       const admins = (db.admin_users || []).map(u => u.openid);
       const users = (db.dev_user_openids || []);
 
-      // Merge + unique + keep presets first
       const set = new Set();
       const merged = [];
       [...presets, ...admins, ...users].forEach(id => {
@@ -286,10 +291,10 @@ export async function fakeCallFunction({ name, data }) {
       const openid = "fake-user-" + now();
       db.dev_user_openids = db.dev_user_openids || [];
       db.dev_user_openids.unshift(openid);
-    
-      // optional: keep last 30 users to avoid infinite growth
+
+      // keep last 30 users
       db.dev_user_openids = db.dev_user_openids.slice(0, 30);
-    
+
       dbSet(db);
       wx.setStorageSync(DEV_OPENID_KEY, openid);
       return { ok: true, openid };
@@ -300,18 +305,14 @@ export async function fakeCallFunction({ name, data }) {
       const target = String(openid || "").trim();
       if (!target) throw new Error("Missing openid");
 
-      // 只允許刪 fake-user-*
       if (!target.startsWith("fake-user-")) {
         throw new Error("Only fake-user-* can be deleted");
       }
 
       db.dev_user_openids = db.dev_user_openids || [];
-
-      // 從 fake DB 清單移除
       db.dev_user_openids = db.dev_user_openids.filter(id => String(id) !== target);
       dbSet(db);
 
-      // 如果刪的是目前 DEV_CURRENT_OPENID，切回 super admin
       const current = wx.getStorageSync(DEV_OPENID_KEY);
       if (String(current) === target) {
         wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");

@@ -1,18 +1,25 @@
 // miniprogram/pages/role/role.js
-const {
-  buildI18n,
-  setLang,
-  getLang,
-  getSupportedLangs,
-  langToLabel
-} = require("../../i18n/index");
+const { buildI18n, setLang, getLang } = require("../../i18n/index");
+
+const LANG_OPTIONS = [
+  { code: "en", label: "English" },
+  { code: "zh_CN", label: "中文" },
+  { code: "zh_TW", label: "中文(繁體)" },
+];
+
+function langToLabel(lang) {
+  const hit = LANG_OPTIONS.find(x => x.code === lang);
+  return hit ? hit.label : "English";
+}
 
 Page({
   data: {
     i18n: {},
     lang: "en",
     langLabel: "English",
-    langOptions: [],
+
+    // ✅ provide to wxml for dynamic submenu
+    langOptions: LANG_OPTIONS,
 
     settingsOpen: false,
     langMenuOpen: false
@@ -20,16 +27,11 @@ Page({
 
   onShow() {
     const lang = getLang() || "en";
-    const options = getSupportedLangs().map(x => ({
-      code: x.code,
-      label: x.label
-    }));
-
     this.setData({
       lang,
       langLabel: langToLabel(lang),
-      langOptions: options,
       i18n: buildI18n("role"),
+      langOptions: LANG_OPTIONS, // 保險：每次進頁都補上
       settingsOpen: false,
       langMenuOpen: false
     });
@@ -37,6 +39,7 @@ Page({
 
   // ----- Settings -----
   toggleSettingsMenu() {
+    // 打開/關閉設定選單時，語言子選單先關掉
     this.setData({
       settingsOpen: !this.data.settingsOpen,
       langMenuOpen: false
@@ -44,6 +47,9 @@ Page({
   },
 
   toggleLangMenu() {
+    // 只有在 settingsOpen 的情況下才允許展開
+    if (!this.data.settingsOpen) return;
+
     this.setData({
       langMenuOpen: !this.data.langMenuOpen
     });
@@ -51,6 +57,8 @@ Page({
 
   selectLang(e) {
     const lang = e.currentTarget.dataset.lang;
+    if (!lang) return;
+
     setLang(lang);
 
     this.setData({
@@ -66,20 +74,24 @@ Page({
     this.setData({ settingsOpen: false, langMenuOpen: false });
   },
 
+  noop() {
+    // for catchtap
+  },
+
   // ----- Navigation -----
   goLogistics() {
     this.closeMenus();
-    wx.navigateTo({ url: "/pages/logistics/form" });
+    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=logistics" });
   },
 
   goSupplier() {
     this.closeMenus();
-    wx.navigateTo({ url: "/pages/supplier/form" });
+    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=supplier" });
   },
 
   goVisitor() {
     this.closeMenus();
-    wx.navigateTo({ url: "/pages/visitor/form" });
+    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=visitor" });
   },
 
   // ----- Logout -----
@@ -92,8 +104,6 @@ Page({
       cancelText: i18n.logoutCancel || "Cancel",
       success: (res) => {
         if (!res.confirm) return;
-
-        // clear auth, keep language preference
         wx.removeStorageSync("auth");
         wx.redirectTo({ url: "/pages/login/login" });
       }
