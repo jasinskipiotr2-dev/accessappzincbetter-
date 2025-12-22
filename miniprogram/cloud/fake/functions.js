@@ -372,6 +372,52 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true };
     }
 
+    // 取得安全事項內容
+    case "safetyGetContent": {
+      db.safety_rules = db.safety_rules || { en: "", zh_CN: "", zh_TW: "" };
+
+      const lang = wx.getStorageSync("lang") || "en";
+      const text = (db.safety_rules[lang] || "").trim();
+
+      return { ok: true, text };
+    }
+
+    // 提交安全同意
+    case "safetySubmit": {
+      const payload = data || {};
+      const role = String(payload.role || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) {
+        throw new Error("Invalid role");
+      }
+
+      const signatureLocalPath = String(payload.signatureLocalPath || "").trim();
+      if (!signatureLocalPath) throw new Error("Missing signature");
+
+      db.safety_agreements = db.safety_agreements || [];
+
+      const record = {
+        _id: genId("sa"),
+        created_at: now(),
+        updated_at: now(),
+        openid: requesterOpenid,
+        role,
+
+        agree: true,
+        rulesText: String(payload.rulesText || ""),
+        signature: {
+          type: "localTempPath",
+          value: signatureLocalPath
+        }
+      };
+
+      db.safety_agreements.unshift(record);
+      db.safety_agreements = db.safety_agreements.slice(0, 500);
+
+      dbSet(db);
+      return { ok: true, id: record._id };
+    }
+
     default:
       throw new Error(`Unknown function: ${name}`);
   }

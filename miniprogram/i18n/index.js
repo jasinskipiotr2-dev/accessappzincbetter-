@@ -151,6 +151,43 @@ function buildI18n(namespace) {
         errInvitee: t("basicForm.errInvitee")
       };
 
+    case "safetyAgreement":
+      return {
+        topBarTitle: t("safetyAgreement.topBarTitle"),
+    
+        rulesTitle: t("safetyAgreement.rulesTitle"),
+        rulesFallback: t("safetyAgreement.rulesFallback"),
+    
+        readTodo: t("safetyAgreement.readTodo"),
+        readDone: t("safetyAgreement.readDone"),
+    
+        agreeText: t("safetyAgreement.agreeText"),
+        agreeDisabled: t("safetyAgreement.agreeDisabled"),
+    
+        signatureTitle: t("safetyAgreement.signatureTitle"),
+        signaturePlaceholder: t("safetyAgreement.signaturePlaceholder"),
+        signBtn: t("safetyAgreement.signBtn"),
+        clearSignBtn: t("safetyAgreement.clearSignBtn"),
+    
+        submit: t("safetyAgreement.submit"),
+    
+        signPadTitle: t("safetyAgreement.signPadTitle"),
+        padClear: t("safetyAgreement.padClear"),
+        padCancel: t("safetyAgreement.padCancel"),
+        padSave: t("safetyAgreement.padSave"),
+    
+        signSaved: t("safetyAgreement.signSaved"),
+        signSaveFail: t("safetyAgreement.signSaveFail"),
+    
+        errNeedRead: t("safetyAgreement.errNeedRead"),
+        errNeedAgree: t("safetyAgreement.errNeedAgree"),
+        errNeedSign: t("safetyAgreement.errNeedSign"),
+        errSubmitFail: t("safetyAgreement.errSubmitFail"),
+        errUploadFail: t("safetyAgreement.errUploadFail"),
+    
+        submitted: t("safetyAgreement.submitted")
+      };
+
     default:
       return {};
   }

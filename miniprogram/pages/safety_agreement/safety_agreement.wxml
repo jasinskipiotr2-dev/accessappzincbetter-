@@ -1,0 +1,119 @@
+<!-- miniprogram/pages/safety_agreement/safety_agreement.wxml -->
+<view class="sa-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/onboarding/onboarding?role={{role}}"
+    bind:langchange="onLangChange"
+  />
+
+  <view class="sa-content">
+    <!-- 安全事項內容（可滾動） -->
+    <view class="sa-section">
+      <text class="sa-section-title">{{i18n.rulesTitle}}</text>
+
+      <scroll-view
+        id="rulesBox"
+        class="sa-rules-box"
+        scroll-y="true"
+        lower-threshold="40"
+        bindscroll="onRulesScroll"
+        bindscrolltolower="onRulesReachBottom"
+      >
+        <view id="rulesInner" class="sa-rules-inner">
+          <text class="sa-rules-text">{{rulesText}}</text>
+        </view>
+      </scroll-view>
+
+      <view class="sa-read-hint {{hasRead ? 'ok' : 'todo'}}">
+        <text class="sa-read-dot"></text>
+        <text class="sa-read-text">
+          {{hasRead ? i18n.readDone : i18n.readTodo}}
+        </text>
+      </view>
+    </view>
+
+    <!-- ✅ 同意勾選（滑到底才可勾） -->
+    <view class="sa-section">
+      <checkbox-group bindchange="onAgreeChange">
+        <label class="sa-agree-row">
+          <checkbox
+            value="agree"
+            checked="{{agreeChecked}}"
+            disabled="{{!hasRead}}"
+          />
+          <text class="sa-agree-text">
+            {{hasRead ? i18n.agreeText : i18n.agreeDisabled}}
+          </text>
+        </label>
+      </checkbox-group>
+    </view>
+
+    <!-- 簽名 -->
+    <view class="sa-section">
+      <text class="sa-section-title">{{i18n.signatureTitle}}</text>
+
+      <view class="sa-sign-box" bindtap="openSignPad">
+        <image
+          wx:if="{{signaturePath}}"
+          class="sa-sign-image"
+          src="{{signaturePath}}"
+          mode="aspectFit"
+        />
+        <view wx:else class="sa-sign-placeholder">
+          <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder}}</text>
+        </view>
+      </view>
+
+      <view class="sa-sign-actions">
+        <button class="sa-btn" type="default" bindtap="openSignPad">
+          {{i18n.signBtn}}
+        </button>
+        <button
+          class="sa-btn danger"
+          type="default"
+          disabled="{{!signaturePath}}"
+          bindtap="clearSignature"
+        >
+          {{i18n.clearSignBtn}}
+        </button>
+      </view>
+    </view>
+
+    <!-- 提交 -->
+    <button class="sa-submit" type="primary" bindtap="submit">
+      {{i18n.submit}}
+    </button>
+  </view>
+
+  <!-- =========== 簽名面板（遮罩+canvas） =========== -->
+  <view wx:if="{{signPadOpen}}" class="sa-mask" bindtap="closeSignPad">
+    <view class="sa-pad" catchtap="noop">
+      <view class="sa-pad-header">
+        <text class="sa-pad-title">{{i18n.signPadTitle}}</text>
+      </view>
+
+      <canvas
+        class="sa-canvas"
+        canvas-id="signCanvas"
+        disable-scroll="true"
+        bindtouchstart="onTouchStart"
+        bindtouchmove="onTouchMove"
+        bindtouchend="onTouchEnd"
+      ></canvas>
+
+      <view class="sa-pad-actions">
+        <button class="sa-pad-btn" type="default" bindtap="padClear">
+          {{i18n.padClear}}
+        </button>
+        <button class="sa-pad-btn" type="default" bindtap="closeSignPad">
+          {{i18n.padCancel}}
+        </button>
+        <button class="sa-pad-btn primary" type="primary" bindtap="padSave">
+          {{i18n.padSave}}
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

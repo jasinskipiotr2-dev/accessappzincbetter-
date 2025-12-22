@@ -56,20 +56,17 @@ Page({
   },
 
   goSafety() {
-    // ✅ 預留安全同意書頁面接口（你之後做）
     const url = `/pages/safety_agreement/safety_agreement?role=${this.data.role}`;
-
-    // 如果你尚未建立 safety_agreement 頁面，避免直接報錯：
-    // 先用 try/catch 跳轉失敗時提示
-    try {
-      wx.navigateTo({ url });
-    } catch (e) {
-      wx.showToast({
-        title: this.data.i18n.safetyNotReady || "Safety page not ready",
-        icon: "none"
-      });
-    }
-  },
+    wx.navigateTo({
+      url,
+      fail: () => {
+        wx.showToast({
+          title: this.data.i18n.safetyNotReady || "Safety page not ready",
+          icon: "none"
+        });
+      }
+    });
+  },  
 
   finalSubmit() {
     if (!this.data.canSubmit) return;

@@ -103,5 +103,46 @@ module.exports = {
     purpose: "请描述访问事宜...",
     host: "请输入邀请人/拜访对象",
     plateNumberFull: "请输入车牌号"
-  }
+  },
+
+  safetyAgreement: {
+    topBarTitle: "同意安全事项",
+  
+    rulesTitle: "安全事项",
+    rulesFallback:
+  `1. 请遵守现场管理规定并听从工作人员指引。
+  2. 进入指定区域需佩戴必要的防护用品。
+  3. 未经许可不得操作任何设备或机械。
+  4. 发现隐患请立即上报。
+  5. 保持通道畅通，在规定路线内行走。`,
+  
+    readTodo: "请滑到最底部后继续",
+    readDone: "已阅读全部内容",
+  
+    agreeText: "我同意以上安全事项",
+    agreeDisabled: "请先滑到最底部后才能勾选同意",
+  
+    signatureTitle: "签名",
+    signaturePlaceholder: "点击签名",
+    signBtn: "签名",
+    clearSignBtn: "清除",
+  
+    submit: "提交",
+  
+    signPadTitle: "请手写签名",
+    padClear: "清除",
+    padCancel: "取消",
+    padSave: "保存",
+  
+    signSaved: "已保存",
+    signSaveFail: "保存失败",
+  
+    errNeedRead: "请先滑到最底部",
+    errNeedAgree: "请勾选同意",
+    errNeedSign: "请签名后再提交",
+    errSubmitFail: "提交失败",
+    errUploadFail: "上传失败",
+  
+    submitted: "已提交"
+  }  
 };

@@ -103,5 +103,46 @@ module.exports = {
     purpose: "Describe purpose...",
     host: "Who are you visiting?",
     plateNumberFull: "Full plate number"
-  }
+  },
+
+  safetyAgreement: {
+    topBarTitle: "Safety Agreement",
+  
+    rulesTitle: "Safety Rules",
+    rulesFallback:
+  `1. Follow all site instructions and staff guidance.
+  2. Wear required PPE when entering restricted areas.
+  3. Do not operate machinery without authorization.
+  4. Report hazards immediately.
+  5. Keep pathways clear and stay within designated zones.`,
+  
+    readTodo: "Scroll to the bottom to continue",
+    readDone: "You have read all rules",
+  
+    agreeText: "I agree to the safety rules above",
+    agreeDisabled: "Please scroll to the bottom to enable agreement",
+  
+    signatureTitle: "Signature",
+    signaturePlaceholder: "Tap to sign",
+    signBtn: "Sign",
+    clearSignBtn: "Clear",
+  
+    submit: "Submit",
+  
+    signPadTitle: "Write your signature",
+    padClear: "Clear",
+    padCancel: "Cancel",
+    padSave: "Save",
+  
+    signSaved: "Saved",
+    signSaveFail: "Save failed",
+  
+    errNeedRead: "Please scroll to the bottom first",
+    errNeedAgree: "Please check agreement",
+    errNeedSign: "Please sign before submitting",
+    errSubmitFail: "Submit failed",
+    errUploadFail: "Upload failed",
+  
+    submitted: "Submitted"
+  }  
 };

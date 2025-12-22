@@ -7,9 +7,17 @@ function load() {
     event_records: [],
     templates: [],
     dev_user_openids: [],
-
-    // ✅ 新增：用來存 basic_form 提交資料，給 admin 之後讀取
     basic_forms: [],
+
+    // ✅ 安全事項文字（未來 admin 可更新）
+    safety_rules: {
+      en: "",
+      zh_CN: "",
+      zh_TW: ""
+    },
+
+    // ✅ 使用者提交的安全同意紀錄
+    safety_agreements: []
   };
 }
 
