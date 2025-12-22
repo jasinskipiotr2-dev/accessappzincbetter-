@@ -20,7 +20,6 @@ Page({
   },
 
   onLangChange() {
-    // top-bar 已經 setLang，這裡只要刷新本頁文案
     this.setData({
       i18n: buildI18n("role"),
       common: buildI18n("common")
@@ -28,14 +27,14 @@ Page({
   },
 
   goLogistics() {
-    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=logistics" });
+    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=logistics" });
   },
 
   goSupplier() {
-    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=supplier" });
+    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=supplier" });
   },
 
   goVisitor() {
-    wx.navigateTo({ url: "/pages/basic_form/basic_form?role=visitor" });
+    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=visitor" });
   }
 });

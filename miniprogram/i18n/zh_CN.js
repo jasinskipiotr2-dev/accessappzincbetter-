@@ -21,12 +21,26 @@ module.exports = {
     visitor: "访客"
   },
 
+  onboarding: {
+    topBarTitle: "入场流程",
+
+    stepBasicTitle: "填写基础资料",
+    stepBasicDesc: "填写必填信息并提交。",
+    stepSafetyTitle: "同意安全事项",
+    stepSafetyDesc: "阅读条款、勾选同意并上传签名。",
+
+    todo: "未完成",
+    done: "已完成",
+
+    submit: "提交审核",
+    submitHint: "完成以上两项后才可提交审核。",
+    submitted: "已提交",
+    safetyNotReady: "安全同意书页面尚未完成"
+  },
+
   basicForm: {
     topBarTitle: "填写基础资料",
 
-    required: "为必填项",
-    invalidPhone: "手机号格式不正确",
-    saving: "保存中...",
     saved: "已保存",
     submit: "提交",
 
@@ -42,7 +56,6 @@ module.exports = {
     unload: "卸货",
     vehicleWeight: "整车重量",
     cargoWeight: "货物重量",
-
     waybill: "货运单",
     uploadImage: "添加图片",
     uploadFile: "添加文件",
@@ -53,7 +66,16 @@ module.exports = {
     purpose: "访问事宜",
     host: "邀请人/拜访对象",
 
+    // reset
+    reset: "重置本页内容",
+    resetTitle: "重置",
+    resetConfirm: "确定要清空本页所有内容吗？",
+    resetOk: "重置",
+    resetCancel: "取消",
+    resetDone: "已重置",
+
     // Errors
+    errGeneric: "请补全必填信息",
     errName: "请填写姓名",
     errPhone: "请填写手机号",
     errLogCompany: "请填写物流公司名称",

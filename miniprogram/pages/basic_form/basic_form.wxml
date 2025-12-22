@@ -4,7 +4,7 @@
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
-    backFallbackUrl="/pages/role/role"
+    backFallbackUrl="/pages/onboarding/onboarding?role={{role}}"
     bind:langchange="onLangChange"
   />
 
@@ -226,6 +226,16 @@
       bindtap="submit"
     >
       {{i18n.submit}}
+    </button>
+
+    <!-- ✅ Reset this page -->
+    <button
+      class="bf-reset"
+      type="default"
+      bindtap="resetPage"
+      disabled="{{submitting}}"
+    >
+      {{i18n.reset}}
     </button>
   </view>
 </view>

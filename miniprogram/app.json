@@ -3,9 +3,11 @@
     "pages/login/login",
     "pages/admin_home/admin_home",
     "pages/role/role",
+    "pages/onboarding/onboarding",
     "pages/basic_form/basic_form"
   ],
   "window": {
+    "backgroundTextStyle": "light",
     "navigationBarTitleText": "Access System",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black"

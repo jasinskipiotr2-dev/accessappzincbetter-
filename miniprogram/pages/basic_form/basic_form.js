@@ -25,47 +25,69 @@ function schemaValidate(role, form) {
   return { ok: true };
 }
 
+function draftKey(role) {
+  return `BF_DRAFT_V1_${role}`;
+}
+function onboardingBasicDoneKey(role) {
+  return `OB_BASIC_DONE_V1_${role}`;
+}
+function onboardingBasicRecordIdKey(role) {
+  return `OB_BASIC_RECORD_ID_V1_${role}`;
+}
+
+const DEFAULT_FORM = {
+  name: "",
+  phone: "",
+
+  // logistics
+  logCompany: "",
+  cargoInfo: "",
+  driverName: "",
+  plateProvince: "",
+  plateNumber: "",
+  loadType: "",
+  vehicleWeight: "",
+  cargoWeight: "",
+  waybill: [],
+
+  // supplier
+  companyName: "",
+  visitPurpose: "",
+  plate: "",
+
+  // visitor
+  invitee: ""
+};
+
 Page({
   data: {
     role: "logistics",
     i18n: buildI18n("basicForm"),
     submitting: false,
-
-    form: {
-      name: "",
-      phone: "",
-
-      // logistics
-      logCompany: "",
-      cargoInfo: "",
-      driverName: "",
-      plateProvince: "",
-      plateNumber: "",
-      loadType: "",
-      vehicleWeight: "",
-      cargoWeight: "",
-      waybill: [],
-
-      // supplier
-      companyName: "",
-      visitPurpose: "",
-      plate: "",
-
-      // visitor
-      invitee: ""
-    }
+    form: { ...DEFAULT_FORM }
   },
+
+  _autosaveTimer: null,
 
   onLoad(options) {
     const role = options.role || "logistics";
     this.setData({
       role,
-      i18n: buildI18n("basicForm")
+      i18n: buildI18n("basicForm"),
+      form: this.loadDraft(role)
     });
   },
 
   onShow() {
     this.setData({ i18n: buildI18n("basicForm") });
+  },
+
+  onHide() {
+    this.saveDraftNow();
+  },
+
+  onUnload() {
+    this.saveDraftNow();
   },
 
   onPageScroll(e) {
@@ -77,14 +99,48 @@ Page({
     this.setData({ i18n: buildI18n("basicForm") });
   },
 
+  loadDraft(role) {
+    try {
+      const raw = wx.getStorageSync(draftKey(role));
+      if (!raw) return { ...DEFAULT_FORM };
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      return { ...DEFAULT_FORM, ...(parsed || {}) };
+    } catch (e) {
+      return { ...DEFAULT_FORM };
+    }
+  },
+
+  queueAutosave() {
+    if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
+    this._autosaveTimer = setTimeout(() => {
+      this.saveDraftNow();
+      this._autosaveTimer = null;
+    }, 600);
+  },
+
+  saveDraftNow() {
+    try {
+      const role = this.data.role;
+      wx.setStorageSync(draftKey(role), JSON.stringify(this.data.form || {}));
+    } catch (e) {}
+  },
+
+  clearDraft() {
+    try {
+      wx.removeStorageSync(draftKey(this.data.role));
+    } catch (e) {}
+  },
+
   onInput(e) {
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
     this.setData({ [`form.${k}`]: v });
+    this.queueAutosave();
   },
 
   onLoadTypeChange(e) {
     this.setData({ "form.loadType": e.detail.value });
+    this.queueAutosave();
   },
 
   async pickWaybillImage() {
@@ -104,6 +160,7 @@ Page({
       this.setData({
         "form.waybill": (this.data.form.waybill || []).concat(files)
       });
+      this.queueAutosave();
     } catch (e) {}
   },
 
@@ -120,6 +177,7 @@ Page({
       this.setData({
         "form.waybill": (this.data.form.waybill || []).concat(files)
       });
+      this.queueAutosave();
     } catch (e) {}
   },
 
@@ -128,15 +186,14 @@ Page({
     const arr = (this.data.form.waybill || []).slice();
     if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
     this.setData({ "form.waybill": arr });
+    this.queueAutosave();
   },
 
   validate() {
     const { role, form, i18n } = this.data;
 
-    // 先用 schema 做一致驗證
     const r = schemaValidate(role, form);
     if (!r.ok) {
-      // 用你現有 i18n error key 對應（缺少則 fallback）
       const map = {
         name: i18n.errName,
         phone: i18n.errPhone,
@@ -151,7 +208,7 @@ Page({
         visitPurpose: i18n.errVisitPurpose,
         invitee: i18n.errInvitee
       };
-      return map[r.missingKey] || "Missing required fields";
+      return map[r.missingKey] || i18n.errGeneric || "Missing required fields";
     }
 
     return "";
@@ -175,14 +232,43 @@ Page({
         ts: Date.now()
       };
 
-      // ✅ fake：寫入 local DB；real：呼叫雲端 basicSubmit（需你在 cloud 建立）
-      await callFunction({ name: "basicSubmit", data: payload });
+      const res = await callFunction({ name: "basicSubmit", data: payload });
+
+      // ✅ Mark onboarding step done + store recordId
+      wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
+      if (res && res.id) wx.setStorageSync(onboardingBasicRecordIdKey(this.data.role), res.id);
+
+      // ✅ 保存草稿（以免 admin 想比對；也可選清除草稿）
+      this.saveDraftNow();
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
+
+      // ✅ 回 onboarding
+      setTimeout(() => {
+        wx.navigateBack({ delta: 1 });
+      }, 300);
     } catch (e) {
       wx.showToast({ title: e.message || "Submit failed", icon: "none" });
     } finally {
       this.setData({ submitting: false });
     }
+  },
+
+  resetPage() {
+    const i18n = this.data.i18n || {};
+    wx.showModal({
+      title: i18n.resetTitle || "Reset",
+      content: i18n.resetConfirm || "Reset all fields on this page?",
+      confirmText: i18n.resetOk || "Reset",
+      cancelText: i18n.resetCancel || "Cancel",
+      success: (res) => {
+        if (!res.confirm) return;
+
+        this.setData({ form: { ...DEFAULT_FORM } });
+        this.clearDraft();
+
+        wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
+      }
+    });
   }
 });

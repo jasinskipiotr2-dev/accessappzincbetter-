@@ -1,0 +1,55 @@
+<!--pages/onboarding/onboarding.wxml-->
+<view class="ob-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/role/role"
+    bind:langchange="onLangChange"
+  />
+
+  <view class="ob-content">
+    <!-- Step cards -->
+    <view class="ob-card" bindtap="goBasicForm">
+      <view class="ob-card-left">
+        <text class="ob-card-title">{{i18n.stepBasicTitle}}</text>
+        <text class="ob-card-desc">{{i18n.stepBasicDesc}}</text>
+      </view>
+
+      <view class="ob-card-right">
+        <view class="ob-badge {{basicDone ? 'ok' : 'todo'}}">
+          {{basicDone ? i18n.done : i18n.todo}}
+        </view>
+        <text class="ob-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="ob-card" bindtap="goSafety">
+      <view class="ob-card-left">
+        <text class="ob-card-title">{{i18n.stepSafetyTitle}}</text>
+        <text class="ob-card-desc">{{i18n.stepSafetyDesc}}</text>
+      </view>
+
+      <view class="ob-card-right">
+        <view class="ob-badge {{safetyDone ? 'ok' : 'todo'}}">
+          {{safetyDone ? i18n.done : i18n.todo}}
+        </view>
+        <text class="ob-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- Submit (enabled only when both done) -->
+    <button
+      class="ob-submit"
+      type="primary"
+      disabled="{{!canSubmit}}"
+      bindtap="finalSubmit"
+    >
+      {{i18n.submit}}
+    </button>
+
+    <view wx:if="{{!canSubmit}}" class="ob-hint">
+      {{i18n.submitHint}}
+    </view>
+  </view>
+</view>

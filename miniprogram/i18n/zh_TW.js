@@ -21,12 +21,26 @@ module.exports = {
     visitor: "訪客"
   },
 
+  onboarding: {
+    topBarTitle: "入場流程",
+
+    stepBasicTitle: "填寫基本資料",
+    stepBasicDesc: "填寫必填資訊並提交。",
+    stepSafetyTitle: "同意安全事項",
+    stepSafetyDesc: "閱讀條款、勾選同意並上傳簽名。",
+
+    todo: "未完成",
+    done: "已完成",
+
+    submit: "提交審核",
+    submitHint: "完成以上兩項後才可提交審核。",
+    submitted: "已提交",
+    safetyNotReady: "安全同意書頁面尚未完成"
+  },
+
   basicForm: {
     topBarTitle: "填寫基本資料",
 
-    required: "為必填",
-    invalidPhone: "手機號格式不正確",
-    saving: "儲存中...",
     saved: "已儲存",
     submit: "提交",
 
@@ -42,7 +56,6 @@ module.exports = {
     unload: "卸貨",
     vehicleWeight: "整車重量",
     cargoWeight: "貨物重量",
-
     waybill: "貨運單",
     uploadImage: "新增圖片",
     uploadFile: "新增檔案",
@@ -53,7 +66,16 @@ module.exports = {
     purpose: "訪問事由",
     host: "邀請人/拜訪對象",
 
+    // reset
+    reset: "重置本頁內容",
+    resetTitle: "重置",
+    resetConfirm: "確定要清空本頁所有內容嗎？",
+    resetOk: "重置",
+    resetCancel: "取消",
+    resetDone: "已重置",
+
     // Errors
+    errGeneric: "請補全必填資訊",
     errName: "請填寫姓名",
     errPhone: "請填寫手機號",
     errLogCompany: "請填寫物流公司名稱",

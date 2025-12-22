@@ -60,26 +60,39 @@ function buildI18n(namespace) {
 
     case "role":
       return {
-        // ✅ top-bar title for role page
         topBarTitle: t("role.topBarTitle"),
-
         logistics: t("role.logistics"),
         supplier: t("role.supplier"),
         visitor: t("role.visitor")
       };
 
+    case "onboarding":
+      return {
+        topBarTitle: t("onboarding.topBarTitle"),
+
+        stepBasicTitle: t("onboarding.stepBasicTitle"),
+        stepBasicDesc: t("onboarding.stepBasicDesc"),
+        stepSafetyTitle: t("onboarding.stepSafetyTitle"),
+        stepSafetyDesc: t("onboarding.stepSafetyDesc"),
+
+        todo: t("onboarding.todo"),
+        done: t("onboarding.done"),
+
+        submit: t("onboarding.submit"),
+        submitHint: t("onboarding.submitHint"),
+        submitted: t("onboarding.submitted"),
+        safetyNotReady: t("onboarding.safetyNotReady")
+      };
+
     case "basicForm":
       return {
-        // ✅ top-bar title for basic form page
         topBarTitle: t("basicForm.topBarTitle"),
 
-        // Common
         name: t("basicForm.name"),
         namePh: t("basicFormPH.name"),
         phone: t("basicForm.phone"),
         phonePh: t("basicFormPH.phone"),
 
-        // Logistics
         logCompany: t("basicForm.logisticsCompany"),
         logCompanyPh: t("basicFormPH.logisticsCompany"),
         cargoInfo: t("basicForm.cargoInfo"),
@@ -97,11 +110,11 @@ function buildI18n(namespace) {
         vehicleWeightPh: t("basicFormPH.vehicleWeight"),
         cargoWeight: t("basicForm.cargoWeight"),
         cargoWeightPh: t("basicFormPH.cargoWeight"),
+
         waybill: t("basicForm.waybill"),
         uploadPhoto: t("basicForm.uploadImage"),
         uploadFile: t("basicForm.uploadFile"),
 
-        // Supplier / Visitor
         companyName: t("basicForm.company"),
         companyNamePh: t("basicFormPH.company"),
         visitPurpose: t("basicForm.purpose"),
@@ -111,11 +124,19 @@ function buildI18n(namespace) {
         invitee: t("basicForm.host"),
         inviteePh: t("basicFormPH.host"),
 
-        // Button + toast
         submit: t("basicForm.submit"),
         savedOk: t("basicForm.saved"),
 
-        // Errors
+        // reset
+        reset: t("basicForm.reset"),
+        resetTitle: t("basicForm.resetTitle"),
+        resetConfirm: t("basicForm.resetConfirm"),
+        resetOk: t("basicForm.resetOk"),
+        resetCancel: t("basicForm.resetCancel"),
+        resetDone: t("basicForm.resetDone"),
+
+        // errors
+        errGeneric: t("basicForm.errGeneric"),
         errName: t("basicForm.errName"),
         errPhone: t("basicForm.errPhone"),
         errLogCompany: t("basicForm.errLogCompany"),

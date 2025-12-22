@@ -21,12 +21,26 @@ module.exports = {
     visitor: "Visitor"
   },
 
+  onboarding: {
+    topBarTitle: "Onboarding",
+
+    stepBasicTitle: "Fill Basic Information",
+    stepBasicDesc: "Complete the required fields and submit.",
+    stepSafetyTitle: "Safety Agreement",
+    stepSafetyDesc: "Read, agree, and upload signature.",
+
+    todo: "Not done",
+    done: "Done",
+
+    submit: "Submit for Review",
+    submitHint: "Complete both steps to enable submission.",
+    submitted: "Submitted",
+    safetyNotReady: "Safety page is not ready yet"
+  },
+
   basicForm: {
     topBarTitle: "Basic Information",
 
-    required: "is required",
-    invalidPhone: "Invalid phone number",
-    saving: "Saving...",
     saved: "Saved",
     submit: "Submit",
 
@@ -42,7 +56,6 @@ module.exports = {
     unload: "Unload",
     vehicleWeight: "Total vehicle weight",
     cargoWeight: "Cargo weight",
-
     waybill: "Waybill",
     uploadImage: "Add image",
     uploadFile: "Add file",
@@ -53,7 +66,16 @@ module.exports = {
     purpose: "Purpose / Description",
     host: "Host / Contact person",
 
+    // reset
+    reset: "Reset this page",
+    resetTitle: "Reset",
+    resetConfirm: "Reset all fields on this page?",
+    resetOk: "Reset",
+    resetCancel: "Cancel",
+    resetDone: "Reset",
+
     // Errors
+    errGeneric: "Missing required fields",
     errName: "Name is required",
     errPhone: "Phone number is required",
     errLogCompany: "Logistics company is required",

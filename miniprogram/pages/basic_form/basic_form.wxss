@@ -5,13 +5,12 @@
   background: #fff;
 }
 
-/* ✅ 給 fixed top-bar 留空間 + 你希望的左右邊界 */
+/* fixed top-bar space + margins */
 .bf-content {
   padding: 160rpx 34rpx 40rpx;
   box-sizing: border-box;
 }
 
-/* ===== Field ===== */
 .bf-field {
   margin-bottom: 20rpx;
 }
@@ -30,16 +29,12 @@
   font-size: 40rpx;
 }
 
-/* ===== Placeholder (避免被切) ===== */
 .bf-ph {
   font-size: 34rpx;
   line-height: 1.35;
   opacity: 0.55;
 }
 
-/* ✅ 額外補一個 iOS placeholder 被切常見救法：
-   input 的 line-height 用 normal，不要硬等於 height
-*/
 .bf-input {
   width: 100%;
   box-sizing: border-box;
@@ -64,7 +59,6 @@
   line-height: 1.35;
 }
 
-/* ===== Radio ===== */
 .bf-radio-row {
   display: flex;
   gap: 20rpx;
@@ -86,7 +80,6 @@
   line-height: 1.2;
 }
 
-/* ===== Upload row ===== */
 .bf-upload-row {
   display: flex;
   gap: 16rpx;
@@ -101,7 +94,6 @@
   line-height: 88rpx;
 }
 
-/* ===== File list ===== */
 .bf-file-list {
   margin-top: 14rpx;
   border: 1rpx solid #e6e6e6;
@@ -143,10 +135,17 @@
   color: #d9534f;
 }
 
-/* ===== Submit ===== */
 .bf-submit {
   margin-top: 22rpx;
   border-radius: 18rpx;
   height: 108rpx;
   font-size: 46rpx;
+}
+
+/* ✅ Reset button */
+.bf-reset {
+  margin-top: 18rpx;
+  border-radius: 18rpx;
+  height: 96rpx;
+  font-size: 40rpx;
 }
