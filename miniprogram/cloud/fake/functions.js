@@ -1,5 +1,6 @@
 // miniprogram/cloud/fake/functions.js
-import { dbGet, dbSet } from "./db";
+import { dbGet, dbSet, genId } from "./db";
+const { getSchema } = require("../../pages/basic_form/schema");
 
 const DEV_OPENID_KEY = "DEV_CURRENT_OPENID";
 
@@ -38,7 +39,6 @@ function upsertAdmin(db, record) {
     db.admin_users[idx] = {
       ...db.admin_users[idx],
       ...fixed,
-      // 保留最早 created_at/created_by（可選）
       created_at: db.admin_users[idx].created_at || fixed.created_at,
       created_by: db.admin_users[idx].created_by || fixed.created_by
     };
@@ -53,6 +53,7 @@ function ensureBootstrap() {
   db.event_records = db.event_records || [];
   db.templates = db.templates || [];
   db.dev_user_openids = db.dev_user_openids || [];
+  db.basic_forms = db.basic_forms || []; // ✅ 新增
 
   // ✅ 固定唯一 SUPER_ADMIN
   upsertAdmin(db, {
@@ -67,7 +68,7 @@ function ensureBootstrap() {
     created_by: "system"
   });
 
-  // ✅ SENIOR_ADMIN（可管理 admin，但不可建立 SENIOR）
+  // ✅ SENIOR_ADMIN
   upsertAdmin(db, {
     openid: "fake-senior-admin",
     role: ROLE.SENIOR,
@@ -92,7 +93,6 @@ function ensureBootstrap() {
 
   dbSet(db);
 
-  // default dev identity
   if (!wx.getStorageSync(DEV_OPENID_KEY)) {
     wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");
   }
@@ -128,10 +128,35 @@ function requireAdminManage(me) {
   }
 }
 
+// ✅ basic_form：用 schema 驗證必填欄位
+function validateBySchema(role, form) {
+  const schema = getSchema(role);
+  if (!schema) throw new Error("Invalid role");
+
+  const f = form || {};
+  for (const field of (schema.fields || [])) {
+    if (!field.required) continue;
+    const v = f[field.key];
+
+    // radio/number/text/textarea/phone：都用空字串判斷
+    if (v === null || v === undefined || String(v).trim() === "") {
+      throw new Error(`Missing field: ${field.key}`);
+    }
+  }
+
+  // attachments：例如 logistics 的 waybill（waybill）
+  if (Array.isArray(schema.attachments) && schema.attachments.includes("waybill")) {
+    const arr = f.waybill || [];
+    if (!Array.isArray(arr) || arr.length === 0) {
+      throw new Error("Missing attachment: waybill");
+    }
+  }
+}
+
 export async function fakeCallFunction({ name, data }) {
   ensureBootstrap();
 
-  // ⚠️ 每次都重新讀 db，避免 stale object 造成「刪了但列表還在」
+  // ⚠️ 每次都重新讀 db，避免 stale object
   const db = dbGet();
   const requesterOpenid = getCurrentOpenid();
 
@@ -149,24 +174,55 @@ export async function fakeCallFunction({ name, data }) {
       return { openid, isAdmin: false, role: ROLE.USER, scopes: [] };
     }
 
-    // dev helper (optional)
-    case "devSetOpenid": {
-      const openid = data && data.openid;
-      if (!openid) throw new Error("Missing openid");
-      wx.setStorageSync(DEV_OPENID_KEY, String(openid));
-      return { ok: true, openid: String(openid) };
+    // -------------------------
+    // ✅ Basic Form Submit (Client -> DB)
+    // -------------------------
+    case "basicSubmit": {
+      const payload = data || {};
+      const role = String(payload.role || "").trim();
+      const form = payload.form || {};
+
+      // 只允許三種客戶端角色
+      if (!["logistics", "supplier", "visitor"].includes(role)) {
+        throw new Error("Invalid role");
+      }
+
+      // 用 schema 驗證必填欄位（避免 client 端漏驗證）
+      validateBySchema(role, form);
+
+      db.basic_forms = db.basic_forms || [];
+
+      const record = {
+        _id: genId("bf"),
+        created_at: now(),
+        updated_at: now(),
+
+        // ✅ 送出者（fake: 取 DEV_CURRENT_OPENID）
+        openid: requesterOpenid,
+
+        // ✅ 使用者選的角色
+        role,
+
+        // ✅ 表單內容（原樣存起來）
+        form
+      };
+
+      db.basic_forms.unshift(record); // 最新在前
+      // 可選：最多保留 500 筆，避免 local storage 爆掉
+      db.basic_forms = db.basic_forms.slice(0, 500);
+
+      dbSet(db);
+      return { ok: true, id: record._id };
     }
 
     // -------------------------
-    // Admin Management
+    // Admin Management (保留你原本)
     // -------------------------
     case "adminListUsers": {
       const me = requireAdmin(db, requesterOpenid);
       requireAdminManage(me);
 
       let users = db.admin_users || [];
-
-      // SENIOR 只能看到自己 + ADMIN
       if (me.role === ROLE.SENIOR) {
         users = users.filter(u => u.role === ROLE.ADMIN || u.openid === me.openid);
       }
@@ -211,13 +267,11 @@ export async function fakeCallFunction({ name, data }) {
       if (idx < 0) throw new Error("User not found");
 
       const target = db.admin_users[idx];
-
       if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
       if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
       db.admin_users.splice(idx, 1);
       dbSet(db);
-
       return { ok: true };
     }
 
@@ -260,10 +314,9 @@ export async function fakeCallFunction({ name, data }) {
     }
 
     // -------------------------
-    // DEV: Login OpenID options
+    // DEV: Login OpenID options (保留你原本)
     // -------------------------
     case "devListLoginOpenids": {
-      // Presets you asked for
       const presets = [
         "fake-super-admin",
         "fake-senior-admin",
@@ -291,8 +344,6 @@ export async function fakeCallFunction({ name, data }) {
       const openid = "fake-user-" + now();
       db.dev_user_openids = db.dev_user_openids || [];
       db.dev_user_openids.unshift(openid);
-
-      // keep last 30 users
       db.dev_user_openids = db.dev_user_openids.slice(0, 30);
 
       dbSet(db);

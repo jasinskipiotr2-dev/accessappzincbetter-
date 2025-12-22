@@ -1,6 +1,29 @@
 // miniprogram/pages/basic_form/basic_form.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { getSchema } = require("./schema");
+
+function safeTrim(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function schemaValidate(role, form) {
+  const schema = getSchema(role);
+  if (!schema) return { ok: false, missingKey: "__role__" };
+
+  for (const f of (schema.fields || [])) {
+    if (!f.required) continue;
+    if (!safeTrim(form[f.key])) return { ok: false, missingKey: f.key };
+  }
+
+  if (Array.isArray(schema.attachments) && schema.attachments.includes("waybill")) {
+    if (!Array.isArray(form.waybill) || form.waybill.length === 0) {
+      return { ok: false, missingKey: "waybill" };
+    }
+  }
+
+  return { ok: true };
+}
 
 Page({
   data: {
@@ -42,9 +65,7 @@ Page({
   },
 
   onShow() {
-    this.setData({
-      i18n: buildI18n("basicForm")
-    });
+    this.setData({ i18n: buildI18n("basicForm") });
   },
 
   onPageScroll(e) {
@@ -53,9 +74,7 @@ Page({
   },
 
   onLangChange() {
-    this.setData({
-      i18n: buildI18n("basicForm")
-    });
+    this.setData({ i18n: buildI18n("basicForm") });
   },
 
   onInput(e) {
@@ -114,27 +133,25 @@ Page({
   validate() {
     const { role, form, i18n } = this.data;
 
-    if (!String(form.name || "").trim()) return i18n.errName || "Name is required";
-    if (!String(form.phone || "").trim()) return i18n.errPhone || "Phone is required";
-
-    if (role === "logistics") {
-      if (!String(form.logCompany || "").trim()) return i18n.errLogCompany || "Company is required";
-      if (!String(form.cargoInfo || "").trim()) return i18n.errCargoInfo || "Cargo info is required";
-      if (!String(form.driverName || "").trim()) return i18n.errDriverName || "Driver is required";
-      if (!String(form.plateProvince || "").trim()) return i18n.errPlateProvince || "Plate province is required";
-      if (!String(form.plateNumber || "").trim()) return i18n.errPlateNumber || "Plate number is required";
-      if (!form.loadType) return i18n.errLoadType || "Load type is required";
-      if (!form.waybill || !form.waybill.length) return i18n.errWaybill || "Waybill is required";
-    }
-
-    if (role === "supplier") {
-      if (!String(form.companyName || "").trim()) return i18n.errCompanyName || "Company is required";
-      if (!String(form.visitPurpose || "").trim()) return i18n.errVisitPurpose || "Purpose is required";
-    }
-
-    if (role === "visitor") {
-      if (!String(form.invitee || "").trim()) return i18n.errInvitee || "Host is required";
-      if (!String(form.visitPurpose || "").trim()) return i18n.errVisitPurpose || "Purpose is required";
+    // 先用 schema 做一致驗證
+    const r = schemaValidate(role, form);
+    if (!r.ok) {
+      // 用你現有 i18n error key 對應（缺少則 fallback）
+      const map = {
+        name: i18n.errName,
+        phone: i18n.errPhone,
+        logCompany: i18n.errLogCompany,
+        cargoInfo: i18n.errCargoInfo,
+        driverName: i18n.errDriverName,
+        plateProvince: i18n.errPlateProvince,
+        plateNumber: i18n.errPlateNumber,
+        loadType: i18n.errLoadType,
+        waybill: i18n.errWaybill,
+        companyName: i18n.errCompanyName,
+        visitPurpose: i18n.errVisitPurpose,
+        invitee: i18n.errInvitee
+      };
+      return map[r.missingKey] || "Missing required fields";
     }
 
     return "";
@@ -158,7 +175,9 @@ Page({
         ts: Date.now()
       };
 
+      // ✅ fake：寫入 local DB；real：呼叫雲端 basicSubmit（需你在 cloud 建立）
       await callFunction({ name: "basicSubmit", data: payload });
+
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
     } catch (e) {
       wx.showToast({ title: e.message || "Submit failed", icon: "none" });
