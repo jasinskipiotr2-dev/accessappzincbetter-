@@ -1,0 +1,59 @@
+<!-- components/top-bar/top-bar.wxml -->
+<view class="tb-root {{compact ? 'tb-compact' : 'tb-expanded'}}">
+  <view class="tb-inner">
+    <!-- Left -->
+    <view class="tb-left">
+      <view wx:if="{{showHome}}" class="tb-icon-wrap" bindtap="onHome">
+        <image class="tb-icon" src="/assets/icons/home.png" mode="aspectFit" />
+      </view>
+
+      <view wx:elif="{{showBack}}" class="tb-icon-wrap" bindtap="onBack">
+        <image class="tb-icon" src="/assets/icons/back.png" mode="aspectFit" />
+      </view>
+    </view>
+
+    <!-- Center title -->
+    <view class="tb-center">
+      <text class="tb-title {{compact ? 'tb-title-small' : 'tb-title-large'}}">
+        {{title}}
+      </text>
+    </view>
+
+    <!-- Right settings -->
+    <view class="tb-right">
+      <view class="tb-icon-wrap" bindtap="toggleSettingsMenu">
+        <image class="tb-icon" src="/assets/icons/settings.png" mode="aspectFit" />
+      </view>
+
+      <view class="tb-menu {{settingsOpen ? 'open' : ''}}">
+        <!-- Language -->
+        <view class="tb-item" bindtap="toggleLangMenu">
+          <image class="tb-item-icon" src="/assets/icons/language.png" mode="aspectFit" />
+          <text class="tb-item-text">{{i18n.settingsLanguage}}</text>
+          <text class="tb-item-right">{{langLabel}}</text>
+        </view>
+
+        <view wx:if="{{langMenuOpen}}" class="tb-submenu" catchtap="noop">
+          <view
+            wx:for="{{langOptions}}"
+            wx:key="code"
+            class="tb-subitem"
+            data-lang="{{item.code}}"
+            bindtap="selectLang"
+          >
+            {{item.label}}
+          </view>
+        </view>
+
+        <!-- Logout -->
+        <view class="tb-item tb-danger" bindtap="logout">
+          <image class="tb-item-icon" src="/assets/icons/logout.png" mode="aspectFit" />
+          <text class="tb-item-text">{{i18n.settingsLogout}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- mask -->
+  <view wx:if="{{settingsOpen}}" class="tb-mask" bindtap="closeMenus"></view>
+</view>

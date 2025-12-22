@@ -1,16 +1,6 @@
 // miniprogram/i18n/en.js
 module.exports = {
-  login: {
-    button: "Log In",
-    loggingIn: "Logging in..."
-  },
-
-  role: {
-    title: "Select Your Role",
-    logistics: "Logistics",
-    supplier: "Supplier",
-    visitor: "Visitor",
-
+  common: {
     settingsLanguage: "Language",
     settingsLogout: "Log out",
     logoutTitle: "Logout",
@@ -19,10 +9,20 @@ module.exports = {
     logoutCancel: "Cancel"
   },
 
+  login: {
+    button: "Log In",
+    loggingIn: "Logging in..."
+  },
+
+  role: {
+    topBarTitle: "Select Role",
+    logistics: "Logistics",
+    supplier: "Supplier",
+    visitor: "Visitor"
+  },
+
   basicForm: {
-    titleLogistics: "Logistics Basic Info",
-    titleSupplier: "Supplier Basic Info",
-    titleVisitor: "Visitor Basic Info",
+    topBarTitle: "Basic Information",
 
     required: "is required",
     invalidPhone: "Invalid phone number",
@@ -53,18 +53,18 @@ module.exports = {
     purpose: "Purpose / Description",
     host: "Host / Contact person",
 
-    // ✅ added for future-proofing / role-specific fields
-    plate: "Plate number",
-    invitee: "Invitee",
-    visitPurpose: "Purpose",
-
-    // ✅ NEW: settings menu (for basic_form page)
-    settingsLanguage: "Language",
-    settingsLogout: "Log out",
-    logoutTitle: "Logout",
-    logoutConfirm: "Are you sure you want to log out?",
-    logoutOk: "Logout",
-    logoutCancel: "Cancel"
+    // Errors
+    errName: "Name is required",
+    errPhone: "Phone number is required",
+    errLogCompany: "Logistics company is required",
+    errCargoInfo: "Cargo information is required",
+    errDriverName: "Driver name is required",
+    errPlateProvince: "Plate province is required",
+    errPlateNumber: "Plate number is required",
+    errLoadType: "Load type is required",
+    errCompanyName: "Company name is required",
+    errVisitPurpose: "Purpose is required",
+    errInvitee: "Host / Contact person is required"
   },
 
   basicFormPH: {
@@ -80,11 +80,6 @@ module.exports = {
     company: "Company name",
     purpose: "Describe purpose...",
     host: "Who are you visiting?",
-    plateNumberFull: "Full plate number",
-
-    // ✅ added
-    plate: "Full plate number",
-    invitee: "Person you are visiting",
-    visitPurpose: "Describe purpose..."
+    plateNumberFull: "Full plate number"
   }
 };

@@ -1,16 +1,6 @@
 // miniprogram/i18n/zh_TW.js
 module.exports = {
-  login: {
-    button: "登入",
-    loggingIn: "登入中..."
-  },
-
-  role: {
-    title: "選擇您的身份",
-    logistics: "物流",
-    supplier: "供應商",
-    visitor: "訪客",
-
+  common: {
     settingsLanguage: "語言",
     settingsLogout: "登出",
     logoutTitle: "登出",
@@ -19,10 +9,20 @@ module.exports = {
     logoutCancel: "取消"
   },
 
+  login: {
+    button: "登入",
+    loggingIn: "登入中..."
+  },
+
+  role: {
+    topBarTitle: "選擇身分",
+    logistics: "物流",
+    supplier: "供應商",
+    visitor: "訪客"
+  },
+
   basicForm: {
-    titleLogistics: "物流基本資料",
-    titleSupplier: "供應商基本資料",
-    titleVisitor: "訪客基本資料",
+    topBarTitle: "填寫基本資料",
 
     required: "為必填",
     invalidPhone: "手機號格式不正確",
@@ -53,18 +53,18 @@ module.exports = {
     purpose: "訪問事由",
     host: "邀請人/拜訪對象",
 
-    // ✅ added
-    plate: "車牌號",
-    invitee: "邀請人/拜訪對象",
-    visitPurpose: "訪問事由",
-
-    // ✅ NEW: settings menu (for basic_form page)
-    settingsLanguage: "語言",
-    settingsLogout: "登出",
-    logoutTitle: "登出",
-    logoutConfirm: "確定要登出嗎？",
-    logoutOk: "登出",
-    logoutCancel: "取消"
+    // Errors
+    errName: "請填寫姓名",
+    errPhone: "請填寫手機號",
+    errLogCompany: "請填寫物流公司名稱",
+    errCargoInfo: "請填寫貨物資訊",
+    errDriverName: "請填寫司機姓名",
+    errPlateProvince: "請填寫車牌省份縮寫",
+    errPlateNumber: "請填寫車牌號碼",
+    errLoadType: "請選擇裝貨/卸貨",
+    errCompanyName: "請填寫公司名稱",
+    errVisitPurpose: "請填寫訪問事由",
+    errInvitee: "請填寫邀請人/拜訪對象"
   },
 
   basicFormPH: {
@@ -80,11 +80,6 @@ module.exports = {
     company: "請輸入公司名稱",
     purpose: "請描述訪問事由...",
     host: "請輸入邀請人/拜訪對象",
-    plateNumberFull: "請輸入車牌號",
-
-    // ✅ added
-    plate: "請輸入車牌號",
-    invitee: "請輸入邀請人/拜訪對象",
-    visitPurpose: "請描述訪問事由..."
+    plateNumberFull: "請輸入車牌號"
   }
 };

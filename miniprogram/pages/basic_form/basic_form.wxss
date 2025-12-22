@@ -3,114 +3,12 @@
 .bf-page {
   min-height: 100vh;
   background: #fff;
-  padding: 26rpx 34rpx 40rpx;
 }
 
-.bf-wrap {
-  width: 100%;
-}
-
-/* ===== Topbar Settings ===== */
-.bf-topbar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  position: relative;
-  z-index: 50;
-}
-
-.bf-settings {
-  position: relative;
-}
-
-.bf-icon-btn {
-  width: 56rpx;
-  height: 56rpx;
-  padding: 10rpx;
-}
-
-.bf-settings-menu {
-  position: absolute;
-  top: 68rpx;
-  right: 0;
-  width: 380rpx;
-  background: #fff;
-  border: 1rpx solid #e5e5e5;
-  border-radius: 16rpx;
-  padding: 8rpx 0;
-  z-index: 60;
-  display: none;
-}
-
-.bf-settings-menu.open {
-  display: block;
-}
-
-.bf-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  padding: 14rpx 18rpx;
-}
-
-.bf-menu-item:active {
-  background: #f7f7f7;
-}
-
-.bf-menu-icon {
-  width: 32rpx;
-  height: 32rpx;
-}
-
-.bf-menu-text {
-  flex: 1;
-  font-size: 30rpx;
-}
-
-.bf-menu-right {
-  flex: 0 0 auto;
-  font-size: 26rpx;
-  opacity: 0.7;
-  text-align: right;
-  min-width: 120rpx;
-}
-
-.bf-submenu {
-  padding: 6rpx 0 10rpx;
-  border-top: 1rpx solid #eee;
-  border-bottom: 1rpx solid #eee;
-}
-
-.bf-submenu-item {
-  padding: 14rpx 18rpx 14rpx 62rpx;
-  font-size: 30rpx;
-}
-
-.bf-submenu-item:active {
-  background: #f7f7f7;
-}
-
-.bf-danger .bf-menu-text {
-  color: #d9534f;
-}
-
-.bf-mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-}
-
-/* ===== Title ===== */
-.bf-title {
-  display: block;
-  text-align: center;
-  font-size: 56rpx;
-  font-weight: 650;
-  margin: 18rpx 0 26rpx;
-  line-height: 1.2;
+/* ✅ 給 fixed top-bar 留空間 + 你希望的左右邊界 */
+.bf-content {
+  padding: 160rpx 34rpx 40rpx;
+  box-sizing: border-box;
 }
 
 /* ===== Field ===== */
@@ -132,14 +30,16 @@
   font-size: 40rpx;
 }
 
-/* ===== Placeholder ===== */
+/* ===== Placeholder (避免被切) ===== */
 .bf-ph {
   font-size: 34rpx;
   line-height: 1.35;
   opacity: 0.55;
 }
 
-/* ===== Input ===== */
+/* ✅ 額外補一個 iOS placeholder 被切常見救法：
+   input 的 line-height 用 normal，不要硬等於 height
+*/
 .bf-input {
   width: 100%;
   box-sizing: border-box;
@@ -149,10 +49,9 @@
   padding: 0 22rpx;
   font-size: 44rpx;
   background: #fff;
-  line-height: 96rpx;
+  line-height: normal;
 }
 
-/* ===== Textarea ===== */
 .bf-textarea {
   width: 100%;
   box-sizing: border-box;

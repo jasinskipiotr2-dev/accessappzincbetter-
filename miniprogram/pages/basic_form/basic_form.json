@@ -1,4 +1,5 @@
 {
-  "navigationBarTitleText": "Basic Info",
-  "usingComponents": {}
+  "usingComponents": {
+    "top-bar": "/components/top-bar/top-bar"
+  }
 }

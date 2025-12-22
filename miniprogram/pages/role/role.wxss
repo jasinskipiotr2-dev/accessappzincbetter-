@@ -1,114 +1,27 @@
 /* miniprogram/pages/role/role.wxss */
-.page {
+
+.role-page {
   min-height: 100vh;
-  padding: 18rpx 22rpx 40rpx;
-}
-
-.topbar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  position: relative;
-  z-index: 50;
-}
-
-.settings {
-  position: relative;
-}
-
-.icon-btn {
-  width: 42rpx;
-  height: 42rpx;
-  padding: 10rpx;
-}
-
-.settings-menu {
-  position: absolute;
-  top: 64rpx;
-  right: 0;
-  width: 360rpx;
   background: #fff;
-  border: 1rpx solid #e5e5e5;
-  border-radius: 14rpx;
-  padding: 8rpx 0;
-  z-index: 60;
-  display: none;
 }
 
-.settings-menu.open {
-  display: block;
+/* 給 fixed top-bar 留空間：用較大的 expanded 高度 */
+.role-content {
+  padding: 160rpx 22rpx 40rpx;
+  box-sizing: border-box;
 }
 
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  padding: 14rpx 18rpx;
-}
-
-.menu-item:active {
-  background: #f7f7f7;
-}
-
-.menu-icon {
-  width: 30rpx;
-  height: 30rpx;
-}
-
-.menu-text {
-  flex: 1;
-  font-size: 28rpx;
-}
-
-.menu-right {
-  flex: 0 0 auto;
-  font-size: 24rpx;
-  opacity: 0.7;
-  text-align: right;
-  min-width: 120rpx; /* keep alignment */
-}
-
-.submenu {
-  padding: 6rpx 0 10rpx;
-  border-top: 1rpx solid #eee;
-  border-bottom: 1rpx solid #eee;
-}
-
-.submenu-item {
-  padding: 14rpx 18rpx 14rpx 62rpx;
-  font-size: 28rpx;
-}
-
-.submenu-item:active {
-  background: #f7f7f7;
-}
-
-.menu-item.danger .menu-text {
-  color: #d9534f;
-}
-
-.title-wrap {
-  padding: 30rpx 10rpx 10rpx;
-  display: flex;
-  justify-content: center;
-}
-
-.title {
-  font-size: 36rpx;
-  font-weight: 600;
-}
-
-.cards {
-  margin-top: 26rpx;
+.role-cards {
+  margin-top: 16rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 22rpx;
 }
 
-.card {
-  width: 86%;
-  max-width: 650rpx;
+.role-card {
+  width: 92%;
+  max-width: 680rpx;
   padding: 26rpx 24rpx;
   border-radius: 18rpx;
   border: 1rpx solid #eee;
@@ -119,25 +32,16 @@
   gap: 22rpx;
 }
 
-.card:active {
+.role-card:active {
   background: #f7f7f7;
 }
 
-.card-img {
+.role-card-img {
   width: 86rpx;
   height: 86rpx;
 }
 
-.card-text {
-  font-size: 34rpx;
-  font-weight: 500;
-}
-
-.mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
+.role-card-text {
+  font-size: 36rpx;
+  font-weight: 550;
 }

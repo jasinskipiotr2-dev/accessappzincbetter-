@@ -1,0 +1,156 @@
+/* components/top-bar/top-bar.wxss */
+
+.tb-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  background: #fff;
+  z-index: 999;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.tb-expanded {
+  height: 140rpx;
+}
+
+.tb-compact {
+  height: 96rpx;
+}
+
+.tb-inner {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 18rpx 22rpx 16rpx;
+  box-sizing: border-box;
+}
+
+.tb-left,
+.tb-right {
+  width: 120rpx;
+  display: flex;
+  align-items: center;
+}
+
+.tb-left {
+  justify-content: flex-start;
+}
+
+.tb-right {
+  justify-content: flex-end;
+  position: relative;
+}
+
+.tb-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.tb-title {
+  font-weight: 650;
+  line-height: 1.15;
+  max-width: 520rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-title-large {
+  font-size: 44rpx;
+}
+
+.tb-title-small {
+  font-size: 34rpx;
+}
+
+.tb-icon-wrap {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tb-icon {
+  width: 44rpx;
+  height: 44rpx;
+}
+
+/* Menu */
+.tb-menu {
+  position: absolute;
+  top: 78rpx;
+  right: 0;
+  width: 380rpx;
+  background: #fff;
+  border: 1rpx solid #e5e5e5;
+  border-radius: 16rpx;
+  padding: 8rpx 0;
+  display: none;
+  z-index: 1000;
+}
+
+.tb-menu.open {
+  display: block;
+}
+
+.tb-item {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 14rpx 18rpx;
+}
+
+.tb-item:active {
+  background: #f7f7f7;
+}
+
+.tb-item-icon {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.tb-item-text {
+  flex: 1;
+  font-size: 30rpx;
+}
+
+.tb-item-right {
+  flex: 0 0 auto;
+  font-size: 26rpx;
+  opacity: 0.7;
+  text-align: right;
+  min-width: 120rpx;
+}
+
+.tb-submenu {
+  padding: 6rpx 0 10rpx;
+  border-top: 1rpx solid #eee;
+  border-bottom: 1rpx solid #eee;
+}
+
+.tb-subitem {
+  padding: 14rpx 18rpx 14rpx 62rpx;
+  font-size: 30rpx;
+}
+
+.tb-subitem:active {
+  background: #f7f7f7;
+}
+
+.tb-danger .tb-item-text {
+  color: #d9534f;
+}
+
+/* Mask */
+.tb-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+}
