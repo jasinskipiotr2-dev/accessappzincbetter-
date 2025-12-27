@@ -6,6 +6,7 @@
     showBack="{{true}}"
     backFallbackUrl="/pages/onboarding/onboarding?role={{role}}"
     bind:langchange="onLangChange"
+    bind:logout="onLogout"
   />
 
   <view class="sa-content">

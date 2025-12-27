@@ -1,6 +1,26 @@
 // components/top-bar/top-bar.js
 const { buildI18n, getLang, setLang, getLangOptions, langToLabel } = require("../../i18n/index");
 
+function clearOnboardingProgressAllRoles() {
+  const roles = ["logistics", "supplier", "visitor"];
+
+  const keys = [];
+  for (const r of roles) {
+    keys.push(`OB_BASIC_DONE_V1_${r}`);
+    keys.push(`OB_SAFETY_DONE_V1_${r}`);
+    keys.push(`OB_BASIC_RECORD_ID_V1_${r}`);
+    keys.push(`OB_SAFETY_RECORD_ID_V1_${r}`);
+
+    keys.push(`BF_DRAFT_V1_${r}`);
+    keys.push(`SA_DRAFT_V1_${r}`);
+  }
+
+  // 逐一清除（避免 wx.clearStorageSync 誤傷 lang）
+  for (const k of keys) {
+    try { wx.removeStorageSync(k); } catch (e) {}
+  }
+}
+
 Component({
   properties: {
     title: { type: String, value: "Access System" },
@@ -105,10 +125,18 @@ Component({
         success: (res) => {
           if (!res.confirm) return;
 
+          // ✅ 清除已提交紀錄 + 草稿（onboarding/basic_form/safety_agreement）
+          clearOnboardingProgressAllRoles();
+
+          // ✅ 清除登入態（保留 lang）
           wx.removeStorageSync("auth");
+
           this.closeMenus();
 
+          // ✅ 回 login
           wx.redirectTo({ url: "/pages/login/login" });
+
+          // 仍保留事件（若頁面想額外處理）
           this.triggerEvent("logout");
         }
       });

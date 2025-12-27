@@ -10,6 +10,24 @@ function keySafetyDone(role) {
 function keyBasicRecordId(role) {
   return `OB_BASIC_RECORD_ID_V1_${role}`;
 }
+function keySafetyRecordId(role) {
+  return `OB_SAFETY_RECORD_ID_V1_${role}`;
+}
+function keyBasicDraft(role) {
+  return `BF_DRAFT_V1_${role}`;
+}
+function keySafetyDraft(role) {
+  return `SA_DRAFT_V1_${role}`;
+}
+
+function clearClientRecordsByRole(role) {
+  wx.removeStorageSync(keyBasicDone(role));
+  wx.removeStorageSync(keySafetyDone(role));
+  wx.removeStorageSync(keyBasicRecordId(role));
+  wx.removeStorageSync(keySafetyRecordId(role));
+  wx.removeStorageSync(keyBasicDraft(role));
+  wx.removeStorageSync(keySafetyDraft(role));
+}
 
 Page({
   data: {
@@ -38,6 +56,10 @@ Page({
 
   onLangChange() {
     this.setData({ i18n: buildI18n("onboarding") });
+  },
+
+  onLogout() {
+    clearClientRecordsByRole(this.data.role);
   },
 
   refreshState() {

@@ -6,6 +6,7 @@
     showHome="{{true}}"
     homeUrl="/pages/role/role"
     bind:langchange="onLangChange"
+    bind:logout="onLogout"
   />
 
   <view class="role-content">
