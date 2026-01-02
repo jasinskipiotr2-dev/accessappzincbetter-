@@ -106,14 +106,28 @@ Component({
 
     onBack() {
       this.closeMenus();
-      // try navigateBack; if no stack, fallback
+    
       const pages = getCurrentPages();
       if (pages && pages.length > 1) {
+        const currentRoute = pages[pages.length - 1].route;
+    
+        // ✅ 往回找第一個「route 不同」的頁面，避免回到同一頁
+        let idx = pages.length - 2;
+        while (idx >= 0 && pages[idx].route === currentRoute) idx--;
+    
+        if (idx >= 0) {
+          const delta = (pages.length - 1) - idx;
+          wx.navigateBack({ delta });
+          return;
+        }
+    
+        // 找不到不同頁（理論上很少），退 1 層
         wx.navigateBack({ delta: 1 });
-      } else {
-        wx.redirectTo({ url: this.data.backFallbackUrl });
+        return;
       }
-    },
+    
+      wx.redirectTo({ url: this.data.backFallbackUrl });
+    },    
 
     logout() {
       const i18n = this.data.i18n || {};

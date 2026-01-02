@@ -43,6 +43,20 @@ function setSafetyDraft(role, safetyRecord) {
   }));
 }
 
+function backToEventsOrFallback(role) {
+  const pages = getCurrentPages();
+  if (pages && pages.length >= 2) {
+    const prev = pages[pages.length - 2];
+    // prev.route 會是 "pages/events/events"
+    if (prev && prev.route === "pages/events/events") {
+      wx.navigateBack({ delta: 1 });
+      return;
+    }
+  }
+  // 若不是從 events 來（例如你未來從 role 直接進 onboarding），才用 fallback
+  wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+}
+
 Page({
   data: {
     role: "logistics",
@@ -306,7 +320,7 @@ Page({
 
           wx.showToast({ title: i18n.cancelledToast || "已取消", icon: "success" });
 
-          wx.redirectTo({ url: `/pages/events/events?role=${this.data.role}` });
+          backToEventsOrFallback(this.data.role);
         } catch (e) {
           wx.showToast({ title: e.message || "Cancel failed", icon: "none" });
         }
@@ -349,7 +363,8 @@ Page({
           icon: "success"
         });
 
-        wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+        // ✅ 不要 redirectTo，避免 events 疊 events
+        backToEventsOrFallback(role);
         return;
       }
 
