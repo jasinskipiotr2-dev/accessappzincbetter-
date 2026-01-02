@@ -144,5 +144,22 @@ module.exports = {
     errUploadFail: "上傳失敗",
   
     submitted: "已提交"
-  }  
+  },
+
+  // ✅ NEW: events
+  events: {
+    topBarTitle: "入場紀錄",
+    emptyTitle: "目前沒有紀錄",
+    emptyDesc: "點擊右下角「+」建立新的入場事件",
+    addNew: "新增",
+
+    entryTime: "入場時間",
+    reason: "原因",
+    status: "狀態",
+    statusSubmitted: "已提交",
+    viewDocs: "文件",
+
+    createdJustNow: "已建立",
+    loadFail: "載入紀錄失敗"
+  }
 };

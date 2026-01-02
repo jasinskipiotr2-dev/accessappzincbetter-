@@ -1,0 +1,49 @@
+<!-- miniprogram/pages/events/events.wxml -->
+<view class="ev-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/role/role"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="ev-content">
+    <view wx:if="{{loading}}" class="ev-tip">{{i18n.loading}}</view>
+
+    <view wx:elif="{{events.length === 0}}" class="ev-empty">
+      <text class="ev-empty-title">{{i18n.emptyTitle}}</text>
+      <text class="ev-empty-desc">{{i18n.emptyDesc}}</text>
+    </view>
+
+    <view wx:else class="ev-list">
+      <view
+        class="ev-item"
+        wx:for="{{events}}"
+        wx:key="_id"
+        bindtap="openEvent"
+        data-id="{{item._id}}"
+      >
+        <view class="ev-row">
+          <text class="ev-time">{{item.createdAtText}}</text>
+          <text class="ev-status {{item.statusClass}}">{{item.statusText}}</text>
+        </view>
+
+        <view class="ev-row2">
+          <text class="ev-title">{{item.title}}</text>
+          <text class="ev-arrow">›</text>
+        </view>
+
+        <view class="ev-meta">
+          <text class="ev-meta-text">{{item.summary}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- Floating Add -->
+  <view class="ev-fab" bindtap="newEvent">
+    <image class="ev-fab-icon" src="/assets/icons/add.png" mode="aspectFit" />
+  </view>
+</view>

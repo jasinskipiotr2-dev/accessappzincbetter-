@@ -144,5 +144,22 @@ module.exports = {
     errUploadFail: "Upload failed",
   
     submitted: "Submitted"
-  }  
+  },
+
+  // ✅ NEW: events
+  events: {
+    topBarTitle: "Events",
+    emptyTitle: "No events yet",
+    emptyDesc: "Tap + to start a new event",
+    addNew: "New",
+
+    entryTime: "Entry time",
+    reason: "Reason",
+    status: "Status",
+    statusSubmitted: "Submitted",
+    viewDocs: "Documents",
+
+    createdJustNow: "Created",
+    loadFail: "Failed to load events"
+  }
 };

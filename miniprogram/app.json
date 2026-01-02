@@ -3,6 +3,7 @@
     "pages/login/login",
     "pages/admin_home/admin_home",
     "pages/role/role",
+    "pages/events/events",
     "pages/onboarding/onboarding",
     "pages/basic_form/basic_form",
     "pages/safety_agreement/safety_agreement"

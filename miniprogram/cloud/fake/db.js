@@ -17,7 +17,10 @@ function load() {
     },
 
     // ✅ 使用者提交的安全同意紀錄
-    safety_agreements: []
+    safety_agreements: [],
+
+    // ✅ 新增：事件清單（客戶端歷史事件）
+    events: [],
   };
 }
 

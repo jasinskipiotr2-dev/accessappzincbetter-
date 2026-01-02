@@ -54,6 +54,8 @@ function ensureBootstrap() {
   db.templates = db.templates || [];
   db.dev_user_openids = db.dev_user_openids || [];
   db.basic_forms = db.basic_forms || []; // ✅ 新增
+  db.safety_agreements = db.safety_agreements || [];
+  db.events = db.events || [];
 
   // ✅ 固定唯一 SUPER_ADMIN
   upsertAdmin(db, {
@@ -372,7 +374,9 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true };
     }
 
-    // 取得安全事項內容
+    // -------------------------
+    // ✅ Safety Content
+    // -------------------------
     case "safetyGetContent": {
       db.safety_rules = db.safety_rules || { eng: "", chs: "", cht: "" };
 
@@ -382,7 +386,9 @@ export async function fakeCallFunction({ name, data }) {
       return { ok: true, text };
     }
 
-    // 提交安全同意
+    // -------------------------
+    // ✅ Safety Submit
+    // -------------------------
     case "safetySubmit": {
       const payload = data || {};
       const role = String(payload.role || "").trim();
@@ -416,6 +422,66 @@ export async function fakeCallFunction({ name, data }) {
 
       dbSet(db);
       return { ok: true, id: record._id };
+    }
+
+    // -------------------------
+    // ✅ Events List (Client history)
+    // -------------------------
+    case "eventsList": {
+      const role = String((data && data.role) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) {
+        throw new Error("Invalid role");
+      }
+
+      const list = (db.events || [])
+        .filter(ev => ev.openid === openid && ev.role === role)
+        .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+
+      return { ok: true, events: list };
+    }
+
+    // -------------------------
+    // ✅ Event Create (ONLY when onboarding final submit)
+    // -------------------------
+    case "eventCreate": {
+      const role = String((data && data.role) || "").trim();
+      const basicFormId = String((data && data.basicFormId) || "").trim();
+      const safetyAgreementId = String((data && data.safetyAgreementId) || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) {
+        throw new Error("Invalid role");
+      }
+      if (!basicFormId || !safetyAgreementId) {
+        throw new Error("Missing basicFormId or safetyAgreementId");
+      }
+
+      // 簡單驗證：確保 id 存在且屬於同 openid+role
+      const bf = (db.basic_forms || []).find(x => x._id === basicFormId && x.openid === openid && x.role === role);
+      if (!bf) throw new Error("Basic form not found");
+
+      const sa = (db.safety_agreements || []).find(x => x._id === safetyAgreementId && x.openid === openid && x.role === role);
+      if (!sa) throw new Error("Safety agreement not found");
+
+      const ev = {
+        _id: genId("ev"),
+        created_at: now(),
+        updated_at: now(),
+        openid,
+        role,
+        status: "submitted",
+
+        basicFormId,
+        safetyAgreementId,
+
+        // 先放簡易摘要（你之後可改更精準）
+        summary: bf.form && (bf.form.purpose || bf.form.cargoInfo || "") ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40) : ""
+      };
+
+      db.events.unshift(ev);
+      db.events = db.events.slice(0, 500);
+
+      dbSet(db);
+      return { ok: true, id: ev._id };
     }
 
     default:

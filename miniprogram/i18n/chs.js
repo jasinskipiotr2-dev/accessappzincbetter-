@@ -144,5 +144,22 @@ module.exports = {
     errUploadFail: "上传失败",
   
     submitted: "已提交"
-  }  
+  },
+
+  // ✅ NEW: events
+  events: {
+    topBarTitle: "入场记录",
+    emptyTitle: "暂无记录",
+    emptyDesc: "点击右下角“+”创建新的入场事件",
+    addNew: "新增",
+
+    entryTime: "入场时间",
+    reason: "原因",
+    status: "状态",
+    statusSubmitted: "已提交",
+    viewDocs: "文件",
+
+    createdJustNow: "已创建",
+    loadFail: "加载记录失败"
+  }
 };

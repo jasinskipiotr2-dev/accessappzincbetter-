@@ -53,7 +53,8 @@ function langToLabel(lang) {
 
 function t(keyPath) {
   const lang = getLang();
-  const obj = LANG_MAP[lang] || LANG_MAP.en;
+  // ✅ 修正：fallback 應該是 eng（你只有 eng/chs/cht）
+  const obj = LANG_MAP[lang] || LANG_MAP.eng;
 
   const keys = keyPath.split(".");
   let result = obj;
@@ -78,7 +79,7 @@ function buildI18n(namespace) {
     case "login":
       return {
         loginButton: t("login.button"),
-        loggingIn: t("login.loggingIn") || "Logging in..."
+        loggingIn: t("login.loggingIn") || "Logging in."
       };
 
     case "role":
@@ -150,7 +151,6 @@ function buildI18n(namespace) {
         submit: t("basicForm.submit"),
         savedOk: t("basicForm.saved"),
 
-        // reset
         reset: t("basicForm.reset"),
         resetTitle: t("basicForm.resetTitle"),
         resetConfirm: t("basicForm.resetConfirm"),
@@ -158,7 +158,6 @@ function buildI18n(namespace) {
         resetCancel: t("basicForm.resetCancel"),
         resetDone: t("basicForm.resetDone"),
 
-        // errors
         errGeneric: t("basicForm.errGeneric"),
         errName: t("basicForm.errName"),
         errPhone: t("basicForm.errPhone"),
@@ -177,38 +176,56 @@ function buildI18n(namespace) {
     case "safetyAgreement":
       return {
         topBarTitle: t("safetyAgreement.topBarTitle"),
-    
+
         rulesTitle: t("safetyAgreement.rulesTitle"),
         rulesFallback: t("safetyAgreement.rulesFallback"),
-    
+
         readTodo: t("safetyAgreement.readTodo"),
         readDone: t("safetyAgreement.readDone"),
-    
+
         agreeText: t("safetyAgreement.agreeText"),
         agreeDisabled: t("safetyAgreement.agreeDisabled"),
-    
+
         signatureTitle: t("safetyAgreement.signatureTitle"),
         signaturePlaceholder: t("safetyAgreement.signaturePlaceholder"),
         signBtn: t("safetyAgreement.signBtn"),
         clearSignBtn: t("safetyAgreement.clearSignBtn"),
-    
+
         submit: t("safetyAgreement.submit"),
-    
+
         signPadTitle: t("safetyAgreement.signPadTitle"),
         padClear: t("safetyAgreement.padClear"),
         padCancel: t("safetyAgreement.padCancel"),
         padSave: t("safetyAgreement.padSave"),
-    
+
         signSaved: t("safetyAgreement.signSaved"),
         signSaveFail: t("safetyAgreement.signSaveFail"),
-    
+
         errNeedRead: t("safetyAgreement.errNeedRead"),
         errNeedAgree: t("safetyAgreement.errNeedAgree"),
         errNeedSign: t("safetyAgreement.errNeedSign"),
         errSubmitFail: t("safetyAgreement.errSubmitFail"),
         errUploadFail: t("safetyAgreement.errUploadFail"),
-    
+
         submitted: t("safetyAgreement.submitted")
+      };
+
+    // ✅ NEW: events
+    case "events":
+      return {
+        topBarTitle: t("events.topBarTitle"),
+        emptyTitle: t("events.emptyTitle"),
+        emptyDesc: t("events.emptyDesc"),
+        addNew: t("events.addNew"),
+
+        entryTime: t("events.entryTime"),
+        reason: t("events.reason"),
+        status: t("events.status"),
+        statusSubmitted: t("events.statusSubmitted"),
+        viewDocs: t("events.viewDocs"),
+
+        createdJustNow: t("events.createdJustNow"),
+        loadFail: t("events.loadFail")
       };
 
     default:
@@ -220,6 +237,7 @@ module.exports = {
   t,
   setLang,
   getLang,
+  initLang,
   getLangOptions,
   langToLabel,
   buildI18n

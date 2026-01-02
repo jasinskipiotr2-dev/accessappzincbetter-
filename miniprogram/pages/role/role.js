@@ -1,7 +1,7 @@
 // miniprogram/pages/role/role.js
 const { buildI18n } = require("../../i18n/index");
 
-function clearClientRecordsByRole(role) {
+function clearDraftByRole(role) {
   // onboarding flags
   wx.removeStorageSync(`OB_BASIC_DONE_V1_${role}`);
   wx.removeStorageSync(`OB_SAFETY_DONE_V1_${role}`);
@@ -38,20 +38,20 @@ Page({
     });
   },
 
-  // ✅ 登出時清掉 onboarding/basic_form/safety_agreement 的 draft & submitted keys
+  // top-bar logout 會清 auth + 清 drafts；這裡保留你原本的 hook
   onLogout() {
-    ["logistics", "supplier", "visitor"].forEach(clearClientRecordsByRole);
+    ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
   },
 
   goLogistics() {
-    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=logistics" });
+    wx.navigateTo({ url: "/pages/events/events?role=logistics" });
   },
 
   goSupplier() {
-    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=supplier" });
+    wx.navigateTo({ url: "/pages/events/events?role=supplier" });
   },
 
   goVisitor() {
-    wx.navigateTo({ url: "/pages/onboarding/onboarding?role=visitor" });
+    wx.navigateTo({ url: "/pages/events/events?role=visitor" });
   }
 });
