@@ -11,9 +11,9 @@ function load() {
 
     // ✅ 安全事項文字（未來 admin 可更新）
     safety_rules: {
-      en: "",
-      zh_CN: "",
-      zh_TW: ""
+      eng: "",
+      chs: "",
+      cht: ""
     },
 
     // ✅ 使用者提交的安全同意紀錄

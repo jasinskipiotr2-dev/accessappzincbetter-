@@ -1,14 +1,14 @@
 // miniprogram/i18n/index.js
-const en = require("./eng");
-const zh_CN = require("./chs");
-const zh_TW = require("./cht");
+const eng = require("./eng");
+const chs = require("./chs");
+const cht = require("./cht");
 
-const LANG_MAP = { en, zh_CN, zh_TW };
+const LANG_MAP = { eng, chs, cht };
 
 const LANG_OPTIONS = [
-  { code: "en", label: "English" },
-  { code: "zh_CN", label: "中文" },
-  { code: "zh_TW", label: "中文(繁體)" }
+  { code: "eng", label: "English" },
+  { code: "chs", label: "中文" },
+  { code: "cht", label: "中文(繁體)" }
 ];
 
 function getLang() {
@@ -16,6 +16,7 @@ function getLang() {
 }
 
 function setLang(lang) {
+  if (!LANG_MAP[lang]) return;
   wx.setStorageSync("lang", lang);
 }
 
@@ -23,11 +24,11 @@ function detectSystemLang() {
   try {
     const sys = wx.getSystemInfoSync();
     const l = (sys.language || "").toLowerCase();
-    if (l === "zh_tw" || l === "zh-hant") return "zh_TW";
-    if (l === "zh_cn" || l === "zh-hans" || l === "zh" || l.startsWith("zh")) return "zh_CN";
-    return "en";
+    if (l === "zh_tw" || l === "zh-hant" || l.includes("hant")) return "cht";
+    if (l === "zh_cn" || l === "zh-hans" || l === "zh" || l.startsWith("zh")) return "chs";
+    return "eng";
   } catch (e) {
-    return "en";
+    return "eng";
   }
 }
 

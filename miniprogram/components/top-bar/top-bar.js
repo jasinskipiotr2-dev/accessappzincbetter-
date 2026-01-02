@@ -38,7 +38,7 @@ Component({
     // settings
     settingsOpen: false,
     langMenuOpen: false,
-    lang: "en",
+    lang: "eng",
     langLabel: "English",
     langOptions: [],
     i18n: buildI18n("common")
@@ -58,7 +58,7 @@ Component({
     },
 
     syncLangUI() {
-      const lang = getLang() || "en";
+      const lang = getLang() || "eng";
       const options = getLangOptions();
       this.setData({
         lang,

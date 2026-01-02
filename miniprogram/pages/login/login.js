@@ -60,7 +60,7 @@ Page({
 
     // language
     langMenuOpen: false,
-    lang: "en",
+    lang: "eng",
     langLabel: "English",
     langOptions: [],
 
@@ -73,7 +73,7 @@ Page({
 
   async onShow() {
     // language (統一從 i18n/index 的 storage 取得)
-    let lang = getLang() || "en";
+    let lang = getLang() || "eng";
     setLang(lang);
 
     const options = getLangOptions(); // [{code,label}]

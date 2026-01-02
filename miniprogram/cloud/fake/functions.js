@@ -374,9 +374,9 @@ export async function fakeCallFunction({ name, data }) {
 
     // 取得安全事項內容
     case "safetyGetContent": {
-      db.safety_rules = db.safety_rules || { en: "", zh_CN: "", zh_TW: "" };
+      db.safety_rules = db.safety_rules || { eng: "", chs: "", cht: "" };
 
-      const lang = wx.getStorageSync("lang") || "en";
+      const lang = wx.getStorageSync("lang") || "eng";
       const text = (db.safety_rules[lang] || "").trim();
 
       return { ok: true, text };
