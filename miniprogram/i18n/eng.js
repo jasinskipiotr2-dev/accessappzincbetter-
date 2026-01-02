@@ -1,4 +1,4 @@
-// miniprogram/i18n/en.js
+// miniprogram/i18n/eng.js
 module.exports = {
   common: {
     settingsLanguage: "Language",

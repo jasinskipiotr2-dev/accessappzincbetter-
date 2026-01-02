@@ -1,7 +1,7 @@
 // miniprogram/i18n/index.js
-const en = require("./en");
-const zh_CN = require("./zh_CN");
-const zh_TW = require("./zh_TW");
+const en = require("./eng");
+const zh_CN = require("./chs");
+const zh_TW = require("./cht");
 
 const LANG_MAP = { en, zh_CN, zh_TW };
 

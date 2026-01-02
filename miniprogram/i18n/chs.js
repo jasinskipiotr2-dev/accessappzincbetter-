@@ -1,4 +1,4 @@
-// miniprogram/i18n/zh_CN.js
+// miniprogram/i18n/chs.js
 module.exports = {
   common: {
     settingsLanguage: "语言",
