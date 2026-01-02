@@ -93,3 +93,12 @@
   opacity: 0.6;
   line-height: 1.35;
 }
+
+.ob-cancel {
+  margin-top: 22rpx;
+  border-radius: 18rpx;
+  height: 96rpx;
+  font-size: 40rpx;
+  border-color: rgba(180, 35, 24, 0.45);
+  color: #b42318;
+}

@@ -33,7 +33,9 @@ Page({
     _ctx: null,
     _drawing: false,
     _lastX: 0,
-    _lastY: 0
+    _lastY: 0,
+
+    _submitting: false
   },
 
   async onLoad(options) {
@@ -80,7 +82,6 @@ Page({
     }
 
     this.setData({ rulesText: text });
-
     wx.nextTick(() => this.afterRulesRenderedCheck());
   },
 
@@ -166,8 +167,13 @@ Page({
     wx.setStorageSync(keyDraft(this.data.role), JSON.stringify(d));
   },
 
+  clearDraft() {
+    wx.removeStorageSync(keyDraft(this.data.role));
+  },
+
   onUnload() {
-    this.saveDraft();
+    // 若沒提交成功，保留草稿
+    if (!this.data._submitting) this.saveDraft();
   },
 
   /* ================= Signature ================= */
@@ -259,8 +265,9 @@ Page({
 
   /* ================= Submit ================= */
 
-  submit() {
+  async submit() {
     const i18n = this.data.i18n;
+    if (this.data._submitting) return;
 
     if (!this.data.hasRead) {
       wx.showToast({ title: i18n.errNeedRead, icon: "none" });
@@ -275,23 +282,40 @@ Page({
       return;
     }
 
-    // onboarding 標記完成
-    wx.setStorageSync(keySafetyDone(this.data.role), true);
+    this.setData({ _submitting: true });
 
-    if (!wx.getStorageSync(keySafetyRecordId(this.data.role))) {
-      wx.setStorageSync(
-        keySafetyRecordId(this.data.role),
-        `safety_${Date.now()}`
-      );
+    try {
+      // ✅ 真正寫入 DB：取得 sa_xxx 的 id（這個 id 才能被 eventCreate 找到）
+      const res = await callFunction({
+        name: "safetySubmit",
+        data: {
+          role: this.data.role,
+          rulesText: this.data.rulesText,
+          signatureLocalPath: this.data.signaturePath
+        }
+      });
+
+      const id = res && res.id ? String(res.id) : "";
+      if (!id) throw new Error("Safety submit failed: missing id");
+
+      // ✅ onboarding 標記完成 + 寫入正確 recordId
+      wx.setStorageSync(keySafetyDone(this.data.role), true);
+      wx.setStorageSync(keySafetyRecordId(this.data.role), id);
+
+      // ✅ 清掉 safety draft（避免下次進來看到舊簽名）
+      this.clearDraft();
+
+      wx.showToast({ title: i18n.submitted, icon: "success" });
+
+      setTimeout(() => {
+        wx.navigateBack({ delta: 1 });
+      }, 350);
+    } catch (e) {
+      wx.showToast({
+        title: (e && e.message) || (i18n.errSubmitFail || "Submit failed"),
+        icon: "none"
+      });
+      this.setData({ _submitting: false });
     }
-
-    wx.showToast({
-      title: i18n.submitted,
-      icon: "success"
-    });
-
-    setTimeout(() => {
-      wx.navigateBack({ delta: 1 });
-    }, 400);
   }
 });

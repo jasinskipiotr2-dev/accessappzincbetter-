@@ -33,8 +33,20 @@ module.exports = {
     done: "已完成",
 
     submit: "提交审核",
+    resubmit: "修改后重新提交",
     submitHint: "完成以上两项后才可提交审核。",
     submitted: "已提交",
+    resubmitted: "已提交",
+
+    errSubmitFail: "提交失败",
+
+    cancelEntry: "取消入场",
+    cancelConfirmTitle: "确认取消",
+    cancelConfirmBody: "取消后将无法恢复，确定要取消入场申请吗？",
+    confirm: "确定",
+    cancel: "返回",
+    cancelledToast: "已取消",
+
     safetyNotReady: "安全同意书页面尚未完成"
   },
 

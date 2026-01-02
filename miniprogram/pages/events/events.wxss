@@ -5,7 +5,7 @@
 }
 
 .ev-content {
-  padding: 26rpx 28rpx 140rpx; /* 底部留空避免 FAB 擋住 */
+  padding: 166rpx 28rpx 140rpx; /* 底部留空避免 FAB 擋住 */
 }
 
 .ev-tip {
@@ -112,6 +112,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ✅ 新增：拒絕（紅） */
+.ev-status.reject {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.06);
+}
+
+/* ✅ 新增：取消（灰） */
+.ev-status.cancel {
+  color: #667085;
+  border-color: rgba(102, 112, 133, 0.25);
+  background: rgba(102, 112, 133, 0.06);
 }
 
 /* Floating button */

@@ -21,6 +21,24 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
 }
 
+function statusMeta(status, i18n) {
+  // i18n 若尚未加 key，會 fallback 到中文
+  const map = {
+    entry_pending:   { text: i18n.statusEntryPending   || "入廠審核中", class: "pending" },
+    entry_approved:  { text: i18n.statusEntryApproved  || "入廠核准",   class: "ok" },
+    exit_pending:    { text: i18n.statusExitPending    || "出廠審核中", class: "pending" },
+    exit_approved:   { text: i18n.statusExitApproved   || "出廠核准",   class: "ok" },
+    entry_rejected:  { text: i18n.statusEntryRejected  || "入廠拒絕",   class: "reject" },
+    exit_rejected:   { text: i18n.statusExitRejected   || "出廠拒絕",   class: "reject" },
+    cancelled:       { text: i18n.statusCancelled      || "已取消",     class: "cancel" },
+
+    // ✅ 舊資料相容：submitted 視為入廠審核中
+    submitted:       { text: i18n.statusEntryPending   || "入廠審核中", class: "pending" }
+  };
+
+  return map[status] || { text: i18n.statusUnknown || "未知狀態", class: "pending" };
+}
+
 Page({
   data: {
     role: "logistics",
@@ -68,21 +86,19 @@ Page({
       const i18n = this.data.i18n;
 
       const mapped = list.map(ev => {
-        const status = ev.status || "submitted";
-        const statusText = status === "submitted" ? i18n.statusSubmitted : i18n.statusUnknown;
-        const statusClass = status === "submitted" ? "ok" : "pending";
-
-        // title / summary：先做最簡單版本（你之後可改更細）
-        const title = i18n.itemTitle; // 例如 "Event"
-        const summary = ev.summary || i18n.itemSummaryFallback;
+        const st = String(ev.status || "entry_pending");
+        const meta = statusMeta(st, i18n);
 
         return {
           ...ev,
+          status: st,
           createdAtText: fmtTime(ev.created_at || Date.now()),
-          statusText,
-          statusClass,
-          title,
-          summary
+          statusText: meta.text,
+          statusClass: meta.class,
+
+          // title / summary 先沿用你原本策略
+          title: i18n.itemTitle || "Event",
+          summary: ev.summary || i18n.itemSummaryFallback || ""
         };
       });
 
@@ -99,15 +115,21 @@ Page({
     // ✅ 開新事件：清掉 draft/進度，然後進 onboarding
     const role = this.data.role;
     clearDraftByRole(role);
-
-    wx.navigateTo({
-      url: `/pages/onboarding/onboarding?role=${role}&new=1`
-    });
+    wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&new=1` });
   },
 
   openEvent(e) {
     const id = e.currentTarget.dataset.id;
-    // TODO：你之後做「事件詳情/文件」頁面
-    wx.showToast({ title: `TODO: open ${id}`, icon: "none" });
+    const status = e.currentTarget.dataset.status;
+
+    // ✅ 只有「入廠審核中 / 入廠拒絕」可進 onboarding 並顯示取消入場
+    if (status === "entry_pending" || status === "entry_rejected" || status === "submitted") {
+      wx.navigateTo({
+        url: `/pages/onboarding/onboarding?role=${this.data.role}&eventId=${id}`
+      });
+      return;
+    }
+
+    wx.showToast({ title: this.data.i18n.todoOpenDetail || "此狀態暫不支援編輯", icon: "none" });
   }
 });

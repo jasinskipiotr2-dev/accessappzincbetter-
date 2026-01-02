@@ -1,4 +1,4 @@
-<!--pages/onboarding/onboarding.wxml-->
+<!-- pages/onboarding/onboarding.wxml -->
 <view class="ob-page">
   <top-bar
     id="topbar"
@@ -39,18 +39,30 @@
       </view>
     </view>
 
-    <!-- Submit (enabled only when both done) -->
-    <button
-      class="ob-submit"
-      type="primary"
-      disabled="{{!canSubmit}}"
-      bindtap="finalSubmit"
-    >
-      {{i18n.submit}}
-    </button>
+    <!-- ✅ 新事件 + 既有事件(可編輯) 都顯示 Submit -->
+    <view wx:if="{{canShowSubmit}}">
+      <button
+        class="ob-submit"
+        type="primary"
+        disabled="{{!canSubmit}}"
+        bindtap="finalSubmit"
+      >
+        {{submitText}}
+      </button>
 
-    <view wx:if="{{!canSubmit}}" class="ob-hint">
-      {{i18n.submitHint}}
+      <view wx:if="{{!canSubmit}}" class="ob-hint">
+        {{i18n.submitHint}}
+      </view>
     </view>
+
+    <!-- ✅ 既有事件：允許取消入場 -->
+    <button
+      wx:if="{{canCancelEntry}}"
+      class="ob-cancel"
+      plain="true"
+      bindtap="cancelEntry"
+    >
+      {{i18n.cancelEntry}}
+    </button>
   </view>
 </view>

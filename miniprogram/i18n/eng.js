@@ -33,8 +33,20 @@ module.exports = {
     done: "Done",
 
     submit: "Submit for Review",
+    resubmit: "Update & Resubmit",
     submitHint: "Complete both steps to enable submission.",
     submitted: "Submitted",
+    resubmitted: "Submitted",
+
+    errSubmitFail: "Submit failed",
+
+    cancelEntry: "Cancel entry",
+    cancelConfirmTitle: "Cancel entry",
+    cancelConfirmBody: "After cancellation it cannot be restored. Do you want to cancel this entry request?",
+    confirm: "Confirm",
+    cancel: "Back",
+    cancelledToast: "Cancelled",
+
     safetyNotReady: "Safety page is not ready yet"
   },
 

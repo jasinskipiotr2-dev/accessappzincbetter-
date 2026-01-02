@@ -425,6 +425,34 @@ export async function fakeCallFunction({ name, data }) {
     }
 
     // -------------------------
+    // ✅ Basic Get
+    // -------------------------
+    case "basicGet": {
+      const role = String((data && data.role) || "").trim();
+      const id = String((data && data.id) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!id) throw new Error("Missing id");
+
+      const record = (db.basic_forms || []).find(x => x._id === id && x.openid === requesterOpenid && x.role === role);
+      if (!record) throw new Error("Basic form not found");
+      return { ok: true, basicForm: record };
+    }
+
+    // -------------------------
+    // ✅ Safety Get
+    // -------------------------
+    case "safetyGet": {
+      const role = String((data && data.role) || "").trim();
+      const id = String((data && data.id) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!id) throw new Error("Missing id");
+
+      const record = (db.safety_agreements || []).find(x => x._id === id && x.openid === requesterOpenid && x.role === role);
+      if (!record) throw new Error("Safety agreement not found");
+      return { ok: true, safetyAgreement: record };
+    }
+
+    // -------------------------
     // ✅ Events List (Client history)
     // -------------------------
     case "eventsList": {
@@ -434,10 +462,27 @@ export async function fakeCallFunction({ name, data }) {
       }
 
       const list = (db.events || [])
-        .filter(ev => ev.openid === openid && ev.role === role)
+        .filter(ev => ev.openid === requesterOpenid && ev.role === role)
         .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
       return { ok: true, events: list };
+    }
+
+    // -------------------------
+    // ✅ Event Get
+    // -------------------------
+    case "eventGet": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+
+      const ev = (db.events || []).find(x =>
+        x._id === eventId && x.openid === requesterOpenid && x.role === role
+      );
+      if (!ev) throw new Error("Event not found");
+
+      return { ok: true, event: ev };
     }
 
     // -------------------------
@@ -455,26 +500,39 @@ export async function fakeCallFunction({ name, data }) {
         throw new Error("Missing basicFormId or safetyAgreementId");
       }
 
-      // 簡單驗證：確保 id 存在且屬於同 openid+role
-      const bf = (db.basic_forms || []).find(x => x._id === basicFormId && x.openid === openid && x.role === role);
+      // 確保 basic form 存在且屬於同 openid + role
+      const bf = (db.basic_forms || []).find(
+        x => x._id === basicFormId && x.openid === requesterOpenid && x.role === role
+      );
       if (!bf) throw new Error("Basic form not found");
 
-      const sa = (db.safety_agreements || []).find(x => x._id === safetyAgreementId && x.openid === openid && x.role === role);
-      if (!sa) throw new Error("Safety agreement not found");
+      // ✅ 更可診斷：先查 id 是否存在
+      const saById = (db.safety_agreements || []).find(x => x._id === safetyAgreementId);
+      if (!saById) throw new Error("Safety agreement id does not exist");
+
+      if (saById.openid !== requesterOpenid) {
+        throw new Error("Safety agreement openid mismatch");
+      }
+      if (saById.role !== role) {
+        throw new Error(`Safety agreement role mismatch: expected ${role}, got ${saById.role}`);
+      }
 
       const ev = {
         _id: genId("ev"),
         created_at: now(),
         updated_at: now(),
-        openid,
-        role,
-        status: "submitted",
 
+        // ✅ 修正：不要用 openid 變數，使用 requesterOpenid
+        openid: requesterOpenid,
+        role,
+
+        status: "entry_pending",
         basicFormId,
         safetyAgreementId,
-
-        // 先放簡易摘要（你之後可改更精準）
-        summary: bf.form && (bf.form.purpose || bf.form.cargoInfo || "") ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40) : ""
+        summary:
+          bf.form && (bf.form.purpose || bf.form.cargoInfo || "")
+            ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40)
+            : ""
       };
 
       db.events.unshift(ev);
@@ -482,6 +540,72 @@ export async function fakeCallFunction({ name, data }) {
 
       dbSet(db);
       return { ok: true, id: ev._id };
+    }
+
+    // -------------------------
+    // ✅ Event Resubmit (update docs + back to entry_pending)
+    // -------------------------
+    case "eventResubmit": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+      const basicFormId = String((data && data.basicFormId) || "").trim();
+      const safetyAgreementId = String((data && data.safetyAgreementId) || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+      if (!basicFormId || !safetyAgreementId) throw new Error("Missing basicFormId or safetyAgreementId");
+
+      const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
+      if (!ev) throw new Error("Event not found");
+
+      const st = String(ev.status || "");
+      if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
+        throw new Error("This event cannot be edited");
+      }
+
+      const bf = (db.basic_forms || []).find(x => x._id === basicFormId && x.openid === requesterOpenid && x.role === role);
+      if (!bf) throw new Error("Basic form not found");
+
+      const sa = (db.safety_agreements || []).find(x => x._id === safetyAgreementId && x.openid === requesterOpenid && x.role === role);
+      if (!sa) throw new Error("Safety agreement not found");
+
+      ev.basicFormId = basicFormId;
+      ev.safetyAgreementId = safetyAgreementId;
+      ev.updated_at = now();
+      ev.status = "entry_pending"; // 重新回到審核中
+      ev.summary = bf.form && (bf.form.purpose || bf.form.cargoInfo || "")
+        ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40)
+        : (ev.summary || "");
+
+      dbSet(db);
+      return { ok: true };
+    }
+
+    // -------------------------
+    // ✅ Event Cancel (only entry_pending / entry_rejected)
+    // -------------------------
+    case "eventCancel": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+
+      const ev = (db.events || []).find(x =>
+        x._id === eventId && x.openid === requesterOpenid && x.role === role
+      );
+      if (!ev) throw new Error("Event not found");
+
+      // 舊資料 submitted 也允許取消（視為 entry_pending）
+      const st = String(ev.status || "");
+      if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
+        throw new Error("This event cannot be cancelled");
+      }
+
+      ev.status = "cancelled";
+      ev.updated_at = now();
+
+      dbSet(db);
+      return { ok: true };
     }
 
     default:

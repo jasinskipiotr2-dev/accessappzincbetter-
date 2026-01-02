@@ -24,6 +24,7 @@
         wx:key="_id"
         bindtap="openEvent"
         data-id="{{item._id}}"
+        data-status="{{item.status}}"
       >
         <view class="ev-row">
           <text class="ev-time">{{item.createdAtText}}</text>

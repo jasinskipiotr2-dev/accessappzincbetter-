@@ -93,18 +93,30 @@ function buildI18n(namespace) {
     case "onboarding":
       return {
         topBarTitle: t("onboarding.topBarTitle"),
-
+    
         stepBasicTitle: t("onboarding.stepBasicTitle"),
         stepBasicDesc: t("onboarding.stepBasicDesc"),
         stepSafetyTitle: t("onboarding.stepSafetyTitle"),
         stepSafetyDesc: t("onboarding.stepSafetyDesc"),
-
+    
         todo: t("onboarding.todo"),
         done: t("onboarding.done"),
-
+    
         submit: t("onboarding.submit"),
+        resubmit: t("onboarding.resubmit"),
         submitHint: t("onboarding.submitHint"),
         submitted: t("onboarding.submitted"),
+        resubmitted: t("onboarding.resubmitted"),
+        errSubmitFail: t("onboarding.errSubmitFail"),
+    
+        // ✅ Cancel Entry i18n
+        cancelEntry: t("onboarding.cancelEntry"),
+        cancelConfirmTitle: t("onboarding.cancelConfirmTitle"),
+        cancelConfirmBody: t("onboarding.cancelConfirmBody"),
+        confirm: t("onboarding.confirm"),
+        cancel: t("onboarding.cancel"),
+        cancelledToast: t("onboarding.cancelledToast"),
+    
         safetyNotReady: t("onboarding.safetyNotReady")
       };
 

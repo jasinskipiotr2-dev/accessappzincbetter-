@@ -59,6 +59,19 @@ const DEFAULT_FORM = {
   invitee: ""
 };
 
+// ✅ 相容兩種 draft 格式：
+// 1) 平鋪：{name, phone, ...}
+// 2) 包一層：{form:{name, phone, ...}}
+function normalizeDraftObject(parsed) {
+  if (!parsed || typeof parsed !== "object") return null;
+
+  // 如果是 { form: {...} } 就取 parsed.form
+  if (parsed.form && typeof parsed.form === "object") return parsed.form;
+
+  // 否則就當作平鋪物件
+  return parsed;
+}
+
 Page({
   data: {
     role: "logistics",
@@ -103,8 +116,11 @@ Page({
     try {
       const raw = wx.getStorageSync(draftKey(role));
       if (!raw) return { ...DEFAULT_FORM };
+
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-      return { ...DEFAULT_FORM, ...(parsed || {}) };
+      const obj = normalizeDraftObject(parsed);
+
+      return { ...DEFAULT_FORM, ...(obj || {}) };
     } catch (e) {
       return { ...DEFAULT_FORM };
     }
@@ -121,6 +137,7 @@ Page({
   saveDraftNow() {
     try {
       const role = this.data.role;
+      // ✅ 仍維持「平鋪」存法（跟你原本一致）
       wx.setStorageSync(draftKey(role), JSON.stringify(this.data.form || {}));
     } catch (e) {}
   },
