@@ -44,9 +44,15 @@
     <view class="lang">
       <image class="lang-icon" src="/assets/icons/language.png" mode="aspectFit" bindtap="toggleLangMenu" />
       <view class="lang-menu {{langMenuOpen ? 'open' : ''}}">
-        <view class="lang-item" data-lang="en" bindtap="selectLang">English</view>
-        <view class="lang-item" data-lang="zh_CN" bindtap="selectLang">中文</view>
-        <view class="lang-item" data-lang="zh_TW" bindtap="selectLang">中文(繁體)</view>
+        <view
+          wx:for="{{langOptions}}"
+          wx:key="code"
+          class="lang-item"
+          data-lang="{{item.code}}"
+          bindtap="selectLang"
+        >
+          {{item.label}}
+        </view>
       </view>
     </view>
   </view>

@@ -19,6 +19,28 @@ function setLang(lang) {
   wx.setStorageSync("lang", lang);
 }
 
+function detectSystemLang() {
+  try {
+    const sys = wx.getSystemInfoSync();
+    const l = (sys.language || "").toLowerCase();
+    if (l === "zh_tw" || l === "zh-hant") return "zh_TW";
+    if (l === "zh_cn" || l === "zh-hans" || l === "zh" || l.startsWith("zh")) return "zh_CN";
+    return "en";
+  } catch (e) {
+    return "en";
+  }
+}
+
+// ✅ 統一初始化語言：只在 app.js onLaunch 呼叫
+function initLang() {
+  let lang = getLang();
+  if (!lang) {
+    lang = detectSystemLang();
+    setLang(lang);
+  }
+  return lang;
+}
+
 function getLangOptions() {
   return LANG_OPTIONS.slice();
 }

@@ -1,6 +1,6 @@
 // miniprogram/pages/login/login.js
 import { callFunction } from "../../cloud/index";
-const { buildI18n, setLang, getLang } = require("../../i18n/index");
+const { buildI18n, setLang, getLang, getLangOptions, langToLabel } = require("../../i18n/index");
 const { ENV } = require("../../config/env");
 
 const DEV_OPENID_KEY = "DEV_CURRENT_OPENID";
@@ -13,18 +13,6 @@ const DEFAULT_OPENIDS = [
   "fake-admin-logistics",
   "fake-user-example"
 ];
-
-function detectSystemLang() {
-  try {
-    const sys = wx.getSystemInfoSync();
-    const l = (sys.language || "").toLowerCase();
-    if (l === "zh_tw" || l === "zh-hant") return "zh_TW";
-    if (l === "zh_cn" || l === "zh-hans" || l === "zh" || l.startsWith("zh")) return "zh_CN";
-    return "en";
-  } catch (e) {
-    return "en";
-  }
-}
 
 function shortOpenid(openid) {
   const s = String(openid || "");
@@ -69,9 +57,14 @@ Page({
   data: {
     loading: false,
     i18n: {},
+
+    // language
     langMenuOpen: false,
     lang: "en",
+    langLabel: "English",
+    langOptions: [],
 
+    // fake dev
     isFake: false,
     devMenuOpen: false,
     devOpenidLabel: "",
@@ -79,31 +72,29 @@ Page({
   },
 
   async onShow() {
-    // Language init
-    let lang = getLang();
-    if (!lang) {
-      lang = detectSystemLang();
-      setLang(lang);
-    }
+    // language (統一從 i18n/index 的 storage 取得)
+    let lang = getLang() || "en";
+    setLang(lang);
 
-    const isFake = !!ENV.USE_FAKE_CLOUD;
+    const options = getLangOptions(); // [{code,label}]
+    const isFake = !!(ENV && ENV.USE_FAKE_CLOUD);
 
-    // Default dev openid in fake
+    // ensure current DEV openid exists (fake only)
     if (isFake && !wx.getStorageSync(DEV_OPENID_KEY)) {
-      wx.setStorageSync(DEV_OPENID_KEY, DEFAULT_OPENIDS[0]); // fake-super-admin
+      wx.setStorageSync(DEV_OPENID_KEY, DEFAULT_OPENIDS[0]);
     }
 
     const devOpenidItems = await this.reloadDevOpenidItems(isFake);
 
     this.setData({
       lang,
+      langLabel: langToLabel(lang),
+      langOptions: options,
       i18n: buildI18n("login"),
-      langMenuOpen: false,
 
       isFake,
-      devMenuOpen: false,
-      devOpenidItems,
-      devOpenidLabel: isFake ? getDevOpenidLabel() : ""
+      devOpenidLabel: isFake ? getDevOpenidLabel() : "",
+      devOpenidItems
     });
   },
 
@@ -140,8 +131,15 @@ Page({
 
   selectLang(e) {
     const lang = e.currentTarget.dataset.lang;
+    if (!lang) return;
+
     setLang(lang);
-    this.setData({ lang, i18n: buildI18n("login"), langMenuOpen: false });
+    this.setData({
+      lang,
+      langLabel: langToLabel(lang),
+      i18n: buildI18n("login"),
+      langMenuOpen: false
+    });
   },
 
   // ---------- DEV OpenID menu (FAKE only) ----------
@@ -218,11 +216,13 @@ Page({
 
         try {
           // 1) remove from local list
-          const users = loadLocalDevUsers().filter(u => String(u) !== openid);
+          const users = loadLocalDevUsers().filter((u) => String(u) !== openid);
           saveLocalDevUsers(users);
 
-          // 2) remove from fake DB list (requires fake function case: devDeleteUserOpenid)
-          await callFunction({ name: "devDeleteUserOpenid", data: { openid } });
+          // 2) remove from fake DB list (optional)
+          try {
+            await callFunction({ name: "devDeleteUserOpenid", data: { openid } });
+          } catch (_) {}
 
           // 3) if current dev openid is deleted, fallback to super admin
           const current = wx.getStorageSync(DEV_OPENID_KEY);
@@ -230,19 +230,12 @@ Page({
             wx.setStorageSync(DEV_OPENID_KEY, DEFAULT_OPENIDS[0]);
           }
 
-          // 4) remove from UI immediately
-          const filtered = (this.data.devOpenidItems || []).filter(x => x.openid !== openid);
-          this.setData({
-            devOpenidItems: filtered,
-            devOpenidLabel: getDevOpenidLabel(),
-            devMenuOpen: false
-          });
-
-          // 5) reload from sources to ensure sync
+          // 4) reload UI
           const devOpenidItems = await this.reloadDevOpenidItems(true);
           this.setData({
             devOpenidItems,
-            devOpenidLabel: getDevOpenidLabel()
+            devOpenidLabel: getDevOpenidLabel(),
+            devMenuOpen: false
           });
 
           wx.showToast({ title: "Deleted", icon: "success" });
@@ -265,7 +258,13 @@ Page({
     wx.showLoading({ title: this.data.i18n.loggingIn || "Logging in..." });
 
     try {
-      const res = await callFunction({ name: "authLogin", data: {} });
+      // ✅ 重要：FAKE 模式必須把目前選的 openid 傳給 authLogin
+      const data = {};
+      if (this.data.isFake) {
+        data.openid = wx.getStorageSync(DEV_OPENID_KEY) || DEFAULT_OPENIDS[0];
+      }
+
+      const res = await callFunction({ name: "authLogin", data });
 
       wx.setStorageSync("auth", res);
 
