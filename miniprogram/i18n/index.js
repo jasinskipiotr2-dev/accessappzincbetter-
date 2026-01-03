@@ -229,16 +229,26 @@ function buildI18n(namespace) {
         emptyTitle: t("events.emptyTitle"),
         emptyDesc: t("events.emptyDesc"),
         addNew: t("events.addNew"),
-
+    
         entryTime: t("events.entryTime"),
         reason: t("events.reason"),
         status: t("events.status"),
         statusSubmitted: t("events.statusSubmitted"),
         viewDocs: t("events.viewDocs"),
-
+    
         createdJustNow: t("events.createdJustNow"),
-        loadFail: t("events.loadFail")
-      };
+        loadFail: t("events.loadFail"),
+    
+        // ✅ NEW: status i18n keys (for statusMeta)
+        statusEntryPending: t("events.statusEntryPending"),
+        statusEntryApproved: t("events.statusEntryApproved"),
+        statusExitPending: t("events.statusExitPending"),
+        statusExitApproved: t("events.statusExitApproved"),
+        statusEntryRejected: t("events.statusEntryRejected"),
+        statusExitRejected: t("events.statusExitRejected"),
+        statusCancelled: t("events.statusCancelled"),
+        statusUnknown: t("events.statusUnknown")
+      };    
 
     default:
       return {};

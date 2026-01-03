@@ -164,14 +164,24 @@ module.exports = {
     emptyTitle: "暂无记录",
     emptyDesc: "点击右下角“+”创建新的入场事件",
     addNew: "新增",
-
+  
     entryTime: "入场时间",
     reason: "原因",
     status: "状态",
     statusSubmitted: "已提交",
     viewDocs: "文件",
-
+  
     createdJustNow: "已创建",
-    loadFail: "加载记录失败"
-  }
+    loadFail: "加载记录失败",
+  
+    // ✅ NEW: status labels
+    statusEntryPending: "入厂审核中",
+    statusEntryApproved: "入厂核准",
+    statusExitPending: "出厂审核中",
+    statusExitApproved: "出厂核准",
+    statusEntryRejected: "入厂拒绝",
+    statusExitRejected: "出厂拒绝",
+    statusCancelled: "已取消",
+    statusUnknown: "未知状态"
+  }  
 };

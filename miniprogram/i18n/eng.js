@@ -164,14 +164,24 @@ module.exports = {
     emptyTitle: "No events yet",
     emptyDesc: "Tap + to start a new event",
     addNew: "New",
-
+  
     entryTime: "Entry time",
     reason: "Reason",
     status: "Status",
     statusSubmitted: "Submitted",
     viewDocs: "Documents",
-
+  
     createdJustNow: "Created",
-    loadFail: "Failed to load events"
-  }
+    loadFail: "Failed to load events",
+  
+    // ✅ NEW: status labels
+    statusEntryPending: "Entry pending review",
+    statusEntryApproved: "Entry approved",
+    statusExitPending: "Exit pending review",
+    statusExitApproved: "Exit approved",
+    statusEntryRejected: "Entry rejected",
+    statusExitRejected: "Exit rejected",
+    statusCancelled: "Cancelled",
+    statusUnknown: "Unknown status"
+  }  
 };

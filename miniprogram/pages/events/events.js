@@ -22,21 +22,21 @@ function clearDraftByRole(role) {
 }
 
 function statusMeta(status, i18n) {
-  // i18n 若尚未加 key，會 fallback 到中文
+  // ✅ Default fallback is English (when i18n keys missing)
   const map = {
-    entry_pending:   { text: i18n.statusEntryPending   || "入廠審核中", class: "pending" },
-    entry_approved:  { text: i18n.statusEntryApproved  || "入廠核准",   class: "ok" },
-    exit_pending:    { text: i18n.statusExitPending    || "出廠審核中", class: "pending" },
-    exit_approved:   { text: i18n.statusExitApproved   || "出廠核准",   class: "ok" },
-    entry_rejected:  { text: i18n.statusEntryRejected  || "入廠拒絕",   class: "reject" },
-    exit_rejected:   { text: i18n.statusExitRejected   || "出廠拒絕",   class: "reject" },
-    cancelled:       { text: i18n.statusCancelled      || "已取消",     class: "cancel" },
+    entry_pending:   { text: i18n.statusEntryPending   || "Entry pending review", class: "pending" },
+    entry_approved:  { text: i18n.statusEntryApproved  || "Entry approved",       class: "ok" },
+    exit_pending:    { text: i18n.statusExitPending    || "Exit pending review",  class: "pending" },
+    exit_approved:   { text: i18n.statusExitApproved   || "Exit approved",        class: "ok" },
+    entry_rejected:  { text: i18n.statusEntryRejected  || "Entry rejected",       class: "reject" },
+    exit_rejected:   { text: i18n.statusExitRejected   || "Exit rejected",        class: "reject" },
+    cancelled:       { text: i18n.statusCancelled      || "Cancelled",            class: "cancel" },
 
-    // ✅ 舊資料相容：submitted 視為入廠審核中
-    submitted:       { text: i18n.statusEntryPending   || "入廠審核中", class: "pending" }
+    // ✅ backward compatibility: submitted treated as entry_pending
+    submitted:       { text: i18n.statusEntryPending   || "Entry pending review", class: "pending" }
   };
 
-  return map[status] || { text: i18n.statusUnknown || "未知狀態", class: "pending" };
+  return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
 }
 
 Page({

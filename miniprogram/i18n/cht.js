@@ -46,7 +46,7 @@ module.exports = {
     confirm: "確定",
     cancel: "返回",
     cancelledToast: "已取消",
-    
+
     safetyNotReady: "安全同意書頁面尚未完成"
   },
 
@@ -172,6 +172,16 @@ module.exports = {
     viewDocs: "文件",
 
     createdJustNow: "已建立",
-    loadFail: "載入紀錄失敗"
+    loadFail: "載入紀錄失敗",
+
+    // ✅ NEW: status labels
+    statusEntryPending: "入廠審核中",
+    statusEntryApproved: "入廠核准",
+    statusExitPending: "出廠審核中",
+    statusExitApproved: "出廠核准",
+    statusEntryRejected: "入廠拒絕",
+    statusExitRejected: "出廠拒絕",
+    statusCancelled: "已取消",
+    statusUnknown: "未知狀態"
   }
 };
