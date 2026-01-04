@@ -210,5 +210,30 @@ module.exports = {
 
     toastNoPermission: "權限不足",
     toastComingSoon: "功能開發中"
+  },
+
+  adminEventCenter: {
+    topBarTitle: "出入審核",
+    tabPending: "待審核",
+    tabApproved: "通過",
+    tabRejected: "拒絕",
+    tabCancelled: "取消",
+  
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+    roleUnknown: "未知",
+  
+    unknownName: "未知姓名",
+    unknownPlate: "無車牌",
+  
+    loading: "載入中...",
+    emptyTitle: "目前沒有紀錄",
+    emptyDesc: "此標籤頁沒有事件。",
+    noMore: "沒有更多了",
+    loadFail: "載入失敗",
+  
+    top: "Top",
+    todoOpenDetail: "詳情頁（待做）"
   }
 };

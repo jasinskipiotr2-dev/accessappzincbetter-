@@ -155,6 +155,25 @@ function validateBySchema(role, form) {
   }
 }
 
+function deriveNamePlate(role, form) {
+  const f = form || {};
+  if (role === "logistics") {
+    const name = String(f.driverName || f.name || "").trim();
+    const plate = String(
+      f.plateNumberFull ||
+      ((f.plateProvince || "") + (f.plateNumber || "")) ||
+      f.plateNumber ||
+      ""
+    ).trim();
+    return { name, plate };
+  }
+
+  // supplier / visitor
+  const name = String(f.name || "").trim();
+  const plate = String(f.plateNumberFull || f.plateNumber || f.plate || "").trim();
+  return { name, plate };
+}
+
 export async function fakeCallFunction({ name, data }) {
   ensureBootstrap();
 
@@ -517,6 +536,8 @@ export async function fakeCallFunction({ name, data }) {
         throw new Error(`Safety agreement role mismatch: expected ${role}, got ${saById.role}`);
       }
 
+      const np = deriveNamePlate(role, bf.form || {});
+
       const ev = {
         _id: genId("ev"),
         created_at: now(),
@@ -529,6 +550,11 @@ export async function fakeCallFunction({ name, data }) {
         status: "entry_pending",
         basicFormId,
         safetyAgreementId,
+
+        // ✅ denormalize for admin card summary
+        personName: np.name,
+        plateNumber: np.plate,
+
         summary:
           bf.form && (bf.form.purpose || bf.form.cargoInfo || "")
             ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40)
@@ -569,6 +595,10 @@ export async function fakeCallFunction({ name, data }) {
       const sa = (db.safety_agreements || []).find(x => x._id === safetyAgreementId && x.openid === requesterOpenid && x.role === role);
       if (!sa) throw new Error("Safety agreement not found");
 
+      const np = deriveNamePlate(role, bf.form || {});
+      ev.personName = np.name;
+      ev.plateNumber = np.plate;
+
       ev.basicFormId = basicFormId;
       ev.safetyAgreementId = safetyAgreementId;
       ev.updated_at = now();
@@ -607,6 +637,72 @@ export async function fakeCallFunction({ name, data }) {
       dbSet(db);
       return { ok: true };
     }
+
+    // -------------------------
+    // ✅ Admin Events List
+    // -------------------------
+    case "adminEventsList": {
+      const me = requireAdmin(db, requesterOpenid);
+    
+      const payload = data || {};
+      const tab = String(payload.tab || payload.statusGroup || "pending");      // pending | approved | rejected | cancelled
+      const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
+      const cursor = Math.max(0, Number(payload.cursor || 0)); // offset-based cursor for fake mode
+    
+      // time filter (reserved)
+      const startTime = payload.startTime ? Number(payload.startTime) : null;
+      const endTime = payload.endTime ? Number(payload.endTime) : null;
+    
+      // ✅ allowed roles by admin level
+      let allowedRoles = ["logistics", "supplier", "visitor"];
+      if (me.role === ROLE.ADMIN) {
+        // ADMIN: only roles included in scopes
+        allowedRoles = allowedRoles.filter(r => (me.scopes || []).includes(r));
+        if (allowedRoles.length === 0) throw new Error("Permission denied");
+      }
+      // SUPER / SENIOR: can see all (regardless of scopes)
+    
+      const TAB_STATUS = {
+        pending:   ["entry_pending", "exit_pending", "submitted"],
+        approved:  ["entry_approved", "exit_approved"],
+        rejected:  ["entry_rejected", "exit_rejected"],
+        cancelled: ["cancelled"]
+      };
+      const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
+    
+      let list = (db.events || [])
+        .filter(ev => allowedRoles.includes(ev.role))
+        .filter(ev => statusSet.includes(String(ev.status || "entry_pending")));
+    
+      if (startTime !== null) list = list.filter(ev => Number(ev.created_at || 0) >= startTime);
+      if (endTime !== null) list = list.filter(ev => Number(ev.created_at || 0) <= endTime);
+    
+      // newest first
+      list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    
+      const slice = list.slice(cursor, cursor + limit);
+    
+      // ✅ ensure summary fields exist (backward compatible with old data)
+      const events = slice.map(ev => {
+        if (ev.personName || ev.plateNumber) return ev;
+    
+        const bf = (db.basic_forms || []).find(x => x._id === ev.basicFormId);
+        const np = deriveNamePlate(ev.role, (bf && bf.form) || {});
+        return {
+          ...ev,
+          personName: ev.personName || np.name,
+          plateNumber: ev.plateNumber || np.plate
+        };
+      });
+    
+      const nextCursor = cursor + events.length;
+      return {
+        ok: true,
+        events,
+        nextCursor,
+        hasMore: nextCursor < list.length
+      };
+    }    
 
     default:
       throw new Error(`Unknown function: ${name}`);

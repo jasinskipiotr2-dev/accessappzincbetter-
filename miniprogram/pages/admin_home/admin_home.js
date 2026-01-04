@@ -86,7 +86,9 @@ Page({
     }
 
     const routes = {
-      review: "/pages/admin_review/admin_review",
+      // ✅ 改成新的「事件管理主頁」
+      review: "/pages/admin_event_center/admin_event_center",
+
       visitor: "/pages/admin_visitor/admin_visitor",
       docs: "/pages/admin_docs/admin_docs",
       audit: "/pages/admin_audit/admin_audit",

@@ -53,7 +53,7 @@ function langToLabel(lang) {
 
 function t(keyPath) {
   const lang = getLang();
-  // ✅ 修正：fallback 應該是 eng（你只有 eng/chs/cht）
+  // ✅ fallback 用 eng
   const obj = LANG_MAP[lang] || LANG_MAP.eng;
 
   const keys = keyPath.split(".");
@@ -67,6 +67,7 @@ function buildI18n(namespace) {
     namespace === "basic_form" ? "basicForm" :
     namespace === "safety_agreement" ? "safetyAgreement" :
     namespace === "admin_home" ? "adminHome" :
+    namespace === "admin_event_center" ? "adminEventCenter" :
     namespace;
 
   switch (ns) {
@@ -97,30 +98,29 @@ function buildI18n(namespace) {
     case "onboarding":
       return {
         topBarTitle: t("onboarding.topBarTitle"),
-    
+
         stepBasicTitle: t("onboarding.stepBasicTitle"),
         stepBasicDesc: t("onboarding.stepBasicDesc"),
         stepSafetyTitle: t("onboarding.stepSafetyTitle"),
         stepSafetyDesc: t("onboarding.stepSafetyDesc"),
-    
+
         todo: t("onboarding.todo"),
         done: t("onboarding.done"),
-    
+
         submit: t("onboarding.submit"),
         resubmit: t("onboarding.resubmit"),
         submitHint: t("onboarding.submitHint"),
         submitted: t("onboarding.submitted"),
         resubmitted: t("onboarding.resubmitted"),
         errSubmitFail: t("onboarding.errSubmitFail"),
-    
-        // ✅ Cancel Entry i18n
+
         cancelEntry: t("onboarding.cancelEntry"),
         cancelConfirmTitle: t("onboarding.cancelConfirmTitle"),
         cancelConfirmBody: t("onboarding.cancelConfirmBody"),
         confirm: t("onboarding.confirm"),
         cancel: t("onboarding.cancel"),
         cancelledToast: t("onboarding.cancelledToast"),
-    
+
         safetyNotReady: t("onboarding.safetyNotReady")
       };
 
@@ -226,24 +226,23 @@ function buildI18n(namespace) {
         submitted: t("safetyAgreement.submitted")
       };
 
-    // ✅ NEW: events
     case "events":
       return {
         topBarTitle: t("events.topBarTitle"),
         emptyTitle: t("events.emptyTitle"),
         emptyDesc: t("events.emptyDesc"),
         addNew: t("events.addNew"),
-    
+
         entryTime: t("events.entryTime"),
         reason: t("events.reason"),
         status: t("events.status"),
         statusSubmitted: t("events.statusSubmitted"),
         viewDocs: t("events.viewDocs"),
-    
+
         createdJustNow: t("events.createdJustNow"),
         loadFail: t("events.loadFail"),
-    
-        // ✅ NEW: status i18n keys (for statusMeta)
+
+        // statusMeta 用
         statusEntryPending: t("events.statusEntryPending"),
         statusEntryApproved: t("events.statusEntryApproved"),
         statusExitPending: t("events.statusExitPending"),
@@ -253,35 +252,59 @@ function buildI18n(namespace) {
         statusCancelled: t("events.statusCancelled"),
         statusUnknown: t("events.statusUnknown")
       };
-    
-    // ✅ NEW: adminHome
+
     case "adminHome":
       return {
         topBarTitle: t("adminHome.topBarTitle"),
 
         levelLabel: t("adminHome.levelLabel"),
+
         roleSuper: t("adminHome.roleSuper"),
         roleSenior: t("adminHome.roleSenior"),
         roleAdmin: t("adminHome.roleAdmin"),
 
         reviewTitle: t("adminHome.reviewTitle"),
         reviewDesc: t("adminHome.reviewDesc"),
-
         visitorTitle: t("adminHome.visitorTitle"),
         visitorDesc: t("adminHome.visitorDesc"),
-
         docsTitle: t("adminHome.docsTitle"),
         docsDesc: t("adminHome.docsDesc"),
-
         auditTitle: t("adminHome.auditTitle"),
         auditDesc: t("adminHome.auditDesc"),
-
         manageTitle: t("adminHome.manageTitle"),
         manageDesc: t("adminHome.manageDesc"),
 
         toastNoPermission: t("adminHome.toastNoPermission"),
         toastComingSoon: t("adminHome.toastComingSoon")
       };
+
+    // ✅ NEW: admin_event_center
+    case "adminEventCenter":
+      return {
+        topBarTitle: t("adminEventCenter.topBarTitle"),
+    
+        tabPending: t("adminEventCenter.tabPending"),
+        tabApproved: t("adminEventCenter.tabApproved"),
+        tabRejected: t("adminEventCenter.tabRejected"),
+        tabCancelled: t("adminEventCenter.tabCancelled"),
+    
+        roleLogistics: t("adminEventCenter.roleLogistics"),
+        roleSupplier: t("adminEventCenter.roleSupplier"),
+        roleVisitor: t("adminEventCenter.roleVisitor"),
+        roleUnknown: t("adminEventCenter.roleUnknown"),
+    
+        unknownName: t("adminEventCenter.unknownName"),
+        unknownPlate: t("adminEventCenter.unknownPlate"),
+    
+        loading: t("adminEventCenter.loading"),
+        emptyTitle: t("adminEventCenter.emptyTitle"),
+        emptyDesc: t("adminEventCenter.emptyDesc"),
+        noMore: t("adminEventCenter.noMore"),
+        loadFail: t("adminEventCenter.loadFail"),
+        
+        top: t("adminEventCenter.top"),
+        todoOpenDetail: t("adminEventCenter.todoOpenDetail")
+      };    
 
     default:
       return {};

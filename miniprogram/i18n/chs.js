@@ -210,5 +210,30 @@ module.exports = {
 
     toastNoPermission: "无权限",
     toastComingSoon: "功能开发中"
+  },
+
+  adminEventCenter: {
+    topBarTitle: "出入审核",
+    tabPending: "待审核",
+    tabApproved: "通过",
+    tabRejected: "拒绝",
+    tabCancelled: "取消",
+  
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+    roleUnknown: "未知",
+  
+    unknownName: "未知姓名",
+    unknownPlate: "无车牌",
+  
+    loading: "加载中...",
+    emptyTitle: "暂无记录",
+    emptyDesc: "此标签页没有事件。",
+    noMore: "没有更多了",
+    loadFail: "加载失败",
+  
+    top: "Top",
+    todoOpenDetail: "详情页（待做）"
   }
 };

@@ -1,0 +1,92 @@
+<!-- miniprogram/pages/admin_event_center/admin_event_center.wxml -->
+<view class="aec-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_home/admin_home"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <!-- ✅ 預留 top-bar 高度，避免 tabs 被 fixed top-bar 蓋住 -->
+  <view class="aec-topbar-spacer"></view>
+
+  <!-- Tabs（永遠顯示，即使沒資料） -->
+  <view class="aec-tabs">
+    <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
+      <view class="aec-tabs-inner">
+        <view
+          class="aec-tab {{currentKey === tab.key ? 'active' : ''}}"
+          wx:for="{{tabs}}"
+          wx:for-item="tab"
+          wx:key="key"
+          data-key="{{tab.key}}"
+          data-index="{{index}}"
+          bindtap="onTabTap"
+        >
+          <text class="aec-tab-text">{{tab.label}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- Swiper: 左右滑切換 tab -->
+  <swiper
+    class="aec-swiper"
+    current="{{currentIndex}}"
+    duration="220"
+    bindchange="onSwiperChange"
+  >
+    <swiper-item wx:for="{{tabs}}" wx:for-item="tab" wx:key="key">
+      <view class="aec-content">
+        <!-- loading -->
+        <view wx:if="{{loading[tab.key]}}" class="aec-tip">
+          {{i18n.loading}}
+        </view>
+
+        <!-- empty -->
+        <view
+          wx:elif="{{!loading[tab.key] && lists[tab.key].length === 0}}"
+          class="aec-empty"
+        >
+          <text class="aec-empty-title">{{i18n.emptyTitle}}</text>
+          <text class="aec-empty-desc">{{i18n.emptyDesc}}</text>
+        </view>
+
+        <!-- list -->
+        <view wx:else class="aec-list">
+          <view
+            class="aec-item"
+            wx:for="{{lists[tab.key]}}"
+            wx:for-item="ev"
+            wx:key="_id"
+            data-id="{{ev._id}}"
+            bindtap="openEvent"
+          >
+            <view class="aec-row">
+              <text class="aec-time">{{ev.createdAtText}}</text>
+              <text class="aec-status {{ev.statusClass}}">{{ev.statusText}}</text>
+            </view>
+
+            <view class="aec-row2">
+              <text class="aec-title">
+                {{ev.roleText}} · {{ev.personName}} · {{ev.plateNumber}}
+              </text>
+              <text class="aec-arrow">›</text>
+            </view>
+          </view>
+
+          <view wx:if="{{noMore[tab.key]}}" class="aec-end">
+            {{i18n.noMore}}
+          </view>
+        </view>
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <!-- Top button -->
+  <view wx:if="{{showTopBtn}}" class="aec-topbtn" bindtap="scrollToTop">
+    {{i18n.top}}
+  </view>
+</view>

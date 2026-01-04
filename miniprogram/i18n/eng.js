@@ -210,5 +210,30 @@ module.exports = {
 
     toastNoPermission: "No permission",
     toastComingSoon: "Coming soon"
+  },
+
+  adminEventCenter: {
+    topBarTitle: "Event Review",
+    tabPending: "Pending",
+    tabApproved: "Approved",
+    tabRejected: "Rejected",
+    tabCancelled: "Cancelled",
+  
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+    roleUnknown: "Unknown",
+  
+    unknownName: "Unknown",
+    unknownPlate: "No plate",
+  
+    loading: "Loading...",
+    emptyTitle: "No records",
+    emptyDesc: "No events in this tab.",
+    noMore: "No more",
+    loadFail: "Failed to load",
+  
+    top: "Top",
+    todoOpenDetail: "Detail page (todo)"
   }
 };
