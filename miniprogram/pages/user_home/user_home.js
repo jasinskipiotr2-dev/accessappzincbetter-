@@ -1,4 +1,4 @@
-// miniprogram/pages/role/role.js
+// miniprogram/pages/user_home/user_home.js
 const { buildI18n } = require("../../i18n/index");
 
 function clearDraftByRole(role) {

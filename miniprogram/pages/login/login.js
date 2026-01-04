@@ -277,7 +277,7 @@ Page({
       if (res.isAdmin) {
         wx.redirectTo({ url: "/pages/admin_home/admin_home" });
       } else {
-        wx.redirectTo({ url: "/pages/role/role" });
+        wx.redirectTo({ url: "/pages/user_home/user_home" });
       }
     } catch (e) {
       wx.hideLoading();

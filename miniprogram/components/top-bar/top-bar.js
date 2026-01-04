@@ -28,8 +28,8 @@ Component({
     showHome: { type: Boolean, value: false },
 
     // optional navigation targets
-    homeUrl: { type: String, value: "/pages/role/role" },
-    backFallbackUrl: { type: String, value: "/pages/role/role" }
+    homeUrl: { type: String, value: "/pages/user_home/user_home" },
+    backFallbackUrl: { type: String, value: "/pages/user_home/user_home" }
   },
 
   data: {

@@ -1,10 +1,10 @@
-<!-- miniprogram/pages/role/role.wxml -->
+<!-- miniprogram/pages/user_home/user_home.wxml -->
 <view class="role-page">
   <top-bar
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showHome="{{true}}"
-    homeUrl="/pages/role/role"
+    homeUrl="/pages/user_home/user_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
   />
