@@ -174,7 +174,6 @@ module.exports = {
     createdJustNow: "已建立",
     loadFail: "載入紀錄失敗",
 
-    // ✅ NEW: status labels
     statusEntryPending: "入廠審核中",
     statusEntryApproved: "入廠核准",
     statusExitPending: "出廠審核中",
@@ -183,5 +182,33 @@ module.exports = {
     statusExitRejected: "出廠拒絕",
     statusCancelled: "已取消",
     statusUnknown: "未知狀態"
+  },
+
+  // ✅ NEW: adminHome
+  adminHome: {
+    topBarTitle: "管理後台",
+
+    levelLabel: "權限等級",
+    roleSuper: "超級管理員",
+    roleSenior: "資深管理員",
+    roleAdmin: "管理員",
+
+    reviewTitle: "出入審核",
+    reviewDesc: "審核並放行出入廠申請。",
+
+    visitorTitle: "訪客統計",
+    visitorDesc: "查看訪客狀況、歷史事件與封鎖名單。",
+
+    docsTitle: "文檔管理",
+    docsDesc: "更新安全規範與內部表單。",
+
+    auditTitle: "審核稽核",
+    auditDesc: "調閱稽核紀錄與審核歷程。",
+
+    manageTitle: "管理權限",
+    manageDesc: "管理管理員帳號與權限配置。",
+
+    toastNoPermission: "權限不足",
+    toastComingSoon: "功能開發中"
   }
 };

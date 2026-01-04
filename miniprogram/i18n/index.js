@@ -63,7 +63,11 @@ function t(keyPath) {
 }
 
 function buildI18n(namespace) {
-  const ns = namespace === "basic_form" ? "basicForm" : namespace;
+  const ns =
+    namespace === "basic_form" ? "basicForm" :
+    namespace === "safety_agreement" ? "safetyAgreement" :
+    namespace === "admin_home" ? "adminHome" :
+    namespace;
 
   switch (ns) {
     case "common":
@@ -248,7 +252,36 @@ function buildI18n(namespace) {
         statusExitRejected: t("events.statusExitRejected"),
         statusCancelled: t("events.statusCancelled"),
         statusUnknown: t("events.statusUnknown")
-      };    
+      };
+    
+    // ✅ NEW: adminHome
+    case "adminHome":
+      return {
+        topBarTitle: t("adminHome.topBarTitle"),
+
+        levelLabel: t("adminHome.levelLabel"),
+        roleSuper: t("adminHome.roleSuper"),
+        roleSenior: t("adminHome.roleSenior"),
+        roleAdmin: t("adminHome.roleAdmin"),
+
+        reviewTitle: t("adminHome.reviewTitle"),
+        reviewDesc: t("adminHome.reviewDesc"),
+
+        visitorTitle: t("adminHome.visitorTitle"),
+        visitorDesc: t("adminHome.visitorDesc"),
+
+        docsTitle: t("adminHome.docsTitle"),
+        docsDesc: t("adminHome.docsDesc"),
+
+        auditTitle: t("adminHome.auditTitle"),
+        auditDesc: t("adminHome.auditDesc"),
+
+        manageTitle: t("adminHome.manageTitle"),
+        manageDesc: t("adminHome.manageDesc"),
+
+        toastNoPermission: t("adminHome.toastNoPermission"),
+        toastComingSoon: t("adminHome.toastComingSoon")
+      };
 
     default:
       return {};

@@ -174,7 +174,6 @@ module.exports = {
     createdJustNow: "Created",
     loadFail: "Failed to load events",
   
-    // ✅ NEW: status labels
     statusEntryPending: "Entry pending review",
     statusEntryApproved: "Entry approved",
     statusExitPending: "Exit pending review",
@@ -183,5 +182,33 @@ module.exports = {
     statusExitRejected: "Exit rejected",
     statusCancelled: "Cancelled",
     statusUnknown: "Unknown status"
-  }  
+  },
+
+  // ✅ NEW: adminHome
+  adminHome: {
+    topBarTitle: "Admin",
+
+    levelLabel: "Permission level",
+    roleSuper: "Super Admin",
+    roleSenior: "Senior Admin",
+    roleAdmin: "Admin",
+
+    reviewTitle: "Entry/Exit Review",
+    reviewDesc: "Review and approve entry/exit requests.",
+
+    visitorTitle: "Visitor Insights",
+    visitorDesc: "View visitor status, history, and blocklist.",
+
+    docsTitle: "Document Management",
+    docsDesc: "Update safety rules and internal forms.",
+
+    auditTitle: "Audit",
+    auditDesc: "Review audit logs and approval history.",
+
+    manageTitle: "Access Management",
+    manageDesc: "Manage admin accounts and permissions.",
+
+    toastNoPermission: "No permission",
+    toastComingSoon: "Coming soon"
+  }
 };

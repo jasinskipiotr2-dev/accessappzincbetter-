@@ -174,7 +174,6 @@ module.exports = {
     createdJustNow: "已创建",
     loadFail: "加载记录失败",
   
-    // ✅ NEW: status labels
     statusEntryPending: "入厂审核中",
     statusEntryApproved: "入厂核准",
     statusExitPending: "出厂审核中",
@@ -183,5 +182,33 @@ module.exports = {
     statusExitRejected: "出厂拒绝",
     statusCancelled: "已取消",
     statusUnknown: "未知状态"
-  }  
+  },
+
+  // ✅ NEW: adminHome
+  adminHome: {
+    topBarTitle: "管理后台",
+
+    levelLabel: "权限等级",
+    roleSuper: "超级管理员",
+    roleSenior: "高级管理员",
+    roleAdmin: "管理员",
+
+    reviewTitle: "出入审核",
+    reviewDesc: "审核并放行出入厂申请。",
+
+    visitorTitle: "访客统计",
+    visitorDesc: "查看访客状况、历史事件与黑名单。",
+
+    docsTitle: "文档管理",
+    docsDesc: "更新安全规则与内部表单。",
+
+    auditTitle: "审核稽核",
+    auditDesc: "查看审核记录与历史轨迹。",
+
+    manageTitle: "管理权限",
+    manageDesc: "管理管理员账号与权限配置。",
+
+    toastNoPermission: "无权限",
+    toastComingSoon: "功能开发中"
+  }
 };

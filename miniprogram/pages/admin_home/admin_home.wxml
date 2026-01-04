@@ -1,61 +1,96 @@
 <!-- miniprogram/pages/admin_home/admin_home.wxml -->
-<view class="container">
-  <text class="title">Admin Console</text>
+<view class="ah-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showHome="{{true}}"
+    homeUrl="/pages/admin_home/admin_home"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
 
-  <view class="card">
-    <text class="label">OpenID</text>
-    <text class="value">{{auth.openid}}</text>
-  </view>
-  <view class="card">
-    <text class="label">Role</text>
-    <text class="value">{{auth.role}}</text>
-  </view>
-  <view class="card">
-    <text class="label">Scopes</text>
-    <text class="value">{{scopesText}}</text>
-  </view>
-
-  <!-- Admin management -->
-  <view wx:if="{{canAdminManage}}" class="section">
-    <text class="sectionTitle">Admin Management</text>
-
-    <button bindtap="refreshAdmins">Refresh Admin List</button>
-
-    <view class="list">
-      <view class="row header">
-        <text class="col openid">openid</text>
-        <text class="col role">role</text>
-        <text class="col status">status</text>
+  <view class="ah-content">
+    <!-- Admin level hint -->
+    <view class="ah-level">
+      <text class="ah-level-label">{{i18n.levelLabel}}</text>
+      <view class="ah-level-pill {{adminRoleClass}}">
+        <text class="ah-level-text">{{adminRoleText}}</text>
       </view>
+    </view>
 
-      <view wx:for="{{admins}}" wx:key="openid" class="row">
-        <text class="col openid">{{item.openid}}</text>
-        <text class="col role">{{item.role}}</text>
-        <text class="col status">{{item.status}}</text>
+    <!-- 1) 出入審核 -->
+    <view class="ah-card" bindtap="openModule" data-key="review">
+      <view class="ah-left">
+        <image class="ah-icon" src="/assets/icons/approvement.png" mode="aspectFit" />
+      </view>
+      <view class="ah-mid">
+        <text class="ah-title">{{i18n.reviewTitle}}</text>
+        <text class="ah-desc">{{i18n.reviewDesc}}</text>
+      </view>
+      <view class="ah-right">
+        <text class="ah-arrow">›</text>
+      </view>
+    </view>
 
-        <view class="actions">
-          <button size="mini" data-openid="{{item.openid}}" data-status="active" bindtap="setStatus">Enable</button>
-          <button size="mini" data-openid="{{item.openid}}" data-status="disabled" bindtap="setStatus">Disable</button>
-          <button size="mini" data-openid="{{item.openid}}" 
-          bindtap="deleteAdmin">Delete</button>
+    <!-- 2) 訪客統計 -->
+    <view class="ah-card" bindtap="openModule" data-key="visitor">
+      <view class="ah-left">
+        <image class="ah-icon" src="/assets/icons/record.png" mode="aspectFit" />
+      </view>
+      <view class="ah-mid">
+        <text class="ah-title">{{i18n.visitorTitle}}</text>
+        <text class="ah-desc">{{i18n.visitorDesc}}</text>
+      </view>
+      <view class="ah-right">
+        <text class="ah-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- senior-admin(含) 以上才顯示 -->
+    <view wx:if="{{isSeniorPlus}}">
+
+      <!-- 3) 文檔管理 -->
+      <view class="ah-card" bindtap="openModule" data-key="docs">
+        <view class="ah-left">
+          <image class="ah-icon" src="/assets/icons/document.png" mode="aspectFit" />
+        </view>
+        <view class="ah-mid">
+          <text class="ah-title">{{i18n.docsTitle}}</text>
+          <text class="ah-desc">{{i18n.docsDesc}}</text>
+        </view>
+        <view class="ah-right">
+          <text class="ah-arrow">›</text>
         </view>
       </view>
-    </view>
 
-    <view class="card">
-      <text class="label">Create Admin</text>
-      <input class="input" placeholder="openid (fake: any string)" value="{{newOpenid}}" bindinput="onNewOpenid"/>
-      <picker mode="selector" range="{{roleOptions}}" value="{{roleIndex}}" bindchange="onRolePick">
-        <view class="picker">Role: {{roleOptions[roleIndex]}}</view>
-      </picker>
-      <input class="input" placeholder="scopes (comma separated)" value="{{newScopes}}" bindinput="onNewScopes"/>
-      <button bindtap="createAdmin">Create</button>
-    </view>
-  </view>
+      <!-- 4) 審核稽核 -->
+      <view class="ah-card" bindtap="openModule" data-key="audit">
+        <view class="ah-left">
+          <image class="ah-icon" src="/assets/icons/audit.png" mode="aspectFit" />
+        </view>
+        <view class="ah-mid">
+          <text class="ah-title">{{i18n.auditTitle}}</text>
+          <text class="ah-desc">{{i18n.auditDesc}}</text>
+        </view>
+        <view class="ah-right">
+          <text class="ah-arrow">›</text>
+        </view>
+      </view>
 
-  <view class="section">
-    <text class="sectionTitle">Navigation</text>
-    <button bindtap="goClient">Go to Client Role Page</button>
-    <button bindtap="logout">Logout</button>
+      <!-- 5) 管理權限 -->
+      <view class="ah-card" bindtap="openModule" data-key="manage">
+        <view class="ah-left">
+          <image class="ah-icon" src="/assets/icons/management.png" mode="aspectFit" />
+        </view>
+        <view class="ah-mid">
+          <text class="ah-title">{{i18n.manageTitle}}</text>
+          <text class="ah-desc">{{i18n.manageDesc}}</text>
+        </view>
+        <view class="ah-right">
+          <text class="ah-arrow">›</text>
+        </view>
+      </view>
+
+    </view>
   </view>
 </view>

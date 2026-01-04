@@ -1,152 +1,110 @@
 // miniprogram/pages/admin_home/admin_home.js
-import { callFunction } from "../../cloud/index";
+const { buildI18n } = require("../../i18n/index");
 
-const ROLE_OPTIONS_BY_ROLE = {
-  SUPER_ADMIN: ["ADMIN", "SENIOR_ADMIN"],
-  SENIOR_ADMIN: ["ADMIN"],
-  ADMIN: [] // normally no create
-};
+function isSeniorPlus(role) {
+  return role === "SUPER_ADMIN" || role === "SENIOR_ADMIN";
+}
+
+function roleToText(role, i18n) {
+  if (role === "SUPER_ADMIN") return i18n.roleSuper || "Super Admin";
+  if (role === "SENIOR_ADMIN") return i18n.roleSenior || "Senior Admin";
+  if (role === "ADMIN") return i18n.roleAdmin || "Admin";
+  return i18n.roleAdmin || "Admin";
+}
+
+function roleToClass(role) {
+  if (role === "SUPER_ADMIN") return "super";
+  if (role === "SENIOR_ADMIN") return "senior";
+  return "admin";
+}
 
 Page({
   data: {
-    auth: {},
-    scopesText: "",
-    canAdminManage: false,
+    i18n: buildI18n("admin_home"),
+    common: buildI18n("common"),
 
-    admins: [],
-    newOpenid: "",
-    newScopes: "",
+    adminRole: "ADMIN",
+    adminRoleText: "",
+    adminRoleClass: "admin",
+    isSeniorPlus: false
+  },
 
-    roleOptions: ["ADMIN", "SENIOR_ADMIN"],
-    roleIndex: 0
+  onLoad() {
+    // nothing
   },
 
   onShow() {
-    const auth = wx.getStorageSync("auth") || {};
-    if (!auth.isAdmin) {
+    const i18n = buildI18n("admin_home");
+    const auth = wx.getStorageSync("auth");
+
+    // 必須是 admin 才能留在此頁
+    if (!auth || !auth.isAdmin) {
       wx.redirectTo({ url: "/pages/login/login" });
       return;
     }
 
-    const scopes = auth.scopes || [];
-    const canAdminManage = scopes.includes("admin_manage");
+    const role = String(auth.role || "ADMIN");
+    this.setData({
+      i18n,
+      common: buildI18n("common"),
+      adminRole: role,
+      adminRoleText: roleToText(role, i18n),
+      adminRoleClass: roleToClass(role),
+      isSeniorPlus: isSeniorPlus(role)
+    });
+  },
 
-    // ✅ role-based UI options
-    const myRole = auth.role || "ADMIN";
-    const roleOptions = ROLE_OPTIONS_BY_ROLE[myRole] || [];
+  onPageScroll(e) {
+    const topbar = this.selectComponent("#topbar");
+    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onLangChange() {
+    const i18n = buildI18n("admin_home");
+    const role = this.data.adminRole;
 
     this.setData({
-      auth,
-      scopesText: scopes.length ? scopes.join(", ") : "(none)",
-      canAdminManage,
-
-      roleOptions,
-      roleIndex: 0 // reset to first available
+      i18n,
+      common: buildI18n("common"),
+      adminRoleText: roleToText(role, i18n)
     });
-
-    if (canAdminManage) {
-      this.refreshAdmins();
-    }
   },
 
-  async refreshAdmins() {
-    try {
-      const res = await callFunction({ name: "adminListUsers", data: {} });
-      this.setData({ admins: res.users || [] });
-    } catch (e) {
-      wx.showToast({ title: e.message || "Failed to load admins", icon: "none" });
-    }
+  onLogout() {
+    // top-bar 已處理清 auth + redirect login
   },
 
-  onNewOpenid(e) {
-    this.setData({ newOpenid: e.detail.value });
-  },
+  openModule(e) {
+    const key = e.currentTarget.dataset.key;
+    const i18n = this.data.i18n || {};
 
-  onNewScopes(e) {
-    this.setData({ newScopes: e.detail.value });
-  },
-
-  onRolePick(e) {
-    this.setData({ roleIndex: Number(e.detail.value || 0) });
-  },
-
-  async createAdmin() {
-    const openid = (this.data.newOpenid || "").trim();
-    if (!openid) {
-      wx.showToast({ title: "Missing openid", icon: "none" });
+    // double safety: admin 不該看到，但若用 URL 亂進也擋一下
+    const seniorOnly = (key === "docs" || key === "audit" || key === "manage");
+    if (seniorOnly && !this.data.isSeniorPlus) {
+      wx.showToast({ title: i18n.toastNoPermission || "No permission", icon: "none" });
       return;
     }
 
-    // ✅ If SENIOR_ADMIN, roleOptions will only be ["ADMIN"]
-    if (!this.data.roleOptions.length) {
-      wx.showToast({ title: "No permission to create admins", icon: "none" });
+    const routes = {
+      review: "/pages/admin_review/admin_review",
+      visitor: "/pages/admin_visitor/admin_visitor",
+      docs: "/pages/admin_docs/admin_docs",
+      audit: "/pages/admin_audit/admin_audit",
+      manage: "/pages/admin_manage/admin_manage"
+    };
+
+    const url = routes[key];
+    if (!url) {
+      wx.showToast({ title: i18n.toastComingSoon || "Coming soon", icon: "none" });
       return;
     }
 
-    const role = this.data.roleOptions[this.data.roleIndex] || "ADMIN";
-    const scopes = (this.data.newScopes || "")
-      .split(",")
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    try {
-      await callFunction({
-        name: "adminCreateUser",
-        data: { newUser: { openid, role, scopes } }
-      });
-
-      wx.showToast({ title: "Created", icon: "success" });
-      this.setData({ newOpenid: "", newScopes: "" });
-
-      // refresh list (and login dropdown if you added devListLoginOpenids)
-      this.refreshAdmins();
-    } catch (e) {
-      wx.showToast({ title: e.message || "Create failed", icon: "none" });
-    }
-  },
-
-  async deleteAdmin(e) {
-    const openid = e.currentTarget.dataset.openid;
-    if (!openid) return;
-
-    wx.showModal({
-      title: "Confirm Delete",
-      content: `Delete admin: ${openid} ?`,
-      confirmText: "Delete",
-      cancelText: "Cancel",
-      success: async (res) => {
-        if (!res.confirm) return;
-
-        try {
-          await callFunction({ name: "adminDeleteUser", data: { openid } });
-          wx.showToast({ title: "Deleted", icon: "success" });
-          this.refreshAdmins();
-        } catch (err) {
-          wx.showToast({ title: err.message || "Delete failed", icon: "none" });
-        }
+    wx.navigateTo({
+      url,
+      fail: () => {
+        // 若頁面尚未建立，避免白屏：用 toast 提示即可
+        wx.showToast({ title: i18n.toastComingSoon || "Coming soon", icon: "none" });
       }
     });
-  },
-
-  async setStatus(e) {
-    const openid = e.currentTarget.dataset.openid;
-    const status = e.currentTarget.dataset.status;
-
-    try {
-      await callFunction({ name: "adminSetStatus", data: { openid, status } });
-      wx.showToast({ title: "Updated", icon: "success" });
-      this.refreshAdmins();
-    } catch (e2) {
-      wx.showToast({ title: e2.message || "Update failed", icon: "none" });
-    }
-  },
-
-  goClient() {
-    wx.navigateTo({ url: "/pages/role/role" });
-  },
-
-  logout() {
-    wx.removeStorageSync("auth");
-    wx.redirectTo({ url: "/pages/login/login" });
   }
 });

@@ -1,38 +1,113 @@
 /* miniprogram/pages/admin_home/admin_home.wxss */
-.container { padding: 24px; }
-.title { font-size: 22px; margin-bottom: 16px; }
 
-.card {
-  padding: 12px;
-  border-radius: 12px;
+.ah-page {
+  min-height: 100vh;
+  background: #fff;
+}
+
+/* 跟 events/role 一樣：避開 fixed top-bar */
+.ah-content {
+  padding: 160rpx 28rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* 權限提示 */
+.ah-level {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 22rpx;
+}
+
+.ah-level-label {
+  font-size: 30rpx;
+  opacity: 0.75;
+}
+
+.ah-level-pill {
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid #eee;
+  background: #fafafa;
+}
+
+.ah-level-text {
+  font-size: 28rpx;
+  font-weight: 650;
+}
+
+/* 不同權限顏色提示（不指定顏色也行，但這裡用輕量差異） */
+.ah-level-pill.admin {
+  opacity: 0.9;
+}
+
+.ah-level-pill.senior {
+  border-color: rgba(178, 106, 0, 0.25);
+  background: rgba(178, 106, 0, 0.06);
+}
+
+.ah-level-pill.super {
+  border-color: rgba(26, 127, 55, 0.25);
+  background: rgba(26, 127, 55, 0.06);
+}
+
+/* 卡片（role 風格：滿版、清楚） */
+.ah-card {
+  border: 1rpx solid #eee;
+  border-radius: 18rpx;
+  padding: 22rpx 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  margin-bottom: 18rpx;
+}
+
+.ah-card:active {
   background: #f7f7f7;
-  margin-bottom: 12px;
-}
-.label { font-size: 12px; color: #666; }
-.value { display: block; margin-top: 6px; font-size: 14px; }
-
-.section { margin-top: 16px; }
-.sectionTitle { display: block; margin-bottom: 10px; font-size: 14px; color: #333; }
-
-.input {
-  background: #fff;
-  padding: 10px;
-  border-radius: 10px;
-  margin-top: 8px;
-  margin-bottom: 8px;
 }
 
-.picker {
-  background: #fff;
-  padding: 10px;
-  border-radius: 10px;
-  margin-bottom: 8px;
+.ah-left {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 18rpx;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
 }
 
-.list { margin-top: 12px; }
-.row { display: flex; gap: 8px; padding: 8px 0; border-bottom: 1px solid #eee; }
-.row.header { font-weight: 600; border-bottom: 1px solid #ddd; }
-.col.openid { width: 55%; font-size: 12px; }
-.col.role { width: 20%; font-size: 12px; }
-.col.status { width: 15%; font-size: 12px; }
-.actions { display: flex; gap: 6px; }
+.ah-icon {
+  width: 44rpx;
+  height: 44rpx;
+}
+
+.ah-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.ah-title {
+  font-size: 38rpx;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.ah-desc {
+  font-size: 30rpx;
+  opacity: 0.75;
+  line-height: 1.35;
+}
+
+.ah-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.ah-arrow {
+  font-size: 44rpx;
+  opacity: 0.35;
+}

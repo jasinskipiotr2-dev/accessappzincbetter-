@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "Senior Admin"
+  "usingComponents": {
+    "top-bar": "/components/top-bar/top-bar"
+  }
 }
