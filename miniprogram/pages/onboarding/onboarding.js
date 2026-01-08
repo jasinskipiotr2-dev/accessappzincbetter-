@@ -19,10 +19,6 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(keySafetyDraft(role));
 }
 
-/**
- * ✅ Basic draft 必須用「平鋪 form」存，因為 basic_form.js 是把 draft 當平鋪物件合併
- * （你已經修過 basic_form.js 兼容 {form:{...}}，但這裡直接用最穩的平鋪）
- */
 function setBasicDraft(role, basicFormRecord) {
   const form =
     (basicFormRecord && basicFormRecord.form && typeof basicFormRecord.form === "object")
@@ -32,13 +28,12 @@ function setBasicDraft(role, basicFormRecord) {
 }
 
 function setSafetyDraft(role, safetyRecord) {
-  // safety_agreement 頁面 draft: { hasRead, agreeChecked, signaturePath }
   const signaturePath =
     (safetyRecord && (safetyRecord.signaturePath || (safetyRecord.signature && safetyRecord.signature.value))) || "";
 
   wx.setStorageSync(keySafetyDraft(role), JSON.stringify({
-    hasRead: true,         // 既然是已送出紀錄，預設視為已讀
-    agreeChecked: true,    // 既然是已送出紀錄，預設同意
+    hasRead: true,
+    agreeChecked: true,
     signaturePath
   }));
 }
@@ -47,14 +42,53 @@ function backToEventsOrFallback(role) {
   const pages = getCurrentPages();
   if (pages && pages.length >= 2) {
     const prev = pages[pages.length - 2];
-    // prev.route 會是 "pages/events/events"
     if (prev && prev.route === "pages/events/events") {
       wx.navigateBack({ delta: 1 });
       return;
     }
   }
-  // 若不是從 events 來（例如你未來從 role 直接進 onboarding），才用 fallback
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+}
+
+/* ✅ 依文字長度選字體大小（跟你想要的 admin_event_detail 一樣：不改版面，只改字級避免擠爆） */
+function pickFontSizeByLen(text, rules, fallback) {
+  const s = String(text || "");
+  const n = s.length;
+  for (const r of rules) {
+    if (n <= r.max) return r.size;
+  }
+  return fallback;
+}
+
+function computeBtnState(isExistingEvent, i18n) {
+  const submitText = (isExistingEvent ? (i18n.resubmit || i18n.submit) : i18n.submit) || "Submit";
+  const cancelText = i18n.cancelEntry || "Cancel";
+
+  // Submit：原本 46rpx，字長就逐步降
+  const submitBtnFontSize = pickFontSizeByLen(
+    submitText,
+    [
+      { max: 6, size: 46 },
+      { max: 10, size: 40 },
+      { max: 14, size: 34 },
+      { max: 99, size: 30 }
+    ],
+    30
+  );
+
+  // Cancel：原本 40rpx
+  const cancelEntryBtnFontSize = pickFontSizeByLen(
+    cancelText,
+    [
+      { max: 6, size: 40 },
+      { max: 10, size: 36 },
+      { max: 14, size: 32 },
+      { max: 99, size: 30 }
+    ],
+    30
+  );
+
+  return { submitText, submitBtnFontSize, cancelEntryBtnFontSize };
 }
 
 Page({
@@ -77,6 +111,10 @@ Page({
     submitText: "",
     canCancelEntry: false,
 
+    // ✅ button font size (auto)
+    submitBtnFontSize: 46,
+    cancelEntryBtnFontSize: 40,
+
     // internal flags
     _navigatingToChild: false,
     _submitted: false
@@ -90,6 +128,9 @@ Page({
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
 
+    const isExistingEvent = !!eventId;
+    const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } = computeBtnState(isExistingEvent, i18n);
+
     // ✅ existing event
     if (eventId) {
       this.setData({
@@ -98,8 +139,10 @@ Page({
         common,
         isExistingEvent: true,
         eventId,
-        submitText: i18n.resubmit || i18n.submit || "Submit",
-        canShowSubmit: true // 之後 refreshExistingEvent 會再依狀態調整
+        submitText,
+        submitBtnFontSize,
+        cancelEntryBtnFontSize,
+        canShowSubmit: true
       });
       return;
     }
@@ -114,7 +157,9 @@ Page({
       isExistingEvent: false,
       eventId: "",
       eventStatus: "",
-      submitText: i18n.submit || "Submit",
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize,
       canShowSubmit: true,
       canCancelEntry: false
     });
@@ -124,11 +169,16 @@ Page({
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
 
+    const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
+      computeBtnState(this.data.isExistingEvent, i18n);
+
     this.setData({
       i18n,
       common,
       _navigatingToChild: false,
-      submitText: (this.data.isExistingEvent ? (i18n.resubmit || i18n.submit) : (i18n.submit)) || "Submit"
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize
     });
 
     if (this.data.isExistingEvent) {
@@ -139,9 +189,7 @@ Page({
   },
 
   onHide() {
-    // ✅ 只有「新流程草稿」才自動清除；existing event 不清
     if (this.data.isExistingEvent) return;
-
     if (!this.data._navigatingToChild && !this.data._submitted) {
       clearDraftByRole(this.data.role);
     }
@@ -149,7 +197,6 @@ Page({
 
   onUnload() {
     if (this.data.isExistingEvent) return;
-
     if (!this.data._navigatingToChild && !this.data._submitted) {
       clearDraftByRole(this.data.role);
     }
@@ -164,10 +211,15 @@ Page({
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
 
+    const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
+      computeBtnState(this.data.isExistingEvent, i18n);
+
     this.setData({
       i18n,
       common,
-      submitText: (this.data.isExistingEvent ? (i18n.resubmit || i18n.submit) : (i18n.submit)) || "Submit"
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize
     });
 
     if (this.data.isExistingEvent) {
@@ -193,12 +245,6 @@ Page({
     });
   },
 
-  /**
-   * ✅ 重要修正：
-   * - editable 狀態下，優先使用「本機最新 recordId」(basic/safety submit 後會寫入)
-   * - 只有在本機沒有時，才用 event 裡的 id 回填（避免覆蓋新 id）
-   * - 回填 draft 也用「useId」對應的資料
-   */
   async refreshExistingEvent() {
     try {
       const role = this.data.role;
@@ -211,7 +257,6 @@ Page({
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
 
-      // ✅ 允許修改/重新送出：入廠審核中 / 入廠拒絕 / 舊 submitted
       const editable = (st === "entry_pending" || st === "entry_rejected" || st === "submitted");
       const canCancel = editable;
 
@@ -222,24 +267,19 @@ Page({
       });
 
       if (!editable) {
-        // 不可編輯：不需回填
         this.setData({ basicDone: true, safetyDone: true, canSubmit: false });
         return;
       }
 
-      // event id（DB目前綁定的）
       const evBasicId = String((ev && ev.basicFormId) || "").trim();
       const evSafetyId = String((ev && ev.safetyAgreementId) || "").trim();
 
-      // 本機 id（使用者剛剛修改 basic/safety submit 後會更新）
       const localBasicId = String(wx.getStorageSync(keyBasicRecordId(role)) || "").trim();
       const localSafetyId = String(wx.getStorageSync(keySafetyRecordId(role)) || "").trim();
 
-      // ✅ 本機優先，event 補缺
       const useBasicId = localBasicId || evBasicId;
       const useSafetyId = localSafetyId || evSafetyId;
 
-      // ✅ 只有本機沒有時，才用 event 的 id 回填
       if (!localBasicId && evBasicId) wx.setStorageSync(keyBasicRecordId(role), evBasicId);
       if (!localSafetyId && evSafetyId) wx.setStorageSync(keySafetyRecordId(role), evSafetyId);
 
@@ -256,9 +296,7 @@ Page({
             setBasicDraft(role, basic);
             basicOk = true;
           }
-        } catch (e) {
-          // ignore
-        }
+        } catch (e) {}
       }
 
       if (useSafetyId) {
@@ -271,9 +309,7 @@ Page({
             setSafetyDraft(role, safety);
             safetyOk = true;
           }
-        } catch (e) {
-          // ignore
-        }
+        } catch (e) {}
       }
 
       this.setData({
@@ -319,7 +355,6 @@ Page({
           });
 
           wx.showToast({ title: i18n.cancelledToast || "已取消", icon: "success" });
-
           backToEventsOrFallback(this.data.role);
         } catch (e) {
           wx.showToast({ title: e.message || "Cancel failed", icon: "none" });
@@ -341,7 +376,6 @@ Page({
     }
 
     try {
-      // ✅ existing event：更新並重新送出（不新增 event）
       if (this.data.isExistingEvent) {
         await callFunction({
           name: "eventResubmit",
@@ -354,8 +388,6 @@ Page({
         });
 
         this.setData({ _submitted: true });
-
-        // ✅ 清本機 draft/進度；下次進來會從 DB 回填（而且是新 id）
         clearDraftByRole(role);
 
         wx.showToast({
@@ -363,12 +395,10 @@ Page({
           icon: "success"
         });
 
-        // ✅ 不要 redirectTo，避免 events 疊 events
         backToEventsOrFallback(role);
         return;
       }
 
-      // ✅ new event：建立新 event
       await callFunction({
         name: "eventCreate",
         data: { role, basicFormId: basicId, safetyAgreementId: safetyId }

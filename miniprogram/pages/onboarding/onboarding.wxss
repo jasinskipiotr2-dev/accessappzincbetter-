@@ -79,13 +79,38 @@
   opacity: 0.35;
 }
 
-.ob-submit {
-  margin-top: 26rpx;
+/* ✅ 對齊 admin_event_detail 的按鈕設計：真正置中 + 不換行 + ellipsis */
+.ob-btn {
+  height: 96rpx;                 /* default (cancel) */
   border-radius: 18rpx;
-  height: 108rpx;
-  font-size: 46rpx;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-weight: 700;
+  color: #fff;
+
+  padding: 0 22rpx;
+  line-height: 1;
+  box-sizing: border-box;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.ob-btn::after {
+  border: none;
+}
+
+/* Submit */
+.ob-submit {
+  margin-top: 26rpx;
+  height: 108rpx;                /* submit taller */
+}
+
+/* Hint */
 .ob-hint {
   margin-top: 16rpx;
   text-align: center;
@@ -94,11 +119,12 @@
   line-height: 1.35;
 }
 
+/* Cancel Entry */
 .ob-cancel {
   margin-top: 22rpx;
-  border-radius: 18rpx;
-  height: 96rpx;
-  font-size: 40rpx;
+
+  /* plain button */
   border-color: rgba(180, 35, 24, 0.45);
-  color: #b42318;
+  color: #b42318;                /* overwrite text color for plain button */
+  background: transparent;
 }

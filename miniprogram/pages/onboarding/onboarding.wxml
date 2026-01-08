@@ -42,10 +42,11 @@
     <!-- ✅ 新事件 + 既有事件(可編輯) 都顯示 Submit -->
     <view wx:if="{{canShowSubmit}}">
       <button
-        class="ob-submit"
+        class="ob-submit ob-btn"
         type="primary"
         disabled="{{!canSubmit}}"
         bindtap="finalSubmit"
+        style="font-size: {{submitBtnFontSize}}rpx;"
       >
         {{submitText}}
       </button>
@@ -58,9 +59,10 @@
     <!-- ✅ 既有事件：允許取消入場 -->
     <button
       wx:if="{{canCancelEntry}}"
-      class="ob-cancel"
+      class="ob-cancel ob-btn"
       plain="true"
       bindtap="cancelEntry"
+      style="font-size: {{cancelEntryBtnFontSize}}rpx;"
     >
       {{i18n.cancelEntry}}
     </button>
