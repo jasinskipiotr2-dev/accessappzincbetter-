@@ -11,6 +11,13 @@ const ROLE = {
   USER: "USER"
 };
 
+// ✅ demo users（3 個不同 openid，對應 3 種 role）
+const DEMO_USERS = {
+  logistics: "fake-user-demo-logistics",
+  supplier: "fake-user-demo-supplier",
+  visitor: "fake-user-demo-visitor"
+};
+
 function now() {
   return Date.now();
 }
@@ -44,89 +51,6 @@ function upsertAdmin(db, record) {
     };
   } else {
     db.admin_users.push(fixed);
-  }
-}
-
-function ensureBootstrap() {
-  const db = dbGet();
-  db.admin_users = db.admin_users || [];
-  db.event_records = db.event_records || [];
-  db.templates = db.templates || [];
-  db.dev_user_openids = db.dev_user_openids || [];
-  db.basic_forms = db.basic_forms || []; // ✅ 新增
-  db.safety_agreements = db.safety_agreements || [];
-  db.events = db.events || [];
-
-  // ✅ 固定唯一 SUPER_ADMIN
-  upsertAdmin(db, {
-    openid: "fake-super-admin",
-    role: ROLE.SUPER,
-    scopes: [
-      "logistics", "supplier", "visitor",
-      "admin_manage", "template_manage",
-      "event_view_all", "event_audit"
-    ],
-    status: "active",
-    created_by: "system"
-  });
-
-  // ✅ SENIOR_ADMIN
-  upsertAdmin(db, {
-    openid: "fake-senior-admin",
-    role: ROLE.SENIOR,
-    scopes: [
-      "logistics", "supplier", "visitor",
-      "admin_manage",
-      "template_manage",
-      "event_audit"
-    ],
-    status: "active",
-    created_by: "fake-super-admin"
-  });
-
-  // ✅ 一個範例 ADMIN
-  upsertAdmin(db, {
-    openid: "fake-admin-logistics",
-    role: ROLE.ADMIN,
-    scopes: ["logistics", "event_audit"],
-    status: "active",
-    created_by: "fake-super-admin"
-  });
-
-  dbSet(db);
-
-  if (!wx.getStorageSync(DEV_OPENID_KEY)) {
-    wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");
-  }
-}
-
-function getCurrentOpenid() {
-  return wx.getStorageSync(DEV_OPENID_KEY) || ("fake-user-" + now());
-}
-
-function findMe(db, openid) {
-  return (db.admin_users || []).find(u => u.openid === openid && u.status === "active") || null;
-}
-
-function canManageRole(requesterRole, targetRole) {
-  if (requesterRole === ROLE.SUPER) {
-    return targetRole === ROLE.SENIOR || targetRole === ROLE.ADMIN;
-  }
-  if (requesterRole === ROLE.SENIOR) {
-    return targetRole === ROLE.ADMIN;
-  }
-  return false;
-}
-
-function requireAdmin(db, openid) {
-  const me = findMe(db, openid);
-  if (!me) throw new Error("Permission denied");
-  return me;
-}
-
-function requireAdminManage(me) {
-  if (!me.scopes || !me.scopes.includes("admin_manage")) {
-    throw new Error("Permission denied");
   }
 }
 
@@ -174,6 +98,288 @@ function deriveNamePlate(role, form) {
   return { name, plate };
 }
 
+/**
+ * ✅ 一次性 demo seed：建立 3 筆「使用者送出入廠審核」事件
+ * - 每個 role 一筆
+ * - 寫入：basic_forms / safety_agreements / events
+ * - 並把 demo openid 放進 dev_user_openids，讓你可以在 dev login 切換身份測試
+ */
+function ensureDemoEvents(db) {
+  db.__seed = db.__seed || {};
+  if (db.__seed.demo_events_v1) return;
+
+  db.basic_forms = db.basic_forms || [];
+  db.safety_agreements = db.safety_agreements || [];
+  db.events = db.events || [];
+  db.dev_user_openids = db.dev_user_openids || [];
+
+  // 讓 demo openid 出現在 devListLoginOpenids
+  Object.values(DEMO_USERS).forEach(oid => {
+    if (!db.dev_user_openids.includes(oid)) db.dev_user_openids.unshift(oid);
+  });
+  db.dev_user_openids = db.dev_user_openids.slice(0, 30);
+
+  const baseTs = now();
+
+  // ---- 1) Logistics demo ----
+  const logisticsForm = {
+    name: "Demo User (Logistics)",
+    phone: "0912345678",
+    logCompany: "Demo Logistics Co.",
+    cargoInfo: "Demo cargo: cartons x 20",
+    driverName: "Chen Driver",
+    plateProvince: "ABC-",
+    plateNumber: "1234",
+    loadType: "load",
+    vehicleWeight: "3.5T",
+    cargoWeight: "1.2T",
+    waybill: [
+      { name: "demo-waybill.jpg", type: "image", url: "demo://waybill.jpg" }
+    ]
+  };
+  // 若 schema 更嚴格，validate 會直接告訴你缺什麼
+  validateBySchema("logistics", logisticsForm);
+
+  const bfLog = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 12,
+    updated_at: baseTs - 1000 * 60 * 12,
+    openid: DEMO_USERS.logistics,
+    role: "logistics",
+    form: logisticsForm
+  };
+  db.basic_forms.unshift(bfLog);
+
+  const saLog = {
+    _id: genId("sa"),
+    created_at: baseTs - 1000 * 60 * 11,
+    updated_at: baseTs - 1000 * 60 * 11,
+    openid: DEMO_USERS.logistics,
+    role: "logistics",
+    agree: true,
+    rulesText: "Demo safety rules (logistics).",
+    signature: { type: "localTempPath", value: "demo://signature-logistics.png" }
+  };
+  db.safety_agreements.unshift(saLog);
+
+  const npLog = deriveNamePlate("logistics", logisticsForm);
+  const evLog = {
+    _id: genId("ev"),
+    created_at: baseTs - 1000 * 60 * 10,
+    updated_at: baseTs - 1000 * 60 * 10,
+    openid: DEMO_USERS.logistics,
+    role: "logistics",
+    status: "entry_pending",
+    basicFormId: bfLog._id,
+    safetyAgreementId: saLog._id,
+    personName: npLog.name,
+    plateNumber: npLog.plate,
+    summary: String(logisticsForm.cargoInfo || "").slice(0, 40)
+  };
+  db.events.unshift(evLog);
+
+  // ---- 2) Supplier demo ----
+  const supplierForm = {
+    name: "Demo User (Supplier)",
+    phone: "0987654321",
+    companyName: "Demo Supplier Inc.",
+    visitPurpose: "Deliver components to warehouse",
+    plate: "XYZ-5678"
+  };
+  validateBySchema("supplier", supplierForm);
+
+  const bfSup = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 9,
+    updated_at: baseTs - 1000 * 60 * 9,
+    openid: DEMO_USERS.supplier,
+    role: "supplier",
+    form: supplierForm
+  };
+  db.basic_forms.unshift(bfSup);
+
+  const saSup = {
+    _id: genId("sa"),
+    created_at: baseTs - 1000 * 60 * 8,
+    updated_at: baseTs - 1000 * 60 * 8,
+    openid: DEMO_USERS.supplier,
+    role: "supplier",
+    agree: true,
+    rulesText: "Demo safety rules (supplier).",
+    signature: { type: "localTempPath", value: "demo://signature-supplier.png" }
+  };
+  db.safety_agreements.unshift(saSup);
+
+  // supplier 的車牌 derive 走 plate / plateNumberFull
+  const npSup = { name: supplierForm.name, plate: supplierForm.plate };
+  const evSup = {
+    _id: genId("ev"),
+    created_at: baseTs - 1000 * 60 * 7,
+    updated_at: baseTs - 1000 * 60 * 7,
+    openid: DEMO_USERS.supplier,
+    role: "supplier",
+    status: "entry_pending",
+    basicFormId: bfSup._id,
+    safetyAgreementId: saSup._id,
+    personName: npSup.name,
+    plateNumber: npSup.plate,
+    summary: String(supplierForm.visitPurpose || "").slice(0, 40)
+  };
+  db.events.unshift(evSup);
+
+  // ---- 3) Visitor demo ----
+  const visitorForm = {
+    name: "Demo User (Visitor)",
+    phone: "0900111222",
+    invitee: "HR / Alice",
+    visitPurpose: "Interview / meeting"
+    // 故意不填車牌：測 unknownPlate 多語系是否正常
+  };
+  validateBySchema("visitor", visitorForm);
+
+  const bfVis = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 6,
+    updated_at: baseTs - 1000 * 60 * 6,
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    form: visitorForm
+  };
+  db.basic_forms.unshift(bfVis);
+
+  const saVis = {
+    _id: genId("sa"),
+    created_at: baseTs - 1000 * 60 * 5,
+    updated_at: baseTs - 1000 * 60 * 5,
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    agree: true,
+    rulesText: "Demo safety rules (visitor).",
+    signature: { type: "localTempPath", value: "demo://signature-visitor.png" }
+  };
+  db.safety_agreements.unshift(saVis);
+
+  const evVis = {
+    _id: genId("ev"),
+    created_at: baseTs - 1000 * 60 * 4,
+    updated_at: baseTs - 1000 * 60 * 4,
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    status: "entry_pending",
+    basicFormId: bfVis._id,
+    safetyAgreementId: saVis._id,
+    personName: String(visitorForm.name || "").trim(),
+    plateNumber: "", // 故意空字串
+    summary: String(visitorForm.visitPurpose || "").slice(0, 40)
+  };
+  db.events.unshift(evVis);
+
+  // ✅ 標記 seed 完成（避免重複建立）
+  db.__seed.demo_events_v1 = true;
+
+  // 可選：也加一筆 audit trail，看起來更像真實資料
+  db.event_records = db.event_records || [];
+  [evLog, evSup, evVis].forEach((ev) => {
+    db.event_records.unshift({
+      _id: genId("er"),
+      event_id: ev._id,
+      ts: ev.created_at,
+      created_at: ev.created_at,
+      actor: ev.openid,
+      action: "create",
+      msg: "Created / submitted"
+    });
+  });
+  db.event_records = db.event_records.slice(0, 2000);
+}
+
+function ensureBootstrap() {
+  const db = dbGet();
+  db.admin_users = db.admin_users || [];
+  db.event_records = db.event_records || [];
+  db.templates = db.templates || [];
+  db.dev_user_openids = db.dev_user_openids || [];
+  db.basic_forms = db.basic_forms || [];
+  db.safety_agreements = db.safety_agreements || [];
+  db.events = db.events || [];
+  db.__seed = db.__seed || {};
+
+  // ✅ 固定唯一 SUPER_ADMIN
+  upsertAdmin(db, {
+    openid: "fake-super-admin",
+    role: ROLE.SUPER,
+    scopes: [
+      "logistics", "supplier", "visitor",
+      "admin_manage", "template_manage",
+      "event_view_all", "event_audit"
+    ],
+    status: "active",
+    created_by: "system"
+  });
+
+  // ✅ SENIOR_ADMIN
+  upsertAdmin(db, {
+    openid: "fake-senior-admin",
+    role: ROLE.SENIOR,
+    scopes: [
+      "logistics", "supplier", "visitor",
+      "admin_manage",
+      "template_manage",
+      "event_audit"
+    ],
+    status: "active",
+    created_by: "fake-super-admin"
+  });
+
+  // ✅ 一個範例 ADMIN
+  upsertAdmin(db, {
+    openid: "fake-admin-logistics",
+    role: ROLE.ADMIN,
+    scopes: ["logistics", "event_audit"],
+    status: "active",
+    created_by: "fake-super-admin"
+  });
+
+  // ✅ 自動建立 3 筆 demo events（只會做一次）
+  ensureDemoEvents(db);
+
+  dbSet(db);
+
+  if (!wx.getStorageSync(DEV_OPENID_KEY)) {
+    wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");
+  }
+}
+
+function getCurrentOpenid() {
+  return wx.getStorageSync(DEV_OPENID_KEY) || ("fake-user-" + now());
+}
+
+function findMe(db, openid) {
+  return (db.admin_users || []).find(u => u.openid === openid && u.status === "active") || null;
+}
+
+function canManageRole(requesterRole, targetRole) {
+  if (requesterRole === ROLE.SUPER) {
+    return targetRole === ROLE.SENIOR || targetRole === ROLE.ADMIN;
+  }
+  if (requesterRole === ROLE.SENIOR) {
+    return targetRole === ROLE.ADMIN;
+  }
+  return false;
+}
+
+function requireAdmin(db, openid) {
+  const me = findMe(db, openid);
+  if (!me) throw new Error("Permission denied");
+  return me;
+}
+
+function requireAdminManage(me) {
+  if (!me.scopes || !me.scopes.includes("admin_manage")) {
+    throw new Error("Permission denied");
+  }
+}
+
 export async function fakeCallFunction({ name, data }) {
   ensureBootstrap();
 
@@ -203,12 +409,10 @@ export async function fakeCallFunction({ name, data }) {
       const role = String(payload.role || "").trim();
       const form = payload.form || {};
 
-      // 只允許三種客戶端角色
       if (!["logistics", "supplier", "visitor"].includes(role)) {
         throw new Error("Invalid role");
       }
 
-      // 用 schema 驗證必填欄位（避免 client 端漏驗證）
       validateBySchema(role, form);
 
       db.basic_forms = db.basic_forms || [];
@@ -217,19 +421,12 @@ export async function fakeCallFunction({ name, data }) {
         _id: genId("bf"),
         created_at: now(),
         updated_at: now(),
-
-        // ✅ 送出者（fake: 取 DEV_CURRENT_OPENID）
         openid: requesterOpenid,
-
-        // ✅ 使用者選的角色
         role,
-
-        // ✅ 表單內容（原樣存起來）
         form
       };
 
-      db.basic_forms.unshift(record); // 最新在前
-      // 可選：最多保留 500 筆，避免 local storage 爆掉
+      db.basic_forms.unshift(record);
       db.basic_forms = db.basic_forms.slice(0, 500);
 
       dbSet(db);
@@ -335,13 +532,19 @@ export async function fakeCallFunction({ name, data }) {
     }
 
     // -------------------------
-    // DEV: Login OpenID options (保留你原本)
+    // DEV: Login OpenID options
     // -------------------------
     case "devListLoginOpenids": {
       const presets = [
         "fake-super-admin",
         "fake-senior-admin",
         "fake-admin-logistics",
+
+        // ✅ demo users
+        DEMO_USERS.logistics,
+        DEMO_USERS.supplier,
+        DEMO_USERS.visitor,
+
         "fake-user-example"
       ];
 
@@ -427,7 +630,6 @@ export async function fakeCallFunction({ name, data }) {
         updated_at: now(),
         openid: requesterOpenid,
         role,
-
         agree: true,
         rulesText: String(payload.rulesText || ""),
         signature: {
@@ -519,13 +721,11 @@ export async function fakeCallFunction({ name, data }) {
         throw new Error("Missing basicFormId or safetyAgreementId");
       }
 
-      // 確保 basic form 存在且屬於同 openid + role
       const bf = (db.basic_forms || []).find(
         x => x._id === basicFormId && x.openid === requesterOpenid && x.role === role
       );
       if (!bf) throw new Error("Basic form not found");
 
-      // ✅ 更可診斷：先查 id 是否存在
       const saById = (db.safety_agreements || []).find(x => x._id === safetyAgreementId);
       if (!saById) throw new Error("Safety agreement id does not exist");
 
@@ -542,19 +742,13 @@ export async function fakeCallFunction({ name, data }) {
         _id: genId("ev"),
         created_at: now(),
         updated_at: now(),
-
-        // ✅ 修正：不要用 openid 變數，使用 requesterOpenid
         openid: requesterOpenid,
         role,
-
         status: "entry_pending",
         basicFormId,
         safetyAgreementId,
-
-        // ✅ denormalize for admin card summary
         personName: np.name,
         plateNumber: np.plate,
-
         summary:
           bf.form && (bf.form.purpose || bf.form.cargoInfo || "")
             ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40)
@@ -602,7 +796,7 @@ export async function fakeCallFunction({ name, data }) {
       ev.basicFormId = basicFormId;
       ev.safetyAgreementId = safetyAgreementId;
       ev.updated_at = now();
-      ev.status = "entry_pending"; // 重新回到審核中
+      ev.status = "entry_pending";
       ev.summary = bf.form && (bf.form.purpose || bf.form.cargoInfo || "")
         ? String(bf.form.purpose || bf.form.cargoInfo || "").slice(0, 40)
         : (ev.summary || "");
@@ -625,7 +819,6 @@ export async function fakeCallFunction({ name, data }) {
       );
       if (!ev) throw new Error("Event not found");
 
-      // 舊資料 submitted 也允許取消（視為 entry_pending）
       const st = String(ev.status || "");
       if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
         throw new Error("This event cannot be cancelled");
@@ -643,25 +836,21 @@ export async function fakeCallFunction({ name, data }) {
     // -------------------------
     case "adminEventsList": {
       const me = requireAdmin(db, requesterOpenid);
-    
+
       const payload = data || {};
-      const tab = String(payload.tab || payload.statusGroup || "pending");      // pending | approved | rejected | cancelled
+      const tab = String(payload.tab || payload.statusGroup || "pending");
       const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
-      const cursor = Math.max(0, Number(payload.cursor || 0)); // offset-based cursor for fake mode
-    
-      // time filter (reserved)
+      const cursor = Math.max(0, Number(payload.cursor || 0));
+
       const startTime = payload.startTime ? Number(payload.startTime) : null;
       const endTime = payload.endTime ? Number(payload.endTime) : null;
-    
-      // ✅ allowed roles by admin level
+
       let allowedRoles = ["logistics", "supplier", "visitor"];
       if (me.role === ROLE.ADMIN) {
-        // ADMIN: only roles included in scopes
         allowedRoles = allowedRoles.filter(r => (me.scopes || []).includes(r));
         if (allowedRoles.length === 0) throw new Error("Permission denied");
       }
-      // SUPER / SENIOR: can see all (regardless of scopes)
-    
+
       const TAB_STATUS = {
         pending:   ["entry_pending", "exit_pending", "submitted"],
         approved:  ["entry_approved", "exit_approved"],
@@ -669,23 +858,21 @@ export async function fakeCallFunction({ name, data }) {
         cancelled: ["cancelled"]
       };
       const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
-    
+
       let list = (db.events || [])
         .filter(ev => allowedRoles.includes(ev.role))
         .filter(ev => statusSet.includes(String(ev.status || "entry_pending")));
-    
+
       if (startTime !== null) list = list.filter(ev => Number(ev.created_at || 0) >= startTime);
       if (endTime !== null) list = list.filter(ev => Number(ev.created_at || 0) <= endTime);
-    
-      // newest first
+
       list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
-    
+
       const slice = list.slice(cursor, cursor + limit);
-    
-      // ✅ ensure summary fields exist (backward compatible with old data)
+
       const events = slice.map(ev => {
         if (ev.personName || ev.plateNumber) return ev;
-    
+
         const bf = (db.basic_forms || []).find(x => x._id === ev.basicFormId);
         const np = deriveNamePlate(ev.role, (bf && bf.form) || {});
         return {
@@ -694,7 +881,7 @@ export async function fakeCallFunction({ name, data }) {
           plateNumber: ev.plateNumber || np.plate
         };
       });
-    
+
       const nextCursor = cursor + events.length;
       return {
         ok: true,
@@ -702,7 +889,125 @@ export async function fakeCallFunction({ name, data }) {
         nextCursor,
         hasMore: nextCursor < list.length
       };
-    }    
+    }
+
+    // -------------------------
+    // ✅ Admin Event Detail
+    // -------------------------
+    case "adminEventGetDetail": {
+      const me = requireAdmin(db, requesterOpenid);
+
+      const id = String((data && data.id) || "").trim();
+      if (!id) throw new Error("Missing id");
+
+      let allowedRoles = ["logistics", "supplier", "visitor"];
+      if (me.role === ROLE.ADMIN) {
+        allowedRoles = allowedRoles.filter(r => (me.scopes || []).includes(r));
+        if (allowedRoles.length === 0) throw new Error("Permission denied");
+      }
+
+      const ev = (db.events || []).find(x => x._id === id);
+      if (!ev) return { ok: true, event: null };
+
+      if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+      const basicForm = (db.basic_forms || []).find(x => x._id === ev.basicFormId) || null;
+      const safetyAgreement = (db.safety_agreements || []).find(x => x._id === ev.safetyAgreementId) || null;
+
+      const adminMeta = {
+        reviewedBy: ev.reviewed_by || "",
+        reviewNote: ev.review_note || "",
+        violationCount: Number(ev.violation_count || 0),
+        hasRecord: !!ev.has_record
+      };
+
+      const sameUser = (db.events || []).filter(x => x.openid === ev.openid);
+      const samePlate = (db.events || []).filter(x => String(x.plateNumber || "") === String(ev.plateNumber || "") && String(ev.plateNumber || "").trim() !== "");
+      const rejectedCount = sameUser.filter(x => String(x.status || "").includes("rejected")).length;
+
+      const rawTrail = (db.event_records || []).filter(r => r && r.event_id === id);
+      const auditTrail = (rawTrail.length > 0)
+        ? rawTrail.map(r => ({
+            ts: r.ts || r.created_at || now(),
+            msg: r.msg || r.action || "Updated"
+          }))
+        : [{
+            ts: ev.created_at || now(),
+            msg: "Created / submitted"
+          }];
+
+      const history = {
+        totalByUser: sameUser.length,
+        totalByPlate: samePlate.length,
+        rejectedCount,
+        auditTrail
+      };
+
+      return {
+        ok: true,
+        event: ev,
+        basicForm,
+        safetyAgreement,
+        adminMeta,
+        history
+      };
+    }
+
+    // -------------------------
+    // ✅ Admin Event Review (approve / reject)
+    // -------------------------
+    case "adminEventReview": {
+      const me = requireAdmin(db, requesterOpenid);
+
+      const id = String((data && data.id) || "").trim();
+      const action = String((data && data.action) || "").trim();
+      if (!id) throw new Error("Missing id");
+      if (!(action === "approve" || action === "reject")) throw new Error("Invalid action");
+
+      let allowedRoles = ["logistics", "supplier", "visitor"];
+      if (me.role === ROLE.ADMIN) {
+        allowedRoles = allowedRoles.filter(r => (me.scopes || []).includes(r));
+        if (allowedRoles.length === 0) throw new Error("Permission denied");
+      }
+
+      const ev = (db.events || []).find(x => x._id === id);
+      if (!ev) throw new Error("Event not found");
+      if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+      const st = String(ev.status || "entry_pending");
+
+      if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
+        throw new Error("This event cannot be reviewed");
+      }
+
+      const isExit = (st === "exit_pending");
+      let nextStatus = st;
+
+      if (action === "approve") {
+        nextStatus = isExit ? "exit_approved" : "entry_approved";
+      } else {
+        nextStatus = isExit ? "exit_rejected" : "entry_rejected";
+      }
+
+      ev.status = nextStatus;
+      ev.updated_at = now();
+      ev.reviewed_by = requesterOpenid;
+
+      db.event_records = db.event_records || [];
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: id,
+        ts: now(),
+        created_at: now(),
+        actor: requesterOpenid,
+        action: action,
+        msg: `${action.toUpperCase()}: ${st} -> ${nextStatus}`
+      });
+      db.event_records = db.event_records.slice(0, 2000);
+
+      dbSet(db);
+      return { ok: true, status: nextStatus };
+    }
 
     default:
       throw new Error(`Unknown function: ${name}`);

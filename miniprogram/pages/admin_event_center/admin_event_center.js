@@ -261,7 +261,12 @@ Page({
     }
   },
 
-  openEvent() {
-    wx.showToast({ title: this.data.i18n.todoOpenDetail || "Not implemented", icon: "none" });
+  openEvent(e) {
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+
+    wx.navigateTo({
+      url: `/pages/admin_event_detail/admin_event_detail?id=${encodeURIComponent(id)}`
+    });
   }
 });

@@ -235,5 +235,87 @@ module.exports = {
   
     top: "Top",
     todoOpenDetail: "详情页（待做）"
+  },
+
+  adminEventDetail: {
+    topBarTitle: "事件详情",
+    loading: "加载中...",
+    loadFail: "加载失败",
+  
+    notFoundTitle: "未找到",
+    notFoundDesc: "该事件不存在，或你无权限访问。",
+  
+    // Summary card
+    summaryTitle: "概览",
+    role: "身份",
+    name: "姓名",
+    plate: "车牌号",
+    submittedAt: "提交时间",
+    updatedAt: "更新时间",
+    eventId: "事件ID",
+  
+    // Sections
+    basicTitle: "基本表单",
+    safetyTitle: "安全协议",
+    adminTitle: "管理信息",
+    historyTitle: "历史记录",
+  
+    // Basic form
+    noBasic: "暂无基本表单数据",
+    attachments: "附件",
+    attachmentHint: "演示模式下，附件仅显示文件名。",
+    basicFormId: "基本表单ID",
+  
+    // Safety
+    noSafety: "暂无安全协议数据",
+    agreed: "已同意",
+    yes: "是",
+    no: "否",
+    safetyId: "安全协议ID",
+    rulesText: "规则内容",
+    signature: "签名",
+    signatureHint: "演示模式下，签名以本地临时路径存储。",
+  
+    // Admin meta
+    openid: "OpenID",
+    status: "状态",
+    reviewedBy: "审核人",
+    reviewNote: "审核备注",
+    violationCount: "违规次数",
+    hasRecord: "有记录",
+  
+    // History
+    totalByUser: "该用户累计次数",
+    totalByPlate: "该车牌累计次数",
+    rejectedCount: "拒绝次数",
+    noAuditTrail: "暂无稽核记录",
+  
+    // Fallbacks
+    auditItemFallback: "状态已更新",
+    unknownName: "未知",
+    unknownPlate: "无车牌",
+
+    approveEntry: "批准入厂",
+    rejectEntry: "驳回入厂",
+    approveExit: "批准出厂",
+    rejectExit: "驳回出厂",
+
+    confirmApproveEntryTitle: "批准入厂",
+    confirmApproveEntryBody: "确认批准该入厂申请？",
+    confirmRejectEntryTitle: "驳回入厂",
+    confirmRejectEntryBody: "确认驳回该入厂申请？",
+    confirmApproveExitTitle: "批准出厂",
+    confirmApproveExitBody: "确认批准该出厂申请？",
+    confirmRejectExitTitle: "驳回出厂",
+    confirmRejectExitBody: "确认驳回该出厂申请？",
+
+    processing: "处理中...",
+    noReviewAction: "该事件当前状态不可审核。",
+
+    toastSuccess: "完成",
+    toastFail: "操作失败",
+
+    confirm: "确认",
+    back: "返回",
   }
 };

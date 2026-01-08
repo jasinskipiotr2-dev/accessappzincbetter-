@@ -32,7 +32,7 @@ function detectSystemLang() {
   }
 }
 
-// ✅ 統一初始化語言：只在 app.js onLaunch 呼叫
+// only call in miniprogram/app.js onLaunch
 function initLang() {
   let lang = getLang();
   if (!lang) {
@@ -68,6 +68,7 @@ function buildI18n(namespace) {
     namespace === "safety_agreement" ? "safetyAgreement" :
     namespace === "admin_home" ? "adminHome" :
     namespace === "admin_event_center" ? "adminEventCenter" :
+    namespace === "admin_event_detail" ? "adminEventDetail" :
     namespace;
 
   switch (ns) {
@@ -304,7 +305,96 @@ function buildI18n(namespace) {
         
         top: t("adminEventCenter.top"),
         todoOpenDetail: t("adminEventCenter.todoOpenDetail")
-      };    
+      };
+
+    // ✅ NEW: admin_event_detail
+    case "adminEventDetail":
+      return {
+        // top bar / state
+        topBarTitle: t("adminEventDetail.topBarTitle"),
+        loading: t("adminEventDetail.loading"),
+        loadFail: t("adminEventDetail.loadFail"),
+
+        // empty / not found
+        notFoundTitle: t("adminEventDetail.notFoundTitle"),
+        notFoundDesc: t("adminEventDetail.notFoundDesc"),
+
+        // summary card (WXML uses these short keys)
+        summaryTitle: t("adminEventDetail.summaryTitle"),
+        role: t("adminEventDetail.role"),
+        name: t("adminEventDetail.name"),
+        plate: t("adminEventDetail.plate"),
+        submittedAt: t("adminEventDetail.submittedAt"),
+        updatedAt: t("adminEventDetail.updatedAt"),
+        eventId: t("adminEventDetail.eventId"),
+
+        // section titles
+        basicTitle: t("adminEventDetail.basicTitle"),
+        safetyTitle: t("adminEventDetail.safetyTitle"),
+        adminTitle: t("adminEventDetail.adminTitle"),
+        historyTitle: t("adminEventDetail.historyTitle"),
+
+        // basic form
+        noBasic: t("adminEventDetail.noBasic"),
+        attachments: t("adminEventDetail.attachments"),
+        attachmentHint: t("adminEventDetail.attachmentHint"),
+        basicFormId: t("adminEventDetail.basicFormId"),
+
+        // safety
+        noSafety: t("adminEventDetail.noSafety"),
+        agreed: t("adminEventDetail.agreed"),
+        yes: t("adminEventDetail.yes"),
+        no: t("adminEventDetail.no"),
+        safetyId: t("adminEventDetail.safetyId"),
+        rulesText: t("adminEventDetail.rulesText"),
+        signature: t("adminEventDetail.signature"),
+        signatureHint: t("adminEventDetail.signatureHint"),
+
+        // admin meta
+        openid: t("adminEventDetail.openid"),
+        status: t("adminEventDetail.status"),
+        reviewedBy: t("adminEventDetail.reviewedBy"),
+        reviewNote: t("adminEventDetail.reviewNote"),
+        violationCount: t("adminEventDetail.violationCount"),
+        hasRecord: t("adminEventDetail.hasRecord"),
+
+        // history
+        totalByUser: t("adminEventDetail.totalByUser"),
+        totalByPlate: t("adminEventDetail.totalByPlate"),
+        rejectedCount: t("adminEventDetail.rejectedCount"),
+        noAuditTrail: t("adminEventDetail.noAuditTrail"),
+
+        // fallback
+        auditItemFallback: t("adminEventDetail.auditItemFallback"),
+        unknownName: t("adminEventDetail.unknownName"),
+        unknownPlate: t("adminEventDetail.unknownPlate"),
+
+        // ✅ review buttons / dialogs (對應你剛加的 approve/reject 流程)
+        approveEntry: t("adminEventDetail.approveEntry"),
+        rejectEntry: t("adminEventDetail.rejectEntry"),
+        approveExit: t("adminEventDetail.approveExit"),
+        rejectExit: t("adminEventDetail.rejectExit"),
+
+        confirmApproveEntryTitle: t("adminEventDetail.confirmApproveEntryTitle"),
+        confirmApproveEntryBody: t("adminEventDetail.confirmApproveEntryBody"),
+        confirmRejectEntryTitle: t("adminEventDetail.confirmRejectEntryTitle"),
+        confirmRejectEntryBody: t("adminEventDetail.confirmRejectEntryBody"),
+
+        confirmApproveExitTitle: t("adminEventDetail.confirmApproveExitTitle"),
+        confirmApproveExitBody: t("adminEventDetail.confirmApproveExitBody"),
+        confirmRejectExitTitle: t("adminEventDetail.confirmRejectExitTitle"),
+        confirmRejectExitBody: t("adminEventDetail.confirmRejectExitBody"),
+
+        processing: t("adminEventDetail.processing"),
+        noReviewAction: t("adminEventDetail.noReviewAction"),
+
+        toastSuccess: t("adminEventDetail.toastSuccess"),
+        toastFail: t("adminEventDetail.toastFail"),
+
+        // reuse common if你想也行，但這裡保留獨立 key
+        confirm: t("adminEventDetail.confirm"),
+        back: t("adminEventDetail.back")
+      };
 
     default:
       return {};

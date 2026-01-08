@@ -1,0 +1,86 @@
+/* pages/admin_event_detail/admin_event_detail.wxss */
+
+.aed-page { background: #f7f7f7; min-height: 100vh; }
+.aed-spacer { height: 160rpx; }
+.aed-content { padding: 22rpx; }
+
+.aed-tip { padding: 28rpx; text-align: center; color: #666; }
+.aed-empty { padding: 40rpx 20rpx; text-align: center; color: #666; }
+.aed-empty-title { font-size: 32rpx; font-weight: 650; display: block; margin-bottom: 10rpx; }
+.aed-empty-desc { font-size: 28rpx; opacity: 0.8; display: block; }
+
+.card {
+  background: #fff;
+  border-radius: 18rpx;
+  padding: 18rpx 18rpx;
+  margin-bottom: 18rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+}
+
+.row { display: flex; align-items: center; gap: 12rpx; }
+.space { justify-content: space-between; }
+
+.h1 { font-size: 34rpx; font-weight: 700; }
+
+.badge {
+  padding: 8rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #fff;
+}
+.badge.pending { background: #f59e0b; }
+.badge.ok { background: #10b981; }
+.badge.reject { background: #ef4444; }
+.badge.cancel { background: #6b7280; }
+
+.kv { display: flex; gap: 12rpx; padding: 10rpx 0; border-top: 1rpx solid #f0f0f0; }
+.kv:first-of-type { border-top: none; }
+.k { width: 220rpx; color: #666; font-size: 28rpx; flex: 0 0 auto; }
+.v { flex: 1; font-size: 28rpx; color: #111; word-break: break-all; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 26rpx; }
+
+.section { margin-bottom: 10rpx; }
+.section-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 6rpx;
+}
+.section-title { font-size: 30rpx; font-weight: 700; color: #111; }
+.chev { font-size: 26rpx; color: #666; }
+
+.muted { color: #777; font-size: 28rpx; padding: 10rpx 0; }
+.subblock { margin-top: 14rpx; padding-top: 14rpx; border-top: 1rpx solid #f0f0f0; }
+.subttl { font-size: 28rpx; font-weight: 650; margin-bottom: 8rpx; display: block; }
+.para { font-size: 28rpx; color: #111; line-height: 1.6; white-space: pre-wrap; }
+.hint { font-size: 24rpx; color: #888; display: block; margin-top: 8rpx; }
+
+.att { display: flex; justify-content: space-between; padding: 10rpx 0; border-top: 1rpx dashed #eee; }
+.att-name { font-size: 28rpx; color: #111; max-width: 520rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att-type { font-size: 24rpx; color: #666; }
+
+.audit { padding: 12rpx 0; border-top: 1rpx solid #f0f0f0; }
+.audit-ts { font-size: 24rpx; color: #666; display: block; margin-bottom: 4rpx; }
+.audit-msg { font-size: 28rpx; color: #111; display: block; }
+
+/* Review actions */
+.aed-actions { margin-top: 12rpx; display: flex; gap: 14rpx; }
+.aed-btn { flex: 1; height: 92rpx; border-radius: 18rpx;
+  /* ✅ 用 flex 真正置中，解決文字偏下 */
+  display: flex; align-items: center; justify-content: center;
+  /* ✅ 字體放大但不過頭 */
+  font-size: 34rpx; font-weight: 700; color: #fff;
+  /* ✅ 移除 button 預設 padding/line-height 影響 */
+  padding: 0 14rpx; line-height: 1; box-sizing: border-box;
+  /* ✅ 避免英文字太長爆版：超出時省略號 */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* ✅ 移除 button 預設外框（有些機型會影響視覺置中感） */
+.aed-btn::after { border: none; }
+.aed-btn-approve { background: #10b981; /* green */ }
+.aed-btn-reject { background: #ef4444; /* red */ }
+.aed-actions-muted { margin-top: 8rpx; }
+/* ✅ 小螢幕稍微降字級，避免 eng/cht 文字擠爆 */
+@media (max-width: 360px) {
+  .aed-btn { font-size: 30rpx; }
+}

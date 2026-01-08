@@ -33,7 +33,7 @@ module.exports = {
     done: "Done",
 
     submit: "Submit for Review",
-    resubmit: "Update & Resubmit",
+    resubmit: "Resubmit",
     submitHint: "Complete both steps to enable submission.",
     submitted: "Submitted",
     resubmitted: "Submitted",
@@ -235,5 +235,87 @@ module.exports = {
   
     top: "Top",
     todoOpenDetail: "Detail page (todo)"
+  },
+
+  adminEventDetail: {
+    topBarTitle: "Event Detail",
+    loading: "Loading...",
+    loadFail: "Failed to load",
+
+    notFoundTitle: "Not found",
+    notFoundDesc: "This event does not exist or you have no access.",
+
+    // Summary card
+    summaryTitle: "Summary",
+    role: "Identity",
+    name: "Name",
+    plate: "Plate number",
+    submittedAt: "Submitted at",
+    updatedAt: "Updated at",
+    eventId: "Event ID",
+
+    // Sections
+    basicTitle: "Basic Form",
+    safetyTitle: "Safety Agreement",
+    adminTitle: "Admin Info",
+    historyTitle: "History",
+
+    // Basic form
+    noBasic: "No basic form data",
+    attachments: "Attachments",
+    attachmentHint: "Attachments are shown as file names in this demo.",
+    basicFormId: "Basic form ID",
+
+    // Safety
+    noSafety: "No safety agreement data",
+    agreed: "Agreed",
+    yes: "Yes",
+    no: "No",
+    safetyId: "Safety agreement ID",
+    rulesText: "Rules text",
+    signature: "Signature",
+    signatureHint: "Signature is stored as a local temp path in demo mode.",
+
+    // Admin meta
+    openid: "OpenID",
+    status: "Status",
+    reviewedBy: "Reviewed by",
+    reviewNote: "Review note",
+    violationCount: "Violation count",
+    hasRecord: "Has record",
+
+    // History
+    totalByUser: "Total by user",
+    totalByPlate: "Total by plate",
+    rejectedCount: "Rejected count",
+    noAuditTrail: "No audit records",
+
+    // Fallbacks
+    auditItemFallback: "Status updated",
+    unknownName: "Unknown",
+    unknownPlate: "No plate",
+
+    approveEntry: "Approve entry",
+    rejectEntry: "Reject entry",
+    approveExit: "Approve exit",
+    rejectExit: "Reject exit",
+  
+    confirmApproveEntryTitle: "Approve entry",
+    confirmApproveEntryBody: "Confirm approval for entry?",
+    confirmRejectEntryTitle: "Reject entry",
+    confirmRejectEntryBody: "Confirm rejection for entry?",
+    confirmApproveExitTitle: "Approve exit",
+    confirmApproveExitBody: "Confirm approval for exit?",
+    confirmRejectExitTitle: "Reject exit",
+    confirmRejectExitBody: "Confirm rejection for exit?",
+  
+    processing: "Processing...",
+    noReviewAction: "This event is not in a reviewable status.",
+
+    toastSuccess: "Done",
+    toastFail: "Operation failed",
+
+    confirm: "Confirm",
+    back: "Back",
   }
 };

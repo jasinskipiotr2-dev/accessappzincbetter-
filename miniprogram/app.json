@@ -3,6 +3,7 @@
     "pages/login/login",
     "pages/admin_home/admin_home",
     "pages/admin_event_center/admin_event_center",
+    "pages/admin_event_detail/admin_event_detail",
     "pages/user_home/user_home",
     "pages/events/events",
     "pages/onboarding/onboarding",

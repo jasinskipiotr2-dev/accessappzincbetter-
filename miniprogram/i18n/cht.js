@@ -235,5 +235,87 @@ module.exports = {
   
     top: "Top",
     todoOpenDetail: "詳情頁（待做）"
+  },
+
+  adminEventDetail: {
+    topBarTitle: "事件詳情",
+    loading: "載入中...",
+    loadFail: "載入失敗",
+  
+    notFoundTitle: "未找到",
+    notFoundDesc: "此事件不存在，或你沒有權限存取。",
+  
+    // Summary card
+    summaryTitle: "概覽",
+    role: "身分",
+    name: "姓名",
+    plate: "車牌號",
+    submittedAt: "送出時間",
+    updatedAt: "更新時間",
+    eventId: "事件ID",
+  
+    // Sections
+    basicTitle: "基本表單",
+    safetyTitle: "安全協議",
+    adminTitle: "管理資訊",
+    historyTitle: "歷史紀錄",
+  
+    // Basic form
+    noBasic: "暫無基本表單資料",
+    attachments: "附件",
+    attachmentHint: "示範模式下，附件僅顯示檔名。",
+    basicFormId: "基本表單ID",
+  
+    // Safety
+    noSafety: "暫無安全協議資料",
+    agreed: "已同意",
+    yes: "是",
+    no: "否",
+    safetyId: "安全協議ID",
+    rulesText: "規則內容",
+    signature: "簽名",
+    signatureHint: "示範模式下，簽名以本機暫存路徑儲存。",
+  
+    // Admin meta
+    openid: "OpenID",
+    status: "狀態",
+    reviewedBy: "審核人",
+    reviewNote: "審核備註",
+    violationCount: "違規次數",
+    hasRecord: "有紀錄",
+  
+    // History
+    totalByUser: "該使用者累計次數",
+    totalByPlate: "該車牌累計次數",
+    rejectedCount: "拒絕次數",
+    noAuditTrail: "暫無稽核紀錄",
+  
+    // Fallbacks
+    auditItemFallback: "狀態已更新",
+    unknownName: "未知",
+    unknownPlate: "無車牌",
+
+    approveEntry: "核准入廠",
+    rejectEntry: "駁回入廠",
+    approveExit: "核准出廠",
+    rejectExit: "駁回出廠",
+  
+    confirmApproveEntryTitle: "核准入廠",
+    confirmApproveEntryBody: "確定核准此入廠申請？",
+    confirmRejectEntryTitle: "駁回入廠",
+    confirmRejectEntryBody: "確定駁回此入廠申請？",
+    confirmApproveExitTitle: "核准出廠",
+    confirmApproveExitBody: "確定核准此出廠申請？",
+    confirmRejectExitTitle: "駁回出廠",
+    confirmRejectExitBody: "確定駁回此出廠申請？",
+  
+    processing: "處理中...",
+    noReviewAction: "此事件目前狀態不可審核。",
+
+    toastSuccess: "完成",
+    toastFail: "操作失敗",
+    
+    confirm: "確認",
+    back: "返回",
   }
 };
