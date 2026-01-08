@@ -2,6 +2,10 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
+// ✅ dirty flag keys: admin_event_detail -> admin_event_center
+const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
+const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
+
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
   const pad = (n) => String(n).padStart(2, "0");
@@ -107,6 +111,15 @@ Page({
     if (this.getList(key).length === 0) this.loadMore(key, true);
   },
 
+  // ✅ 回到頁面時：如果 detail 有做審核操作，這裡會收到 dirty flag，然後自動刷新列表
+  onShow() {
+    // 某些機型/路徑返回時不會走 onLoad，但一定會走 onShow
+    if (!this.data.tabs || this.data.tabs.length === 0) {
+      this.initTabs(this.data.currentKey || "pending");
+    }
+    this.refreshIfDirty();
+  },
+
   onLangChange() {
     // ✅ 切換語言：重建 i18n + tabs + 重算已載入卡片文字
     this.setData({
@@ -173,6 +186,34 @@ Page({
       lists[key] = arr.map(ev => mapEventForUI(ev, i18n, evI18n));
     }
     this.setData({ lists });
+  },
+
+  // ✅ detail 審核完回來：中心頁自動刷新（不需要手動下拉/重登）
+  refreshIfDirty() {
+    const dirty = wx.getStorageSync(AEC_DIRTY_KEY);
+    if (!dirty) return;
+
+    // 清旗標，避免重複刷新
+    wx.removeStorageSync(AEC_DIRTY_KEY);
+    wx.removeStorageSync(AEC_DIRTY_PAYLOAD_KEY);
+
+    // 清掉所有 tab 的 cache，避免切 tab 還看到舊資料
+    const lists = { ...(this.data.lists || {}) };
+    const cursors = { ...(this.data.cursors || {}) };
+    const noMore = { ...(this.data.noMore || {}) };
+    const loading = { ...(this.data.loading || {}) };
+
+    (this.data.tabs || []).forEach((t) => {
+      lists[t.key] = [];
+      cursors[t.key] = 0;
+      noMore[t.key] = false;
+      loading[t.key] = false;
+    });
+
+    this.setData({ lists, cursors, noMore, loading }, () => {
+      const key = this.data.currentKey || "pending";
+      this.loadMore(key, true);
+    });
   },
 
   onTabTap(e) {

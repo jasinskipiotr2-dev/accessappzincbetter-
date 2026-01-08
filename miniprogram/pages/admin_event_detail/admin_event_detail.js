@@ -3,6 +3,10 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("../basic_form/schema");
 
+// ✅ dirty flag keys: admin_event_detail -> admin_event_center
+const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
+const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
+
 function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
@@ -300,6 +304,25 @@ Page({
 
       wx.hideLoading();
       wx.showToast({ title: this.data.i18n.toastSuccess || "Done", icon: "success" });
+
+      // ✅ 告訴 admin_event_center：列表需要刷新（回去就會自動 loadMore）
+      try {
+        // 用「送出前的 status」判斷模式，最穩
+        const beforeStatus = String(st || "");
+        const beforeMode = reviewModeFromStatus(beforeStatus); // "entry" | "exit"
+        const nextStatus =
+          action === "approve"
+            ? (beforeMode === "exit" ? "exit_approved" : "entry_approved")
+            : (beforeMode === "exit" ? "exit_rejected" : "entry_rejected");
+
+        wx.setStorageSync(AEC_DIRTY_KEY, Date.now());
+        wx.setStorageSync(AEC_DIRTY_PAYLOAD_KEY, JSON.stringify({
+          id: this.data.id,
+          nextStatus
+        }));
+      } catch (e) {
+        // ignore
+      }
 
       // 回上一頁：admin_event_center
       setTimeout(() => {
