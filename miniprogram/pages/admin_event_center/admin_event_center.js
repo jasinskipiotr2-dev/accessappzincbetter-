@@ -38,19 +38,32 @@ function roleToText(role, i18n) {
 }
 
 /**
- * ✅ 最小 diff 原因：
- * 1) personName / plateNumber 是「顯示用字段」，會隨語言切換而變
- * 2) 若把它們當 raw，語言切換時會被舊語言字串污染（你遇到的「无车牌」永遠不變就是這個）
- * 所以 raw 只允許取：_nameRaw/_plateRaw（真正 raw）或資料庫 denormalize 欄位。
+ * ✅ 修正重點：
+ * 你的 DB event 真實欄位是 personName / plateNumber
+ * 但這裡之前沒讀，導致永遠落到 unknown
+ *
+ * 同時仍保留：
+ * - _nameRaw/_plateRaw 優先（即使是 "" 也會被視為 raw，避免語言切換污染）
+ * - denorm_name/denorm_plate 等後端 denormalize 欄位
  */
 function extractRawName(ev) {
-  // ✅ 刪掉 personName（顯示用），避免 unknownName 卡語言
-  return String(ev?._nameRaw ?? ev?.denorm_name ?? ev?.name ?? "").trim();
+  return String(
+    ev?._nameRaw ??              // ✅ 有就用（就算是 "" 也不 fallback）
+    ev?.denorm_name ??
+    ev?.name ??
+    ev?.personName ??            // ✅ DB 真實欄位（第一次拿到資料時要靠它）
+    ""
+  ).trim();
 }
 
 function extractRawPlate(ev) {
-  // ✅ 刪掉 plateNumber（顯示用），避免 unknownPlate 卡語言
-  return String(ev?._plateRaw ?? ev?.denorm_plate ?? ev?.plate ?? "").trim();
+  return String(
+    ev?._plateRaw ??             // ✅ 有就用（就算是 "" 也不 fallback）
+    ev?.denorm_plate ??
+    ev?.plate ??
+    ev?.plateNumber ??           // ✅ DB 真實欄位（第一次拿到資料時要靠它）
+    ""
+  ).trim();
 }
 
 function mapEventForUI(ev, i18n, evI18n) {
@@ -104,16 +117,12 @@ Page({
   },
 
   onLoad() {
-    // 你原本應該已經有 admin gate；這裡不改動你的登入流程假設
     this.initTabs();
-    // 預設載入第一個 tab
     const key = this.data.currentKey || "pending";
     if (this.getList(key).length === 0) this.loadMore(key, true);
   },
 
-  // ✅ 回到頁面時：如果 detail 有做審核操作，這裡會收到 dirty flag，然後自動刷新列表
   onShow() {
-    // 某些機型/路徑返回時不會走 onLoad，但一定會走 onShow
     if (!this.data.tabs || this.data.tabs.length === 0) {
       this.initTabs(this.data.currentKey || "pending");
     }
@@ -121,7 +130,6 @@ Page({
   },
 
   onLangChange() {
-    // ✅ 切換語言：重建 i18n + tabs + 重算已載入卡片文字
     this.setData({
       i18n: buildI18n("adminEventCenter"),
       evI18n: buildI18n("events")
@@ -175,7 +183,6 @@ Page({
     return !!(this.data.noMore && this.data.noMore[key]);
   },
 
-  // ✅ 語言切換後：用 raw 重算 display，不重新打 API
   remapVisibleLists() {
     const lists = { ...(this.data.lists || {}) };
     const i18n = this.data.i18n || {};
@@ -188,16 +195,13 @@ Page({
     this.setData({ lists });
   },
 
-  // ✅ detail 審核完回來：中心頁自動刷新（不需要手動下拉/重登）
   refreshIfDirty() {
     const dirty = wx.getStorageSync(AEC_DIRTY_KEY);
     if (!dirty) return;
 
-    // 清旗標，避免重複刷新
     wx.removeStorageSync(AEC_DIRTY_KEY);
     wx.removeStorageSync(AEC_DIRTY_PAYLOAD_KEY);
 
-    // 清掉所有 tab 的 cache，避免切 tab 還看到舊資料
     const lists = { ...(this.data.lists || {}) };
     const cursors = { ...(this.data.cursors || {}) };
     const noMore = { ...(this.data.noMore || {}) };
@@ -264,11 +268,10 @@ Page({
       const res = await callFunction({
         name: "adminEventsList",
         data: {
-          tab: key,            // 相容舊欄位
-          statusGroup: key,    // 你後端目前用的欄位
+          tab: key,
+          statusGroup: key,
           limit: 10,
           cursor,
-          // reserved time filter
           startTime: this.data.startTime,
           endTime: this.data.endTime
         }
