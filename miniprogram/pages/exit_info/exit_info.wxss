@@ -1,0 +1,86 @@
+/* miniprogram/pages/exit_info/exit_info.wxss */
+
+.xi-page { min-height: 100vh; }
+
+/* ✅ reserve fixed top-bar height */
+.xi-content {
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+  padding-bottom: 24rpx;
+  box-sizing: border-box;
+}
+
+.xi-content--expanded { padding-top: 140rpx; }
+.xi-content--compact  { padding-top: 96rpx; }
+
+.xi-tip {
+  color: #888;
+  font-size: 28rpx;
+  padding: 24rpx 0;
+}
+.xi-fail { color: #b42318; }
+
+.xi-card {
+  background: #1b1b1b;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 6rpx 20rpx rgba(0,0,0,0.25);
+}
+
+.xi-card-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+  color: #f2f2f2;
+}
+
+.xi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin: 10rpx 0;
+}
+
+.xi-row-multiline {
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.xi-label {
+  color: #aaa;
+  font-size: 26rpx;
+}
+
+.xi-value {
+  color: #f2f2f2;
+  font-size: 28rpx;
+  text-align: right;
+  max-width: 72%;
+  word-break: break-all;
+}
+
+.xi-pre {
+  white-space: pre-wrap;
+  text-align: left;
+  max-width: 100%;
+}
+
+.xi-status.ok { color: #12b76a; font-weight: 600; }
+
+.xi-attachments { width: 100%; }
+.xi-attach {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 12rpx;
+  border-radius: 14rpx;
+  background: rgba(255,255,255,0.06);
+  margin-bottom: 10rpx;
+}
+.xi-attach-name { color: #f2f2f2; font-size: 28rpx; }
+.xi-attach-arrow { color: #aaa; font-size: 34rpx; }
+
+.xi-btn {
+  margin-top: 10rpx;
+}

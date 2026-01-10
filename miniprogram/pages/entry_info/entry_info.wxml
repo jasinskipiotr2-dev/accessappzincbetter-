@@ -1,0 +1,60 @@
+<!-- miniprogram/pages/entry_info/entry_info.wxml -->
+<view class="ei-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/events/events?role={{role}}"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="ei-content">
+    <view wx:if="{{loading}}" class="ei-tip">{{i18n.loading}}</view>
+
+    <view wx:elif="{{!event}}" class="ei-empty">
+      <text class="ei-empty-title">{{i18n.notFoundTitle}}</text>
+      <text class="ei-empty-desc">{{i18n.notFoundDesc}}</text>
+    </view>
+
+    <view wx:else>
+      <!-- Status -->
+      <view class="ei-status-row">
+        <text class="ei-status {{event.statusClass}}">{{event.statusText}}</text>
+        <text class="ei-time">{{event.createdAtText}}</text>
+      </view>
+
+      <!-- Gate -->
+      <view class="ei-card">
+        <text class="ei-card-title">{{i18n.gateTitle}}</text>
+        <text class="ei-card-desc">{{event.entryGateText || i18n.gateFallback}}</text>
+      </view>
+
+      <!-- Map -->
+      <view class="ei-card" wx:if="{{event.entryMapUrl}}">
+        <text class="ei-card-title">{{i18n.mapTitle}}</text>
+        <image class="ei-map" src="{{event.entryMapUrl}}" mode="widthFix" />
+      </view>
+
+      <!-- Notes -->
+      <view class="ei-card">
+        <text class="ei-card-title">{{i18n.noteTitle}}</text>
+        <text class="ei-card-desc">{{event.entryNoteText || i18n.noteFallback}}</text>
+      </view>
+
+      <!-- Actions -->
+      <button
+        wx:if="{{canApplyExit}}"
+        class="ei-btn ei-primary"
+        type="primary"
+        bindtap="goOffboarding"
+      >
+        {{i18n.applyExit}}
+      </button>
+
+      <view wx:if="{{showExitPendingHint}}" class="ei-hint">
+        {{i18n.exitPendingHint}}
+      </view>
+    </view>
+  </view>
+</view>

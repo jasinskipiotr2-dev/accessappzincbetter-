@@ -22,18 +22,17 @@ function clearDraftByRole(role) {
 }
 
 function statusMeta(status, i18n) {
-  // ✅ Default fallback is English (when i18n keys missing)
   const map = {
-    entry_pending:   { text: i18n.statusEntryPending   || "Entry pending review", class: "pending" },
-    entry_approved:  { text: i18n.statusEntryApproved  || "Entry approved",       class: "ok" },
-    exit_pending:    { text: i18n.statusExitPending    || "Exit pending review",  class: "pending" },
-    exit_approved:   { text: i18n.statusExitApproved   || "Exit approved",        class: "ok" },
-    entry_rejected:  { text: i18n.statusEntryRejected  || "Entry rejected",       class: "reject" },
-    exit_rejected:   { text: i18n.statusExitRejected   || "Exit rejected",        class: "reject" },
-    cancelled:       { text: i18n.statusCancelled      || "Cancelled",            class: "cancel" },
+    entry_pending:  { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" },
+    entry_approved: { text: i18n.statusEntryApproved || "Entry approved",       class: "ok" },
+    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review",  class: "pending" },
+    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved",        class: "ok" },
+    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected",       class: "reject" },
+    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected",        class: "reject" },
+    cancelled:      { text: i18n.statusCancelled     || "Cancelled",            class: "cancel" },
 
-    // ✅ backward compatibility: submitted treated as entry_pending
-    submitted:       { text: i18n.statusEntryPending   || "Entry pending review", class: "pending" }
+    // backward compatibility
+    submitted:      { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" }
   };
 
   return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
@@ -66,7 +65,6 @@ Page({
 
   onLangChange() {
     this.setData({ i18n: buildI18n("events"), common: buildI18n("common") });
-    // 讓 statusText/emptyText 也跟著變語言
     this.loadEvents();
   },
 
@@ -96,8 +94,7 @@ Page({
           statusText: meta.text,
           statusClass: meta.class,
 
-          // title / summary 先沿用你原本策略
-          title: i18n.itemTitle || "Event",
+          // ✅ 不再需要 title，避免 i18n itemTitle 混亂
           summary: ev.summary || i18n.itemSummaryFallback || ""
         };
       });
@@ -112,7 +109,6 @@ Page({
   },
 
   newEvent() {
-    // ✅ 開新事件：清掉 draft/進度，然後進 onboarding
     const role = this.data.role;
     clearDraftByRole(role);
     wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&new=1` });
@@ -121,15 +117,33 @@ Page({
   openEvent(e) {
     const id = e.currentTarget.dataset.id;
     const status = e.currentTarget.dataset.status;
-
-    // ✅ 只有「入廠審核中 / 入廠拒絕」可進 onboarding 並顯示取消入場
+    const role = this.data.role;
+  
+    // 1) still editable entry flow
     if (status === "entry_pending" || status === "entry_rejected" || status === "submitted") {
-      wx.navigateTo({
-        url: `/pages/onboarding/onboarding?role=${this.data.role}&eventId=${id}`
-      });
+      wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&eventId=${id}` });
       return;
     }
-
-    wx.showToast({ title: this.data.i18n.todoOpenDetail || "此狀態暫不支援編輯", icon: "none" });
-  }
+  
+    // 2) approved entry: show entry info
+    if (status === "entry_approved") {
+      wx.navigateTo({ url: `/pages/entry_info/entry_info?role=${role}&eventId=${id}` });
+      return;
+    }
+  
+    // ✅ 2.5) approved exit: show exit info (NEW)
+    if (status === "exit_approved") {
+      wx.navigateTo({ url: `/pages/exit_info/exit_info?role=${role}&eventId=${id}` });
+      return;
+    }
+  
+    // 3) exit flow
+    if (status === "exit_pending" || status === "exit_rejected") {
+      wx.navigateTo({ url: `/pages/offboarding/offboarding?role=${role}&eventId=${id}` });
+      return;
+    }
+  
+    // cancelled or unknown
+    wx.showToast({ title: this.data.i18n.todoOpenDetail || "此狀態暫不支援操作", icon: "none" });
+  }  
 });

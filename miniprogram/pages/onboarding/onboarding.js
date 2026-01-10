@@ -50,7 +50,7 @@ function backToEventsOrFallback(role) {
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
-/* ✅ 依文字長度選字體大小（跟你想要的 admin_event_detail 一樣：不改版面，只改字級避免擠爆） */
+/* ✅ 依文字長度選字體大小（不改版面，只改字級避免擠爆） */
 function pickFontSizeByLen(text, rules, fallback) {
   const s = String(text || "");
   const n = s.length;
@@ -64,7 +64,6 @@ function computeBtnState(isExistingEvent, i18n) {
   const submitText = (isExistingEvent ? (i18n.resubmit || i18n.submit) : i18n.submit) || "Submit";
   const cancelText = i18n.cancelEntry || "Cancel";
 
-  // Submit：原本 46rpx，字長就逐步降
   const submitBtnFontSize = pickFontSizeByLen(
     submitText,
     [
@@ -76,7 +75,6 @@ function computeBtnState(isExistingEvent, i18n) {
     30
   );
 
-  // Cancel：原本 40rpx
   const cancelEntryBtnFontSize = pickFontSizeByLen(
     cancelText,
     [
@@ -240,7 +238,7 @@ Page({
       basicDone,
       safetyDone,
       canSubmit: basicDone && safetyDone,
-      canShowSubmit: true,
+      canShowSubmit: true,      // new event: always show submit
       canCancelEntry: false
     });
   },
@@ -257,20 +255,28 @@ Page({
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
 
-      const editable = (st === "entry_pending" || st === "entry_rejected" || st === "submitted");
-      const canCancel = editable;
+      /**
+       * ✅ 新規則：
+       * - entry_pending / submitted：不能 resubmit，只能取消入廠
+       * - entry_rejected：可以 resubmit + 取消入廠
+       * - 其他狀態：都不能操作
+       */
+      const canResubmit = (st === "entry_rejected");
+      const canCancel = (st === "entry_pending" || st === "entry_rejected" || st === "submitted");
 
       this.setData({
         eventStatus: st,
         canCancelEntry: canCancel,
-        canShowSubmit: editable
+        canShowSubmit: canResubmit
       });
 
-      if (!editable) {
+      // 非 entry flow：不需要載入草稿，但可以把 badge 顯示成完成
+      if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
         this.setData({ basicDone: true, safetyDone: true, canSubmit: false });
         return;
       }
 
+      // ✅ 仍然沿用你原本：用 event 的 basic/safety id 初始化本地草稿，方便 rejected 時直接改
       const evBasicId = String((ev && ev.basicFormId) || "").trim();
       const evSafetyId = String((ev && ev.safetyAgreementId) || "").trim();
 
@@ -312,12 +318,14 @@ Page({
         } catch (e) {}
       }
 
+      const doneBasic = basicOk || !!wx.getStorageSync(keyBasicDone(role));
+      const doneSafety = safetyOk || !!wx.getStorageSync(keySafetyDone(role));
+
       this.setData({
-        basicDone: basicOk || !!wx.getStorageSync(keyBasicDone(role)),
-        safetyDone: safetyOk || !!wx.getStorageSync(keySafetyDone(role)),
-        canSubmit:
-          (basicOk && safetyOk) ||
-          (!!wx.getStorageSync(keyBasicDone(role)) && !!wx.getStorageSync(keySafetyDone(role)))
+        basicDone: doneBasic,
+        safetyDone: doneSafety,
+        // ✅ 只有「可 resubmit」時才需要 canSubmit
+        canSubmit: canResubmit ? (doneBasic && doneSafety) : false
       });
 
     } catch (e) {
@@ -377,6 +385,7 @@ Page({
 
     try {
       if (this.data.isExistingEvent) {
+        // ✅ 依新規則：只會在 entry_rejected 時顯示按鈕，也會去打 eventResubmit
         await callFunction({
           name: "eventResubmit",
           data: {

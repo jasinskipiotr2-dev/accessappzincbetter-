@@ -8,7 +8,11 @@
     "pages/events/events",
     "pages/onboarding/onboarding",
     "pages/basic_form/basic_form",
-    "pages/safety_agreement/safety_agreement"
+    "pages/safety_agreement/safety_agreement",
+    "pages/entry_info/entry_info",
+    "pages/offboarding/offboarding",
+    "pages/exit_form/exit_form",
+    "pages/exit_info/exit_info"
   ],
   "window": {
     "backgroundTextStyle": "light",

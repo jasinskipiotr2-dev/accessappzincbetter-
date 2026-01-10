@@ -1,0 +1,68 @@
+<!-- miniprogram/pages/offboarding/offboarding.wxml -->
+<view class="of-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/events/events?role={{role}}"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="of-content">
+    <view wx:if="{{loading}}" class="of-tip">{{i18n.loading}}</view>
+
+    <view wx:elif="{{!event}}" class="of-empty">
+      <text class="of-empty-title">{{i18n.notFoundTitle}}</text>
+      <text class="of-empty-desc">{{i18n.notFoundDesc}}</text>
+    </view>
+
+    <view wx:else>
+      <!-- Step card -->
+      <view class="of-card" bindtap="goExitForm" hover-class="of-card-active">
+        <view class="of-card-left">
+          <text class="of-card-title">{{stepTitle}}</text>
+          <text class="of-card-desc">{{stepDesc}}</text>
+        </view>
+
+        <view class="of-card-right">
+          <view class="of-badge {{exitDone ? 'ok' : 'todo'}}">
+            {{exitDone ? i18n.done : i18n.todo}}
+          </view>
+          <text class="of-arrow">›</text>
+        </view>
+      </view>
+
+      <!-- Submit -->
+      <view wx:if="{{canShowSubmit}}">
+        <button
+          class="of-submit of-btn"
+          type="primary"
+          disabled="{{!canSubmit}}"
+          bindtap="finalSubmit"
+        >
+          {{submitText}}
+        </button>
+
+        <view wx:if="{{!canSubmit}}" class="of-hint">
+          {{submitHint}}
+        </view>
+      </view>
+
+      <!-- Pending hint (no submit) -->
+      <view wx:if="{{showPendingHint}}" class="of-hint">
+        {{i18n.pendingHint}}
+      </view>
+
+      <!-- Cancel Exit -->
+      <button
+        wx:if="{{canCancelExit}}"
+        class="of-cancel of-btn"
+        plain="true"
+        bindtap="cancelExit"
+      >
+        {{i18n.cancelExit}}
+      </button>
+    </view>
+  </view>
+</view>

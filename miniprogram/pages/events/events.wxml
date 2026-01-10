@@ -26,13 +26,14 @@
         data-id="{{item._id}}"
         data-status="{{item.status}}"
       >
+        <!-- ✅ Row1: 只留右上角狀態 -->
         <view class="ev-row">
-          <text class="ev-time">{{item.createdAtText}}</text>
           <text class="ev-status {{item.statusClass}}">{{item.statusText}}</text>
         </view>
 
+        <!-- ✅ Row2: 原本 title 的位置改放時間（保留右側箭頭） -->
         <view class="ev-row2">
-          <text class="ev-title">{{item.title}}</text>
+          <text class="ev-time-main">{{item.createdAtText}}</text>
           <text class="ev-arrow">›</text>
         </view>
 

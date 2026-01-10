@@ -1,0 +1,100 @@
+<!-- miniprogram/pages/exit_info/exit_info.wxml -->
+<view class="xi-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    compact="{{compact}}"
+    backFallbackUrl="/pages/role/role"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="xi-content {{compact ? 'xi-content--compact' : 'xi-content--expanded'}}">
+    <view wx:if="{{loading}}" class="xi-tip">{{i18n.loading}}</view>
+
+    <view wx:elif="{{loadFail}}" class="xi-tip xi-fail">{{i18n.loadFail}}</view>
+
+    <view wx:else>
+      <!-- Summary -->
+      <view class="xi-card">
+        <view class="xi-card-title">{{i18n.summaryTitle}}</view>
+
+        <view class="xi-row">
+          <text class="xi-label">{{i18n.status}}</text>
+          <text class="xi-value xi-status ok">{{statusText}}</text>
+        </view>
+
+        <view class="xi-row">
+          <text class="xi-label">{{i18n.eventId}}</text>
+          <text class="xi-value">{{eventId}}</text>
+        </view>
+
+        <view class="xi-row">
+          <text class="xi-label">{{i18n.updatedAt}}</text>
+          <text class="xi-value">{{updatedAtText}}</text>
+        </view>
+      </view>
+
+      <!-- Logistics: Exit Form -->
+      <view wx:if="{{role === 'logistics'}}" class="xi-card">
+        <view class="xi-card-title">{{i18n.exitFormTitle}}</view>
+
+        <view wx:if="{{!exitFormLoaded}}" class="xi-tip">{{i18n.exitFormLoading}}</view>
+
+        <view wx:else>
+          <view class="xi-row">
+            <text class="xi-label">{{i18n.waybillNo}}</text>
+            <text class="xi-value">{{exitForm.waybillNo}}</text>
+          </view>
+
+          <view class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.cargoOutInfo}}</text>
+            <text class="xi-value xi-pre">{{exitForm.cargoOutInfo}}</text>
+          </view>
+
+          <view class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.attachments}}</text>
+
+            <view class="xi-attachments">
+              <view
+                wx:for="{{exitForm.attachments}}"
+                wx:key="name"
+                class="xi-attach"
+                bindtap="openAttachment"
+                data-url="{{item.url}}"
+                data-type="{{item.type}}"
+                data-name="{{item.name}}"
+              >
+                <text class="xi-attach-name">{{item.name}}</text>
+                <text class="xi-attach-arrow">›</text>
+              </view>
+
+              <view wx:if="{{!exitForm.attachments || exitForm.attachments.length === 0}}" class="xi-tip">
+                {{i18n.noAttachments}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- PDF Export -->
+      <view class="xi-card">
+        <view class="xi-card-title">{{i18n.exportTitle}}</view>
+
+        <button
+          class="xi-btn"
+          type="primary"
+          disabled="{{!pdfReady}}"
+          bindtap="downloadPdf"
+        >
+          {{i18n.exportPdf}}
+        </button>
+
+        <view wx:if="{{!pdfReady}}" class="xi-tip">
+          {{i18n.pdfNotReadyHint}}
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

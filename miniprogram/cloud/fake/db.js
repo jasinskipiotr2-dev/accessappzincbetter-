@@ -21,6 +21,7 @@ function load() {
 
     // ✅ 新增：事件清單（客戶端歷史事件）
     events: [],
+    exit_forms: [],
 
     // ✅ 新增：seed 記錄，避免 demo 重複建立
     __seed: {}

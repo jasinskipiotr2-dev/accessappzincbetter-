@@ -317,5 +317,97 @@ module.exports = {
 
     confirm: "确认",
     back: "返回",
-  }
+  },
+
+  eventInfo: {
+    topBarTitle: "入场信息",
+    loading: "加载中…",
+    notFoundTitle: "未找到",
+    notFoundDesc: "该事件不存在或无权限查看。",
+    gateTitle: "指定门禁",
+    gateFallback: "管理员尚未发布。",
+    mapTitle: "地图",
+    noteTitle: "说明",
+    noteFallback: "暂无说明。",
+    applyExit: "申请出厂",
+    exitPendingHint: "已提交出厂申请，等待审核。"
+  },
+
+  offboarding: {
+    topBarTitle: "出厂申请",
+    loading: "加载中…",
+    notFoundTitle: "未找到",
+    notFoundDesc: "该事件不存在或无权限查看。",
+    todo: "未完成",
+    done: "已完成",
+    stepExitFormTitle: "货运单 / 出厂表",
+    stepExitFormDesc: "填写出厂所需的货运单信息。",
+    stepNoNeedTitle: "无需填写",
+    stepNoNeedDesc: "该身份无需填写出厂表单。",
+    noNeedToast: "无需填写",
+    submit: "提交审核",
+    resubmit: "修改并重新提交",
+    submitted: "已提交",
+    pendingHint: "已提交，等待管理员审核。",
+    pendingNoEditToast: "审核中，暂不允许修改。",
+    submitHintNeedExitForm: "请先完成货运单填写。",
+    submitHintGeneric: "信息不完整。",
+    cancelExit: "取消出厂",
+    cancelConfirmTitle: "确认",
+    cancelConfirmBody: "取消出厂申请并回到入场核准状态？",
+    cancelledToast: "已取消"
+  },
+
+  exitForm: {
+    topBarTitle: "货运单填写",
+    notAllowedTitle: "不可用",
+    notAllowedDesc: "该身份无需填写此表单。",
+    waybillNo: "货运单号",
+    waybillNoPh: "请输入货运单号",
+    cargoOutInfo: "出厂货物说明",
+    cargoOutInfoPh: "请输入出厂货物说明",
+    attachments: "附件",
+    uploadPhoto: "上传照片",
+    uploadFile: "上传文件",
+    submit: "保存",
+    reset: "重置",
+    savedOk: "已保存",
+    errWaybillNo: "请填写货运单号",
+    errCargoOutInfo: "请填写货物说明",
+    errAttachments: "请至少上传一份附件",
+    resetTitle: "重置",
+    resetConfirm: "确认重置本页所有内容？",
+    resetOk: "重置",
+    resetCancel: "取消",
+    resetDone: "已重置"
+  },
+  
+  exitInfo: {
+    topBarTitle: "出厂信息",
+    loading: "加载中…",
+    loadFail: "加载失败",
+  
+    summaryTitle: "摘要",
+    status: "状态",
+    statusExitApproved: "出厂已通过",
+    notExitApproved: "此事件尚未出厂通过",
+    eventId: "事件编号",
+    updatedAt: "更新时间",
+  
+    exitFormTitle: "货运出厂表单",
+    exitFormLoading: "加载出厂表单中…",
+    waybillNo: "运单号",
+    cargoOutInfo: "出厂货物说明",
+    attachments: "附件",
+    noAttachments: "无附件",
+  
+    exportTitle: "文件",
+    exportPdf: "下载 PDF",
+    pdfNotReadyHint: "管理员通过出厂后才会生成 PDF。",
+  
+    openFail: "打开失败",
+    demoNoPreview: "示例文件无法预览",
+    notSupportedPreview: "暂不支持预览",
+    demoPdfTodo: "PDF 下载（待实现）"
+  }  
 };

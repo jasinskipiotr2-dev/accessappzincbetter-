@@ -1,0 +1,80 @@
+/* miniprogram/pages/entry_info/entry_info.wxss */
+.ei-page { min-height: 100vh; background: #fff; }
+
+.ei-content {
+  padding: 160rpx 34rpx 48rpx;
+  box-sizing: border-box;
+}
+
+.ei-tip { text-align: center; opacity: 0.7; font-size: 30rpx; padding: 40rpx 0; }
+
+.ei-empty { padding: 60rpx 0; text-align: center; }
+.ei-empty-title { display: block; font-size: 38rpx; font-weight: 650; margin-bottom: 10rpx; }
+.ei-empty-desc { display: block; font-size: 30rpx; opacity: 0.7; }
+
+.ei-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+}
+
+.ei-status {
+  font-size: 26rpx;
+  padding: 6rpx 14rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid #eee;
+  opacity: 0.9;
+}
+
+.ei-time { font-size: 28rpx; opacity: 0.7; }
+
+.ei-card {
+  border: 1rpx solid #eee;
+  border-radius: 18rpx;
+  padding: 22rpx;
+  margin-bottom: 18rpx;
+}
+
+.ei-card-title { display: block; font-size: 38rpx; font-weight: 650; margin-bottom: 10rpx; }
+.ei-card-desc { display: block; font-size: 32rpx; opacity: 0.75; line-height: 1.35; }
+
+.ei-map { width: 100%; border-radius: 14rpx; overflow: hidden; }
+
+.ei-btn {
+  height: 108rpx;
+  border-radius: 18rpx;
+  font-size: 46rpx;
+  font-weight: 700;
+  margin-top: 12rpx;
+}
+
+.ei-hint {
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 30rpx;
+  opacity: 0.6;
+  line-height: 1.35;
+}
+
+/* reuse status colors (match events) */
+.ei-status.ok {
+  color: #1a7f37;
+  border-color: rgba(26, 127, 55, 0.25);
+  background: rgba(26, 127, 55, 0.06);
+}
+.ei-status.pending {
+  color: #b26a00;
+  border-color: rgba(178, 106, 0, 0.25);
+  background: rgba(178, 106, 0, 0.06);
+}
+.ei-status.reject {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.06);
+}
+.ei-status.cancel {
+  color: #667085;
+  border-color: rgba(102, 112, 133, 0.25);
+  background: rgba(102, 112, 133, 0.06);
+}

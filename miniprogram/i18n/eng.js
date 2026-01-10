@@ -317,5 +317,97 @@ module.exports = {
 
     confirm: "Confirm",
     back: "Back",
-  }
+  },
+
+  eventInfo: {
+    topBarTitle: "Entry information",
+    loading: "Loading...",
+    notFoundTitle: "Not found",
+    notFoundDesc: "This event does not exist or you have no access.",
+    gateTitle: "Assigned gate",
+    gateFallback: "To be announced by admin.",
+    mapTitle: "Map",
+    noteTitle: "Notes",
+    noteFallback: "No additional notes.",
+    applyExit: "Request exit",
+    exitPendingHint: "Exit request submitted. Waiting for review."
+  },
+  
+  offboarding: {
+    topBarTitle: "Exit request",
+    loading: "Loading...",
+    notFoundTitle: "Not found",
+    notFoundDesc: "This event does not exist or you have no access.",
+    todo: "To do",
+    done: "Done",
+    stepExitFormTitle: "Waybill / Exit form",
+    stepExitFormDesc: "Fill out shipping / waybill information for exit.",
+    stepNoNeedTitle: "No additional form",
+    stepNoNeedDesc: "No exit form is required for your role.",
+    noNeedToast: "No form required",
+    submit: "Submit for review",
+    resubmit: "Modify and resubmit",
+    submitted: "Submitted",
+    pendingHint: "Submitted. Waiting for admin review.",
+    pendingNoEditToast: "Pending review. Editing is disabled.",
+    submitHintNeedExitForm: "Please complete the waybill form first.",
+    submitHintGeneric: "Incomplete.",
+    cancelExit: "Cancel exit request",
+    cancelConfirmTitle: "Confirm",
+    cancelConfirmBody: "Cancel exit request and go back to entry approved?",
+    cancelledToast: "Cancelled"
+  },
+
+  exitForm: {
+    topBarTitle: "Waybill form",
+    notAllowedTitle: "Not available",
+    notAllowedDesc: "Your role does not require this form.",
+    waybillNo: "Waybill number",
+    waybillNoPh: "Enter waybill number",
+    cargoOutInfo: "Cargo information",
+    cargoOutInfoPh: "Describe cargo for exit",
+    attachments: "Attachments",
+    uploadPhoto: "Upload photo",
+    uploadFile: "Upload file",
+    submit: "Save",
+    reset: "Reset",
+    savedOk: "Saved",
+    errWaybillNo: "Waybill number is required",
+    errCargoOutInfo: "Cargo information is required",
+    errAttachments: "Please upload at least one attachment",
+    resetTitle: "Reset",
+    resetConfirm: "Reset all fields on this page?",
+    resetOk: "Reset",
+    resetCancel: "Cancel",
+    resetDone: "Reset"
+  },
+  
+  exitInfo: {
+    topBarTitle: "Exit info",
+    loading: "Loading...",
+    loadFail: "Load failed",
+  
+    summaryTitle: "Summary",
+    status: "Status",
+    statusExitApproved: "Exit approved",
+    notExitApproved: "This event is not exit-approved",
+    eventId: "Event ID",
+    updatedAt: "Updated at",
+  
+    exitFormTitle: "Cargo out form",
+    exitFormLoading: "Loading exit form...",
+    waybillNo: "Waybill No.",
+    cargoOutInfo: "Cargo out info",
+    attachments: "Attachments",
+    noAttachments: "No attachments",
+  
+    exportTitle: "Documents",
+    exportPdf: "Download PDF",
+    pdfNotReadyHint: "PDF will be generated after admin approves exit.",
+  
+    openFail: "Open failed",
+    demoNoPreview: "Demo file cannot be previewed",
+    notSupportedPreview: "Preview not supported",
+    demoPdfTodo: "PDF download (todo)"
+  }  
 };

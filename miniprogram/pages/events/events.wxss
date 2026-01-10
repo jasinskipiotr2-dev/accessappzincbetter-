@@ -42,22 +42,18 @@
 .ev-item {
   border: 1rpx solid #eee;
   border-radius: 18rpx;
-  padding: 22rpx 22rpx;
+  padding: 22rpx 22rpx; /* ✅ 不動，卡片大小維持 */
 }
 
 .ev-item:active {
   background: #f7f7f7;
 }
 
+/* ✅ 第一行：只放右上角狀態 */
 .ev-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-}
-
-.ev-time {
-  font-size: 28rpx;
-  opacity: 0.75;
 }
 
 .ev-status {
@@ -80,6 +76,21 @@
   background: rgba(178, 106, 0, 0.06);
 }
 
+/* ✅ 新增：拒絕（紅） */
+.ev-status.reject {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.06);
+}
+
+/* ✅ 新增：取消（灰） */
+.ev-status.cancel {
+  color: #667085;
+  border-color: rgba(102, 112, 133, 0.25);
+  background: rgba(102, 112, 133, 0.06);
+}
+
+/* ✅ 第二行：原本 title 的排版保留，但改成大字時間 */
 .ev-row2 {
   display: flex;
   align-items: center;
@@ -87,7 +98,7 @@
   margin-top: 12rpx;
 }
 
-.ev-title {
+.ev-time-main {
   font-size: 38rpx;
   font-weight: 650;
   max-width: 560rpx;
@@ -112,20 +123,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ✅ 新增：拒絕（紅） */
-.ev-status.reject {
-  color: #b42318;
-  border-color: rgba(180, 35, 24, 0.25);
-  background: rgba(180, 35, 24, 0.06);
-}
-
-/* ✅ 新增：取消（灰） */
-.ev-status.cancel {
-  color: #667085;
-  border-color: rgba(102, 112, 133, 0.25);
-  background: rgba(102, 112, 133, 0.06);
 }
 
 /* Floating button */

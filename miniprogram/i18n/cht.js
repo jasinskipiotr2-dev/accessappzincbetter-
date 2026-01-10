@@ -317,5 +317,97 @@ module.exports = {
     
     confirm: "確認",
     back: "返回",
-  }
+  },
+
+  eventInfo: {
+    topBarTitle: "入廠資訊",
+    loading: "載入中…",
+    notFoundTitle: "找不到",
+    notFoundDesc: "此事件不存在或你沒有權限查看。",
+    gateTitle: "指定門禁",
+    gateFallback: "管理員尚未發布。",
+    mapTitle: "地圖",
+    noteTitle: "說明",
+    noteFallback: "暫無說明。",
+    applyExit: "申請出廠",
+    exitPendingHint: "已提交出廠申請，等待審核。"
+  },
+  
+  offboarding: {
+    topBarTitle: "出廠申請",
+    loading: "載入中…",
+    notFoundTitle: "找不到",
+    notFoundDesc: "此事件不存在或你沒有權限查看。",
+    todo: "未完成",
+    done: "已完成",
+    stepExitFormTitle: "貨運單 / 出廠表",
+    stepExitFormDesc: "填寫出廠所需的貨運單資訊。",
+    stepNoNeedTitle: "無需填寫",
+    stepNoNeedDesc: "此身分無需填寫出廠表單。",
+    noNeedToast: "無需填寫",
+    submit: "提交審核",
+    resubmit: "修改及重新提交",
+    submitted: "已提交",
+    pendingHint: "已提交，等待管理員審核。",
+    pendingNoEditToast: "審核中，暫不允許修改。",
+    submitHintNeedExitForm: "請先完成貨運單填寫。",
+    submitHintGeneric: "資料不完整。",
+    cancelExit: "取消出廠",
+    cancelConfirmTitle: "確認",
+    cancelConfirmBody: "取消出廠申請並回到入廠核准狀態？",
+    cancelledToast: "已取消"
+  },
+
+  exitForm: {
+    topBarTitle: "貨運單填寫",
+    notAllowedTitle: "不可用",
+    notAllowedDesc: "此身分無需填寫此表單。",
+    waybillNo: "貨運單號",
+    waybillNoPh: "請輸入貨運單號",
+    cargoOutInfo: "出廠貨物說明",
+    cargoOutInfoPh: "請輸入出廠貨物說明",
+    attachments: "附件",
+    uploadPhoto: "上傳照片",
+    uploadFile: "上傳檔案",
+    submit: "保存",
+    reset: "重置",
+    savedOk: "已保存",
+    errWaybillNo: "請填寫貨運單號",
+    errCargoOutInfo: "請填寫貨物說明",
+    errAttachments: "請至少上傳一份附件",
+    resetTitle: "重置",
+    resetConfirm: "確認重置本頁所有內容？",
+    resetOk: "重置",
+    resetCancel: "取消",
+    resetDone: "已重置"
+  },
+  
+  exitInfo: {
+    topBarTitle: "出廠資訊",
+    loading: "載入中…",
+    loadFail: "載入失敗",
+  
+    summaryTitle: "摘要",
+    status: "狀態",
+    statusExitApproved: "出廠已通過",
+    notExitApproved: "此事件尚未出廠通過",
+    eventId: "事件編號",
+    updatedAt: "更新時間",
+  
+    exitFormTitle: "貨運出廠表單",
+    exitFormLoading: "載入出廠表單中…",
+    waybillNo: "運單號",
+    cargoOutInfo: "出廠貨物說明",
+    attachments: "附件",
+    noAttachments: "無附件",
+  
+    exportTitle: "文件",
+    exportPdf: "下載 PDF",
+    pdfNotReadyHint: "管理員通過出廠後才會生成 PDF。",
+  
+    openFail: "開啟失敗",
+    demoNoPreview: "示例檔案無法預覽",
+    notSupportedPreview: "暫不支援預覽",
+    demoPdfTodo: "PDF 下載（待實作）"
+  }  
 };

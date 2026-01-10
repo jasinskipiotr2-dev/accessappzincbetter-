@@ -396,6 +396,120 @@ function buildI18n(namespace) {
         back: t("adminEventDetail.back")
       };
 
+    case "eventInfo":
+      return {
+        topBarTitle: t("eventInfo.topBarTitle"),
+        loading: t("eventInfo.loading"),
+        notFoundTitle: t("eventInfo.notFoundTitle"),
+        notFoundDesc: t("eventInfo.notFoundDesc"),
+
+        gateTitle: t("eventInfo.gateTitle"),
+        gateFallback: t("eventInfo.gateFallback"),
+        mapTitle: t("eventInfo.mapTitle"),
+        noteTitle: t("eventInfo.noteTitle"),
+        noteFallback: t("eventInfo.noteFallback"),
+
+        applyExit: t("eventInfo.applyExit"),
+        exitPendingHint: t("eventInfo.exitPendingHint"),
+
+        // reuse events status text if you want, but entry_info.js uses eventsI18n for statusMeta
+      };
+
+    case "offboarding":
+      return {
+        topBarTitle: t("offboarding.topBarTitle"),
+        loading: t("offboarding.loading"),
+        notFoundTitle: t("offboarding.notFoundTitle"),
+        notFoundDesc: t("offboarding.notFoundDesc"),
+
+        todo: t("offboarding.todo"),
+        done: t("offboarding.done"),
+
+        stepExitFormTitle: t("offboarding.stepExitFormTitle"),
+        stepExitFormDesc: t("offboarding.stepExitFormDesc"),
+        stepNoNeedTitle: t("offboarding.stepNoNeedTitle"),
+        stepNoNeedDesc: t("offboarding.stepNoNeedDesc"),
+        noNeedToast: t("offboarding.noNeedToast"),
+
+        submit: t("offboarding.submit"),
+        resubmit: t("offboarding.resubmit"),
+        submitted: t("offboarding.submitted"),
+        pendingHint: t("offboarding.pendingHint"),
+        pendingNoEditToast: t("offboarding.pendingNoEditToast"),
+
+        submitHintNeedExitForm: t("offboarding.submitHintNeedExitForm"),
+        submitHintGeneric: t("offboarding.submitHintGeneric"),
+
+        cancelExit: t("offboarding.cancelExit"),
+        cancelConfirmTitle: t("offboarding.cancelConfirmTitle"),
+        cancelConfirmBody: t("offboarding.cancelConfirmBody"),
+        cancelledToast: t("offboarding.cancelledToast"),
+
+        confirm: t("common.confirm"),
+        cancel: t("common.cancel")
+      };
+
+    case "exitForm":
+      return {
+        topBarTitle: t("exitForm.topBarTitle"),
+        notAllowedTitle: t("exitForm.notAllowedTitle"),
+        notAllowedDesc: t("exitForm.notAllowedDesc"),
+
+        waybillNo: t("exitForm.waybillNo"),
+        waybillNoPh: t("exitForm.waybillNoPh"),
+        cargoOutInfo: t("exitForm.cargoOutInfo"),
+        cargoOutInfoPh: t("exitForm.cargoOutInfoPh"),
+        attachments: t("exitForm.attachments"),
+
+        uploadPhoto: t("exitForm.uploadPhoto"),
+        uploadFile: t("exitForm.uploadFile"),
+
+        submit: t("exitForm.submit"),
+        reset: t("exitForm.reset"),
+
+        savedOk: t("exitForm.savedOk"),
+
+        errWaybillNo: t("exitForm.errWaybillNo"),
+        errCargoOutInfo: t("exitForm.errCargoOutInfo"),
+        errAttachments: t("exitForm.errAttachments"),
+
+        resetTitle: t("exitForm.resetTitle"),
+        resetConfirm: t("exitForm.resetConfirm"),
+        resetOk: t("exitForm.resetOk"),
+        resetCancel: t("exitForm.resetCancel"),
+        resetDone: t("exitForm.resetDone")
+      };
+    
+    case "exitInfo":
+      return {
+        topBarTitle: t("exitInfo.topBarTitle"),
+        loading: t("exitInfo.loading"),
+        loadFail: t("exitInfo.loadFail"),
+    
+        summaryTitle: t("exitInfo.summaryTitle"),
+        status: t("exitInfo.status"),
+        statusExitApproved: t("exitInfo.statusExitApproved"),
+        notExitApproved: t("exitInfo.notExitApproved"),
+        eventId: t("exitInfo.eventId"),
+        updatedAt: t("exitInfo.updatedAt"),
+    
+        exitFormTitle: t("exitInfo.exitFormTitle"),
+        exitFormLoading: t("exitInfo.exitFormLoading"),
+        waybillNo: t("exitInfo.waybillNo"),
+        cargoOutInfo: t("exitInfo.cargoOutInfo"),
+        attachments: t("exitInfo.attachments"),
+        noAttachments: t("exitInfo.noAttachments"),
+    
+        exportTitle: t("exitInfo.exportTitle"),
+        exportPdf: t("exitInfo.exportPdf"),
+        pdfNotReadyHint: t("exitInfo.pdfNotReadyHint"),
+    
+        openFail: t("exitInfo.openFail"),
+        demoNoPreview: t("exitInfo.demoNoPreview"),
+        notSupportedPreview: t("exitInfo.notSupportedPreview"),
+        demoPdfTodo: t("exitInfo.demoPdfTodo")
+      };      
+
     default:
       return {};
   }

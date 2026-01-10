@@ -1,0 +1,69 @@
+<!-- miniprogram/pages/exit_form/exit_form.wxml -->
+<view class="xf-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/offboarding/offboarding?role={{role}}&eventId={{eventId}}"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="xf-content">
+    <!-- Only logistics can see/edit -->
+    <view wx:if="{{role !== 'logistics'}}" class="xf-empty">
+      <text class="xf-empty-title">{{i18n.notAllowedTitle}}</text>
+      <text class="xf-empty-desc">{{i18n.notAllowedDesc}}</text>
+    </view>
+
+    <view wx:else>
+      <view class="xf-field">
+        <text class="xf-label">{{i18n.waybillNo}} <text class="xf-req">*</text></text>
+        <input class="xf-input" value="{{form.waybillNo}}" data-k="waybillNo" bindinput="onInput"
+          placeholder="{{i18n.waybillNoPh}}" placeholder-class="xf-ph" />
+      </view>
+
+      <view class="xf-field">
+        <text class="xf-label">{{i18n.cargoOutInfo}} <text class="xf-req">*</text></text>
+        <textarea class="xf-textarea" value="{{form.cargoOutInfo}}" data-k="cargoOutInfo" bindinput="onInput"
+          placeholder="{{i18n.cargoOutInfoPh}}" placeholder-class="xf-ph" />
+      </view>
+
+      <view class="xf-field">
+        <text class="xf-label">{{i18n.attachments}} <text class="xf-req">*</text></text>
+
+        <view class="xf-upload-row">
+          <button class="xf-upload-btn" bindtap="pickImage">{{i18n.uploadPhoto}}</button>
+          <button class="xf-upload-btn" bindtap="pickFile">{{i18n.uploadFile}}</button>
+        </view>
+
+        <view wx:if="{{(form.attachments && form.attachments.length)}}" class="xf-file-list">
+          <view wx:for="{{form.attachments}}" wx:key="url" class="xf-file-item">
+            <text class="xf-file-name">{{item.name}}</text>
+            <text class="xf-file-type">{{item.type}}</text>
+            <text class="xf-file-del" data-idx="{{index}}" bindtap="removeFile">×</text>
+          </view>
+        </view>
+      </view>
+
+      <button
+        class="xf-submit"
+        type="primary"
+        loading="{{submitting}}"
+        disabled="{{submitting}}"
+        bindtap="submit"
+      >
+        {{i18n.submit}}
+      </button>
+
+      <button
+        class="xf-reset"
+        type="default"
+        bindtap="resetPage"
+        disabled="{{submitting}}"
+      >
+        {{i18n.reset}}
+      </button>
+    </view>
+  </view>
+</view>

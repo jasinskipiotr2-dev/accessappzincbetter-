@@ -79,6 +79,16 @@ function validateBySchema(role, form) {
   }
 }
 
+function validateExitForm(role, form) {
+  if (role !== "logistics") throw new Error("Exit form not required for this role");
+
+  const f = form || {};
+  if (!String(f.waybillNo || "").trim()) throw new Error("Missing field: waybillNo");
+  if (!String(f.cargoOutInfo || "").trim()) throw new Error("Missing field: cargoOutInfo");
+  const arr = f.attachments || [];
+  if (!Array.isArray(arr) || arr.length === 0) throw new Error("Missing attachment: attachments");
+}
+
 function deriveNamePlate(role, form) {
   const f = form || {};
   if (role === "logistics") {
@@ -302,6 +312,7 @@ function ensureBootstrap() {
   db.basic_forms = db.basic_forms || [];
   db.safety_agreements = db.safety_agreements || [];
   db.events = db.events || [];
+  db.exit_forms = db.exit_forms || [];
   db.__seed = db.__seed || {};
 
   // ✅ 固定唯一 SUPER_ADMIN
@@ -779,8 +790,8 @@ export async function fakeCallFunction({ name, data }) {
       if (!ev) throw new Error("Event not found");
 
       const st = String(ev.status || "");
-      if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
-        throw new Error("This event cannot be edited");
+      if (st !== "entry_rejected") {
+        throw new Error("Resubmit is only allowed when entry is rejected");
       }
 
       const bf = (db.basic_forms || []).find(x => x._id === basicFormId && x.openid === requesterOpenid && x.role === role);
@@ -943,11 +954,16 @@ export async function fakeCallFunction({ name, data }) {
         auditTrail
       };
 
+      const exitForm = ev.exitFormId
+        ? ((db.exit_forms || []).find(x => x._id === ev.exitFormId) || null)
+        : null;
+
       return {
         ok: true,
         event: ev,
         basicForm,
         safetyAgreement,
+        exitForm,
         adminMeta,
         history
       };
@@ -1007,6 +1023,187 @@ export async function fakeCallFunction({ name, data }) {
 
       dbSet(db);
       return { ok: true, status: nextStatus };
+    }
+
+    // -------------------------
+    // ✅ Exit Form Submit
+    // -------------------------
+    case "exitFormSubmit": {
+      const payload = data || {};
+      const role = String(payload.role || "").trim();
+      const eventId = String(payload.eventId || "").trim();
+      const form = payload.form || {};
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+      if (role !== "logistics") throw new Error("Exit form not required for this role");
+
+      // must own the event
+      const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
+      if (!ev) throw new Error("Event not found");
+
+      const st = String(ev.status || "");
+      // allow editing only in entry_approved OR exit_rejected (not in exit_pending!)
+      if (!(st === "entry_approved" || st === "exit_rejected")) {
+        throw new Error("Exit form cannot be edited in current status");
+      }
+
+      validateExitForm(role, form);
+
+      db.exit_forms = db.exit_forms || [];
+      const record = {
+        _id: genId("xf"),
+        created_at: now(),
+        updated_at: now(),
+        openid: requesterOpenid,
+        role,
+        eventId,
+        form
+      };
+      db.exit_forms.unshift(record);
+      db.exit_forms = db.exit_forms.slice(0, 800);
+
+      // attach latest exit form id to event (draft-like)
+      ev.exitFormId = record._id;
+      ev.updated_at = now();
+
+      dbSet(db);
+      return { ok: true, id: record._id };
+    }
+
+    // -------------------------
+    // ✅ Exit Form Get
+    // -------------------------
+    case "exitFormGet": {
+      const role = String((data && data.role) || "").trim();
+      const id = String((data && data.id) || "").trim();
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!id) throw new Error("Missing id");
+
+      const rec = (db.exit_forms || []).find(x => x._id === id && x.openid === requesterOpenid && x.role === role);
+      if (!rec) throw new Error("Exit form not found");
+      return { ok: true, exitForm: rec };
+    }
+
+    // -------------------------
+    // ✅ Event Exit Submit (entry_approved -> exit_pending)
+    // -------------------------
+    case "eventExitSubmit": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+      const exitFormId = String((data && data.exitFormId) || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+
+      const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
+      if (!ev) throw new Error("Event not found");
+
+      const st = String(ev.status || "");
+      if (st !== "entry_approved") throw new Error("Exit submit not allowed");
+
+      if (role === "logistics") {
+        if (!exitFormId) throw new Error("Missing exitFormId");
+        const xf = (db.exit_forms || []).find(x => x._id === exitFormId && x.openid === requesterOpenid && x.role === role);
+        if (!xf) throw new Error("Exit form not found");
+        ev.exitFormId = exitFormId;
+      }
+
+      ev.status = "exit_pending";
+      ev.updated_at = now();
+
+      db.event_records = db.event_records || [];
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: eventId,
+        ts: now(),
+        created_at: now(),
+        actor: requesterOpenid,
+        action: "exit_submit",
+        msg: `EXIT_SUBMIT: entry_approved -> exit_pending`
+      });
+      db.event_records = db.event_records.slice(0, 2000);
+
+      dbSet(db);
+      return { ok: true, status: ev.status };
+    }
+
+    // -------------------------
+    // ✅ Event Exit Resubmit (exit_rejected -> exit_pending)
+    // -------------------------
+    case "eventExitResubmit": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+      const exitFormId = String((data && data.exitFormId) || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+
+      const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
+      if (!ev) throw new Error("Event not found");
+
+      const st = String(ev.status || "");
+      if (st !== "exit_rejected") throw new Error("Exit resubmit not allowed");
+
+      if (role === "logistics") {
+        if (!exitFormId) throw new Error("Missing exitFormId");
+        const xf = (db.exit_forms || []).find(x => x._id === exitFormId && x.openid === requesterOpenid && x.role === role);
+        if (!xf) throw new Error("Exit form not found");
+        ev.exitFormId = exitFormId;
+      }
+
+      ev.status = "exit_pending";
+      ev.updated_at = now();
+
+      db.event_records = db.event_records || [];
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: eventId,
+        ts: now(),
+        created_at: now(),
+        actor: requesterOpenid,
+        action: "exit_resubmit",
+        msg: `EXIT_RESUBMIT: exit_rejected -> exit_pending`
+      });
+      db.event_records = db.event_records.slice(0, 2000);
+
+      dbSet(db);
+      return { ok: true, status: ev.status };
+    }
+
+    // -------------------------
+    // ✅ Event Exit Cancel (exit_pending/exit_rejected -> entry_approved)
+    // -------------------------
+    case "eventExitCancel": {
+      const role = String((data && data.role) || "").trim();
+      const eventId = String((data && data.eventId) || "").trim();
+
+      if (!["logistics", "supplier", "visitor"].includes(role)) throw new Error("Invalid role");
+      if (!eventId) throw new Error("Missing eventId");
+
+      const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
+      if (!ev) throw new Error("Event not found");
+
+      const st = String(ev.status || "");
+      if (!(st === "exit_pending" || st === "exit_rejected")) throw new Error("Exit cancel not allowed");
+
+      ev.status = "entry_approved";
+      ev.updated_at = now();
+
+      db.event_records = db.event_records || [];
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: eventId,
+        ts: now(),
+        created_at: now(),
+        actor: requesterOpenid,
+        action: "exit_cancel",
+        msg: `EXIT_CANCEL: ${st} -> entry_approved`
+      });
+      db.event_records = db.event_records.slice(0, 2000);
+
+      dbSet(db);
+      return { ok: true, status: ev.status };
     }
 
     default:
