@@ -116,14 +116,15 @@ function deriveNamePlate(role, form) {
  */
 function ensureDemoEvents(db) {
   db.__seed = db.__seed || {};
-  if (db.__seed.demo_events_v1) return;
 
   db.basic_forms = db.basic_forms || [];
   db.safety_agreements = db.safety_agreements || [];
   db.events = db.events || [];
+  db.exit_forms = db.exit_forms || [];
   db.dev_user_openids = db.dev_user_openids || [];
+  db.event_records = db.event_records || [];
 
-  // 讓 demo openid 出現在 devListLoginOpenids
+  // ✅ 讓 demo openid 出現在 devListLoginOpenids
   Object.values(DEMO_USERS).forEach(oid => {
     if (!db.dev_user_openids.includes(oid)) db.dev_user_openids.unshift(oid);
   });
@@ -131,176 +132,337 @@ function ensureDemoEvents(db) {
 
   const baseTs = now();
 
-  // ---- 1) Logistics demo ----
-  const logisticsForm = {
-    name: "Demo User (Logistics)",
-    phone: "0912345678",
-    logCompany: "Demo Logistics Co.",
-    cargoInfo: "Demo cargo: cartons x 20",
-    driverName: "Chen Driver",
-    plateProvince: "ABC-",
-    plateNumber: "1234",
-    loadType: "load",
-    vehicleWeight: "3.5T",
-    cargoWeight: "1.2T",
-    waybill: [
-      { name: "demo-waybill.jpg", type: "image", url: "demo://waybill.jpg" }
-    ]
-  };
-  // 若 schema 更嚴格，validate 會直接告訴你缺什麼
-  validateBySchema("logistics", logisticsForm);
+  // ------------------------------------------------------------------
+  // ✅ v1: 入廠審核中 entry_pending（你原本的邏輯，完全保留）
+  // ------------------------------------------------------------------
+  if (!db.__seed.demo_events_v1) {
+    // ---- 1) Logistics demo (entry_pending) ----
+    const logisticsForm = {
+      name: "Demo User (Logistics)",
+      phone: "0912345678",
+      logCompany: "Demo Logistics Co.",
+      cargoInfo: "Demo cargo: cartons x 20",
+      driverName: "Chen Driver",
+      plateProvince: "ABC-",
+      plateNumber: "1234",
+      loadType: "load",
+      vehicleWeight: "3.5T",
+      cargoWeight: "1.2T",
+      waybill: [{ name: "demo-waybill.jpg", type: "image", url: "demo://waybill.jpg" }]
+    };
+    validateBySchema("logistics", logisticsForm);
 
-  const bfLog = {
-    _id: genId("bf"),
-    created_at: baseTs - 1000 * 60 * 12,
-    updated_at: baseTs - 1000 * 60 * 12,
-    openid: DEMO_USERS.logistics,
-    role: "logistics",
-    form: logisticsForm
-  };
-  db.basic_forms.unshift(bfLog);
+    const bfLog = {
+      _id: genId("bf"),
+      created_at: baseTs - 1000 * 60 * 12,
+      updated_at: baseTs - 1000 * 60 * 12,
+      openid: DEMO_USERS.logistics,
+      role: "logistics",
+      form: logisticsForm
+    };
+    db.basic_forms.unshift(bfLog);
 
-  const saLog = {
-    _id: genId("sa"),
-    created_at: baseTs - 1000 * 60 * 11,
-    updated_at: baseTs - 1000 * 60 * 11,
-    openid: DEMO_USERS.logistics,
-    role: "logistics",
-    agree: true,
-    rulesText: "Demo safety rules (logistics).",
-    signature: { type: "localTempPath", value: "demo://signature-logistics.png" }
-  };
-  db.safety_agreements.unshift(saLog);
+    const saLog = {
+      _id: genId("sa"),
+      created_at: baseTs - 1000 * 60 * 11,
+      updated_at: baseTs - 1000 * 60 * 11,
+      openid: DEMO_USERS.logistics,
+      role: "logistics",
+      agree: true,
+      rulesText: "Demo safety rules (logistics).",
+      signature: { type: "localTempPath", value: "demo://signature-logistics.png" }
+    };
+    db.safety_agreements.unshift(saLog);
 
-  const npLog = deriveNamePlate("logistics", logisticsForm);
-  const evLog = {
-    _id: genId("ev"),
-    created_at: baseTs - 1000 * 60 * 10,
-    updated_at: baseTs - 1000 * 60 * 10,
-    openid: DEMO_USERS.logistics,
-    role: "logistics",
-    status: "entry_pending",
-    basicFormId: bfLog._id,
-    safetyAgreementId: saLog._id,
-    personName: npLog.name,
-    plateNumber: npLog.plate,
-    summary: String(logisticsForm.cargoInfo || "").slice(0, 40)
-  };
-  db.events.unshift(evLog);
+    const npLog = deriveNamePlate("logistics", logisticsForm);
+    const evLog = {
+      _id: genId("ev"),
+      created_at: baseTs - 1000 * 60 * 10,
+      updated_at: baseTs - 1000 * 60 * 10,
+      openid: DEMO_USERS.logistics,
+      role: "logistics",
+      status: "entry_pending",
+      basicFormId: bfLog._id,
+      safetyAgreementId: saLog._id,
+      personName: npLog.name,
+      plateNumber: npLog.plate,
+      summary: String(logisticsForm.cargoInfo || "").slice(0, 40)
+    };
+    db.events.unshift(evLog);
 
-  // ---- 2) Supplier demo ----
-  const supplierForm = {
-    name: "Demo User (Supplier)",
-    phone: "0987654321",
-    companyName: "Demo Supplier Inc.",
-    visitPurpose: "Deliver components to warehouse",
-    plate: "XYZ-5678"
-  };
-  validateBySchema("supplier", supplierForm);
+    // ---- 2) Supplier demo (entry_pending) ----
+    const supplierForm = {
+      name: "Demo User (Supplier)",
+      phone: "0987654321",
+      companyName: "Demo Supplier Inc.",
+      visitPurpose: "Deliver components to warehouse",
+      plate: "XYZ-5678"
+    };
+    validateBySchema("supplier", supplierForm);
 
-  const bfSup = {
-    _id: genId("bf"),
-    created_at: baseTs - 1000 * 60 * 9,
-    updated_at: baseTs - 1000 * 60 * 9,
-    openid: DEMO_USERS.supplier,
-    role: "supplier",
-    form: supplierForm
-  };
-  db.basic_forms.unshift(bfSup);
+    const bfSup = {
+      _id: genId("bf"),
+      created_at: baseTs - 1000 * 60 * 9,
+      updated_at: baseTs - 1000 * 60 * 9,
+      openid: DEMO_USERS.supplier,
+      role: "supplier",
+      form: supplierForm
+    };
+    db.basic_forms.unshift(bfSup);
 
-  const saSup = {
-    _id: genId("sa"),
-    created_at: baseTs - 1000 * 60 * 8,
-    updated_at: baseTs - 1000 * 60 * 8,
-    openid: DEMO_USERS.supplier,
-    role: "supplier",
-    agree: true,
-    rulesText: "Demo safety rules (supplier).",
-    signature: { type: "localTempPath", value: "demo://signature-supplier.png" }
-  };
-  db.safety_agreements.unshift(saSup);
+    const saSup = {
+      _id: genId("sa"),
+      created_at: baseTs - 1000 * 60 * 8,
+      updated_at: baseTs - 1000 * 60 * 8,
+      openid: DEMO_USERS.supplier,
+      role: "supplier",
+      agree: true,
+      rulesText: "Demo safety rules (supplier).",
+      signature: { type: "localTempPath", value: "demo://signature-supplier.png" }
+    };
+    db.safety_agreements.unshift(saSup);
 
-  // supplier 的車牌 derive 走 plate / plateNumberFull
-  const npSup = { name: supplierForm.name, plate: supplierForm.plate };
-  const evSup = {
-    _id: genId("ev"),
-    created_at: baseTs - 1000 * 60 * 7,
-    updated_at: baseTs - 1000 * 60 * 7,
-    openid: DEMO_USERS.supplier,
-    role: "supplier",
-    status: "entry_pending",
-    basicFormId: bfSup._id,
-    safetyAgreementId: saSup._id,
-    personName: npSup.name,
-    plateNumber: npSup.plate,
-    summary: String(supplierForm.visitPurpose || "").slice(0, 40)
-  };
-  db.events.unshift(evSup);
+    const npSup = { name: supplierForm.name, plate: supplierForm.plate };
+    const evSup = {
+      _id: genId("ev"),
+      created_at: baseTs - 1000 * 60 * 7,
+      updated_at: baseTs - 1000 * 60 * 7,
+      openid: DEMO_USERS.supplier,
+      role: "supplier",
+      status: "entry_pending",
+      basicFormId: bfSup._id,
+      safetyAgreementId: saSup._id,
+      personName: npSup.name,
+      plateNumber: npSup.plate,
+      summary: String(supplierForm.visitPurpose || "").slice(0, 40)
+    };
+    db.events.unshift(evSup);
 
-  // ---- 3) Visitor demo ----
-  const visitorForm = {
-    name: "Demo User (Visitor)",
-    phone: "0900111222",
-    invitee: "HR / Alice",
-    visitPurpose: "Interview / meeting"
-    // 故意不填車牌：測 unknownPlate 多語系是否正常
-  };
-  validateBySchema("visitor", visitorForm);
+    // ---- 3) Visitor demo (entry_pending) ----
+    const visitorForm = {
+      name: "Demo User (Visitor)",
+      phone: "0900111222",
+      invitee: "HR / Alice",
+      visitPurpose: "Interview / meeting"
+    };
+    validateBySchema("visitor", visitorForm);
 
-  const bfVis = {
-    _id: genId("bf"),
-    created_at: baseTs - 1000 * 60 * 6,
-    updated_at: baseTs - 1000 * 60 * 6,
-    openid: DEMO_USERS.visitor,
-    role: "visitor",
-    form: visitorForm
-  };
-  db.basic_forms.unshift(bfVis);
+    const bfVis = {
+      _id: genId("bf"),
+      created_at: baseTs - 1000 * 60 * 6,
+      updated_at: baseTs - 1000 * 60 * 6,
+      openid: DEMO_USERS.visitor,
+      role: "visitor",
+      form: visitorForm
+    };
+    db.basic_forms.unshift(bfVis);
 
-  const saVis = {
-    _id: genId("sa"),
-    created_at: baseTs - 1000 * 60 * 5,
-    updated_at: baseTs - 1000 * 60 * 5,
-    openid: DEMO_USERS.visitor,
-    role: "visitor",
-    agree: true,
-    rulesText: "Demo safety rules (visitor).",
-    signature: { type: "localTempPath", value: "demo://signature-visitor.png" }
-  };
-  db.safety_agreements.unshift(saVis);
+    const saVis = {
+      _id: genId("sa"),
+      created_at: baseTs - 1000 * 60 * 5,
+      updated_at: baseTs - 1000 * 60 * 5,
+      openid: DEMO_USERS.visitor,
+      role: "visitor",
+      agree: true,
+      rulesText: "Demo safety rules (visitor).",
+      signature: { type: "localTempPath", value: "demo://signature-visitor.png" }
+    };
+    db.safety_agreements.unshift(saVis);
 
-  const evVis = {
-    _id: genId("ev"),
-    created_at: baseTs - 1000 * 60 * 4,
-    updated_at: baseTs - 1000 * 60 * 4,
-    openid: DEMO_USERS.visitor,
-    role: "visitor",
-    status: "entry_pending",
-    basicFormId: bfVis._id,
-    safetyAgreementId: saVis._id,
-    personName: String(visitorForm.name || "").trim(),
-    plateNumber: "", // 故意空字串
-    summary: String(visitorForm.visitPurpose || "").slice(0, 40)
-  };
-  db.events.unshift(evVis);
+    const evVis = {
+      _id: genId("ev"),
+      created_at: baseTs - 1000 * 60 * 4,
+      updated_at: baseTs - 1000 * 60 * 4,
+      openid: DEMO_USERS.visitor,
+      role: "visitor",
+      status: "entry_pending",
+      basicFormId: bfVis._id,
+      safetyAgreementId: saVis._id,
+      personName: String(visitorForm.name || "").trim(),
+      plateNumber: "",
+      summary: String(visitorForm.visitPurpose || "").slice(0, 40)
+    };
+    db.events.unshift(evVis);
 
-  // ✅ 標記 seed 完成（避免重複建立）
-  db.__seed.demo_events_v1 = true;
+    // seed flag
+    db.__seed.demo_events_v1 = true;
 
-  // 可選：也加一筆 audit trail，看起來更像真實資料
-  db.event_records = db.event_records || [];
-  [evLog, evSup, evVis].forEach((ev) => {
-    db.event_records.unshift({
-      _id: genId("er"),
-      event_id: ev._id,
-      ts: ev.created_at,
-      created_at: ev.created_at,
-      actor: ev.openid,
-      action: "create",
-      msg: "Created / submitted"
+    // 可選：audit trail
+    [evLog, evSup, evVis].forEach((ev) => {
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: ev._id,
+        ts: ev.created_at,
+        created_at: ev.created_at,
+        actor: ev.openid,
+        action: "create",
+        msg: "Created / submitted"
+      });
     });
-  });
-  db.event_records = db.event_records.slice(0, 2000);
+    db.event_records = db.event_records.slice(0, 2000);
+  }
+
+  // ------------------------------------------------------------------
+  // ✅ v2: 同一個 demo user 再補兩筆：
+  // - entry_approved（入廠核准）
+  // - exit_pending（出廠申請中）
+  // ------------------------------------------------------------------
+  if (!db.__seed.demo_events_v2) {
+    const reviewer = "fake-admin-logistics"; // 隨便給個 admin openid 當作審核者（純 demo）
+
+    function seedApprovedAndExitPending(role, openid) {
+      // --- 1) entry_approved ---
+      const formApproved = role === "logistics"
+        ? {
+            name: "Demo User (Logistics)",
+            phone: "0912345678",
+            logCompany: "Demo Logistics Co.",
+            cargoInfo: "Approved cargo: pallets x 5",
+            driverName: "Chen Driver",
+            plateProvince: "ABC-",
+            plateNumber: "1234",
+            loadType: "load",
+            vehicleWeight: "3.5T",
+            cargoWeight: "1.2T",
+            waybill: [{ name: "approved-waybill.jpg", type: "image", url: "demo://approved-waybill.jpg" }]
+          }
+        : role === "supplier"
+        ? {
+            name: "Demo User (Supplier)",
+            phone: "0987654321",
+            companyName: "Demo Supplier Inc.",
+            visitPurpose: "Approved delivery",
+            plate: "XYZ-5678"
+          }
+        : {
+            name: "Demo User (Visitor)",
+            phone: "0900111222",
+            invitee: "HR / Alice",
+            visitPurpose: "Approved visit"
+          };
+
+      validateBySchema(role, formApproved);
+
+      const bfA = {
+        _id: genId("bf"),
+        created_at: baseTs - 1000 * 60 * 3,
+        updated_at: baseTs - 1000 * 60 * 3,
+        openid,
+        role,
+        form: formApproved
+      };
+      db.basic_forms.unshift(bfA);
+
+      const saA = {
+        _id: genId("sa"),
+        created_at: baseTs - 1000 * 60 * 3 + 1000,
+        updated_at: baseTs - 1000 * 60 * 3 + 1000,
+        openid,
+        role,
+        agree: true,
+        rulesText: `Demo safety rules (${role}) - approved.`,
+        signature: { type: "localTempPath", value: `demo://signature-${role}-approved.png` }
+      };
+      db.safety_agreements.unshift(saA);
+
+      const npA = deriveNamePlate(role, formApproved);
+      const evApproved = {
+        _id: genId("ev"),
+        created_at: baseTs - 1000 * 60 * 2,
+        updated_at: baseTs - 1000 * 60 * 2,
+        openid,
+        role,
+        status: "entry_approved",
+        basicFormId: bfA._id,
+        safetyAgreementId: saA._id,
+        personName: npA.name,
+        plateNumber: npA.plate,
+        summary: String(formApproved.visitPurpose || formApproved.cargoInfo || "").slice(0, 40),
+        reviewed_by: reviewer
+      };
+      db.events.unshift(evApproved);
+
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: evApproved._id,
+        ts: evApproved.created_at,
+        created_at: evApproved.created_at,
+        actor: reviewer,
+        action: "approve",
+        msg: "APPROVE: entry_pending -> entry_approved (seed)"
+      });
+
+      // --- 2) exit_pending ---
+      // logistics 需要 exit_form，其他 role 不需要
+      let exitFormId = "";
+      if (role === "logistics") {
+        const exitForm = {
+          waybillNo: "WB-DEMO-0001",
+          cargoOutInfo: "Exit cargo info (demo): 5 pallets, gate A, 10:30",
+          attachments: [{ name: "exit-proof.jpg", type: "image", url: "demo://exit-proof.jpg" }]
+        };
+        validateExitForm(role, exitForm);
+
+        const xf = {
+          _id: genId("xf"),
+          created_at: baseTs - 1000 * 60 * 1,
+          updated_at: baseTs - 1000 * 60 * 1,
+          openid,
+          role,
+          eventId: "", // demo 不強依賴，但你也可以塞後面 evExitPending._id 再回寫
+          form: exitForm
+        };
+        db.exit_forms.unshift(xf);
+        exitFormId = xf._id;
+      }
+
+      const evExitPending = {
+        _id: genId("ev"),
+        created_at: baseTs - 1000 * 60 * 1,
+        updated_at: baseTs - 1000 * 60 * 1,
+        openid,
+        role,
+        status: "exit_pending",
+        basicFormId: bfA._id,
+        safetyAgreementId: saA._id,
+        exitFormId: exitFormId || undefined,
+        personName: npA.name,
+        plateNumber: npA.plate,
+        summary: "Exit submitted (demo)"
+      };
+      db.events.unshift(evExitPending);
+
+      // 若是 logistics，把 exit_form.eventId 補回去（可選，但一致性更好）
+      if (role === "logistics" && exitFormId) {
+        const xf = db.exit_forms.find(x => x._id === exitFormId);
+        if (xf) xf.eventId = evExitPending._id;
+      }
+
+      db.event_records.unshift({
+        _id: genId("er"),
+        event_id: evExitPending._id,
+        ts: evExitPending.created_at,
+        created_at: evExitPending.created_at,
+        actor: openid,
+        action: "exit_submit",
+        msg: "EXIT_SUBMIT: entry_approved -> exit_pending (seed)"
+      });
+    }
+
+    // ✅ 同一個 openid：補 entry_approved + exit_pending
+    seedApprovedAndExitPending("logistics", DEMO_USERS.logistics);
+    seedApprovedAndExitPending("supplier", DEMO_USERS.supplier);
+    seedApprovedAndExitPending("visitor", DEMO_USERS.visitor);
+
+    db.__seed.demo_events_v2 = true;
+    db.event_records = db.event_records.slice(0, 2000);
+  }
+
+  // 控制資料量（可選）
+  db.basic_forms = db.basic_forms.slice(0, 500);
+  db.safety_agreements = db.safety_agreements.slice(0, 500);
+  db.exit_forms = db.exit_forms.slice(0, 800);
+  db.events = db.events.slice(0, 500);
 }
 
 function ensureBootstrap() {
