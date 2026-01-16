@@ -4,14 +4,17 @@
   min-height: 100vh;
 }
 
+/* ✅ topbar 永遠靠右，避免 dev 消失時 lang 跑到左邊 */
 .topbar {
   position: relative;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;   /* <- 原本 space-between 改這個 */
   align-items: flex-start;
   padding: 16rpx 20rpx;
+  gap: 16rpx;                  /* <- 讓 dev 與 lang 有間距 */
 }
 
+/* DEV area */
 .dev {
   position: relative;
 }
@@ -23,10 +26,12 @@
   background: #f2f2f2;
 }
 
+/* ✅ dev-menu 建議靠右對齊（避免寬度 520rpx 往右溢出） */
 .dev-menu {
   position: absolute;
   top: 64rpx;
-  left: 0;
+  right: 0;          /* <- 原本 left:0 改成 right:0 */
+  left: auto;        /* <- 補上，避免同時存在 left/right */
   width: 520rpx;
   max-height: 520rpx;
   overflow: auto;
@@ -62,7 +67,6 @@
   padding-right: 14rpx;
 }
 
-/* delete icon: keep <= text height */
 .dev-del-icon {
   width: 28rpx;
   height: 28rpx;
@@ -74,7 +78,6 @@
   opacity: 0.6;
 }
 
-/* The "Generate New User OpenID" item */
 .dev-item {
   padding: 14rpx 18rpx;
   font-size: 28rpx;
@@ -94,6 +97,7 @@
   height: 36rpx;
 }
 
+/* ✅ lang-menu 本來就 right:0，配合 topbar 靠右後就永遠不會出螢幕 */
 .lang-menu {
   position: absolute;
   top: 48rpx;
