@@ -58,7 +58,75 @@
         </view>
       </view>
 
-      <!-- Basic Form -->
+      <!-- ✅ Exit Review (only show in exit flow; default open) -->
+      <view class="section" wx:if="{{showExitSection}}">
+        <view class="section-hd" bindtap="toggleSec" data-k="exitOpen">
+          <text class="section-title">{{i18n.exitReviewTitle}}</text>
+          <text class="chev">{{exitOpen ? '▲' : '▼'}}</text>
+        </view>
+
+        <view wx:if="{{exitOpen}}" class="card">
+          <!-- logistics: show exit_form -->
+          <view wx:if="{{event.role === 'logistics'}}">
+            <view wx:if="{{!exitForm}}">
+              <text class="muted">{{i18n.exitNoForm}}</text>
+            </view>
+
+            <view wx:else>
+              <block wx:for="{{exitItems || []}}" wx:key="key">
+                <view class="kv">
+                  <text class="k">{{item.label}}</text>
+                  <text class="v">{{item.value}}</text>
+                </view>
+              </block>
+
+              <view wx:if="{{hasExitAttachments}}" class="subblock">
+                <text class="subttl">{{i18n.exitAttachments}}</text>
+
+                <block wx:for="{{exitAttachments || []}}" wx:key="name">
+                  <view class="att">
+                    <text class="att-name">{{item.name}}</text>
+                    <text class="att-type">{{item.type}}</text>
+                  </view>
+                </block>
+              </view>
+
+              <view class="kv">
+                <text class="k">{{i18n.exitFormId}}</text>
+                <text class="v mono">{{event.exitFormId}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- supplier/visitor: admin notes hint -->
+          <view wx:else>
+            <text class="muted">{{i18n.exitAdminFillHint}}</text>
+          </view>
+
+          <!-- ✅ Admin exit note (no Save button; saved on Approve Exit) -->
+          <view class="subblock">
+            <view class="subttl-row">
+              <text class="subttl">{{i18n.exitNoteTitle}}</text>
+              <text wx:if="{{exitNoteRequired}}" class="req-star">*</text>
+            </view>
+
+            <textarea
+              class="aed-textarea"
+              value="{{exitNote}}"
+              placeholder="{{i18n.exitNotePlaceholder}}"
+              placeholder-class="aed-ph"
+              bindinput="onExitNoteInput"
+              maxlength="800"
+            />
+
+            <!-- ✅ Required hint only for supplier/visitor -->
+            <text wx:if="{{exitNoteRequired}}" class="hint">{{i18n.exitNoteRequiredHint}}</text>
+            <text wx:else class="hint">{{i18n.exitNoteHint}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ✅ Basic Form -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="basicOpen">
           <text class="section-title">{{i18n.basicTitle}}</text>
@@ -71,17 +139,17 @@
           </view>
 
           <view wx:else>
-            <block wx:for="{{basicItems}}" wx:key="key">
+            <block wx:for="{{basicItems || []}}" wx:key="key">
               <view class="kv">
                 <text class="k">{{item.label}}</text>
                 <text class="v">{{item.value}}</text>
               </view>
             </block>
 
-            <view wx:if="{{basicAttachments.length > 0}}" class="subblock">
+            <view wx:if="{{hasBasicAttachments}}" class="subblock">
               <text class="subttl">{{i18n.attachments}}</text>
 
-              <block wx:for="{{basicAttachments}}" wx:key="name">
+              <block wx:for="{{basicAttachments || []}}" wx:key="name">
                 <view class="att">
                   <text class="att-name">{{item.name}}</text>
                   <text class="att-type">{{item.type}}</text>
@@ -99,7 +167,7 @@
         </view>
       </view>
 
-      <!-- Safety Agreement -->
+      <!-- ✅ Safety Agreement -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="safetyOpen">
           <text class="section-title">{{i18n.safetyTitle}}</text>
@@ -198,12 +266,12 @@
             <text class="v">{{history.rejectedCount}}</text>
           </view>
 
-          <view wx:if="{{history.auditTrail.length === 0}}" class="muted">
+          <view wx:if="{{!hasAuditTrail}}" class="muted">
             {{i18n.noAuditTrail}}
           </view>
 
           <view wx:else>
-            <block wx:for="{{history.auditTrail}}" wx:key="ts">
+            <block wx:for="{{(history && history.auditTrail) || []}}" wx:key="ts">
               <view class="audit">
                 <text class="audit-ts">{{item.tsText}}</text>
                 <text class="audit-msg">{{item.msg}}</text>
@@ -213,7 +281,7 @@
         </view>
       </view>
 
-      <!-- Review Actions (always visible, not collapsible) -->
+      <!-- Review Actions -->
       <view class="aed-actions" wx:if="{{canReview}}">
         <button class="aed-btn aed-btn-approve" bindtap="onApprove">
           {{approveBtnText}}

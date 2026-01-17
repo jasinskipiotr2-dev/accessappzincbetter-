@@ -661,12 +661,16 @@ exports.main = async (event, context) => {
           auditTrail
         };
 
+        // ✅ NEW: admin exit note (for supplier/visitor mainly)
+        const exitNote = String(ev.exitNote || "");
+
         return {
           ok: true,
           event: ev,
           basicForm,
           safetyAgreement,
           exitForm,
+          exitNote,
           adminMeta,
           history
         };
@@ -677,6 +681,8 @@ exports.main = async (event, context) => {
 
         const id = String((data && data.id) || "").trim();
         const act = String((data && data.action) || "").trim();
+        const noteInput = String((data && data.note) || "").trim(); // ✅ NEW
+
         if (!id) throw new Error("Missing id");
         if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
 
@@ -692,19 +698,57 @@ exports.main = async (event, context) => {
         }
 
         const isExit = st === "exit_pending";
+        const isSupplierOrVisitor = (ev.role === "supplier" || ev.role === "visitor");
+
+        // ✅ ONLY when approving EXIT for supplier/visitor: require note
+        if (isExit && act === "approve" && isSupplierOrVisitor) {
+          if (!noteInput) throw new Error("Exit note is required for supplier/visitor before approving exit");
+        }
+
         const nextStatus =
           act === "approve"
             ? (isExit ? "exit_approved" : "entry_approved")
             : (isExit ? "exit_rejected" : "entry_rejected");
 
-        await db.collection("events").doc(id).update({
-          data: {
-            status: nextStatus,
-            updated_at: now(),
-            reviewed_by: openid
-          }
-        });
+        // ✅ build update payload
+        const updateData = {
+          status: nextStatus,
+          updated_at: now(),
+          reviewed_by: openid
+        };
 
+        // ✅ save note into event (optional, but we store if provided OR if required path)
+        // - approve exit supplier/visitor -> must store
+        // - reject exit -> store only if admin typed something (optional)
+        // - entry flow -> ignore
+        let shouldWriteNoteRecord = false;
+        if (isExit) {
+          if (noteInput) {
+            if (String(ev.exitNote || "") !== noteInput) shouldWriteNoteRecord = true;
+            updateData.exitNote = noteInput;
+          } else if (act === "approve" && isSupplierOrVisitor) {
+            // required path (already validated not empty), but keep defensive
+            updateData.exitNote = noteInput;
+          }
+        }
+
+        await db.collection("events").doc(id).update({ data: updateData });
+
+        // ✅ optional: record note update (only when changed & provided)
+        if (isExit && shouldWriteNoteRecord) {
+          await db.collection("event_records").add({
+            data: {
+              event_id: id,
+              ts: now(),
+              created_at: now(),
+              actor: openid,
+              action: "admin_exit_note",
+              msg: "ADMIN_EXIT_NOTE: updated"
+            }
+          });
+        }
+
+        // review record
         await db.collection("event_records").add({
           data: {
             event_id: id,

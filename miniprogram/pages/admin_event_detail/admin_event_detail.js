@@ -3,7 +3,6 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("../basic_form/schema");
 
-// ✅ dirty flag keys: admin_event_detail -> admin_event_center
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 
@@ -40,8 +39,6 @@ function labelFromSchemaField(f, langCode) {
   const lb = f && f.label;
   if (!lb) return f && f.key ? f.key : "";
   if (typeof lb === "string") return lb;
-
-  // 若 schema 用 {eng:'', chs:'', ...} 這種
   if (lb && typeof lb === "object") {
     return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || f.key || "";
   }
@@ -54,11 +51,9 @@ function normalizeValue(v) {
   return s.trim() === "" ? "-" : s;
 }
 
-// 用 status 判斷審核模式：exit_pending -> 出廠審核；其他 pending/submitted -> 入廠審核
 function reviewModeFromStatus(st) {
   const s = String(st || "");
   if (s === "exit_pending") return "exit";
-  // submitted 視同 entry_pending
   return "entry";
 }
 
@@ -67,12 +62,24 @@ function isReviewableStatus(st) {
   return (s === "entry_pending" || s === "exit_pending" || s === "submitted");
 }
 
+function safeArr(x) { return Array.isArray(x) ? x : []; }
+
+// ✅ supplier / visitor 在 exit approve 時必填
+function isExitNoteRequired(ev) {
+  if (!ev) return false;
+  const st = String(ev.status || "");
+  if (st !== "exit_pending") return false;
+  const role = String(ev.role || "");
+  return (role === "supplier" || role === "visitor");
+}
+
 Page({
   data: {
     i18n: buildI18n("adminEventDetail"),
     common: buildI18n("common"),
     evI18n: buildI18n("events"),
     aecI18n: buildI18n("adminEventCenter"),
+    exitI18n: buildI18n("exitForm"),
 
     loading: false,
     id: "",
@@ -81,8 +88,23 @@ Page({
     basicForm: null,
     safetyAgreement: null,
 
+    // exit
+    exitForm: null,
+    exitItems: [],
+    exitAttachments: [],
+    exitNote: "",
+
+    // UI lists
     basicItems: [],
     basicAttachments: [],
+
+    // flags for wxml
+    hasExitAttachments: false,
+    hasBasicAttachments: false,
+    hasAuditTrail: false,
+
+    // ✅ for UI hint (required or not)
+    exitNoteRequired: false,
 
     adminMeta: {
       reviewedBy: "-",
@@ -98,13 +120,15 @@ Page({
       auditTrail: []
     },
 
-    // UI
+    // UI opens
+    exitOpen: true,
     basicOpen: true,
     safetyOpen: true,
     adminOpen: false,
     historyOpen: false,
 
-    // Review actions
+    showExitSection: false,
+
     canReview: false,
     approveBtnText: "",
     rejectBtnText: ""
@@ -116,13 +140,7 @@ Page({
   },
 
   onShow() {
-    this.setData({
-      i18n: buildI18n("adminEventDetail"),
-      common: buildI18n("common"),
-      evI18n: buildI18n("events"),
-      aecI18n: buildI18n("adminEventCenter")
-    });
-
+    this.refreshI18n();
     if (this.data.id) this.loadDetail();
   },
 
@@ -132,23 +150,30 @@ Page({
   },
 
   onLangChange() {
+    this.refreshI18n();
+    if (this.data.id) this.loadDetail();
+  },
+
+  refreshI18n() {
     this.setData({
       i18n: buildI18n("adminEventDetail"),
       common: buildI18n("common"),
       evI18n: buildI18n("events"),
-      aecI18n: buildI18n("adminEventCenter")
+      aecI18n: buildI18n("adminEventCenter"),
+      exitI18n: buildI18n("exitForm")
     });
-    if (this.data.id) this.loadDetail();
   },
 
-  onLogout() {
-    // top-bar handles logout + redirect
-  },
+  onLogout() {},
 
   toggleSec(e) {
     const k = e.currentTarget.dataset.k;
     if (!k) return;
     this.setData({ [k]: !this.data[k] });
+  },
+
+  onExitNoteInput(e) {
+    this.setData({ exitNote: e.detail.value });
   },
 
   async loadDetail() {
@@ -166,6 +191,20 @@ Page({
           event: null,
           basicForm: null,
           safetyAgreement: null,
+
+          exitForm: null,
+          exitItems: [],
+          exitAttachments: [],
+          exitNote: "",
+
+          hasExitAttachments: false,
+          hasBasicAttachments: false,
+          hasAuditTrail: false,
+
+          exitNoteRequired: false,
+
+          showExitSection: false,
+
           canReview: false,
           approveBtnText: "",
           rejectBtnText: ""
@@ -175,6 +214,10 @@ Page({
 
       const basicForm = res.basicForm || null;
       const safetyAgreement = res.safetyAgreement || null;
+      const exitForm = res.exitForm || null;
+
+      const exitNoteRaw = (res && res.exitNote) ? String(res.exitNote) : "";
+      const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
 
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
@@ -194,7 +237,9 @@ Page({
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now())
       };
 
-      const { basicItems, basicAttachments } = this.buildBasicItems(ev.role, basicForm);
+      const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
+      const basicItems = safeArr(bi);
+      const basicAttachments = safeArr(ba);
 
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
@@ -204,12 +249,17 @@ Page({
       };
 
       const history = this.buildHistory(res.history || {}, this.data.i18n);
+      const auditTrail = safeArr(history && history.auditTrail);
+      const historySafe = {
+        totalByUser: Number(history && history.totalByUser || 0),
+        totalByPlate: Number(history && history.totalByPlate || 0),
+        rejectedCount: Number(history && history.rejectedCount || 0),
+        auditTrail
+      };
 
-      // ---- Review button state ----
       const mode = reviewModeFromStatus(st);
       const canReview = isReviewableStatus(st);
 
-      // 使用 i18n（沒有就 fallback）
       const approveBtnText = mode === "exit"
         ? (this.data.i18n.approveExit || "Approve exit")
         : (this.data.i18n.approveEntry || "Approve entry");
@@ -218,14 +268,49 @@ Page({
         ? (this.data.i18n.rejectExit || "Reject exit")
         : (this.data.i18n.rejectEntry || "Reject entry");
 
+      const exitI18n = this.data.exitI18n || {};
+      const { exitItems: ei, exitAttachments: ea } = this.buildExitItems(exitForm, exitI18n);
+      const exitItems = safeArr(ei);
+      const exitAttachments = safeArr(ea);
+
+      const hasExitAttachments = exitAttachments.length > 0;
+      const hasBasicAttachments = basicAttachments.length > 0;
+      const hasAuditTrail = auditTrail.length > 0;
+
+      const showExitSection = (mode === "exit");
+      const exitOpen = (mode === "exit");
+      const basicOpen = (mode === "entry");
+      const safetyOpen = (mode === "entry");
+
+      // ✅ required hint flag
+      const exitNoteRequired = isExitNoteRequired(eventUI);
+
       this.setData({
         event: eventUI,
+
         basicForm,
         safetyAgreement,
         basicItems,
         basicAttachments,
+
+        exitForm,
+        exitItems,
+        exitAttachments,
+        exitNote,
+
+        hasExitAttachments,
+        hasBasicAttachments,
+        hasAuditTrail,
+
+        exitNoteRequired,
+
         adminMeta,
-        history,
+        history: historySafe,
+
+        showExitSection,
+        exitOpen,
+        basicOpen,
+        safetyOpen,
 
         canReview,
         approveBtnText,
@@ -237,6 +322,20 @@ Page({
         event: null,
         basicForm: null,
         safetyAgreement: null,
+
+        exitForm: null,
+        exitItems: [],
+        exitAttachments: [],
+        exitNote: "",
+
+        hasExitAttachments: false,
+        hasBasicAttachments: false,
+        hasAuditTrail: false,
+
+        exitNoteRequired: false,
+
+        showExitSection: false,
+
         canReview: false,
         approveBtnText: "",
         rejectBtnText: ""
@@ -246,16 +345,8 @@ Page({
     }
   },
 
-  // -------------------------
-  // Review actions
-  // -------------------------
-  async onApprove() {
-    await this.submitReview("approve");
-  },
-
-  async onReject() {
-    await this.submitReview("reject");
-  },
+  async onApprove() { await this.submitReview("approve"); },
+  async onReject() { await this.submitReview("reject"); },
 
   async submitReview(action) {
     const ev = this.data.event;
@@ -269,6 +360,15 @@ Page({
 
     const st = String(ev.status || "entry_pending");
     const mode = reviewModeFromStatus(st);
+
+    // ✅ 只限制「批准出廠」：supplier/visitor 必填 note
+    if (mode === "exit" && action === "approve") {
+      const need = isExitNoteRequired(ev);
+      if (need && !String(this.data.exitNote || "").trim()) {
+        wx.showToast({ title: this.data.i18n.exitNoteRequired || "Please fill the note", icon: "none" });
+        return;
+      }
+    }
 
     const title = action === "approve"
       ? (mode === "exit" ? this.data.i18n.confirmApproveExitTitle : this.data.i18n.confirmApproveEntryTitle)
@@ -297,19 +397,21 @@ Page({
     wx.showLoading({ title: this.data.i18n.processing || "Processing..." });
 
     try {
+      // ✅ 建議：把 note 直接帶到 review function，一次完成「存 note + 更新狀態」
+      // 後端可以把 note 存到 event 表，例如 event.exitAdminNote
+      const note = String(this.data.exitNote || "").trim();
+
       await callFunction({
         name: "adminEventReview",
-        data: { id: this.data.id, action }
-      });
+        data: { id: this.data.id, action, note: String(this.data.exitNote || "").trim() }
+      });      
 
       wx.hideLoading();
       wx.showToast({ title: this.data.i18n.toastSuccess || "Done", icon: "success" });
 
-      // ✅ 告訴 admin_event_center：列表需要刷新（回去就會自動 loadMore）
       try {
-        // 用「送出前的 status」判斷模式，最穩
         const beforeStatus = String(st || "");
-        const beforeMode = reviewModeFromStatus(beforeStatus); // "entry" | "exit"
+        const beforeMode = reviewModeFromStatus(beforeStatus);
         const nextStatus =
           action === "approve"
             ? (beforeMode === "exit" ? "exit_approved" : "entry_approved")
@@ -320,11 +422,8 @@ Page({
           id: this.data.id,
           nextStatus
         }));
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
 
-      // 回上一頁：admin_event_center
       setTimeout(() => {
         const pages = getCurrentPages();
         if (pages && pages.length > 1) {
@@ -355,7 +454,6 @@ Page({
     const schema = getSchema(role) || {};
     const langCode = (wx.getStorageSync("lang") || "eng");
 
-    // 依 schema 順序輸出，專業且可控
     (schema.fields || []).forEach((f) => {
       const key = f.key;
       if (!key) return;
@@ -370,7 +468,6 @@ Page({
       });
     });
 
-    // 附件：目前你 schema 只有 logistics 有 waybill
     const waybill = form.waybill;
     if (Array.isArray(waybill) && waybill.length > 0) {
       waybill.forEach((x) => {
@@ -384,6 +481,41 @@ Page({
     }
 
     return { basicItems: items, basicAttachments: attachments };
+  },
+
+  buildExitItems(exitForm, exitI18n) {
+    const items = [];
+    const attachments = [];
+
+    if (!exitForm || !exitForm.form) return { exitItems: items, exitAttachments: attachments };
+
+    const form = exitForm.form || {};
+    const t = exitI18n || {};
+
+    items.push({
+      key: "waybillNo",
+      label: t.waybillNo || "Waybill No",
+      value: normalizeValue(form.waybillNo)
+    });
+    items.push({
+      key: "cargoOutInfo",
+      label: t.cargoOutInfo || "Cargo Out Info",
+      value: normalizeValue(form.cargoOutInfo)
+    });
+
+    const arr = form.attachments || [];
+    if (Array.isArray(arr) && arr.length > 0) {
+      arr.forEach((x) => {
+        if (!x) return;
+        attachments.push({
+          name: x.name || "file",
+          type: x.type || "file",
+          url: x.url || ""
+        });
+      });
+    }
+
+    return { exitItems: items, exitAttachments: attachments };
   },
 
   buildHistory(history, i18n) {

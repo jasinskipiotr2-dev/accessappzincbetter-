@@ -56,7 +56,8 @@ const ROUTES = {
   // Admin events
   adminEventsList: AdminEvents.adminEventsList,
   adminEventGetDetail: AdminEvents.adminEventGetDetail,
-  adminEventReview: AdminEvents.adminEventReview
+  adminEventReview: AdminEvents.adminEventReview,
+  adminExitNoteSave: AdminEvents.adminExitNoteSave
 };
 
 export async function fakeCallFunction({ name, data }) {

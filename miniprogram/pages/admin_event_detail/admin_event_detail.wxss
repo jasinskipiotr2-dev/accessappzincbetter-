@@ -52,6 +52,8 @@
 .muted { color: #777; font-size: 28rpx; padding: 10rpx 0; }
 .subblock { margin-top: 14rpx; padding-top: 14rpx; border-top: 1rpx solid #f0f0f0; }
 .subttl { font-size: 28rpx; font-weight: 650; margin-bottom: 8rpx; display: block; }
+.subttl-row { display: flex; align-items: center; gap: 8rpx; }
+.req-star { color: #ef4444; font-size: 30rpx; font-weight: 800; line-height: 1; }
 .para { font-size: 28rpx; color: #111; line-height: 1.6; white-space: pre-wrap; }
 .hint { font-size: 24rpx; color: #888; display: block; margin-top: 8rpx; }
 
@@ -84,3 +86,32 @@
 @media (max-width: 360px) {
   .aed-btn { font-size: 30rpx; }
 }
+/* ===== Exit note editor ===== */
+.aed-textarea {
+  width: 100%;
+  min-height: 220rpx;
+  box-sizing: border-box;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid #eee;
+  background: #fafafa;
+  font-size: 28rpx;
+  color: #111;
+  line-height: 1.6;
+}
+.aed-ph { color: #999; }
+
+.aed-save {
+  margin-top: 14rpx;
+  height: 88rpx;
+  border-radius: 18rpx;
+  background: #111;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16rpx;
+}
+.aed-save::after { border: none; }

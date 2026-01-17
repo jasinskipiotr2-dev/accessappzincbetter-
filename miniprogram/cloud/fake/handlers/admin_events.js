@@ -106,9 +106,12 @@ export async function adminEventGetDetail(ctx) {
     auditTrail
   };
 
-  const exitForm = ev.exitFormId
+  const exitForm = (ev.role === "logistics" && ev.exitFormId)
     ? ((db.exit_forms || []).find(x => x._id === ev.exitFormId) || null)
     : null;
+
+  // ✅ NEW: admin exit note (mainly for supplier/visitor in exit_pending)
+  const exitNote = String(ev.exitNote || "");
 
   return {
     ok: true,
@@ -116,9 +119,54 @@ export async function adminEventGetDetail(ctx) {
     basicForm,
     safetyAgreement,
     exitForm,
+    exitNote,
     adminMeta,
     history
   };
+}
+
+// ✅ NEW: admin saves exit note (for supplier/visitor, and allowed also for logistics)
+export async function adminExitNoteSave(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+
+  const me = requireAdmin(db, requesterOpenid);
+
+  const id = String((data && data.id) || "").trim();
+  const note = String((data && data.note) || "").trim();
+
+  if (!id) throw new Error("Missing id");
+
+  const allowedRoles = resolveAllowedRolesForAdmin(me);
+
+  const ev = (db.events || []).find(x => x._id === id);
+  if (!ev) throw new Error("Event not found");
+  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+  const st = String(ev.status || "");
+  if (st !== "exit_pending") throw new Error("Exit note can only be edited in exit_pending");
+
+  // supplier/visitor: must provide note
+  if ((ev.role === "supplier" || ev.role === "visitor") && !note) {
+    throw new Error("Exit note is required for supplier/visitor");
+  }
+
+  ev.exitNote = note;
+  ev.updated_at = now();
+
+  db.event_records = db.event_records || [];
+  db.event_records.unshift({
+    _id: genId("er"),
+    event_id: id,
+    ts: now(),
+    created_at: now(),
+    actor: requesterOpenid,
+    action: "admin_exit_note",
+    msg: "ADMIN_EXIT_NOTE: updated"
+  });
+  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
+
+  setDb(db);
+  return { ok: true };
 }
 
 export async function adminEventReview(ctx) {
@@ -128,6 +176,7 @@ export async function adminEventReview(ctx) {
 
   const id = String((data && data.id) || "").trim();
   const action = String((data && data.action) || "").trim();
+  const noteInput = String((data && data.note) || "").trim(); // ✅ NEW
   if (!id) throw new Error("Missing id");
   if (!(action === "approve" || action === "reject")) throw new Error("Invalid action");
 
@@ -143,6 +192,20 @@ export async function adminEventReview(ctx) {
   }
 
   const isExit = (st === "exit_pending");
+  const isSupplierOrVisitor = (ev.role === "supplier" || ev.role === "visitor");
+
+  // ✅ ONLY require note when approving exit for supplier/visitor
+  if (isExit && action === "approve" && isSupplierOrVisitor) {
+    if (!noteInput) throw new Error("Exit note is required for supplier/visitor before approving exit");
+  }
+
+  // ✅ store note into event in exit flow (optional on reject)
+  let wroteNote = false;
+  if (isExit && noteInput) {
+    if (String(ev.exitNote || "") !== noteInput) wroteNote = true;
+    ev.exitNote = noteInput;
+  }
+
   const nextStatus = (action === "approve")
     ? (isExit ? "exit_approved" : "entry_approved")
     : (isExit ? "exit_rejected" : "entry_rejected");
@@ -152,6 +215,19 @@ export async function adminEventReview(ctx) {
   ev.reviewed_by = requesterOpenid;
 
   db.event_records = db.event_records || [];
+
+  if (isExit && wroteNote) {
+    db.event_records.unshift({
+      _id: genId("er"),
+      event_id: id,
+      ts: now(),
+      created_at: now(),
+      actor: requesterOpenid,
+      action: "admin_exit_note",
+      msg: "ADMIN_EXIT_NOTE: updated"
+    });
+  }
+
   db.event_records.unshift({
     _id: genId("er"),
     event_id: id,
@@ -161,6 +237,7 @@ export async function adminEventReview(ctx) {
     action,
     msg: `${action.toUpperCase()}: ${st} -> ${nextStatus}`
   });
+
   db.event_records = db.event_records.slice(0, DB_CAP.event_records);
 
   setDb(db);

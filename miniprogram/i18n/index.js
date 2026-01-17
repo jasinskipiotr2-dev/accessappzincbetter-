@@ -350,6 +350,21 @@ function buildI18n(namespace) {
         signature: t("adminEventDetail.signature"),
         signatureHint: t("adminEventDetail.signatureHint"),
 
+        // ✅ exit review (only in exit flow)
+        exitReviewTitle: t("adminEventDetail.exitReviewTitle"),
+        exitNoForm: t("adminEventDetail.exitNoForm"),
+        exitAttachments: t("adminEventDetail.exitAttachments"),
+        exitFormId: t("adminEventDetail.exitFormId"),
+        exitAdminFillHint: t("adminEventDetail.exitAdminFillHint"),
+
+        // ✅ exit note editor
+        exitNoteTitle: t("adminEventDetail.exitNoteTitle"),
+        exitNoteHint: t("adminEventDetail.exitNoteHint"),
+        exitNotePlaceholder: t("adminEventDetail.exitNotePlaceholder"),
+        exitNoteRequired: t("adminEventDetail.exitNoteRequired"),
+        exitNoteSave: t("adminEventDetail.exitNoteSave"),
+        exitNoteSaving: t("adminEventDetail.exitNoteSaving"),
+
         // admin meta
         openid: t("adminEventDetail.openid"),
         status: t("adminEventDetail.status"),
@@ -369,7 +384,7 @@ function buildI18n(namespace) {
         unknownName: t("adminEventDetail.unknownName"),
         unknownPlate: t("adminEventDetail.unknownPlate"),
 
-        // ✅ review buttons / dialogs (對應你剛加的 approve/reject 流程)
+        // review buttons / dialogs
         approveEntry: t("adminEventDetail.approveEntry"),
         rejectEntry: t("adminEventDetail.rejectEntry"),
         approveExit: t("adminEventDetail.approveExit"),
@@ -391,7 +406,6 @@ function buildI18n(namespace) {
         toastSuccess: t("adminEventDetail.toastSuccess"),
         toastFail: t("adminEventDetail.toastFail"),
 
-        // reuse common if你想也行，但這裡保留獨立 key
         confirm: t("adminEventDetail.confirm"),
         back: t("adminEventDetail.back")
       };

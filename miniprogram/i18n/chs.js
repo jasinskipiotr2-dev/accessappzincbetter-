@@ -241,10 +241,10 @@ module.exports = {
     topBarTitle: "事件详情",
     loading: "加载中...",
     loadFail: "加载失败",
-  
+
     notFoundTitle: "未找到",
     notFoundDesc: "该事件不存在，或你无权限访问。",
-  
+
     // Summary card
     summaryTitle: "概览",
     role: "身份",
@@ -253,19 +253,19 @@ module.exports = {
     submittedAt: "提交时间",
     updatedAt: "更新时间",
     eventId: "事件ID",
-  
+
     // Sections
     basicTitle: "基本表单",
     safetyTitle: "安全协议",
     adminTitle: "管理信息",
     historyTitle: "历史记录",
-  
+
     // Basic form
     noBasic: "暂无基本表单数据",
     attachments: "附件",
     attachmentHint: "演示模式下，附件仅显示文件名。",
     basicFormId: "基本表单ID",
-  
+
     // Safety
     noSafety: "暂无安全协议数据",
     agreed: "已同意",
@@ -275,7 +275,22 @@ module.exports = {
     rulesText: "规则内容",
     signature: "签名",
     signatureHint: "演示模式下，签名以本地临时路径存储。",
-  
+
+    // ✅ Exit review (only in exit flow)
+    exitReviewTitle: "出厂审核",
+    exitNoForm: "暂无出厂表单数据",
+    exitAttachments: "附件",
+    exitFormId: "出厂表单ID",
+    exitAdminFillHint: "供应商/访客：建议管理员记录本次事由/活动内容。",
+
+    // ✅ Exit note editor
+    exitNoteTitle: "管理员记录",
+    exitNoteHint: "供应商/访客必填；物流可选。",
+    exitNotePlaceholder: "例如：维修项、会议主题、来访摘要…",
+    exitNoteRequired: "请先填写记录",
+    exitNoteSave: "保存",
+    exitNoteSaving: "保存中...",
+
     // Admin meta
     openid: "OpenID",
     status: "状态",
@@ -283,13 +298,13 @@ module.exports = {
     reviewNote: "审核备注",
     violationCount: "违规次数",
     hasRecord: "有记录",
-  
+
     // History
     totalByUser: "该用户累计次数",
     totalByPlate: "该车牌累计次数",
     rejectedCount: "拒绝次数",
     noAuditTrail: "暂无稽核记录",
-  
+
     // Fallbacks
     auditItemFallback: "状态已更新",
     unknownName: "未知",
@@ -316,7 +331,7 @@ module.exports = {
     toastFail: "操作失败",
 
     confirm: "确认",
-    back: "返回",
+    back: "返回"
   },
 
   eventInfo: {

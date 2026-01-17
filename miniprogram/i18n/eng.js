@@ -276,6 +276,21 @@ module.exports = {
     signature: "Signature",
     signatureHint: "Signature is stored as a local temp path in demo mode.",
 
+    // ✅ Exit review (only in exit flow)
+    exitReviewTitle: "Exit Review",
+    exitNoForm: "No exit form data",
+    exitAttachments: "Attachments",
+    exitFormId: "Exit form ID",
+    exitAdminFillHint: "For Supplier/Visitor, admin should record today’s purpose / activities.",
+
+    // ✅ Exit note editor
+    exitNoteTitle: "Admin record",
+    exitNoteHint: "Supplier/Visitor: required. Logistics: optional.",
+    exitNotePlaceholder: "E.g., maintenance items, meeting topics, visit summary…",
+    exitNoteRequired: "Please fill the note",
+    exitNoteSave: "Save",
+    exitNoteSaving: "Saving...",
+
     // Admin meta
     openid: "OpenID",
     status: "Status",
@@ -299,7 +314,7 @@ module.exports = {
     rejectEntry: "Reject entry",
     approveExit: "Approve exit",
     rejectExit: "Reject exit",
-  
+
     confirmApproveEntryTitle: "Approve entry",
     confirmApproveEntryBody: "Confirm approval for entry?",
     confirmRejectEntryTitle: "Reject entry",
@@ -308,7 +323,7 @@ module.exports = {
     confirmApproveExitBody: "Confirm approval for exit?",
     confirmRejectExitTitle: "Reject exit",
     confirmRejectExitBody: "Confirm rejection for exit?",
-  
+
     processing: "Processing...",
     noReviewAction: "This event is not in a reviewable status.",
 
@@ -316,7 +331,7 @@ module.exports = {
     toastFail: "Operation failed",
 
     confirm: "Confirm",
-    back: "Back",
+    back: "Back"
   },
 
   eventInfo: {
