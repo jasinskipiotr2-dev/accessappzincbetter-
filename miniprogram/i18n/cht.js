@@ -334,20 +334,6 @@ module.exports = {
     back: "返回"
   },
 
-  eventInfo: {
-    topBarTitle: "入廠資訊",
-    loading: "載入中…",
-    notFoundTitle: "找不到",
-    notFoundDesc: "此事件不存在或你沒有權限查看。",
-    gateTitle: "指定門禁",
-    gateFallback: "管理員尚未發布。",
-    mapTitle: "地圖",
-    noteTitle: "說明",
-    noteFallback: "暫無說明。",
-    applyExit: "申請出廠",
-    exitPendingHint: "已提交出廠申請，等待審核。"
-  },
-  
   offboarding: {
     topBarTitle: "出廠申請",
     loading: "載入中…",
@@ -396,33 +382,47 @@ module.exports = {
     resetCancel: "取消",
     resetDone: "已重置"
   },
-  
+
   exitInfo: {
     topBarTitle: "出廠資訊",
     loading: "載入中…",
-    loadFail: "載入失敗",
-  
+    loadFail: "載入失敗。",
+
     summaryTitle: "摘要",
-    status: "狀態",
-    statusExitApproved: "出廠已通過",
-    notExitApproved: "此事件尚未出廠通過",
     eventId: "事件編號",
-    updatedAt: "更新時間",
-  
-    exitFormTitle: "貨運出廠表單",
-    exitFormLoading: "載入出廠表單中…",
-    waybillNo: "運單號",
-    cargoOutInfo: "出廠貨物說明",
+
+    entryApprovedAt: "入廠核准時間",
+    exitApprovedAt: "出廠核准時間",
+
+    // ✅ unified label
+    visitReasonLabel: "訪問事由",
+
+    // ✅ admin note title
+    adminRecord: "管理員紀錄",
+
+    // Logistics exit form
+    exitFormTitle: "出廠表單",
+    exitFormLoading: "正在載入出廠表單…",
+    waybillNo: "物流單號",
+    cargoOutInfo: "出廠貨物資訊",
     attachments: "附件",
-    noAttachments: "無附件",
-  
-    exportTitle: "文件",
+    noAttachments: "目前沒有附件",
+
+    // PDF
+    exportTitle: "匯出",
     exportPdf: "下載 PDF",
-    pdfNotReadyHint: "管理員通過出廠後才會生成 PDF。",
-  
+    pdfNotReadyHint: "PDF 尚未產生。",
+
+    // misc
     openFail: "開啟失敗",
-    demoNoPreview: "示例檔案無法預覽",
-    notSupportedPreview: "暫不支援預覽",
-    demoPdfTodo: "PDF 下載（待實作）"
-  }  
+    demoNoPreview: "示範檔案無法預覽",
+    notSupportedPreview: "不支援預覽",
+    demoPdfTodo: "PDF 下載（待完成）",
+
+    // legacy / compatibility (optional)
+    status: "狀態",
+    statusExitApproved: "出廠核准",
+    notExitApproved: "此事件尚未出廠核准。",
+    updatedAt: "更新時間"
+  }
 };

@@ -2,15 +2,18 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
+function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
-  const d = new Date(Number(ts || 0));
   if (!ts) return "-";
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${y}-${m}-${day} ${hh}:${mm}`;
+  const n = Number(ts);
+  if (!n) return "-";
+  const d = new Date(n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function normalizeText(v) {
+  const s = String(v == null ? "" : v);
+  return s.trim() ? s : "-";
 }
 
 Page({
@@ -23,25 +26,29 @@ Page({
     loading: true,
     loadFail: false,
 
-    statusText: "",
-    updatedAtText: "-",
+    // summary
+    entryApprovedAtText: "-",
+    exitApprovedAtText: "-",
+    keyInfoText: "-",
+    adminRecordText: "-",
 
+    // logistics exit form
     exitFormLoaded: false,
     exitForm: { waybillNo: "", cargoOutInfo: "", attachments: [] },
+    hasExitAttachments: false,
 
-    // ✅ 你決定「exit_approved 才生成 PDF」
-    // 這裡先用 event.exitPdfFileId / event.exitPdfUrl 作為未來欄位
-    // 目前 demo 沒有就會顯示尚未產生
+    // pdf
     pdfReady: false,
-    pdfRef: "", // fileId 或 url（未來用）
+    pdfRef: "",
 
-    // ✅ for top-bar height reservation
+    // top-bar
     compact: false
   },
 
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
+
     this.setData({
       role,
       eventId,
@@ -57,7 +64,6 @@ Page({
   },
 
   onPageScroll(e) {
-    // ✅ drive top-bar compact + keep content padding in sync
     const st = Number((e && e.scrollTop) || 0);
     const nextCompact = st >= 40;
 
@@ -70,13 +76,27 @@ Page({
   },
 
   onLangChange() {
+    // ✅ refresh i18n only; label is purely driven by i18n.visitReasonLabel
     this.setData({ i18n: buildI18n("exitInfo"), common: buildI18n("common") });
   },
 
   onLogout() {},
 
   async loadAll() {
-    this.setData({ loading: true, loadFail: false, exitFormLoaded: false });
+    this.setData({
+      loading: true,
+      loadFail: false,
+      exitFormLoaded: false,
+      hasExitAttachments: false,
+
+      entryApprovedAtText: "-",
+      exitApprovedAtText: "-",
+      keyInfoText: "-",
+      adminRecordText: "-",
+
+      pdfReady: false,
+      pdfRef: ""
+    });
 
     try {
       const role = this.data.role;
@@ -89,43 +109,66 @@ Page({
 
       const st = String(ev.status || "");
       if (st !== "exit_approved") {
-        // 保護：避免從錯誤狀態進來
         wx.showToast({ title: this.data.i18n.notExitApproved || "Not exit approved", icon: "none" });
       }
 
-      const statusText = this.data.i18n.statusExitApproved || "Exit approved";
+      // 2) approved timestamps (from backend / eventGet patch)
+      const entryApprovedAt = ev.entryApprovedAt || ev.entry_approved_at || null;
+      const exitApprovedAt = ev.exitApprovedAt || ev.exit_approved_at || null;
 
-      // 2) pdf readiness (future: set by admin approve exit)
+      // 3) key info from basic form (content depends on role, label is unified)
+      let keyInfoText = "-";
+      const bfId = String(ev.basicFormId || "").trim();
+      if (bfId) {
+        try {
+          const bfRes = await callFunction({ name: "basicGet", data: { role, id: bfId } });
+          const bf = bfRes && bfRes.basicForm;
+          const f = (bf && bf.form) || {};
+          keyInfoText = (role === "logistics")
+            ? normalizeText(f.cargoInfo)
+            : normalizeText(f.visitPurpose);
+        } catch (e) {}
+      }
+
+      // 4) admin record (exit note stored in event)
+      const adminRecordText = normalizeText(ev.exitNote);
+
+      // 5) pdf
       const pdfRef = String(ev.exitPdfFileId || ev.exitPdfUrl || "").trim();
       const pdfReady = !!pdfRef;
 
       this.setData({
-        statusText,
-        updatedAtText: fmtTime(ev.updated_at || ev.created_at),
+        entryApprovedAtText: fmtTime(entryApprovedAt),
+        exitApprovedAtText: fmtTime(exitApprovedAt),
+        keyInfoText,
+        adminRecordText,
         pdfReady,
         pdfRef
       });
 
-      // 3) logistics exit form
+      // 6) logistics exit form
       if (role === "logistics") {
         const xfId = String(ev.exitFormId || "").trim();
         if (!xfId) {
-          // exit_approved 但沒有 exitFormId：仍允許顯示提示
           this.setData({
             exitFormLoaded: true,
-            exitForm: { waybillNo: "", cargoOutInfo: "", attachments: [] }
+            exitForm: { waybillNo: "", cargoOutInfo: "", attachments: [] },
+            hasExitAttachments: false
           });
         } else {
           const xfRes = await callFunction({ name: "exitFormGet", data: { role, id: xfId } });
           const xf = xfRes && xfRes.exitForm;
           const f = (xf && xf.form) || {};
+          const atts = Array.isArray(f.attachments) ? f.attachments : [];
+
           this.setData({
             exitFormLoaded: true,
             exitForm: {
               waybillNo: String(f.waybillNo || ""),
               cargoOutInfo: String(f.cargoOutInfo || ""),
-              attachments: Array.isArray(f.attachments) ? f.attachments : []
-            }
+              attachments: atts
+            },
+            hasExitAttachments: atts.length > 0
           });
         }
       }
@@ -148,19 +191,16 @@ Page({
       return;
     }
 
-    // demo:// 先做保護
     if (url.startsWith("demo://")) {
       wx.showToast({ title: this.data.i18n.demoNoPreview || "Demo file cannot preview", icon: "none" });
       return;
     }
 
-    // image preview
     if (type === "image" || /\.(png|jpg|jpeg|webp)$/i.test(url)) {
       wx.previewImage({ urls: [url] });
       return;
     }
 
-    // other docs: you can add download+openDocument later when you move to real storage
     wx.showToast({
       title: (this.data.i18n.notSupportedPreview || "Preview not supported") + (name ? `: ${name}` : ""),
       icon: "none"
@@ -170,8 +210,6 @@ Page({
   downloadPdf() {
     if (!this.data.pdfReady) return;
 
-    // 你決定「exit_approved 時由 admin 生成」
-    // 這裡先留介面：未來會拿 pdfRef 去 download/openDocument
     wx.showToast({
       title: this.data.i18n.demoPdfTodo || "PDF download (todo)",
       icon: "none"

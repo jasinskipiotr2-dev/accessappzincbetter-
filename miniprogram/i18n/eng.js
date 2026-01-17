@@ -333,20 +333,6 @@ module.exports = {
     confirm: "Confirm",
     back: "Back"
   },
-
-  eventInfo: {
-    topBarTitle: "Entry information",
-    loading: "Loading...",
-    notFoundTitle: "Not found",
-    notFoundDesc: "This event does not exist or you have no access.",
-    gateTitle: "Assigned gate",
-    gateFallback: "To be announced by admin.",
-    mapTitle: "Map",
-    noteTitle: "Notes",
-    noteFallback: "No additional notes.",
-    applyExit: "Request exit",
-    exitPendingHint: "Exit request submitted. Waiting for review."
-  },
   
   offboarding: {
     topBarTitle: "Exit request",
@@ -396,33 +382,47 @@ module.exports = {
     resetCancel: "Cancel",
     resetDone: "Reset"
   },
-  
+
   exitInfo: {
-    topBarTitle: "Exit info",
+    topBarTitle: "Exit information",
     loading: "Loading...",
-    loadFail: "Load failed",
-  
+    loadFail: "Load failed.",
+
     summaryTitle: "Summary",
-    status: "Status",
-    statusExitApproved: "Exit approved",
-    notExitApproved: "This event is not exit-approved",
     eventId: "Event ID",
-    updatedAt: "Updated at",
-  
-    exitFormTitle: "Cargo out form",
+
+    entryApprovedAt: "Entry approved at",
+    exitApprovedAt: "Exit approved at",
+
+    // ✅ unified label
+    visitReasonLabel: "Visit details",
+
+    // ✅ admin note title
+    adminRecord: "Admin record",
+
+    // Logistics exit form
+    exitFormTitle: "Exit form",
     exitFormLoading: "Loading exit form...",
-    waybillNo: "Waybill No.",
+    waybillNo: "Waybill No",
     cargoOutInfo: "Cargo out info",
     attachments: "Attachments",
     noAttachments: "No attachments",
-  
-    exportTitle: "Documents",
+
+    // PDF
+    exportTitle: "Export",
     exportPdf: "Download PDF",
-    pdfNotReadyHint: "PDF will be generated after admin approves exit.",
-  
+    pdfNotReadyHint: "PDF is not ready yet.",
+
+    // misc
     openFail: "Open failed",
-    demoNoPreview: "Demo file cannot be previewed",
+    demoNoPreview: "Demo file cannot preview",
     notSupportedPreview: "Preview not supported",
-    demoPdfTodo: "PDF download (todo)"
-  }  
+    demoPdfTodo: "PDF download (todo)",
+
+    // legacy / compatibility (optional)
+    status: "Status",
+    statusExitApproved: "Exit approved",
+    notExitApproved: "This event is not exit approved.",
+    updatedAt: "Updated at"
+  }
 };

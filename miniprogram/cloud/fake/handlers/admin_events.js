@@ -176,7 +176,7 @@ export async function adminEventReview(ctx) {
 
   const id = String((data && data.id) || "").trim();
   const action = String((data && data.action) || "").trim();
-  const noteInput = String((data && data.note) || "").trim(); // ✅ NEW
+  const noteInput = String((data && data.note) || "").trim();
   if (!id) throw new Error("Missing id");
   if (!(action === "approve" || action === "reject")) throw new Error("Invalid action");
 
@@ -210,9 +210,35 @@ export async function adminEventReview(ctx) {
     ? (isExit ? "exit_approved" : "entry_approved")
     : (isExit ? "exit_rejected" : "entry_rejected");
 
+  const tnow = now();
+
+  // ✅ record approved timestamps
+  // approve entry: set entryApprovedAt
+  if (!isExit && action === "approve") {
+    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+      ev.entryApprovedAt = tnow;
+    }
+  }
+  
+  // approve exit: set exitApprovedAt
+  if (isExit && action === "approve") {
+    if (!ev.exitApprovedAt && !ev.exit_approved_at) {
+      ev.exitApprovedAt = tnow;
+    }
+  }
+
   ev.status = nextStatus;
   ev.updated_at = now();
   ev.reviewed_by = requesterOpenid;
+
+  // ✅ NEW: store approve timestamps
+  if (action === "approve") {
+    if (!isExit) {
+      ev.entryApprovedAt = now();
+    } else {
+      ev.exitApprovedAt = now();
+    }
+  }
 
   db.event_records = db.event_records || [];
 

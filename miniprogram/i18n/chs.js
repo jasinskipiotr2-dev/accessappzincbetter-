@@ -334,18 +334,47 @@ module.exports = {
     back: "返回"
   },
 
-  eventInfo: {
-    topBarTitle: "入场信息",
+  exitInfo: {
+    topBarTitle: "出厂信息",
     loading: "加载中…",
-    notFoundTitle: "未找到",
-    notFoundDesc: "该事件不存在或无权限查看。",
-    gateTitle: "指定门禁",
-    gateFallback: "管理员尚未发布。",
-    mapTitle: "地图",
-    noteTitle: "说明",
-    noteFallback: "暂无说明。",
-    applyExit: "申请出厂",
-    exitPendingHint: "已提交出厂申请，等待审核。"
+    loadFail: "加载失败。",
+  
+    summaryTitle: "摘要",
+    eventId: "事件编号",
+  
+    entryApprovedAt: "入厂核准时间",
+    exitApprovedAt: "出厂核准时间",
+  
+    // ✅ unified label
+    visitReasonLabel: "访问事由",
+  
+    // ✅ admin note title
+    adminRecord: "管理员记录",
+  
+    // Logistics exit form
+    exitFormTitle: "出厂表单",
+    exitFormLoading: "正在加载出厂表单…",
+    waybillNo: "物流单号",
+    cargoOutInfo: "出厂货物信息",
+    attachments: "附件",
+    noAttachments: "暂无附件",
+  
+    // PDF
+    exportTitle: "导出",
+    exportPdf: "下载 PDF",
+    pdfNotReadyHint: "PDF 尚未生成。",
+  
+    // misc
+    openFail: "打开失败",
+    demoNoPreview: "演示文件无法预览",
+    notSupportedPreview: "不支持预览",
+    demoPdfTodo: "PDF 下载（待完成）",
+  
+    // legacy / compatibility (optional)
+    status: "状态",
+    statusExitApproved: "出厂核准",
+    notExitApproved: "该事件尚未出厂核准。",
+    updatedAt: "更新时间"
   },
 
   offboarding: {
@@ -396,33 +425,47 @@ module.exports = {
     resetCancel: "取消",
     resetDone: "已重置"
   },
-  
+
   exitInfo: {
     topBarTitle: "出厂信息",
     loading: "加载中…",
-    loadFail: "加载失败",
-  
+    loadFail: "加载失败。",
+
     summaryTitle: "摘要",
-    status: "状态",
-    statusExitApproved: "出厂已通过",
-    notExitApproved: "此事件尚未出厂通过",
     eventId: "事件编号",
-    updatedAt: "更新时间",
-  
-    exitFormTitle: "货运出厂表单",
-    exitFormLoading: "加载出厂表单中…",
-    waybillNo: "运单号",
-    cargoOutInfo: "出厂货物说明",
+
+    entryApprovedAt: "入厂核准时间",
+    exitApprovedAt: "出厂核准时间",
+
+    // ✅ unified label
+    visitReasonLabel: "访问事由",
+
+    // ✅ admin note title
+    adminRecord: "管理员记录",
+
+    // Logistics exit form
+    exitFormTitle: "出厂表单",
+    exitFormLoading: "正在加载出厂表单…",
+    waybillNo: "物流单号",
+    cargoOutInfo: "出厂货物信息",
     attachments: "附件",
-    noAttachments: "无附件",
-  
-    exportTitle: "文件",
+    noAttachments: "暂无附件",
+
+    // PDF
+    exportTitle: "导出",
     exportPdf: "下载 PDF",
-    pdfNotReadyHint: "管理员通过出厂后才会生成 PDF。",
-  
+    pdfNotReadyHint: "PDF 尚未生成。",
+
+    // misc
     openFail: "打开失败",
-    demoNoPreview: "示例文件无法预览",
-    notSupportedPreview: "暂不支持预览",
-    demoPdfTodo: "PDF 下载（待实现）"
-  }  
+    demoNoPreview: "演示文件无法预览",
+    notSupportedPreview: "不支持预览",
+    demoPdfTodo: "PDF 下载（待完成）",
+
+    // legacy / compatibility (optional)
+    status: "状态",
+    statusExitApproved: "出厂核准",
+    notExitApproved: "该事件尚未出厂核准。",
+    updatedAt: "更新时间"
+  }
 };

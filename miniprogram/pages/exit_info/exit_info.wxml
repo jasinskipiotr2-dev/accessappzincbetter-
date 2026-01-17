@@ -21,22 +21,32 @@
         <view class="xi-card-title">{{i18n.summaryTitle}}</view>
 
         <view class="xi-row">
-          <text class="xi-label">{{i18n.status}}</text>
-          <text class="xi-value xi-status ok">{{statusText}}</text>
-        </view>
-
-        <view class="xi-row">
           <text class="xi-label">{{i18n.eventId}}</text>
           <text class="xi-value">{{eventId}}</text>
         </view>
 
         <view class="xi-row">
-          <text class="xi-label">{{i18n.updatedAt}}</text>
-          <text class="xi-value">{{updatedAtText}}</text>
+          <text class="xi-label">{{i18n.entryApprovedAt}}</text>
+          <text class="xi-value">{{entryApprovedAtText}}</text>
+        </view>
+
+        <view class="xi-row">
+          <text class="xi-label">{{i18n.exitApprovedAt}}</text>
+          <text class="xi-value">{{exitApprovedAtText}}</text>
+        </view>
+
+        <view class="xi-row xi-row-multiline">
+          <text class="xi-label">{{i18n.visitReasonLabel}}</text>
+          <text class="xi-value xi-pre">{{keyInfoText}}</text>
+        </view>
+
+        <view class="xi-row xi-row-multiline">
+          <text class="xi-label">{{i18n.adminRecord}}</text>
+          <text class="xi-value xi-pre">{{adminRecordText}}</text>
         </view>
       </view>
 
-      <!-- Logistics: Exit Form -->
+      <!-- Logistics: Exit Form (still only for logistics) -->
       <view wx:if="{{role === 'logistics'}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exitFormTitle}}</view>
 
@@ -53,7 +63,8 @@
             <text class="xi-value xi-pre">{{exitForm.cargoOutInfo}}</text>
           </view>
 
-          <view class="xi-row xi-row-multiline">
+          <!-- ✅ Only show attachments section when there are attachments -->
+          <view wx:if="{{hasExitAttachments}}" class="xi-row xi-row-multiline">
             <text class="xi-label">{{i18n.attachments}}</text>
 
             <view class="xi-attachments">
@@ -69,31 +80,22 @@
                 <text class="xi-attach-name">{{item.name}}</text>
                 <text class="xi-attach-arrow">›</text>
               </view>
-
-              <view wx:if="{{!exitForm.attachments || exitForm.attachments.length === 0}}" class="xi-tip">
-                {{i18n.noAttachments}}
-              </view>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- PDF Export -->
-      <view class="xi-card">
+      <!-- ✅ PDF Export: only show when pdf is ready -->
+      <view wx:if="{{pdfReady}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exportTitle}}</view>
 
         <button
           class="xi-btn"
           type="primary"
-          disabled="{{!pdfReady}}"
           bindtap="downloadPdf"
         >
           {{i18n.exportPdf}}
         </button>
-
-        <view wx:if="{{!pdfReady}}" class="xi-tip">
-          {{i18n.pdfNotReadyHint}}
-        </view>
       </view>
     </view>
   </view>

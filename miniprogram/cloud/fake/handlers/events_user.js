@@ -16,7 +16,7 @@ export async function eventsList(ctx) {
 }
 
 export async function eventGet(ctx) {
-  const { db, data, requesterOpenid } = ctx;
+  const { db, data, requesterOpenid, setDb } = ctx;
 
   const role = ensureAllowedRole((data && data.role) || "");
   const eventId = String((data && data.eventId) || "").trim();
@@ -24,6 +24,27 @@ export async function eventGet(ctx) {
 
   const ev = (db.events || []).find(x => x._id === eventId && x.openid === requesterOpenid && x.role === role);
   if (!ev) throw new Error("Event not found");
+
+  // ✅ DEMO compatibility patch:
+  // If approved timestamps are missing, infer from updated_at as a fallback.
+  // This keeps UI meaningful for events created before you added the new fields.
+  const st = String(ev.status || "");
+  let changed = false;
+
+  if ((st === "entry_approved" || st === "exit_pending" || st === "exit_approved" || st === "exit_rejected") && !ev.entryApprovedAt) {
+    ev.entryApprovedAt = Number(ev.updated_at || ev.created_at || now());
+    changed = true;
+  }
+
+  if ((st === "exit_approved") && !ev.exitApprovedAt) {
+    ev.exitApprovedAt = Number(ev.updated_at || now());
+    changed = true;
+  }
+
+  if (changed) {
+    ev.updated_at = now();
+    setDb(db);
+  }
 
   return { ok: true, event: ev };
 }
