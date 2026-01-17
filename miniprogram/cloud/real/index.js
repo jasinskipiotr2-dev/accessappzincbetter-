@@ -1,4 +1,4 @@
-// miniprogram/cloud/real/functions.js
+// miniprogram/cloud/real/index.js
 export async function realCallFunction({ name, data }) {
   if (!wx.cloud || !wx.cloud.callFunction) {
     throw new Error(
