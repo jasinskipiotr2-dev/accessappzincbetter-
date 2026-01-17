@@ -678,64 +678,58 @@ exports.main = async (event, context) => {
 
       case "adminEventReview": {
         const me = requireAdmin(await findMe(openid));
-
+      
         const id = String((data && data.id) || "").trim();
         const act = String((data && data.action) || "").trim();
-        const noteInput = String((data && data.note) || "").trim(); // ✅ NEW
-
+        const noteInput = String((data && data.note) || "").trim();
+      
         if (!id) throw new Error("Missing id");
         if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
-
+      
         const allowedRoles = getAllowedRolesForAdmin(me);
-
+      
         const ev = await safeGetOneById("events", id);
         if (!ev) throw new Error("Event not found");
         if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
-
+      
         const st = String(ev.status || "entry_pending");
         if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
           throw new Error("This event cannot be reviewed");
         }
-
-        const isExit = st === "exit_pending";
-        const isSupplierOrVisitor = (ev.role === "supplier" || ev.role === "visitor");
-
-        // ✅ ONLY when approving EXIT for supplier/visitor: require note
+      
+        const isExit = (st === "exit_pending");
+        const role = String(ev.role || "");
+        const isSupplierOrVisitor = (role === "supplier" || role === "visitor");
+      
+        // ✅ align with frontend: ONLY require note when approving EXIT for supplier/visitor
         if (isExit && act === "approve" && isSupplierOrVisitor) {
-          if (!noteInput) throw new Error("Exit note is required for supplier/visitor before approving exit");
+          if (!noteInput) throw new Error("Exit note is required before approving this exit request");
         }
-
+      
         const nextStatus =
           act === "approve"
             ? (isExit ? "exit_approved" : "entry_approved")
             : (isExit ? "exit_rejected" : "entry_rejected");
-
-        // ✅ build update payload
+      
         const updateData = {
           status: nextStatus,
           updated_at: now(),
           reviewed_by: openid
         };
-
-        // ✅ save note into event (optional, but we store if provided OR if required path)
-        // - approve exit supplier/visitor -> must store
-        // - reject exit -> store only if admin typed something (optional)
-        // - entry flow -> ignore
-        let shouldWriteNoteRecord = false;
-        if (isExit) {
-          if (noteInput) {
-            if (String(ev.exitNote || "") !== noteInput) shouldWriteNoteRecord = true;
-            updateData.exitNote = noteInput;
-          } else if (act === "approve" && isSupplierOrVisitor) {
-            // required path (already validated not empty), but keep defensive
-            updateData.exitNote = noteInput;
-          }
+      
+        // ✅ save exit note only in exit flow AND when provided
+        // - approve exit supplier/visitor: noteInput must exist -> will be stored
+        // - reject exit: store only if admin typed something (optional)
+        let writeNoteRecord = false;
+        if (isExit && noteInput) {
+          updateData.exitNote = noteInput;
+          if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
         }
-
+      
         await db.collection("events").doc(id).update({ data: updateData });
-
-        // ✅ optional: record note update (only when changed & provided)
-        if (isExit && shouldWriteNoteRecord) {
+      
+        // ✅ optional record for note updates
+        if (isExit && writeNoteRecord) {
           await db.collection("event_records").add({
             data: {
               event_id: id,
@@ -747,7 +741,7 @@ exports.main = async (event, context) => {
             }
           });
         }
-
+      
         // review record
         await db.collection("event_records").add({
           data: {
@@ -759,7 +753,7 @@ exports.main = async (event, context) => {
             msg: `${act.toUpperCase()}: ${st} -> ${nextStatus}`
           }
         });
-
+      
         return { ok: true, status: nextStatus };
       }
 

@@ -53,7 +53,7 @@ function normalizeValue(v) {
 
 function reviewModeFromStatus(st) {
   const s = String(st || "");
-  if (s === "exit_pending") return "exit";
+  if (s === "exit_pending" || s === "exit_approved" || s === "exit_rejected") return "exit";
   return "entry";
 }
 
@@ -93,6 +93,7 @@ Page({
     exitItems: [],
     exitAttachments: [],
     exitNote: "",
+    exitEditable: false,
 
     // UI lists
     basicItems: [],
@@ -178,53 +179,63 @@ Page({
 
   async loadDetail() {
     this.setData({ loading: true });
-
+  
     try {
       const res = await callFunction({
         name: "adminEventGetDetail",
         data: { id: this.data.id }
       });
-
+  
       const ev = res && res.event;
       if (!ev) {
         this.setData({
           event: null,
           basicForm: null,
           safetyAgreement: null,
-
+  
           exitForm: null,
           exitItems: [],
           exitAttachments: [],
           exitNote: "",
-
+  
           hasExitAttachments: false,
           hasBasicAttachments: false,
           hasAuditTrail: false,
-
+  
           exitNoteRequired: false,
-
+          exitEditable: false,
+  
           showExitSection: false,
-
+          exitOpen: false,
+          basicOpen: true,
+          safetyOpen: true,
+  
           canReview: false,
           approveBtnText: "",
           rejectBtnText: ""
         });
         return;
       }
-
+  
       const basicForm = res.basicForm || null;
       const safetyAgreement = res.safetyAgreement || null;
       const exitForm = res.exitForm || null;
-
-      const exitNoteRaw = (res && res.exitNote) ? String(res.exitNote) : "";
+  
+      // exit note (from backend) - prefer res.exitNote, fallback to ev.exitNote if backend returns it in event
+      const exitNoteRaw =
+        (res && res.exitNote != null) ? String(res.exitNote) :
+        (ev && ev.exitNote != null) ? String(ev.exitNote) :
+        "";
       const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
-
+  
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
-
-      const personName = String(ev.personName || "").trim() || (this.data.i18n.unknownName || "Unknown");
-      const plateNumber = String(ev.plateNumber || "").trim() || (this.data.i18n.unknownPlate || "No plate");
-
+  
+      const personName =
+        String(ev.personName || "").trim() || (this.data.i18n.unknownName || "Unknown");
+      const plateNumber =
+        String(ev.plateNumber || "").trim() || (this.data.i18n.unknownPlate || "No plate");
+  
       const eventUI = {
         ...ev,
         status: st,
@@ -236,82 +247,97 @@ Page({
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now())
       };
-
+  
+      // basic
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
       const basicItems = safeArr(bi);
       const basicAttachments = safeArr(ba);
-
+  
+      // admin meta / history
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
         reviewNote: normalizeValue(res.adminMeta && res.adminMeta.reviewNote),
         violationCount: Number((res.adminMeta && res.adminMeta.violationCount) || 0),
         hasRecord: !!(res.adminMeta && res.adminMeta.hasRecord)
       };
-
+  
       const history = this.buildHistory(res.history || {}, this.data.i18n);
       const auditTrail = safeArr(history && history.auditTrail);
       const historySafe = {
-        totalByUser: Number(history && history.totalByUser || 0),
-        totalByPlate: Number(history && history.totalByPlate || 0),
-        rejectedCount: Number(history && history.rejectedCount || 0),
+        totalByUser: Number((history && history.totalByUser) || 0),
+        totalByPlate: Number((history && history.totalByPlate) || 0),
+        rejectedCount: Number((history && history.rejectedCount) || 0),
         auditTrail
       };
-
-      const mode = reviewModeFromStatus(st);
-      const canReview = isReviewableStatus(st);
-
-      const approveBtnText = mode === "exit"
-        ? (this.data.i18n.approveExit || "Approve exit")
-        : (this.data.i18n.approveEntry || "Approve entry");
-
-      const rejectBtnText = mode === "exit"
-        ? (this.data.i18n.rejectExit || "Reject exit")
-        : (this.data.i18n.rejectEntry || "Reject entry");
-
+  
+      // exit items (logistics uses exit_form; supplier/visitor still show admin note area)
       const exitI18n = this.data.exitI18n || {};
       const { exitItems: ei, exitAttachments: ea } = this.buildExitItems(exitForm, exitI18n);
       const exitItems = safeArr(ei);
       const exitAttachments = safeArr(ea);
-
+  
       const hasExitAttachments = exitAttachments.length > 0;
       const hasBasicAttachments = basicAttachments.length > 0;
       const hasAuditTrail = auditTrail.length > 0;
-
+  
+      // IMPORTANT: reviewModeFromStatus must treat exit_pending/exit_approved/exit_rejected as "exit"
+      const mode = reviewModeFromStatus(st);
+  
+      // show exit section for ALL exit statuses (pending/approved/rejected)
       const showExitSection = (mode === "exit");
       const exitOpen = (mode === "exit");
-      const basicOpen = (mode === "entry");
-      const safetyOpen = (mode === "entry");
-
-      // ✅ required hint flag
+  
+      // keep basic/safety visible for both entry/exit (so approved exit can still see forms)
+      const basicOpen = true;
+      const safetyOpen = true;
+  
+      // review buttons only for reviewable statuses
+      const canReview = isReviewableStatus(st);
+  
+      const approveBtnText =
+        mode === "exit"
+          ? (this.data.i18n.approveExit || "Approve exit")
+          : (this.data.i18n.approveEntry || "Approve entry");
+  
+      const rejectBtnText =
+        mode === "exit"
+          ? (this.data.i18n.rejectExit || "Reject exit")
+          : (this.data.i18n.rejectEntry || "Reject entry");
+  
+      // required hint only in exit_pending + supplier/visitor
       const exitNoteRequired = isExitNoteRequired(eventUI);
-
+  
+      // textarea editable only when exit_pending AND the page is in exit flow
+      const exitEditable = (st === "exit_pending");
+  
       this.setData({
         event: eventUI,
-
+  
         basicForm,
         safetyAgreement,
         basicItems,
         basicAttachments,
-
+  
         exitForm,
         exitItems,
         exitAttachments,
         exitNote,
-
+  
         hasExitAttachments,
         hasBasicAttachments,
         hasAuditTrail,
-
+  
         exitNoteRequired,
-
+        exitEditable,
+  
         adminMeta,
         history: historySafe,
-
+  
         showExitSection,
         exitOpen,
         basicOpen,
         safetyOpen,
-
+  
         canReview,
         approveBtnText,
         rejectBtnText
@@ -322,20 +348,24 @@ Page({
         event: null,
         basicForm: null,
         safetyAgreement: null,
-
+  
         exitForm: null,
         exitItems: [],
         exitAttachments: [],
         exitNote: "",
-
+  
         hasExitAttachments: false,
         hasBasicAttachments: false,
         hasAuditTrail: false,
-
+  
         exitNoteRequired: false,
-
+        exitEditable: false,
+  
         showExitSection: false,
-
+        exitOpen: false,
+        basicOpen: true,
+        safetyOpen: true,
+  
         canReview: false,
         approveBtnText: "",
         rejectBtnText: ""
@@ -343,7 +373,7 @@ Page({
     } finally {
       this.setData({ loading: false });
     }
-  },
+  },  
 
   async onApprove() { await this.submitReview("approve"); },
   async onReject() { await this.submitReview("reject"); },

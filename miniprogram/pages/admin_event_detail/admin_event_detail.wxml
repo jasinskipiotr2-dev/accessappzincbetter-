@@ -117,6 +117,7 @@
               placeholder-class="aed-ph"
               bindinput="onExitNoteInput"
               maxlength="800"
+              disabled="{{!exitEditable}}"
             />
 
             <!-- ✅ Required hint only for supplier/visitor -->
