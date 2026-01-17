@@ -10,8 +10,11 @@ export async function realCallFunction({ name, data }) {
 
   return new Promise((resolve, reject) => {
     wx.cloud.callFunction({
-      name,
-      data,
+      // ✅ 固定呼叫 router 雲函數
+      name: "app",
+      // ✅ action name 放到 payload 裡
+      data: { name, data },
+
       success: (res) => resolve(res.result),
       fail: (err) => {
         const msg = (err && (err.errMsg || err.message)) || "callFunction failed";
