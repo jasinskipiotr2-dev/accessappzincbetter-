@@ -410,21 +410,21 @@ function buildI18n(namespace) {
         back: t("adminEventDetail.back")
       };
 
-    case "eventInfo":
+    case "entryInfo":
       return {
-        topBarTitle: t("eventInfo.topBarTitle"),
-        loading: t("eventInfo.loading"),
-        notFoundTitle: t("eventInfo.notFoundTitle"),
-        notFoundDesc: t("eventInfo.notFoundDesc"),
+        topBarTitle: t("entryInfo.topBarTitle"),
+        loading: t("entryInfo.loading"),
+        notFoundTitle: t("entryInfo.notFoundTitle"),
+        notFoundDesc: t("entryInfo.notFoundDesc"),
 
-        gateTitle: t("eventInfo.gateTitle"),
-        gateFallback: t("eventInfo.gateFallback"),
-        mapTitle: t("eventInfo.mapTitle"),
-        noteTitle: t("eventInfo.noteTitle"),
-        noteFallback: t("eventInfo.noteFallback"),
+        gateTitle: t("entryInfo.gateTitle"),
+        gateFallback: t("entryInfo.gateFallback"),
+        mapTitle: t("entryInfo.mapTitle"),
+        noteTitle: t("entryInfo.noteTitle"),
+        noteFallback: t("entryInfo.noteFallback"),
 
-        applyExit: t("eventInfo.applyExit"),
-        exitPendingHint: t("eventInfo.exitPendingHint"),
+        applyExit: t("entryInfo.applyExit"),
+        exitPendingHint: t("entryInfo.exitPendingHint"),
 
         // reuse events status text if you want, but entry_info.js uses eventsI18n for statusMeta
       };

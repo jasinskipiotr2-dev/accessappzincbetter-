@@ -334,7 +334,7 @@ module.exports = {
     back: "返回"
   },
 
-  eventInfo: {
+  entryInfo: {
     topBarTitle: "入廠資訊",
     loading: "載入中…",
     notFoundTitle: "找不到",

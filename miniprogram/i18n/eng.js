@@ -334,7 +334,7 @@ module.exports = {
     back: "Back"
   },
 
-  eventInfo: {
+  entryInfo: {
     topBarTitle: "Entry information",
     loading: "Loading...",
     notFoundTitle: "Not found",

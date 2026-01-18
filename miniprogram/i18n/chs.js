@@ -377,7 +377,7 @@ module.exports = {
     updatedAt: "更新时间"
   },
 
-  eventInfo: {
+  entryInfo: {
     topBarTitle: "入场信息",
     loading: "加载中…",
     notFoundTitle: "未找到",

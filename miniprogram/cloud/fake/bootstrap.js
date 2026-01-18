@@ -29,7 +29,7 @@ function ensureDemoEvents(db) {
   if (!db.__seed.demo_events_v1) {
     // 1) logistics
     const logisticsForm = {
-      name: "Demo User (Logistics)",
+      name: "Demo User L",
       phone: "0912345678",
       logCompany: "Demo Logistics Co.",
       cargoInfo: "Demo cargo: cartons x 20",
@@ -83,7 +83,7 @@ function ensureDemoEvents(db) {
 
     // 2) supplier
     const supplierForm = {
-      name: "Demo User (Supplier)",
+      name: "Demo User S",
       phone: "0987654321",
       companyName: "Demo Supplier Inc.",
       visitPurpose: "Deliver components to warehouse",
@@ -131,7 +131,7 @@ function ensureDemoEvents(db) {
 
     // 3) visitor
     const visitorForm = {
-      name: "Demo User (Visitor)",
+      name: "Demo User V",
       phone: "0900111222",
       invitee: "HR / Alice",
       visitPurpose: "Interview / meeting"
@@ -198,7 +198,7 @@ function ensureDemoEvents(db) {
     function seedApprovedAndExitPending(role, openid) {
       const formApproved = role === "logistics"
         ? {
-            name: "Demo User (Logistics)",
+            name: "Demo User L",
             phone: "0912345678",
             logCompany: "Demo Logistics Co.",
             cargoInfo: "Approved cargo: pallets x 5",
@@ -212,14 +212,14 @@ function ensureDemoEvents(db) {
           }
         : role === "supplier"
         ? {
-            name: "Demo User (Supplier)",
+            name: "Demo User S",
             phone: "0987654321",
             companyName: "Demo Supplier Inc.",
             visitPurpose: "Approved delivery",
             plate: "XYZ-5678"
           }
         : {
-            name: "Demo User (Visitor)",
+            name: "Demo User V",
             phone: "0900111222",
             invitee: "HR / Alice",
             visitPurpose: "Approved visit"

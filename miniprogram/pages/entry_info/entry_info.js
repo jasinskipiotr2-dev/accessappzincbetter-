@@ -30,7 +30,7 @@ Page({
   data: {
     role: "logistics",
     eventId: "",
-    i18n: buildI18n("eventInfo"),
+    i18n: buildI18n("entryInfo"),
     eventsI18n: buildI18n("events"),
 
     loading: false,
@@ -46,14 +46,14 @@ Page({
     this.setData({
       role,
       eventId,
-      i18n: buildI18n("eventInfo"),
+      i18n: buildI18n("entryInfo"),
       eventsI18n: buildI18n("events")
     });
   },
 
   onShow() {
     this.setData({
-      i18n: buildI18n("eventInfo"),
+      i18n: buildI18n("entryInfo"),
       eventsI18n: buildI18n("events")
     });
     this.loadEvent();
@@ -66,7 +66,7 @@ Page({
 
   onLangChange() {
     this.setData({
-      i18n: buildI18n("eventInfo"),
+      i18n: buildI18n("entryInfo"),
       eventsI18n: buildI18n("events")
     });
     this.loadEvent();
