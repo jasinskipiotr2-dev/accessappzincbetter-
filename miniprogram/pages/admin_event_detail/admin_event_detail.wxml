@@ -80,13 +80,22 @@
                 </view>
               </block>
 
-              <view wx:if="{{hasExitAttachments}}" class="subblock">
-                <text class="subttl">{{i18n.exitAttachments}}</text>
+              <!-- ✅ schema-driven attachment blocks -->
+              <view wx:if="{{exitAttachmentBlocks && exitAttachmentBlocks.length}}" class="subblock">
+                <block wx:for="{{exitAttachmentBlocks}}" wx:key="key">
+                  <text class="subttl">{{item.label}}</text>
 
-                <block wx:for="{{exitAttachments || []}}" wx:key="name">
-                  <view class="att">
-                    <text class="att-name">{{item.name}}</text>
-                    <text class="att-type">{{item.type}}</text>
+                  <view wx:if="{{item.files && item.files.length}}">
+                    <block wx:for="{{item.files}}" wx:key="name">
+                      <view class="att">
+                        <text class="att-name">{{item.name}}</text>
+                        <text class="att-type">{{item.type}}</text>
+                      </view>
+                    </block>
+                  </view>
+
+                  <view wx:else>
+                    <text class="muted">-</text>
                   </view>
                 </block>
               </view>
@@ -120,7 +129,6 @@
               disabled="{{!exitEditable}}"
             />
 
-            <!-- ✅ Required hint only for supplier/visitor -->
             <text wx:if="{{exitNoteRequired}}" class="hint">{{i18n.exitNoteRequiredHint}}</text>
             <text wx:else class="hint">{{i18n.exitNoteHint}}</text>
           </view>

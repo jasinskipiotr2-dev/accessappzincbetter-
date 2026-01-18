@@ -34,8 +34,40 @@
   line-height: 1.35;
 }
 
-.xf-upload-row { display: flex; gap: 16rpx; flex-wrap: nowrap; }
-.xf-upload-btn { flex: 1; border-radius: 18rpx; font-size: 40rpx; height: 88rpx; line-height: 88rpx; }
+/* ✅ upload row */
+.xf-upload-row {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+/* ✅ upload button: use flex to truly center text (fix baseline/line-height issues on some devices) */
+.xf-upload-btn {
+  flex: 1;
+  border-radius: 18rpx;
+
+  height: 88rpx;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 40rpx;
+  font-weight: 600;
+
+  padding: 0 16rpx;
+  line-height: 1;
+  box-sizing: border-box;
+
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ✅ remove default button border/outline that can affect visual centering */
+.xf-upload-btn::after { border: none; }
 
 .xf-file-list { margin-top: 14rpx; border: 1rpx solid #e6e6e6; border-radius: 18rpx; overflow: hidden; }
 .xf-file-item { display: flex; align-items: center; padding: 16rpx 18rpx; border-top: 1rpx solid #e6e6e6; }

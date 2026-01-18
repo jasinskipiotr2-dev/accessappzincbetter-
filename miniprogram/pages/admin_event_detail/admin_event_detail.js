@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("../basic_form/schema");
+const { getExitSchema } = require("../exit_form/schema");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
@@ -64,7 +65,7 @@ function isReviewableStatus(st) {
 
 function safeArr(x) { return Array.isArray(x) ? x : []; }
 
-// ✅ supplier / visitor 在 exit approve 時必填
+// supplier / visitor 在 exit approve 時必填
 function isExitNoteRequired(ev) {
   if (!ev) return false;
   const st = String(ev.status || "");
@@ -91,7 +92,9 @@ Page({
     // exit
     exitForm: null,
     exitItems: [],
-    exitAttachments: [],
+    exitAttachmentBlocks: [],
+    hasExitAttachments: false,
+
     exitNote: "",
     exitEditable: false,
 
@@ -99,12 +102,10 @@ Page({
     basicItems: [],
     basicAttachments: [],
 
-    // flags for wxml
-    hasExitAttachments: false,
+    // flags
     hasBasicAttachments: false,
     hasAuditTrail: false,
 
-    // ✅ for UI hint (required or not)
     exitNoteRequired: false,
 
     adminMeta: {
@@ -152,7 +153,7 @@ Page({
 
   onLangChange() {
     this.refreshI18n();
-    if (this.data.id) this.loadDetail();
+    if (this.data.id) this.loadDetail(); // 重新取資料 + 重建 labels
   },
 
   refreshI18n() {
@@ -179,63 +180,37 @@ Page({
 
   async loadDetail() {
     this.setData({ loading: true });
-  
+
     try {
       const res = await callFunction({
         name: "adminEventGetDetail",
         data: { id: this.data.id }
       });
-  
+
       const ev = res && res.event;
       if (!ev) {
-        this.setData({
-          event: null,
-          basicForm: null,
-          safetyAgreement: null,
-  
-          exitForm: null,
-          exitItems: [],
-          exitAttachments: [],
-          exitNote: "",
-  
-          hasExitAttachments: false,
-          hasBasicAttachments: false,
-          hasAuditTrail: false,
-  
-          exitNoteRequired: false,
-          exitEditable: false,
-  
-          showExitSection: false,
-          exitOpen: false,
-          basicOpen: true,
-          safetyOpen: true,
-  
-          canReview: false,
-          approveBtnText: "",
-          rejectBtnText: ""
-        });
+        this._resetEmpty();
         return;
       }
-  
+
       const basicForm = res.basicForm || null;
       const safetyAgreement = res.safetyAgreement || null;
       const exitForm = res.exitForm || null;
-  
-      // exit note (from backend) - prefer res.exitNote, fallback to ev.exitNote if backend returns it in event
+
       const exitNoteRaw =
         (res && res.exitNote != null) ? String(res.exitNote) :
         (ev && ev.exitNote != null) ? String(ev.exitNote) :
         "";
       const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
-  
+
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
-  
+
       const personName =
         String(ev.personName || "").trim() || (this.data.i18n.unknownName || "Unknown");
       const plateNumber =
         String(ev.plateNumber || "").trim() || (this.data.i18n.unknownPlate || "No plate");
-  
+
       const eventUI = {
         ...ev,
         status: st,
@@ -247,12 +222,12 @@ Page({
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now())
       };
-  
+
       // basic
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
       const basicItems = safeArr(bi);
       const basicAttachments = safeArr(ba);
-  
+
       // admin meta / history
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
@@ -260,7 +235,7 @@ Page({
         violationCount: Number((res.adminMeta && res.adminMeta.violationCount) || 0),
         hasRecord: !!(res.adminMeta && res.adminMeta.hasRecord)
       };
-  
+
       const history = this.buildHistory(res.history || {}, this.data.i18n);
       const auditTrail = safeArr(history && history.auditTrail);
       const historySafe = {
@@ -269,111 +244,110 @@ Page({
         rejectedCount: Number((history && history.rejectedCount) || 0),
         auditTrail
       };
-  
-      // exit items (logistics uses exit_form; supplier/visitor still show admin note area)
+
+      // exit (schema-driven)
       const exitI18n = this.data.exitI18n || {};
-      const { exitItems: ei, exitAttachments: ea } = this.buildExitItems(exitForm, exitI18n);
-      const exitItems = safeArr(ei);
-      const exitAttachments = safeArr(ea);
-  
-      const hasExitAttachments = exitAttachments.length > 0;
+      const exitRender = this.buildExitRender(exitForm, exitI18n, String(ev.role || ""));
+      const exitItems = safeArr(exitRender.exitItems);
+      const exitAttachmentBlocks = safeArr(exitRender.exitAttachmentBlocks);
+
+      const hasExitAttachments = exitAttachmentBlocks.some((b) => Array.isArray(b.files) && b.files.length > 0);
       const hasBasicAttachments = basicAttachments.length > 0;
       const hasAuditTrail = auditTrail.length > 0;
-  
-      // IMPORTANT: reviewModeFromStatus must treat exit_pending/exit_approved/exit_rejected as "exit"
+
       const mode = reviewModeFromStatus(st);
-  
-      // show exit section for ALL exit statuses (pending/approved/rejected)
+
       const showExitSection = (mode === "exit");
       const exitOpen = (mode === "exit");
-  
-      // keep basic/safety visible for both entry/exit (so approved exit can still see forms)
-      const basicOpen = true;
-      const safetyOpen = true;
-  
-      // review buttons only for reviewable statuses
+
       const canReview = isReviewableStatus(st);
-  
+
       const approveBtnText =
         mode === "exit"
           ? (this.data.i18n.approveExit || "Approve exit")
           : (this.data.i18n.approveEntry || "Approve entry");
-  
+
       const rejectBtnText =
         mode === "exit"
           ? (this.data.i18n.rejectExit || "Reject exit")
           : (this.data.i18n.rejectEntry || "Reject entry");
-  
-      // required hint only in exit_pending + supplier/visitor
+
       const exitNoteRequired = isExitNoteRequired(eventUI);
-  
-      // textarea editable only when exit_pending AND the page is in exit flow
       const exitEditable = (st === "exit_pending");
-  
+
       this.setData({
         event: eventUI,
-  
+
         basicForm,
         safetyAgreement,
         basicItems,
         basicAttachments,
-  
+
         exitForm,
         exitItems,
-        exitAttachments,
-        exitNote,
-  
+        exitAttachmentBlocks,
         hasExitAttachments,
+
+        exitNote,
+        exitEditable,
+
         hasBasicAttachments,
         hasAuditTrail,
-  
+
         exitNoteRequired,
-        exitEditable,
-  
+
         adminMeta,
         history: historySafe,
-  
+
         showExitSection,
         exitOpen,
-        basicOpen,
-        safetyOpen,
-  
+        basicOpen: true,
+        safetyOpen: true,
+
         canReview,
         approveBtnText,
         rejectBtnText
       });
     } catch (e) {
       wx.showToast({ title: (e && e.message) || "Load failed", icon: "none" });
-      this.setData({
-        event: null,
-        basicForm: null,
-        safetyAgreement: null,
-  
-        exitForm: null,
-        exitItems: [],
-        exitAttachments: [],
-        exitNote: "",
-  
-        hasExitAttachments: false,
-        hasBasicAttachments: false,
-        hasAuditTrail: false,
-  
-        exitNoteRequired: false,
-        exitEditable: false,
-  
-        showExitSection: false,
-        exitOpen: false,
-        basicOpen: true,
-        safetyOpen: true,
-  
-        canReview: false,
-        approveBtnText: "",
-        rejectBtnText: ""
-      });
+      this._resetEmpty();
     } finally {
       this.setData({ loading: false });
     }
-  },  
+  },
+
+  _resetEmpty() {
+    this.setData({
+      event: null,
+      basicForm: null,
+      safetyAgreement: null,
+
+      exitForm: null,
+      exitItems: [],
+      exitAttachmentBlocks: [],
+      hasExitAttachments: false,
+
+      exitNote: "",
+      exitEditable: false,
+
+      basicItems: [],
+      basicAttachments: [],
+
+      hasBasicAttachments: false,
+      hasAuditTrail: false,
+
+      exitNoteRequired: false,
+
+      showExitSection: false,
+      exitOpen: false,
+      basicOpen: true,
+      safetyOpen: true,
+
+      canReview: false,
+      approveBtnText: "",
+      rejectBtnText: ""
+    });
+  },
 
   async onApprove() { await this.submitReview("approve"); },
   async onReject() { await this.submitReview("reject"); },
@@ -391,7 +365,6 @@ Page({
     const st = String(ev.status || "entry_pending");
     const mode = reviewModeFromStatus(st);
 
-    // ✅ 只限制「批准出廠」：supplier/visitor 必填 note
     if (mode === "exit" && action === "approve") {
       const need = isExitNoteRequired(ev);
       if (need && !String(this.data.exitNote || "").trim()) {
@@ -427,14 +400,10 @@ Page({
     wx.showLoading({ title: this.data.i18n.processing || "Processing..." });
 
     try {
-      // ✅ 建議：把 note 直接帶到 review function，一次完成「存 note + 更新狀態」
-      // 後端可以把 note 存到 event 表，例如 event.exitAdminNote
-      const note = String(this.data.exitNote || "").trim();
-
       await callFunction({
         name: "adminEventReview",
         data: { id: this.data.id, action, note: String(this.data.exitNote || "").trim() }
-      });      
+      });
 
       wx.hideLoading();
       wx.showToast({ title: this.data.i18n.toastSuccess || "Done", icon: "success" });
@@ -513,39 +482,56 @@ Page({
     return { basicItems: items, basicAttachments: attachments };
   },
 
-  buildExitItems(exitForm, exitI18n) {
+  // schema-driven exit render
+  buildExitRender(exitForm, exitI18n, role) {
     const items = [];
-    const attachments = [];
+    const blocks = [];
 
-    if (!exitForm || !exitForm.form) return { exitItems: items, exitAttachments: attachments };
+    if (!exitForm || !exitForm.form) {
+      return { exitItems: items, exitAttachmentBlocks: blocks };
+    }
 
     const form = exitForm.form || {};
     const t = exitI18n || {};
+    const schema = getExitSchema(role);
 
-    items.push({
-      key: "waybillNo",
-      label: t.waybillNo || "Waybill No",
-      value: normalizeValue(form.waybillNo)
-    });
-    items.push({
-      key: "cargoOutInfo",
-      label: t.cargoOutInfo || "Cargo Out Info",
-      value: normalizeValue(form.cargoOutInfo)
-    });
-
-    const arr = form.attachments || [];
-    if (Array.isArray(arr) && arr.length > 0) {
-      arr.forEach((x) => {
-        if (!x) return;
-        attachments.push({
-          name: x.name || "file",
-          type: x.type || "file",
-          url: x.url || ""
-        });
+    // fallback (schema missing)
+    if (!schema) {
+      Object.keys(form || {}).forEach((k) => {
+        if (Array.isArray(form[k])) return; // arrays treated as attachments
+        items.push({ key: k, label: k, value: normalizeValue(form[k]) });
       });
+      return { exitItems: items, exitAttachmentBlocks: blocks };
     }
 
-    return { exitItems: items, exitAttachments: attachments };
+    // fields (ordered)
+    (schema.fields || []).forEach((f) => {
+      if (!f || !f.key) return;
+      const label = (f.labelKey && t[f.labelKey]) || f.key;
+      items.push({
+        key: f.key,
+        label,
+        value: normalizeValue(form[f.key])
+      });
+    });
+
+    // attachment blocks (ordered)
+    (schema.attachments || []).forEach((a) => {
+      if (!a || !a.key) return;
+      const label = (a.labelKey && t[a.labelKey]) || a.key;
+      const arr = form[a.key];
+      const files = Array.isArray(arr)
+        ? arr.map((x) => ({
+            name: (x && x.name) || "file",
+            type: (x && x.type) || "file",
+            url: (x && x.url) || ""
+          }))
+        : [];
+
+      blocks.push({ key: a.key, label, files });
+    });
+
+    return { exitItems: items, exitAttachmentBlocks: blocks };
   },
 
   buildHistory(history, i18n) {

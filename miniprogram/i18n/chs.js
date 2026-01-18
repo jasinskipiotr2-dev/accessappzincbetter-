@@ -420,25 +420,79 @@ module.exports = {
     topBarTitle: "货运单填写",
     notAllowedTitle: "不可用",
     notAllowedDesc: "该身份无需填写此表单。",
-    waybillNo: "货运单号",
-    waybillNoPh: "请输入货运单号",
-    cargoOutInfo: "出厂货物说明",
-    cargoOutInfoPh: "请输入出厂货物说明",
+  
+    trackingNumber: "追踪号码",
+    trackingNumberPh: "请输入追踪号码",
+    errTrackingNumber: "请填写追踪号码",
+  
+    senderName: "寄件人姓名",
+    senderNamePh: "请输入寄件人姓名",
+    errSenderName: "请填写寄件人姓名",
+  
+    senderPhone: "寄件人电话",
+    senderPhonePh: "请输入寄件人电话",
+    errSenderPhone: "请填写寄件人电话",
+  
+    senderAddress: "寄件人地址",
+    senderAddressPh: "请输入寄件人地址",
+    errSenderAddress: "请填写寄件人地址",
+  
+    receiverName: "收件人姓名",
+    receiverNamePh: "请输入收件人姓名",
+    errReceiverName: "请填写收件人姓名",
+  
+    receiverPhone: "收件人电话",
+    receiverPhonePh: "请输入收件人电话",
+    errReceiverPhone: "请填写收件人电话",
+  
+    receiverAddress: "收件人地址",
+    receiverAddressPh: "请输入收件人地址",
+    errReceiverAddress: "请填写收件人地址",
+  
+    cargoDesc: "货物描述",
+    cargoDescPh: "请描述物品内容、数量、重量、价值等",
+    errCargoDesc: "请填写货物描述",
+  
+    cargoQty: "数量",
+    cargoQtyPh: "请输入数量（可选）",
+  
+    cargoWeight: "重量",
+    cargoWeightPh: "请输入重量（可选）",
+  
+    cargoValue: "申报价值",
+    cargoValuePh: "请输入价值（可选）",
+  
+    shippingMethod: "运送方式",
+    shippingMethodPh: "陆运 / 空运",
+    errShippingMethod: "请填写运送方式",
+  
+    eta: "预计送达时间",
+    etaPh: "请输入预计送达时间（可选）",
+  
+    shippingFee: "运费",
+    shippingFeePh: "请输入运费（可选）",
+  
+    hsCode: "货物代码（HS Code）",
+    hsCodePh: "请输入 HS Code（可选）",
+  
+    specialMarks: "特殊标示",
+    specialMarksPh: "如易碎、温控等（可选）",
+  
     attachments: "附件",
     uploadPhoto: "上传照片",
     uploadFile: "上传文件",
+    errAttachments: "请至少上传一份附件",
+  
     submit: "保存",
     reset: "重置",
     savedOk: "已保存",
-    errWaybillNo: "请填写货运单号",
-    errCargoOutInfo: "请填写货物说明",
-    errAttachments: "请至少上传一份附件",
+  
     resetTitle: "重置",
     resetConfirm: "确认重置本页所有内容？",
     resetOk: "重置",
     resetCancel: "取消",
     resetDone: "已重置"
-  },
+  },  
 
   exitInfo: {
     topBarTitle: "出厂信息",

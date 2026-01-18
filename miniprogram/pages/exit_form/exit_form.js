@@ -1,18 +1,14 @@
 // miniprogram/pages/exit_form/exit_form.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { getExitSchema } = require("./schema");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
 function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
-
-const DEFAULT_FORM = {
-  waybillNo: "",
-  cargoOutInfo: "",
-  attachments: []
-};
+function safeArr(x) { return Array.isArray(x) ? x : []; }
 
 function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
@@ -20,10 +16,65 @@ function normalizeDraftObject(parsed) {
   return parsed;
 }
 
-function validateForm(form, i18n) {
-  if (!safeTrim(form.waybillNo)) return i18n.errWaybillNo || "Missing waybill number";
-  if (!safeTrim(form.cargoOutInfo)) return i18n.errCargoOutInfo || "Missing cargo info";
-  if (!Array.isArray(form.attachments) || form.attachments.length === 0) return i18n.errAttachments || "Missing attachment";
+function buildDefaultForm(schema) {
+  const form = { attachments: [] };
+  const fields = safeArr(schema && schema.fields);
+
+  fields.forEach((f) => {
+    if (!f || !f.key) return;
+    form[f.key] = "";
+  });
+
+  // ensure attachment keys exist
+  safeArr(schema && schema.attachments).forEach((a) => {
+    if (!a || !a.key) return;
+    if (!Array.isArray(form[a.key])) form[a.key] = [];
+  });
+
+  return form;
+}
+
+// ✅ 這是關鍵：把 schema field + i18n 組成可直接 render 的 fields
+function buildRenderFields(schema, i18n) {
+  const t = i18n || {};
+  const fields = safeArr(schema && schema.fields);
+
+  return fields.map((f) => ({
+    key: f.key,
+    type: f.type || "text",
+    required: !!f.required,
+    maxLen: f.maxLen,
+    label: t[f.labelKey] || f.key,
+    placeholder: t[f.placeholderKey] || ""
+  }));
+}
+
+// ✅ schema-driven validate (front-end)
+function validateByExitSchema(schema, form, i18n) {
+  const t = i18n || {};
+  const f = form || {};
+
+  // required fields
+  for (const field of safeArr(schema && schema.fields)) {
+    if (!field || !field.key) continue;
+    if (!field.required) continue;
+    if (!safeTrim(f[field.key])) {
+      const errKey = field.errKey;
+      return (errKey && t[errKey]) || `Missing field: ${field.key}`;
+    }
+  }
+
+  // required attachments
+  for (const a of safeArr(schema && schema.attachments)) {
+    if (!a || !a.key) continue;
+    if (!a.required) continue;
+    const arr = f[a.key];
+    if (!Array.isArray(arr) || arr.length === 0) {
+      const errKey = a.errKey;
+      return (errKey && t[errKey]) || `Missing attachment: ${a.key}`;
+    }
+  }
+
   return "";
 }
 
@@ -33,8 +84,13 @@ Page({
     eventId: "",
     i18n: buildI18n("exitForm"),
 
+    // ✅ schema & render fields
+    schema: null,
+    schemaFields: [],
+    attachmentsLabel: "",
+
     submitting: false,
-    form: { ...DEFAULT_FORM }
+    form: { attachments: [] }
   },
 
   _autosaveTimer: null,
@@ -43,16 +99,24 @@ Page({
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
 
+    const schema = getExitSchema(role);
+    const i18n = buildI18n("exitForm");
+    const defaultForm = buildDefaultForm(schema);
+    const loaded = this.loadDraft(role, eventId, defaultForm);
+
     this.setData({
       role,
       eventId,
-      i18n: buildI18n("exitForm"),
-      form: this.loadDraft(role, eventId)
+      i18n,
+      schema,
+      schemaFields: buildRenderFields(schema, i18n),
+      attachmentsLabel: (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) || (i18n.attachments || "Attachments"),
+      form: { ...defaultForm, ...loaded }
     });
   },
 
   onShow() {
-    this.setData({ i18n: buildI18n("exitForm") });
+    this.refreshI18nAndSchema();
   },
 
   onHide() { this.saveDraftNow(); },
@@ -64,22 +128,34 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("exitForm") });
+    this.refreshI18nAndSchema();
+  },
+
+  refreshI18nAndSchema() {
+    const i18n = buildI18n("exitForm");
+    const schema = getExitSchema(this.data.role);
+
+    this.setData({
+      i18n,
+      schema,
+      schemaFields: buildRenderFields(schema, i18n),
+      attachmentsLabel: (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) || (i18n.attachments || "Attachments")
+    });
   },
 
   onLogout() {},
 
-  loadDraft(role, eventId) {
+  loadDraft(role, eventId, defaultForm) {
     try {
       const raw = wx.getStorageSync(exitDraftKey(role, eventId));
-      if (!raw) return { ...DEFAULT_FORM };
+      if (!raw) return { ...defaultForm };
 
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
       const obj = normalizeDraftObject(parsed);
 
-      return { ...DEFAULT_FORM, ...(obj || {}) };
+      return { ...defaultForm, ...(obj || {}) };
     } catch (e) {
-      return { ...DEFAULT_FORM };
+      return { ...defaultForm };
     }
   },
 
@@ -147,10 +223,9 @@ Page({
 
   async submit() {
     if (this.data.submitting) return;
-
     if (this.data.role !== "logistics") return;
 
-    const err = validateForm(this.data.form, this.data.i18n);
+    const err = validateByExitSchema(this.data.schema, this.data.form, this.data.i18n);
     if (err) {
       wx.showToast({ title: err, icon: "none" });
       return;
@@ -167,16 +242,13 @@ Page({
 
       const res = await callFunction({ name: "exitFormSubmit", data: payload });
 
-      // ✅ mark done + store record id (per event)
       wx.setStorageSync(exitDoneKey(this.data.role, this.data.eventId), true);
       if (res && res.id) wx.setStorageSync(exitRecordIdKey(this.data.role, this.data.eventId), res.id);
 
-      // ✅ keep draft
       this.saveDraftNow();
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
       setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
-
     } catch (e) {
       wx.showToast({ title: e.message || "Submit failed", icon: "none" });
     } finally {
@@ -193,7 +265,8 @@ Page({
       cancelText: i18n.resetCancel || "Cancel",
       success: (res) => {
         if (!res.confirm) return;
-        this.setData({ form: { ...DEFAULT_FORM } });
+        const defaultForm = buildDefaultForm(this.data.schema);
+        this.setData({ form: { ...defaultForm } });
         this.clearDraft();
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }

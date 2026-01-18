@@ -377,25 +377,83 @@ module.exports = {
     topBarTitle: "Waybill form",
     notAllowedTitle: "Not available",
     notAllowedDesc: "Your role does not require this form.",
-    waybillNo: "Waybill number",
-    waybillNoPh: "Enter waybill number",
-    cargoOutInfo: "Cargo information",
-    cargoOutInfoPh: "Describe cargo for exit",
+  
+    // fields
+    trackingNumber: "Tracking number",
+    trackingNumberPh: "Enter tracking number",
+    errTrackingNumber: "Tracking number is required",
+  
+    senderName: "Sender name",
+    senderNamePh: "Enter sender name",
+    errSenderName: "Sender name is required",
+  
+    senderPhone: "Sender phone",
+    senderPhonePh: "Enter sender phone",
+    errSenderPhone: "Sender phone is required",
+  
+    senderAddress: "Sender address",
+    senderAddressPh: "Enter sender address",
+    errSenderAddress: "Sender address is required",
+  
+    receiverName: "Receiver name",
+    receiverNamePh: "Enter receiver name",
+    errReceiverName: "Receiver name is required",
+  
+    receiverPhone: "Receiver phone",
+    receiverPhonePh: "Enter receiver phone",
+    errReceiverPhone: "Receiver phone is required",
+  
+    receiverAddress: "Receiver address",
+    receiverAddressPh: "Enter receiver address",
+    errReceiverAddress: "Receiver address is required",
+  
+    cargoDesc: "Cargo description",
+    cargoDescPh: "Describe items, quantity, weight, value, etc.",
+    errCargoDesc: "Cargo description is required",
+  
+    cargoQty: "Quantity",
+    cargoQtyPh: "Enter quantity (optional)",
+  
+    cargoWeight: "Weight",
+    cargoWeightPh: "Enter weight (optional)",
+  
+    cargoValue: "Declared value",
+    cargoValuePh: "Enter value (optional)",
+  
+    shippingMethod: "Shipping method",
+    shippingMethodPh: "Ground / Air",
+    errShippingMethod: "Shipping method is required",
+  
+    eta: "Estimated delivery time",
+    etaPh: "Enter ETA (optional)",
+  
+    shippingFee: "Shipping fee",
+    shippingFeePh: "Enter fee (optional)",
+  
+    hsCode: "HS Code",
+    hsCodePh: "Enter HS Code (optional)",
+  
+    specialMarks: "Special marks",
+    specialMarksPh: "Fragile / Temperature controlled, etc. (optional)",
+  
+    // attachments
     attachments: "Attachments",
     uploadPhoto: "Upload photo",
     uploadFile: "Upload file",
+    errAttachments: "Please upload at least one attachment",
+  
+    // buttons
     submit: "Save",
     reset: "Reset",
     savedOk: "Saved",
-    errWaybillNo: "Waybill number is required",
-    errCargoOutInfo: "Cargo information is required",
-    errAttachments: "Please upload at least one attachment",
+  
+    // reset modal
     resetTitle: "Reset",
     resetConfirm: "Reset all fields on this page?",
     resetOk: "Reset",
     resetCancel: "Cancel",
     resetDone: "Reset"
-  },
+  },  
 
   exitInfo: {
     topBarTitle: "Exit information",

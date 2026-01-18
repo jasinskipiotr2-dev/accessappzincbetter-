@@ -4,6 +4,62 @@ import { ROLE, DEMO_USERS, DEV_OPENID_KEY, DB_CAP } from "./constants";
 import { now, upsertAdmin, deriveNamePlate } from "./utils";
 import { validateBySchema, validateExitForm } from "./validators";
 
+// ✅ 讀 exit_form schema，用來產生 demo exit form
+const { getExitSchema } = require("../../pages/exit_form/schema");
+
+function genDemoValueByKey(key) {
+  const k = String(key || "");
+
+  // ---- you can customize demo values here ----
+  if (k === "trackingNumber") return "TRK-DEMO-0001";
+
+  if (k === "senderName") return "Sender Demo";
+  if (k === "senderPhone") return "0912-000-111";
+  if (k === "senderAddress") return "Sender Address Demo\nNo.1, Demo Rd.";
+
+  if (k === "receiverName") return "Receiver Demo";
+  if (k === "receiverPhone") return "0912-222-333";
+  if (k === "receiverAddress") return "Receiver Address Demo\nNo.2, Demo St.";
+
+  if (k === "cargoDesc") return "Demo cargo: cartons x 20";
+  if (k === "cargoQty") return "20";
+  if (k === "cargoWeight") return "120kg";
+  if (k === "cargoValue") return "USD 500";
+
+  if (k === "shippingMethod") return "ground";
+  if (k === "eta") return "2026-01-25";
+  if (k === "shippingFee") return "USD 30";
+
+  if (k === "hsCode") return "8471.30";
+  if (k === "specialMarks") return "fragile";
+
+  // fallback
+  return "demo";
+}
+
+function genDemoExitFormBySchema(role) {
+  const schema = getExitSchema(role);
+  if (!schema) return null;
+
+  const form = {};
+
+  // fields: give demo values (required + optional)
+  (schema.fields || []).forEach((f) => {
+    if (!f || !f.key) return;
+    form[f.key] = genDemoValueByKey(f.key);
+  });
+
+  // attachments: give at least one demo file if schema requires
+  (schema.attachments || []).forEach((a) => {
+    if (!a || !a.key) return;
+    form[a.key] = [
+      { name: "demo-attachment.jpg", type: "image", url: "demo://exit-attachment.jpg" }
+    ];
+  });
+
+  return form;
+}
+
 /**
  * ✅ 一次性 demo seed：建立 demo events（原樣搬過來）
  */
@@ -18,7 +74,7 @@ function ensureDemoEvents(db) {
   db.event_records = db.event_records || [];
 
   // demo openid 出現在 devListLoginOpenids
-  Object.values(DEMO_USERS).forEach(oid => {
+  Object.values(DEMO_USERS).forEach((oid) => {
     if (!db.dev_user_openids.includes(oid)) db.dev_user_openids.unshift(oid);
   });
   db.dev_user_openids = db.dev_user_openids.slice(0, DB_CAP.dev_user_openids);
@@ -196,34 +252,35 @@ function ensureDemoEvents(db) {
     const reviewer = "fake-admin-logistics";
 
     function seedApprovedAndExitPending(role, openid) {
-      const formApproved = role === "logistics"
-        ? {
-            name: "Demo User L",
-            phone: "0912345678",
-            logCompany: "Demo Logistics Co.",
-            cargoInfo: "Approved cargo: pallets x 5",
-            driverName: "Chen Driver",
-            plateProvince: "ABC-",
-            plateNumber: "1234",
-            loadType: "load",
-            vehicleWeight: "3.5T",
-            cargoWeight: "1.2T",
-            waybill: [{ name: "approved-waybill.jpg", type: "image", url: "demo://approved-waybill.jpg" }]
-          }
-        : role === "supplier"
-        ? {
-            name: "Demo User S",
-            phone: "0987654321",
-            companyName: "Demo Supplier Inc.",
-            visitPurpose: "Approved delivery",
-            plate: "XYZ-5678"
-          }
-        : {
-            name: "Demo User V",
-            phone: "0900111222",
-            invitee: "HR / Alice",
-            visitPurpose: "Approved visit"
-          };
+      const formApproved =
+        role === "logistics"
+          ? {
+              name: "Demo User L",
+              phone: "0912345678",
+              logCompany: "Demo Logistics Co.",
+              cargoInfo: "Approved cargo: pallets x 5",
+              driverName: "Chen Driver",
+              plateProvince: "ABC-",
+              plateNumber: "1234",
+              loadType: "load",
+              vehicleWeight: "3.5T",
+              cargoWeight: "1.2T",
+              waybill: [{ name: "approved-waybill.jpg", type: "image", url: "demo://approved-waybill.jpg" }]
+            }
+          : role === "supplier"
+          ? {
+              name: "Demo User S",
+              phone: "0987654321",
+              companyName: "Demo Supplier Inc.",
+              visitPurpose: "Approved delivery",
+              plate: "XYZ-5678"
+            }
+          : {
+              name: "Demo User V",
+              phone: "0900111222",
+              invitee: "HR / Alice",
+              visitPurpose: "Approved visit"
+            };
 
       validateBySchema(role, formApproved);
 
@@ -278,11 +335,8 @@ function ensureDemoEvents(db) {
 
       let exitFormId = "";
       if (role === "logistics") {
-        const exitForm = {
-          waybillNo: "WB-DEMO-0001",
-          cargoOutInfo: "Exit cargo info (demo): 5 pallets, gate A, 10:30",
-          attachments: [{ name: "exit-proof.jpg", type: "image", url: "demo://exit-proof.jpg" }]
-        };
+        // ✅ schema-driven demo exit form
+        const exitForm = genDemoExitFormBySchema(role);
         validateExitForm(role, exitForm);
 
         const xf = {
@@ -315,7 +369,7 @@ function ensureDemoEvents(db) {
       db.events.unshift(evExitPending);
 
       if (role === "logistics" && exitFormId) {
-        const xf = db.exit_forms.find(x => x._id === exitFormId);
+        const xf = db.exit_forms.find((x) => x._id === exitFormId);
         if (xf) xf.eventId = evExitPending._id;
       }
 
@@ -361,9 +415,13 @@ export function ensureBootstrap() {
     openid: "fake-super-admin",
     role: ROLE.SUPER,
     scopes: [
-      "logistics", "supplier", "visitor",
-      "admin_manage", "template_manage",
-      "event_view_all", "event_audit"
+      "logistics",
+      "supplier",
+      "visitor",
+      "admin_manage",
+      "template_manage",
+      "event_view_all",
+      "event_audit"
     ],
     status: "active",
     created_by: "system"
@@ -373,12 +431,7 @@ export function ensureBootstrap() {
   upsertAdmin(db, {
     openid: "fake-senior-admin",
     role: ROLE.SENIOR,
-    scopes: [
-      "logistics", "supplier", "visitor",
-      "admin_manage",
-      "template_manage",
-      "event_audit"
-    ],
+    scopes: ["logistics", "supplier", "visitor", "admin_manage", "template_manage", "event_audit"],
     status: "active",
     created_by: "fake-super-admin"
   });

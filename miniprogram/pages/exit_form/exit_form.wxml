@@ -17,20 +17,44 @@
     </view>
 
     <view wx:else>
-      <view class="xf-field">
-        <text class="xf-label">{{i18n.waybillNo}} <text class="xf-req">*</text></text>
-        <input class="xf-input" value="{{form.waybillNo}}" data-k="waybillNo" bindinput="onInput"
-          placeholder="{{i18n.waybillNoPh}}" placeholder-class="xf-ph" />
-      </view>
+      <!-- ✅ fields from schema -->
+      <block wx:for="{{schemaFields || []}}" wx:key="key">
+        <view class="xf-field">
+          <text class="xf-label">
+            {{item.label}}
+            <text wx:if="{{item.required}}" class="xf-req">*</text>
+          </text>
 
-      <view class="xf-field">
-        <text class="xf-label">{{i18n.cargoOutInfo}} <text class="xf-req">*</text></text>
-        <textarea class="xf-textarea" value="{{form.cargoOutInfo}}" data-k="cargoOutInfo" bindinput="onInput"
-          placeholder="{{i18n.cargoOutInfoPh}}" placeholder-class="xf-ph" />
-      </view>
+          <input
+            wx:if="{{item.type === 'text'}}"
+            class="xf-input"
+            value="{{form[item.key]}}"
+            data-k="{{item.key}}"
+            bindinput="onInput"
+            placeholder="{{item.placeholder}}"
+            placeholder-class="xf-ph"
+            maxlength="{{item.maxLen || 140}}"
+          />
 
+          <textarea
+            wx:elif="{{item.type === 'textarea'}}"
+            class="xf-textarea"
+            value="{{form[item.key]}}"
+            data-k="{{item.key}}"
+            bindinput="onInput"
+            placeholder="{{item.placeholder}}"
+            placeholder-class="xf-ph"
+            maxlength="{{item.maxLen || 800}}"
+          />
+        </view>
+      </block>
+
+      <!-- ✅ attachments block (schema-driven) -->
       <view class="xf-field">
-        <text class="xf-label">{{i18n.attachments}} <text class="xf-req">*</text></text>
+        <text class="xf-label">
+          {{attachmentsLabel}}
+          <text class="xf-req">*</text>
+        </text>
 
         <view class="xf-upload-row">
           <button class="xf-upload-btn" bindtap="pickImage">{{i18n.uploadPhoto}}</button>

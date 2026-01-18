@@ -377,25 +377,79 @@ module.exports = {
     topBarTitle: "貨運單填寫",
     notAllowedTitle: "不可用",
     notAllowedDesc: "此身分無需填寫此表單。",
-    waybillNo: "貨運單號",
-    waybillNoPh: "請輸入貨運單號",
-    cargoOutInfo: "出廠貨物說明",
-    cargoOutInfoPh: "請輸入出廠貨物說明",
+  
+    trackingNumber: "追蹤號碼",
+    trackingNumberPh: "請輸入追蹤號碼",
+    errTrackingNumber: "請填寫追蹤號碼",
+  
+    senderName: "寄件人姓名",
+    senderNamePh: "請輸入寄件人姓名",
+    errSenderName: "請填寫寄件人姓名",
+  
+    senderPhone: "寄件人電話",
+    senderPhonePh: "請輸入寄件人電話",
+    errSenderPhone: "請填寫寄件人電話",
+  
+    senderAddress: "寄件人地址",
+    senderAddressPh: "請輸入寄件人地址",
+    errSenderAddress: "請填寫寄件人地址",
+  
+    receiverName: "收件人姓名",
+    receiverNamePh: "請輸入收件人姓名",
+    errReceiverName: "請填寫收件人姓名",
+  
+    receiverPhone: "收件人電話",
+    receiverPhonePh: "請輸入收件人電話",
+    errReceiverPhone: "請填寫收件人電話",
+  
+    receiverAddress: "收件人地址",
+    receiverAddressPh: "請輸入收件人地址",
+    errReceiverAddress: "請填寫收件人地址",
+  
+    cargoDesc: "貨物描述",
+    cargoDescPh: "請描述物品內容、數量、重量、價值等",
+    errCargoDesc: "請填寫貨物描述",
+  
+    cargoQty: "數量",
+    cargoQtyPh: "請輸入數量（可選）",
+  
+    cargoWeight: "重量",
+    cargoWeightPh: "請輸入重量（可選）",
+  
+    cargoValue: "申報價值",
+    cargoValuePh: "請輸入價值（可選）",
+  
+    shippingMethod: "運送方式",
+    shippingMethodPh: "陸運 / 空運",
+    errShippingMethod: "請填寫運送方式",
+  
+    eta: "預計送達時間",
+    etaPh: "請輸入預計送達時間（可選）",
+  
+    shippingFee: "運費",
+    shippingFeePh: "請輸入運費（可選）",
+  
+    hsCode: "貨物代碼（HS Code）",
+    hsCodePh: "請輸入 HS Code（可選）",
+  
+    specialMarks: "特殊標示",
+    specialMarksPh: "如易碎、溫控等（可選）",
+  
     attachments: "附件",
     uploadPhoto: "上傳照片",
     uploadFile: "上傳檔案",
+    errAttachments: "請至少上傳一份附件",
+  
     submit: "保存",
     reset: "重置",
     savedOk: "已保存",
-    errWaybillNo: "請填寫貨運單號",
-    errCargoOutInfo: "請填寫貨物說明",
-    errAttachments: "請至少上傳一份附件",
+  
     resetTitle: "重置",
     resetConfirm: "確認重置本頁所有內容？",
     resetOk: "重置",
     resetCancel: "取消",
     resetDone: "已重置"
-  },
+  },  
 
   exitInfo: {
     topBarTitle: "出廠資訊",

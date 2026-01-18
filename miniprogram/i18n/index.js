@@ -468,30 +468,82 @@ function buildI18n(namespace) {
         topBarTitle: t("exitForm.topBarTitle"),
         notAllowedTitle: t("exitForm.notAllowedTitle"),
         notAllowedDesc: t("exitForm.notAllowedDesc"),
-
-        waybillNo: t("exitForm.waybillNo"),
-        waybillNoPh: t("exitForm.waybillNoPh"),
-        cargoOutInfo: t("exitForm.cargoOutInfo"),
-        cargoOutInfoPh: t("exitForm.cargoOutInfoPh"),
-        attachments: t("exitForm.attachments"),
-
+    
+        // buttons
         uploadPhoto: t("exitForm.uploadPhoto"),
         uploadFile: t("exitForm.uploadFile"),
-
         submit: t("exitForm.submit"),
         reset: t("exitForm.reset"),
-
         savedOk: t("exitForm.savedOk"),
-
-        errWaybillNo: t("exitForm.errWaybillNo"),
-        errCargoOutInfo: t("exitForm.errCargoOutInfo"),
-        errAttachments: t("exitForm.errAttachments"),
-
+    
+        // reset modal
         resetTitle: t("exitForm.resetTitle"),
         resetConfirm: t("exitForm.resetConfirm"),
         resetOk: t("exitForm.resetOk"),
         resetCancel: t("exitForm.resetCancel"),
-        resetDone: t("exitForm.resetDone")
+        resetDone: t("exitForm.resetDone"),
+    
+        // attachment block
+        attachments: t("exitForm.attachments"),
+        errAttachments: t("exitForm.errAttachments"),
+    
+        // ✅ schema-driven fields keys
+        trackingNumber: t("exitForm.trackingNumber"),
+        trackingNumberPh: t("exitForm.trackingNumberPh"),
+        errTrackingNumber: t("exitForm.errTrackingNumber"),
+    
+        senderName: t("exitForm.senderName"),
+        senderNamePh: t("exitForm.senderNamePh"),
+        errSenderName: t("exitForm.errSenderName"),
+    
+        senderPhone: t("exitForm.senderPhone"),
+        senderPhonePh: t("exitForm.senderPhonePh"),
+        errSenderPhone: t("exitForm.errSenderPhone"),
+    
+        senderAddress: t("exitForm.senderAddress"),
+        senderAddressPh: t("exitForm.senderAddressPh"),
+        errSenderAddress: t("exitForm.errSenderAddress"),
+    
+        receiverName: t("exitForm.receiverName"),
+        receiverNamePh: t("exitForm.receiverNamePh"),
+        errReceiverName: t("exitForm.errReceiverName"),
+    
+        receiverPhone: t("exitForm.receiverPhone"),
+        receiverPhonePh: t("exitForm.receiverPhonePh"),
+        errReceiverPhone: t("exitForm.errReceiverPhone"),
+    
+        receiverAddress: t("exitForm.receiverAddress"),
+        receiverAddressPh: t("exitForm.receiverAddressPh"),
+        errReceiverAddress: t("exitForm.errReceiverAddress"),
+    
+        cargoDesc: t("exitForm.cargoDesc"),
+        cargoDescPh: t("exitForm.cargoDescPh"),
+        errCargoDesc: t("exitForm.errCargoDesc"),
+    
+        cargoQty: t("exitForm.cargoQty"),
+        cargoQtyPh: t("exitForm.cargoQtyPh"),
+    
+        cargoWeight: t("exitForm.cargoWeight"),
+        cargoWeightPh: t("exitForm.cargoWeightPh"),
+    
+        cargoValue: t("exitForm.cargoValue"),
+        cargoValuePh: t("exitForm.cargoValuePh"),
+    
+        shippingMethod: t("exitForm.shippingMethod"),
+        shippingMethodPh: t("exitForm.shippingMethodPh"),
+        errShippingMethod: t("exitForm.errShippingMethod"),
+    
+        eta: t("exitForm.eta"),
+        etaPh: t("exitForm.etaPh"),
+    
+        shippingFee: t("exitForm.shippingFee"),
+        shippingFeePh: t("exitForm.shippingFeePh"),
+    
+        hsCode: t("exitForm.hsCode"),
+        hsCodePh: t("exitForm.hsCodePh"),
+    
+        specialMarks: t("exitForm.specialMarks"),
+        specialMarksPh: t("exitForm.specialMarksPh")
       };
     
   case "exitInfo":
