@@ -334,6 +334,20 @@ module.exports = {
     back: "返回"
   },
 
+  eventInfo: {
+    topBarTitle: "入廠資訊",
+    loading: "載入中…",
+    notFoundTitle: "找不到",
+    notFoundDesc: "此事件不存在或你沒有權限查看。",
+    gateTitle: "指定門禁",
+    gateFallback: "管理員尚未發布。",
+    mapTitle: "地圖",
+    noteTitle: "說明",
+    noteFallback: "暫無說明。",
+    applyExit: "申請出廠",
+    exitPendingHint: "已提交出廠申請，等待審核。"
+  },
+
   offboarding: {
     topBarTitle: "出廠申請",
     loading: "載入中…",

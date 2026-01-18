@@ -333,6 +333,20 @@ module.exports = {
     confirm: "Confirm",
     back: "Back"
   },
+
+  eventInfo: {
+    topBarTitle: "Entry information",
+    loading: "Loading...",
+    notFoundTitle: "Not found",
+    notFoundDesc: "This event does not exist or you have no access.",
+    gateTitle: "Assigned gate",
+    gateFallback: "To be announced by admin.",
+    mapTitle: "Map",
+    noteTitle: "Notes",
+    noteFallback: "No additional notes.",
+    applyExit: "Request exit",
+    exitPendingHint: "Exit request submitted. Waiting for review."
+  },
   
   offboarding: {
     topBarTitle: "Exit request",

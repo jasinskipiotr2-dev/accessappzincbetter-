@@ -377,6 +377,20 @@ module.exports = {
     updatedAt: "更新时间"
   },
 
+  eventInfo: {
+    topBarTitle: "入场信息",
+    loading: "加载中…",
+    notFoundTitle: "未找到",
+    notFoundDesc: "该事件不存在或无权限查看。",
+    gateTitle: "指定门禁",
+    gateFallback: "管理员尚未发布。",
+    mapTitle: "地图",
+    noteTitle: "说明",
+    noteFallback: "暂无说明。",
+    applyExit: "申请出厂",
+    exitPendingHint: "已提交出厂申请，等待审核。"
+  },
+
   offboarding: {
     topBarTitle: "出厂申请",
     loading: "加载中…",
