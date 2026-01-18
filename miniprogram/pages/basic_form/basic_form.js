@@ -6,23 +6,8 @@ const { getSchema } = require("./schema");
 function safeTrim(v) {
   return String(v == null ? "" : v).trim();
 }
-
-function schemaValidate(role, form) {
-  const schema = getSchema(role);
-  if (!schema) return { ok: false, missingKey: "__role__" };
-
-  for (const f of (schema.fields || [])) {
-    if (!f.required) continue;
-    if (!safeTrim(form[f.key])) return { ok: false, missingKey: f.key };
-  }
-
-  if (Array.isArray(schema.attachments) && schema.attachments.includes("waybill")) {
-    if (!Array.isArray(form.waybill) || form.waybill.length === 0) {
-      return { ok: false, missingKey: "waybill" };
-    }
-  }
-
-  return { ok: true };
+function safeArr(x) {
+  return Array.isArray(x) ? x : [];
 }
 
 function draftKey(role) {
@@ -35,41 +20,86 @@ function onboardingBasicRecordIdKey(role) {
   return `OB_BASIC_RECORD_ID_V1_${role}`;
 }
 
-const DEFAULT_FORM = {
-  name: "",
-  phone: "",
-
-  // logistics
-  logCompany: "",
-  cargoInfo: "",
-  driverName: "",
-  plateProvince: "",
-  plateNumber: "",
-  loadType: "",
-  vehicleWeight: "",
-  cargoWeight: "",
-  waybill: [],
-
-  // supplier
-  companyName: "",
-  visitPurpose: "",
-  plate: "",
-
-  // visitor
-  invitee: ""
-};
-
 // ✅ 相容兩種 draft 格式：
 // 1) 平鋪：{name, phone, ...}
 // 2) 包一層：{form:{name, phone, ...}}
 function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
-
-  // 如果是 { form: {...} } 就取 parsed.form
   if (parsed.form && typeof parsed.form === "object") return parsed.form;
-
-  // 否則就當作平鋪物件
   return parsed;
+}
+
+function buildDefaultForm(schema) {
+  const form = {};
+  safeArr(schema && schema.fields).forEach((f) => {
+    if (!f || !f.key) return;
+    // radio default empty
+    form[f.key] = "";
+  });
+
+  // ensure attachment keys exist
+  safeArr(schema && schema.attachments).forEach((a) => {
+    if (!a || !a.key) return;
+    if (!Array.isArray(form[a.key])) form[a.key] = [];
+  });
+
+  return form;
+}
+
+// ✅ 方案B：把 schema + i18n 組成可直接 render 的 fields
+function buildRenderFields(schema, i18n) {
+  const t = i18n || {};
+  return safeArr(schema && schema.fields).map((f) => ({
+    key: f.key,
+    type: f.type || "text",
+    required: !!f.required,
+    maxLen: f.maxLen,
+    label: (f.labelKey && t[f.labelKey]) || f.key,
+    placeholder: (f.placeholderKey && t[f.placeholderKey]) || "",
+    options: safeArr(f.options).map((op) => ({
+      value: op.value,
+      label: (op.labelKey && t[op.labelKey]) || op.value
+    }))
+  }));
+}
+
+function buildAttachmentBlocks(schema, i18n) {
+  const t = i18n || {};
+  return safeArr(schema && schema.attachments).map((a) => ({
+    key: a.key,
+    required: !!a.required,
+    label: (a.labelKey && t[a.labelKey]) || a.key,
+    errKey: a.errKey || ""
+  }));
+}
+
+// ✅ 方案B：schema-driven validate (front-end)
+function validateBySchema(schema, form, i18n) {
+  const t = i18n || {};
+  const f = form || {};
+
+  // required fields
+  for (const field of safeArr(schema && schema.fields)) {
+    if (!field || !field.key) continue;
+    if (!field.required) continue;
+    if (!safeTrim(f[field.key])) {
+      const errKey = field.errKey;
+      return (errKey && t[errKey]) || `Missing field: ${field.key}`;
+    }
+  }
+
+  // required attachments
+  for (const a of safeArr(schema && schema.attachments)) {
+    if (!a || !a.key) continue;
+    if (!a.required) continue;
+    const arr = f[a.key];
+    if (!Array.isArray(arr) || arr.length === 0) {
+      const errKey = a.errKey;
+      return (errKey && t[errKey]) || `Missing attachment: ${a.key}`;
+    }
+  }
+
+  return "";
 }
 
 Page({
@@ -77,31 +107,41 @@ Page({
     role: "logistics",
     i18n: buildI18n("basicForm"),
     submitting: false,
-    form: { ...DEFAULT_FORM }
+
+    // ✅ schema-driven
+    schema: null,
+    schemaFields: [],
+    attachmentBlocks: [],
+
+    form: {}
   },
 
   _autosaveTimer: null,
 
   onLoad(options) {
     const role = options.role || "logistics";
+    const i18n = buildI18n("basicForm");
+    const schema = getSchema(role);
+
+    const defaultForm = buildDefaultForm(schema);
+    const loaded = this.loadDraft(role, defaultForm);
+
     this.setData({
       role,
-      i18n: buildI18n("basicForm"),
-      form: this.loadDraft(role)
+      i18n,
+      schema,
+      schemaFields: buildRenderFields(schema, i18n),
+      attachmentBlocks: buildAttachmentBlocks(schema, i18n),
+      form: { ...defaultForm, ...loaded }
     });
   },
 
   onShow() {
-    this.setData({ i18n: buildI18n("basicForm") });
+    this.refreshI18nAndSchema();
   },
 
-  onHide() {
-    this.saveDraftNow();
-  },
-
-  onUnload() {
-    this.saveDraftNow();
-  },
+  onHide() { this.saveDraftNow(); },
+  onUnload() { this.saveDraftNow(); },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
@@ -109,20 +149,34 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("basicForm") });
+    this.refreshI18nAndSchema();
   },
 
-  loadDraft(role) {
+  refreshI18nAndSchema() {
+    const i18n = buildI18n("basicForm");
+    const schema = getSchema(this.data.role);
+
+    this.setData({
+      i18n,
+      schema,
+      schemaFields: buildRenderFields(schema, i18n),
+      attachmentBlocks: buildAttachmentBlocks(schema, i18n)
+    });
+  },
+
+  onLogout() {},
+
+  loadDraft(role, defaultForm) {
     try {
       const raw = wx.getStorageSync(draftKey(role));
-      if (!raw) return { ...DEFAULT_FORM };
+      if (!raw) return { ...defaultForm };
 
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
       const obj = normalizeDraftObject(parsed);
 
-      return { ...DEFAULT_FORM, ...(obj || {}) };
+      return { ...defaultForm, ...(obj || {}) };
     } catch (e) {
-      return { ...DEFAULT_FORM };
+      return { ...defaultForm };
     }
   },
 
@@ -136,9 +190,7 @@ Page({
 
   saveDraftNow() {
     try {
-      const role = this.data.role;
-      // ✅ 仍維持「平鋪」存法（跟你原本一致）
-      wx.setStorageSync(draftKey(role), JSON.stringify(this.data.form || {}));
+      wx.setStorageSync(draftKey(this.data.role), JSON.stringify(this.data.form || {}));
     } catch (e) {}
   },
 
@@ -155,12 +207,17 @@ Page({
     this.queueAutosave();
   },
 
-  onLoadTypeChange(e) {
-    this.setData({ "form.loadType": e.detail.value });
+  onRadioChange(e) {
+    const k = e.currentTarget.dataset.k;
+    const v = e.detail.value;
+    this.setData({ [`form.${k}`]: v });
     this.queueAutosave();
   },
 
-  async pickWaybillImage() {
+  async pickAttachmentImage(e) {
+    const k = e.currentTarget.dataset.k; // attachment key (e.g. "waybill")
+    if (!k) return;
+
     try {
       const res = await wx.chooseMedia({
         count: 9,
@@ -169,66 +226,50 @@ Page({
       });
 
       const files = (res.tempFiles || []).map((f, idx) => ({
-        name: `waybill-image-${Date.now()}-${idx + 1}`,
+        name: `${k}-image-${Date.now()}-${idx + 1}`,
         type: "image",
         url: f.tempFilePath
       }));
 
-      this.setData({
-        "form.waybill": (this.data.form.waybill || []).concat(files)
-      });
+      const cur = safeArr(this.data.form && this.data.form[k]);
+      this.setData({ [`form.${k}`]: cur.concat(files) });
       this.queueAutosave();
-    } catch (e) {}
+    } catch (e2) {}
   },
 
-  async pickWaybillFile() {
+  async pickAttachmentFile(e) {
+    const k = e.currentTarget.dataset.k;
+    if (!k) return;
+
     try {
       const res = await wx.chooseMessageFile({ count: 9, type: "file" });
 
       const files = (res.tempFiles || []).map((f) => ({
-        name: f.name || `waybill-file-${Date.now()}`,
+        name: f.name || `${k}-file-${Date.now()}`,
         type: "file",
         url: f.path
       }));
 
-      this.setData({
-        "form.waybill": (this.data.form.waybill || []).concat(files)
-      });
+      const cur = safeArr(this.data.form && this.data.form[k]);
+      this.setData({ [`form.${k}`]: cur.concat(files) });
       this.queueAutosave();
-    } catch (e) {}
+    } catch (e2) {}
   },
 
-  removeWaybill(e) {
+  removeAttachment(e) {
+    const k = e.currentTarget.dataset.k;
     const idx = Number(e.currentTarget.dataset.idx);
-    const arr = (this.data.form.waybill || []).slice();
+
+    const arr = safeArr(this.data.form && this.data.form[k]).slice();
     if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
-    this.setData({ "form.waybill": arr });
+
+    this.setData({ [`form.${k}`]: arr });
     this.queueAutosave();
   },
 
   validate() {
-    const { role, form, i18n } = this.data;
-
-    const r = schemaValidate(role, form);
-    if (!r.ok) {
-      const map = {
-        name: i18n.errName,
-        phone: i18n.errPhone,
-        logCompany: i18n.errLogCompany,
-        cargoInfo: i18n.errCargoInfo,
-        driverName: i18n.errDriverName,
-        plateProvince: i18n.errPlateProvince,
-        plateNumber: i18n.errPlateNumber,
-        loadType: i18n.errLoadType,
-        waybill: i18n.errWaybill,
-        companyName: i18n.errCompanyName,
-        visitPurpose: i18n.errVisitPurpose,
-        invitee: i18n.errInvitee
-      };
-      return map[r.missingKey] || i18n.errGeneric || "Missing required fields";
-    }
-
-    return "";
+    const err = validateBySchema(this.data.schema, this.data.form, this.data.i18n);
+    return err || "";
   },
 
   async submit() {
@@ -251,19 +292,13 @@ Page({
 
       const res = await callFunction({ name: "basicSubmit", data: payload });
 
-      // ✅ Mark onboarding step done + store recordId
       wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
       if (res && res.id) wx.setStorageSync(onboardingBasicRecordIdKey(this.data.role), res.id);
 
-      // ✅ 保存草稿（以免 admin 想比對；也可選清除草稿）
       this.saveDraftNow();
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
-
-      // ✅ 回 onboarding
-      setTimeout(() => {
-        wx.navigateBack({ delta: 1 });
-      }, 300);
+      setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
     } catch (e) {
       wx.showToast({ title: e.message || "Submit failed", icon: "none" });
     } finally {
@@ -281,7 +316,8 @@ Page({
       success: (res) => {
         if (!res.confirm) return;
 
-        this.setData({ form: { ...DEFAULT_FORM } });
+        const defaultForm = buildDefaultForm(this.data.schema);
+        this.setData({ form: { ...defaultForm } });
         this.clearDraft();
 
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });

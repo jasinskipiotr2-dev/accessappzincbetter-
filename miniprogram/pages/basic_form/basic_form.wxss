@@ -84,15 +84,33 @@
   display: flex;
   gap: 16rpx;
   flex-wrap: nowrap;
+  align-items: stretch;
 }
 
 .bf-upload-btn {
   flex: 1;
   border-radius: 18rpx;
-  font-size: 40rpx;
+
   height: 88rpx;
-  line-height: 88rpx;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 40rpx;
+  font-weight: 600;
+
+  padding: 0 16rpx;
+  line-height: 1;
+  box-sizing: border-box;
+
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
+.bf-upload-btn::after { border: none; }
 
 .bf-file-list {
   margin-top: 14rpx;

@@ -10,213 +10,82 @@
   />
 
   <view class="bf-content">
-    <!-- Common fields -->
-    <view class="bf-field">
-      <text class="bf-label">{{i18n.name}} <text class="bf-req">*</text></text>
-      <input
-        class="bf-input"
-        value="{{form.name}}"
-        data-k="name"
-        bindinput="onInput"
-        placeholder="{{i18n.namePh}}"
-        placeholder-class="bf-ph"
-      />
-    </view>
-
-    <view class="bf-field">
-      <text class="bf-label">{{i18n.phone}} <text class="bf-req">*</text></text>
-      <input
-        class="bf-input"
-        value="{{form.phone}}"
-        data-k="phone"
-        bindinput="onInput"
-        placeholder="{{i18n.phonePh}}"
-        placeholder-class="bf-ph"
-      />
-    </view>
-
-    <!-- Logistics -->
-    <view wx:if="{{role==='logistics'}}">
+    <!-- ✅ schema-driven fields -->
+    <block wx:for="{{schemaFields || []}}" wx:key="key">
       <view class="bf-field">
-        <text class="bf-label">{{i18n.logCompany}} <text class="bf-req">*</text></text>
+        <text class="bf-label">
+          {{item.label}}
+          <text wx:if="{{item.required}}" class="bf-req">*</text>
+        </text>
+
         <input
+          wx:if="{{item.type === 'text' || item.type === 'phone' || item.type === 'number'}}"
           class="bf-input"
-          value="{{form.logCompany}}"
-          data-k="logCompany"
+          value="{{form[item.key]}}"
+          data-k="{{item.key}}"
           bindinput="onInput"
-          placeholder="{{i18n.logCompanyPh}}"
+          placeholder="{{item.placeholder}}"
           placeholder-class="bf-ph"
+          maxlength="{{item.maxLen || 140}}"
         />
-      </view>
 
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.cargoInfo}} <text class="bf-req">*</text></text>
         <textarea
+          wx:elif="{{item.type === 'textarea'}}"
           class="bf-textarea"
-          value="{{form.cargoInfo}}"
-          data-k="cargoInfo"
+          value="{{form[item.key]}}"
+          data-k="{{item.key}}"
           bindinput="onInput"
-          placeholder="{{i18n.cargoInfoPh}}"
+          placeholder="{{item.placeholder}}"
           placeholder-class="bf-ph"
+          maxlength="{{item.maxLen || 800}}"
         />
-      </view>
 
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.driverName}} <text class="bf-req">*</text></text>
-        <input
-          class="bf-input"
-          value="{{form.driverName}}"
-          data-k="driverName"
-          bindinput="onInput"
-          placeholder="{{i18n.driverNamePh}}"
-          placeholder-class="bf-ph"
-        />
+        <!-- radio -->
+        <view wx:elif="{{item.type === 'radio'}}">
+          <radio-group class="bf-radio-row" data-k="{{item.key}}" bindchange="onRadioChange">
+            <block wx:for="{{item.options || []}}" wx:key="value">
+              <label class="bf-radio-item">
+                <radio value="{{item.value}}" checked="{{form[item.key] === item.value}}" />
+                <text class="bf-radio-text">{{item.label}}</text>
+              </label>
+            </block>
+          </radio-group>
+        </view>
       </view>
+    </block>
 
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.plateProvince}} <text class="bf-req">*</text></text>
-        <input
-          class="bf-input"
-          value="{{form.plateProvince}}"
-          data-k="plateProvince"
-          bindinput="onInput"
-          placeholder="{{i18n.plateProvincePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.plateNumber}} <text class="bf-req">*</text></text>
-        <input
-          class="bf-input"
-          value="{{form.plateNumber}}"
-          data-k="plateNumber"
-          bindinput="onInput"
-          placeholder="{{i18n.plateNumberPh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.loadType}} <text class="bf-req">*</text></text>
-        <radio-group class="bf-radio-row" bindchange="onLoadTypeChange">
-          <label class="bf-radio-item">
-            <radio value="load" checked="{{form.loadType==='load'}}" />
-            <text class="bf-radio-text">{{i18n.load}}</text>
-          </label>
-          <label class="bf-radio-item">
-            <radio value="unload" checked="{{form.loadType==='unload'}}" />
-            <text class="bf-radio-text">{{i18n.unload}}</text>
-          </label>
-        </radio-group>
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.vehicleWeight}}</text>
-        <input
-          class="bf-input"
-          value="{{form.vehicleWeight}}"
-          data-k="vehicleWeight"
-          bindinput="onInput"
-          placeholder="{{i18n.vehicleWeightPh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.cargoWeight}}</text>
-        <input
-          class="bf-input"
-          value="{{form.cargoWeight}}"
-          data-k="cargoWeight"
-          bindinput="onInput"
-          placeholder="{{i18n.cargoWeightPh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.waybill}} <text class="bf-req">*</text></text>
+    <!-- ✅ schema-driven attachments (e.g. logistics waybill) -->
+    <view wx:if="{{attachmentBlocks && attachmentBlocks.length}}" class="bf-field">
+      <block wx:for="{{attachmentBlocks}}" wx:for-item="att" wx:key="key">
+        <text class="bf-label">
+          {{att.label}}
+          <text wx:if="{{att.required}}" class="bf-req">*</text>
+        </text>
 
         <view class="bf-upload-row">
-          <button class="bf-upload-btn" bindtap="pickWaybillImage">{{i18n.uploadPhoto}}</button>
-          <button class="bf-upload-btn" bindtap="pickWaybillFile">{{i18n.uploadFile}}</button>
+          <button class="bf-upload-btn" data-k="{{att.key}}" bindtap="pickAttachmentImage">
+            {{i18n.uploadPhoto}}
+          </button>
+          <button class="bf-upload-btn" data-k="{{att.key}}" bindtap="pickAttachmentFile">
+            {{i18n.uploadFile}}
+          </button>
         </view>
 
-        <view wx:if="{{(form.waybill && form.waybill.length)}}" class="bf-file-list">
-          <view wx:for="{{form.waybill}}" wx:key="url" class="bf-file-item">
+        <view wx:if="{{(form[att.key] && form[att.key].length)}}" class="bf-file-list">
+          <view wx:for="{{form[att.key]}}" wx:key="url" class="bf-file-item">
             <text class="bf-file-name">{{item.name}}</text>
             <text class="bf-file-type">{{item.type}}</text>
-            <text class="bf-file-del" data-idx="{{index}}" bindtap="removeWaybill">×</text>
+            <text
+              class="bf-file-del"
+              data-k="{{att.key}}"
+              data-idx="{{index}}"
+              bindtap="removeAttachment"
+            >
+              ×
+            </text>
           </view>
         </view>
-      </view>
-    </view>
-
-    <!-- Supplier -->
-    <view wx:if="{{role==='supplier'}}">
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.companyName}} <text class="bf-req">*</text></text>
-        <input
-          class="bf-input"
-          value="{{form.companyName}}"
-          data-k="companyName"
-          bindinput="onInput"
-          placeholder="{{i18n.companyNamePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.visitPurpose}} <text class="bf-req">*</text></text>
-        <textarea
-          class="bf-textarea"
-          value="{{form.visitPurpose}}"
-          data-k="visitPurpose"
-          bindinput="onInput"
-          placeholder="{{i18n.visitPurposePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.plate}}</text>
-        <input
-          class="bf-input"
-          value="{{form.plate}}"
-          data-k="plate"
-          bindinput="onInput"
-          placeholder="{{i18n.platePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-    </view>
-
-    <!-- Visitor -->
-    <view wx:if="{{role==='visitor'}}">
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.invitee}} <text class="bf-req">*</text></text>
-        <input
-          class="bf-input"
-          value="{{form.invitee}}"
-          data-k="invitee"
-          bindinput="onInput"
-          placeholder="{{i18n.inviteePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
-
-      <view class="bf-field">
-        <text class="bf-label">{{i18n.visitPurpose}} <text class="bf-req">*</text></text>
-        <textarea
-          class="bf-textarea"
-          value="{{form.visitPurpose}}"
-          data-k="visitPurpose"
-          bindinput="onInput"
-          placeholder="{{i18n.visitPurposePh}}"
-          placeholder-class="bf-ph"
-        />
-      </view>
+      </block>
     </view>
 
     <button
@@ -229,7 +98,6 @@
       {{i18n.submit}}
     </button>
 
-    <!-- ✅ Reset this page -->
     <button
       class="bf-reset"
       type="default"
