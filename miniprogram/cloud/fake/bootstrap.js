@@ -49,12 +49,22 @@ function genDemoExitFormBySchema(role) {
     form[f.key] = genDemoValueByKey(f.key);
   });
 
-  // attachments: give at least one demo file if schema requires
+  // ✅ attachments: keep schema satisfied but REMOVE demo-attachment.jpg image
+  // If validator requires at least one attachment, provide a harmless placeholder PDF link.
   (schema.attachments || []).forEach((a) => {
     if (!a || !a.key) return;
+
+    // Option 1: placeholder pdf (recommended, avoids image preview logic)
     form[a.key] = [
-      { name: "demo-attachment.jpg", type: "image", url: "demo://exit-attachment.jpg" }
+      {
+        name: "placeholder.pdf",
+        type: "pdf",
+        url: "demo://placeholder.pdf" // you won't preview it in exit_info anymore
+      }
     ];
+
+    // Option 2 (if your validator allows empty): uncomment this instead
+    // form[a.key] = [];
   });
 
   return form;

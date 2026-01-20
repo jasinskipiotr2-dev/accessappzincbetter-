@@ -1,0 +1,129 @@
+% !TEX program = xelatex
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=14mm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+
+% ---- Font: Source Han Sans SC (思源黑体 简体) ----
+% 你电脑若装的是 “Source Han Sans SC” 就用这一行；
+% 若装的是 “Noto Sans CJK SC”，就把下面这一行改成 Noto Sans CJK SC
+\setCJKmainfont{Microsoft YaHei}
+\setmainfont{Microsoft YaHei}
+
+% ---- AcroForm ----
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=false,
+  pdfborder={0 0 0}
+}
+
+% ---- Styles ----
+\definecolor{linegray}{RGB}{220,220,220}
+\definecolor{titlegray}{RGB}{35,35,35}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% A small helper to create consistent text fields
+% #1: field name (MUST match schema key)
+% #2: width
+\newcommand{\TF}[2]{%
+  \TextField[
+    name=#1,
+    width=#2,
+    bordercolor={linegray},
+    backgroundcolor={white},
+    borderwidth=0.6,
+    charsize=10pt
+  ]{}%
+}
+
+% Multiline TextField
+% #1: field name
+% #2: width
+% #3: height
+\newcommand{\MTF}[3]{%
+  \TextField[
+    name=#1,
+    width=#2,
+    height=#3,
+    multiline=true,
+    bordercolor={linegray},
+    backgroundcolor={white},
+    borderwidth=0.6,
+    charsize=10pt
+  ]{}%
+}
+
+\begin{document}
+
+% Header
+{\Large\bfseries\color{titlegray} 货运单填写（示例 AcroForm）}\par
+{\small 请按实际情况填写，带 * 为必填项。}\par
+\vspace{2mm}
+\hrule
+\vspace{4mm}
+
+% --- Section: Tracking ---
+{\bfseries 一、基本信息}\par
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{45mm} X}
+追踪号码 * & \TF{trackingNumber}{120mm} \\
+\end{tabularx}
+
+\vspace{2mm}
+\hrule
+\vspace{4mm}
+
+% --- Section: Sender ---
+{\bfseries 二、寄件人信息}\par
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{45mm} X}
+寄件人姓名 * & \TF{senderName}{120mm} \\
+寄件人电话 * & \TF{senderPhone}{120mm} \\
+寄件人地址 * & \MTF{senderAddress}{120mm}{18mm} \\
+\end{tabularx}
+
+\vspace{2mm}
+\hrule
+\vspace{4mm}
+
+% --- Section: Receiver ---
+{\bfseries 三、收件人信息}\par
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{45mm} X}
+收件人姓名 * & \TF{receiverName}{120mm} \\
+收件人电话 * & \TF{receiverPhone}{120mm} \\
+收件人地址 * & \MTF{receiverAddress}{120mm}{18mm} \\
+\end{tabularx}
+
+\vspace{2mm}
+\hrule
+\vspace{4mm}
+
+% --- Section: Cargo ---
+{\bfseries 四、货物信息}\par
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{45mm} X}
+货物描述 * & \MTF{cargoDesc}{120mm}{24mm} \\
+数量（可选） & \TF{cargoQty}{120mm} \\
+重量（可选） & \TF{cargoWeight}{120mm} \\
+申报价值（可选） & \TF{cargoValue}{120mm} \\
+\end{tabularx}
+
+\vspace{2mm}
+\hrule
+\vspace{4mm}
+
+% --- Section: Shipping ---
+{\bfseries 五、运输信息}\par
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{45mm} X}
+运送方式 * & \TF{shippingMethod}{120mm} \\
+预计送达时间（可选） & \TF{eta}{120mm} \\
+运费（可选） & \TF{shippingFee}{120mm} \\
+货物代码（HS Code，可选） & \TF{hsCode}{120mm} \\
+特殊标示（可选） & \MTF{specialMarks}{120mm}{18mm} \\
+\end{tabularx}
+
+
+\end{document}

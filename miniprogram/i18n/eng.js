@@ -459,42 +459,28 @@ module.exports = {
     topBarTitle: "Exit information",
     loading: "Loading...",
     loadFail: "Load failed.",
-
+  
     summaryTitle: "Summary",
     eventId: "Event ID",
-
     entryApprovedAt: "Entry approved at",
     exitApprovedAt: "Exit approved at",
-
-    // ✅ unified label
     visitReasonLabel: "Visit details",
-
-    // ✅ admin note title
     adminRecord: "Admin record",
-
-    // Logistics exit form
+  
     exitFormTitle: "Exit form",
     exitFormLoading: "Loading exit form...",
     waybillNo: "Waybill No",
     cargoOutInfo: "Cargo out info",
-    attachments: "Attachments",
-    noAttachments: "No attachments",
-
-    // PDF
+  
+    waybillTitle: "Waybill",
+    downloadPdf: "Download PDF",
+  
     exportTitle: "Export",
     exportPdf: "Download PDF",
     pdfNotReadyHint: "PDF is not ready yet.",
-
-    // misc
+  
     openFail: "Open failed",
-    demoNoPreview: "Demo file cannot preview",
-    notSupportedPreview: "Preview not supported",
     demoPdfTodo: "PDF download (todo)",
-
-    // legacy / compatibility (optional)
-    status: "Status",
-    statusExitApproved: "Exit approved",
-    notExitApproved: "This event is not exit approved.",
-    updatedAt: "Updated at"
-  }
+    generating: "Generating..."
+  }  
 };

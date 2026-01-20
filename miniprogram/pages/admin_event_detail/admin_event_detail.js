@@ -1,4 +1,4 @@
-// pages/admin_event_detail/admin_event_detail.js
+// miniprogram/pages/admin_event_detail/admin_event_detail.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("../basic_form/schema");
@@ -65,13 +65,37 @@ function isReviewableStatus(st) {
 
 function safeArr(x) { return Array.isArray(x) ? x : []; }
 
-// supplier / visitor 在 exit approve 時必填
 function isExitNoteRequired(ev) {
   if (!ev) return false;
   const st = String(ev.status || "");
   if (st !== "exit_pending") return false;
   const role = String(ev.role || "");
   return (role === "supplier" || role === "visitor");
+}
+
+async function downloadAndOpenPdf(tempUrl, i18n) {
+  const url = String(tempUrl || "").trim();
+  if (!url) throw new Error((i18n && i18n.waybillNotReady) || "PDF is not ready yet.");
+
+  const dl = await new Promise((resolve, reject) => {
+    wx.downloadFile({
+      url,
+      success: resolve,
+      fail: reject
+    });
+  });
+
+  const filePath = dl && dl.tempFilePath ? dl.tempFilePath : "";
+  if (!filePath) throw new Error("Download failed");
+
+  await new Promise((resolve, reject) => {
+    wx.openDocument({
+      filePath,
+      showMenu: true,
+      success: resolve,
+      fail: reject
+    });
+  });
 }
 
 Page({
@@ -133,7 +157,13 @@ Page({
 
     canReview: false,
     approveBtnText: "",
-    rejectBtnText: ""
+    rejectBtnText: "",
+
+    // ✅ Waybill (open only)
+    showWaybillBlock: false,          // only after exit_approved
+    waybillTempFileURL: "",
+    waybillCloudPath: "",
+    waybillOpening: false
   },
 
   onLoad(options) {
@@ -153,7 +183,7 @@ Page({
 
   onLangChange() {
     this.refreshI18n();
-    if (this.data.id) this.loadDetail(); // 重新取資料 + 重建 labels
+    if (this.data.id) this.loadDetail();
   },
 
   refreshI18n() {
@@ -223,12 +253,10 @@ Page({
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now())
       };
 
-      // basic
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
       const basicItems = safeArr(bi);
       const basicAttachments = safeArr(ba);
 
-      // admin meta / history
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
         reviewNote: normalizeValue(res.adminMeta && res.adminMeta.reviewNote),
@@ -245,7 +273,6 @@ Page({
         auditTrail
       };
 
-      // exit (schema-driven)
       const exitI18n = this.data.exitI18n || {};
       const exitRender = this.buildExitRender(exitForm, exitI18n, String(ev.role || ""));
       const exitItems = safeArr(exitRender.exitItems);
@@ -256,10 +283,8 @@ Page({
       const hasAuditTrail = auditTrail.length > 0;
 
       const mode = reviewModeFromStatus(st);
-
       const showExitSection = (mode === "exit");
       const exitOpen = (mode === "exit");
-
       const canReview = isReviewableStatus(st);
 
       const approveBtnText =
@@ -274,6 +299,12 @@ Page({
 
       const exitNoteRequired = isExitNoteRequired(eventUI);
       const exitEditable = (st === "exit_pending");
+
+      // ✅ Waybill: only show after exit approved
+      const waybill = (ev && ev.waybill) || {};
+      const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
+      const waybillCloudPath = String(waybill.cloudPath || "").trim();
+      const showWaybillBlock = (st === "exit_approved");
 
       this.setData({
         event: eventUI,
@@ -306,7 +337,13 @@ Page({
 
         canReview,
         approveBtnText,
-        rejectBtnText
+        rejectBtnText,
+
+        // waybill
+        showWaybillBlock,
+        waybillTempFileURL,
+        waybillCloudPath,
+        waybillOpening: false
       });
     } catch (e) {
       wx.showToast({ title: (e && e.message) || "Load failed", icon: "none" });
@@ -345,7 +382,12 @@ Page({
 
       canReview: false,
       approveBtnText: "",
-      rejectBtnText: ""
+      rejectBtnText: "",
+
+      showWaybillBlock: false,
+      waybillTempFileURL: "",
+      waybillCloudPath: "",
+      waybillOpening: false
     });
   },
 
@@ -440,6 +482,52 @@ Page({
     }
   },
 
+  // ✅ Open only: if missing temp URL, generate silently then open
+  async onWaybillOpen() {
+    const ev = this.data.event;
+    if (!ev) return;
+
+    const st = String(ev.status || "");
+    if (st !== "exit_approved") {
+      wx.showToast({ title: this.data.i18n.waybillNotReady || "PDF is not ready yet.", icon: "none" });
+      return;
+    }
+
+    if (this.data.waybillOpening) return;
+    this.setData({ waybillOpening: true });
+
+    try {
+      let url = String(this.data.waybillTempFileURL || "").trim();
+
+      // If no URL, generate now (no button, but action is "open")
+      if (!url) {
+        wx.showLoading({ title: this.data.i18n.generating || "Generating..." });
+        const r = await callFunction({
+          name: "waybillGenerate",
+          data: { eventId: this.data.id }
+        });
+        wx.hideLoading();
+
+        url = String((r && r.tempFileURL) || "").trim();
+        const cloudPath = String((r && r.cloudPath) || "").trim();
+
+        this.setData({
+          waybillTempFileURL: url,
+          waybillCloudPath: cloudPath
+        });
+      }
+
+      wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+      await downloadAndOpenPdf(url, this.data.i18n);
+      wx.hideLoading();
+    } catch (e) {
+      wx.hideLoading();
+      wx.showToast({ title: (e && e.message) || (this.data.i18n.openFail || "Open failed"), icon: "none" });
+    } finally {
+      this.setData({ waybillOpening: false });
+    }
+  },
+
   // -------------------------
   // Builders
   // -------------------------
@@ -482,7 +570,6 @@ Page({
     return { basicItems: items, basicAttachments: attachments };
   },
 
-  // schema-driven exit render
   buildExitRender(exitForm, exitI18n, role) {
     const items = [];
     const blocks = [];
@@ -495,16 +582,14 @@ Page({
     const t = exitI18n || {};
     const schema = getExitSchema(role);
 
-    // fallback (schema missing)
     if (!schema) {
       Object.keys(form || {}).forEach((k) => {
-        if (Array.isArray(form[k])) return; // arrays treated as attachments
+        if (Array.isArray(form[k])) return;
         items.push({ key: k, label: k, value: normalizeValue(form[k]) });
       });
       return { exitItems: items, exitAttachmentBlocks: blocks };
     }
 
-    // fields (ordered)
     (schema.fields || []).forEach((f) => {
       if (!f || !f.key) return;
       const label = (f.labelKey && t[f.labelKey]) || f.key;
@@ -515,7 +600,6 @@ Page({
       });
     });
 
-    // attachment blocks (ordered)
     (schema.attachments || []).forEach((a) => {
       if (!a || !a.key) return;
       const label = (a.labelKey && t[a.labelKey]) || a.key;

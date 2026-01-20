@@ -546,50 +546,36 @@ function buildI18n(namespace) {
         specialMarksPh: t("exitForm.specialMarksPh")
       };
     
-  case "exitInfo":
-    return {
-      topBarTitle: t("exitInfo.topBarTitle"),
-      loading: t("exitInfo.loading"),
-      loadFail: t("exitInfo.loadFail"),
-
-      summaryTitle: t("exitInfo.summaryTitle"),
-      eventId: t("exitInfo.eventId"),
-
-      // ✅ NEW: approved timestamps labels
-      entryApprovedAt: t("exitInfo.entryApprovedAt"),
-      exitApprovedAt: t("exitInfo.exitApprovedAt"),
-
-      // ✅ unified label
-      visitReasonLabel: t("exitInfo.visitReasonLabel"),
-
-      // ✅ admin note title
-      adminRecord: t("exitInfo.adminRecord"),
-
-      // Logistics exit form
-      exitFormTitle: t("exitInfo.exitFormTitle"),
-      exitFormLoading: t("exitInfo.exitFormLoading"),
-      waybillNo: t("exitInfo.waybillNo"),
-      cargoOutInfo: t("exitInfo.cargoOutInfo"),
-      attachments: t("exitInfo.attachments"),
-      noAttachments: t("exitInfo.noAttachments"),
-
-      // PDF
-      exportTitle: t("exitInfo.exportTitle"),
-      exportPdf: t("exitInfo.exportPdf"),
-      pdfNotReadyHint: t("exitInfo.pdfNotReadyHint"),
-
-      // misc
-      openFail: t("exitInfo.openFail"),
-      demoNoPreview: t("exitInfo.demoNoPreview"),
-      notSupportedPreview: t("exitInfo.notSupportedPreview"),
-      demoPdfTodo: t("exitInfo.demoPdfTodo"),
-
-      // legacy / compatibility (optional)
-      status: t("exitInfo.status"),
-      statusExitApproved: t("exitInfo.statusExitApproved"),
-      notExitApproved: t("exitInfo.notExitApproved"),
-      updatedAt: t("exitInfo.updatedAt")
-    };
+    case "exitInfo":
+      return {
+        topBarTitle: t("exitInfo.topBarTitle"),
+        loading: t("exitInfo.loading"),
+        loadFail: t("exitInfo.loadFail"),
+    
+        summaryTitle: t("exitInfo.summaryTitle"),
+        eventId: t("exitInfo.eventId"),
+        entryApprovedAt: t("exitInfo.entryApprovedAt"),
+        exitApprovedAt: t("exitInfo.exitApprovedAt"),
+        visitReasonLabel: t("exitInfo.visitReasonLabel"),
+        adminRecord: t("exitInfo.adminRecord"),
+    
+        exitFormTitle: t("exitInfo.exitFormTitle"),
+        exitFormLoading: t("exitInfo.exitFormLoading"),
+        waybillNo: t("exitInfo.waybillNo"),
+        cargoOutInfo: t("exitInfo.cargoOutInfo"),
+    
+        waybillTitle: t("exitInfo.waybillTitle"),
+        downloadPdf: t("exitInfo.downloadPdf"),
+    
+        exportTitle: t("exitInfo.exportTitle"),
+        exportPdf: t("exitInfo.exportPdf"),
+        pdfNotReadyHint: t("exitInfo.pdfNotReadyHint"),
+    
+        openFail: t("exitInfo.openFail"),
+        demoPdfTodo: t("exitInfo.demoPdfTodo"),
+    
+        generating: t("exitInfo.generating")
+      };      
 
     default:
       return {};

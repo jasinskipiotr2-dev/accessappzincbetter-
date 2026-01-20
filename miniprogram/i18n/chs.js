@@ -498,42 +498,28 @@ module.exports = {
     topBarTitle: "出厂信息",
     loading: "加载中…",
     loadFail: "加载失败。",
-
+  
     summaryTitle: "摘要",
     eventId: "事件编号",
-
     entryApprovedAt: "入厂核准时间",
     exitApprovedAt: "出厂核准时间",
-
-    // ✅ unified label
     visitReasonLabel: "访问事由",
-
-    // ✅ admin note title
     adminRecord: "管理员记录",
-
-    // Logistics exit form
+  
     exitFormTitle: "出厂表单",
     exitFormLoading: "正在加载出厂表单…",
     waybillNo: "物流单号",
     cargoOutInfo: "出厂货物信息",
-    attachments: "附件",
-    noAttachments: "暂无附件",
-
-    // PDF
+  
+    waybillTitle: "货运单",
+    downloadPdf: "下载 PDF",
+  
     exportTitle: "导出",
     exportPdf: "下载 PDF",
     pdfNotReadyHint: "PDF 尚未生成。",
-
-    // misc
+  
     openFail: "打开失败",
-    demoNoPreview: "演示文件无法预览",
-    notSupportedPreview: "不支持预览",
     demoPdfTodo: "PDF 下载（待完成）",
-
-    // legacy / compatibility (optional)
-    status: "状态",
-    statusExitApproved: "出厂核准",
-    notExitApproved: "该事件尚未出厂核准。",
-    updatedAt: "更新时间"
-  }
+    generating: "生成中…"
+  }  
 };

@@ -2,7 +2,6 @@
 
 .xi-page { min-height: 100vh; }
 
-/* ✅ reserve fixed top-bar height */
 .xi-content {
   padding-left: 24rpx;
   padding-right: 24rpx;
@@ -18,6 +17,7 @@
   font-size: 28rpx;
   padding: 24rpx 0;
 }
+
 .xi-fail { color: #b42318; }
 
 .xi-card {
@@ -66,21 +66,10 @@
   max-width: 100%;
 }
 
-.xi-status.ok { color: #12b76a; font-weight: 600; }
+.xi-btn { margin-top: 10rpx; }
 
-.xi-attachments { width: 100%; }
-.xi-attach {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14rpx 12rpx;
+.xi-btn--inline {
+  margin-top: 0;
+  width: 100%;
   border-radius: 14rpx;
-  background: rgba(255,255,255,0.06);
-  margin-bottom: 10rpx;
-}
-.xi-attach-name { color: #f2f2f2; font-size: 28rpx; }
-.xi-attach-arrow { color: #aaa; font-size: 34rpx; }
-
-.xi-btn {
-  margin-top: 10rpx;
 }

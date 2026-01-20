@@ -12,7 +12,6 @@
 
   <view class="xi-content {{compact ? 'xi-content--compact' : 'xi-content--expanded'}}">
     <view wx:if="{{loading}}" class="xi-tip">{{i18n.loading}}</view>
-
     <view wx:elif="{{loadFail}}" class="xi-tip xi-fail">{{i18n.loadFail}}</view>
 
     <view wx:else>
@@ -46,7 +45,7 @@
         </view>
       </view>
 
-      <!-- Logistics: Exit Form (still only for logistics) -->
+      <!-- Logistics: Exit Form -->
       <view wx:if="{{role === 'logistics'}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exitFormTitle}}</view>
 
@@ -63,37 +62,24 @@
             <text class="xi-value xi-pre">{{exitForm.cargoOutInfo}}</text>
           </view>
 
-          <!-- ✅ Only show attachments section when there are attachments -->
-          <view wx:if="{{hasExitAttachments}}" class="xi-row xi-row-multiline">
-            <text class="xi-label">{{i18n.attachments}}</text>
-
-            <view class="xi-attachments">
-              <view
-                wx:for="{{exitForm.attachments}}"
-                wx:key="name"
-                class="xi-attach"
-                bindtap="openAttachment"
-                data-url="{{item.url}}"
-                data-type="{{item.type}}"
-                data-name="{{item.name}}"
-              >
-                <text class="xi-attach-name">{{item.name}}</text>
-                <text class="xi-attach-arrow">›</text>
-              </view>
-            </view>
+          <!-- ✅ Waybill download -->
+          <view wx:if="{{showWaybill}}" class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.waybillTitle}}</text>
+            <button
+              class="xi-btn xi-btn--inline"
+              type="primary"
+              bindtap="downloadWaybillPdf"
+            >
+              {{i18n.downloadPdf}}
+            </button>
           </view>
         </view>
       </view>
 
-      <!-- ✅ PDF Export: only show when pdf is ready -->
+      <!-- Legacy PDF export (optional) -->
       <view wx:if="{{pdfReady}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exportTitle}}</view>
-
-        <button
-          class="xi-btn"
-          type="primary"
-          bindtap="downloadPdf"
-        >
+        <button class="xi-btn" type="primary" bindtap="downloadPdf">
           {{i18n.exportPdf}}
         </button>
       </view>

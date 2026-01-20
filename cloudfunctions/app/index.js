@@ -1,5 +1,8 @@
 // cloudfunctions/app/index.js
 const cloud = require("wx-server-sdk");
+const { PDFDocument, StandardFonts } = require("pdf-lib");
+const fs = require("fs");
+const path = require("path");
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -858,6 +861,199 @@ exports.main = async (event, context) => {
           data: { scopes: normalizeScopes(data.scopes) }
         });
         return { ok: true };
+      }
+
+      // -------------------------
+      // Templates: waybill (PDF AcroForm template)
+      // -------------------------
+      case "waybillTemplateGet": {
+        // 1) 读 cloudfunction 内置模板（随部署一起带上）
+        const rel = "templates/waybill_template.pdf";
+        const abs = path.join(__dirname, rel);
+
+        if (!fs.existsSync(abs)) {
+          throw new Error(`Template not found: ${rel}`);
+        }
+
+        const buf = fs.readFileSync(abs);
+
+        // 2) 上传到云存储（Cloud Storage）
+        // cloudPath 是“云端路径”，不是本地路径
+        // 用时间戳避免缓存问题；你也可以改成固定路径以便覆盖更新
+        const cloudPath = `templates/waybill_template_v1_${now()}.pdf`;
+
+        const up = await cloud.uploadFile({
+          cloudPath,
+          fileContent: buf
+        });
+
+        const fileID = up.fileID;
+
+        // 3) 给前端一个临时可下载/预览链接（有效期由微信云控制）
+        const tmp = await cloud.getTempFileURL({
+          fileList: [fileID]
+        });
+
+        const tempFileURL =
+          tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+            ? tmp.fileList[0].tempFileURL
+            : "";
+
+        return {
+          ok: true,
+          fileID,
+          tempFileURL,
+          cloudPath
+        };
+      }
+
+      // -------------------------
+      // Waybill: generate PDF (B1: pdf-lib write text)
+      // -------------------------
+      case "waybillGenerate": {
+        const eventId = String((data && (data.eventId || data.id)) || "").trim();
+        if (!eventId) throw new Error("Missing eventId");
+
+        const ev = await safeGetOneById("events", eventId);
+        if (!ev) throw new Error("Event not found");
+
+        // ✅ allow: event owner OR admin who can manage this role
+        let isAllowed = false;
+
+        // owner
+        if (String(ev.openid || "") === String(openid || "")) {
+          isAllowed = true;
+        } else {
+          // admin path
+          const me = await findMe(openid);
+          if (me) {
+            const allowedRoles = getAllowedRolesForAdmin(me);
+            if (allowedRoles.includes(ev.role)) isAllowed = true;
+          }
+        }
+
+        if (!isAllowed) throw new Error("Permission denied");
+
+        // ✅ only generate when exit approved
+        const st = String(ev.status || "");
+        if (st !== "exit_approved") {
+          return { ok: true, ready: false, reason: "NOT_APPROVED_YET" };
+        }
+
+        // gather data
+        const exitForm = ev.exitFormId ? await safeGetOneById("exit_forms", ev.exitFormId) : null;
+        const form = (exitForm && exitForm.form) || {};
+
+        const trackingNumber = String(form.waybillNo || form.trackingNumber || "").trim();
+        const cargoOutInfo = String(form.cargoOutInfo || form.cargoDesc || "").trim();
+
+        const existing = ev.waybill || {};
+        if (existing.fileID) {
+          // 重新取 temp URL，避免旧链接过期
+          const tmp = await cloud.getTempFileURL({ fileList: [existing.fileID] });
+          const tempFileURL =
+            tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+              ? tmp.fileList[0].tempFileURL
+              : "";
+
+          // 若拿到新 url，就回写一次（可选）
+          if (tempFileURL && tempFileURL !== existing.tempFileURL) {
+            await db.collection("events").doc(eventId).update({
+              data: {
+                updated_at: now(),
+                "waybill.tempFileURL": tempFileURL
+              }
+            });
+          }
+
+          return {
+            ok: true,
+            ready: true,
+            fileID: existing.fileID,
+            cloudPath: existing.cloudPath || "",
+            tempFileURL: tempFileURL || existing.tempFileURL || "",
+            generated_at: existing.generated_at || 0
+          };
+        }
+
+        // Create PDF
+        const pdfDoc = await PDFDocument.create();
+        let page = pdfDoc.addPage([595.28, 841.89]); // A4
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+        const drawLine = (y) => {
+          page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1 });
+        };
+
+        const newPage = () => {
+          page = pdfDoc.addPage([595.28, 841.89]);
+          return 800;
+        };
+
+        let y = 800;
+        page.drawText("Waybill (Generated)", { x: 40, y, size: 18, font });
+        y -= 20;
+        page.drawText(`Event ID: ${eventId}`, { x: 40, y, size: 10, font });
+        y -= 12;
+        page.drawText(`Generated At: ${new Date().toISOString()}`, { x: 40, y, size: 10, font });
+
+        y -= 20;
+        drawLine(y);
+        y -= 18;
+
+        const kv = [
+          ["Role", String(ev.role || "")],
+          ["Person", String(ev.personName || "")],
+          ["Plate", String(ev.plateNumber || "")],
+          ["Tracking No", trackingNumber || "-"],
+          ["Cargo Out", cargoOutInfo || "-"],
+          ["Admin Exit Note", String(ev.exitNote || "") || "-"]
+        ];
+
+        kv.forEach(([k, v]) => {
+          if (y < 80) y = newPage();
+          page.drawText(`${k}:`, { x: 40, y, size: 12, font });
+          page.drawText(String(v).slice(0, 120), { x: 160, y, size: 12, font });
+          y -= 18;
+        });
+
+        const bytes = await pdfDoc.save();
+        const buf = Buffer.from(bytes);
+
+        const cloudPath = `generated/waybills/waybill_${eventId}_${now()}.pdf`;
+        const up = await cloud.uploadFile({ cloudPath, fileContent: buf });
+        const fileID = up.fileID;
+
+        const tmp = await cloud.getTempFileURL({ fileList: [fileID] });
+        const tempFileURL =
+          tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+            ? tmp.fileList[0].tempFileURL
+            : "";
+
+        await db.collection("events").doc(eventId).update({
+          data: {
+            updated_at: now(),
+            waybill: {
+              fileID,
+              cloudPath,
+              tempFileURL,
+              generated_at: now()
+            }
+          }
+        });
+
+        await db.collection("event_records").add({
+          data: {
+            event_id: eventId,
+            ts: now(),
+            created_at: now(),
+            actor: openid,
+            action: "waybill_generate",
+            msg: "WAYBILL_GENERATE: created"
+          }
+        });
+
+        return { ok: true, ready: true, fileID, tempFileURL, cloudPath };
       }
 
       default:

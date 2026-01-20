@@ -11,6 +11,7 @@ import * as EventsUser from "./handlers/events_user";
 import * as Exit from "./handlers/exit";
 import * as AdminUsers from "./handlers/admin_users";
 import * as AdminEvents from "./handlers/admin_events";
+import * as Waybill from "./handlers/waybill";
 
 /**
  * name -> handler
@@ -57,7 +58,11 @@ const ROUTES = {
   adminEventsList: AdminEvents.adminEventsList,
   adminEventGetDetail: AdminEvents.adminEventGetDetail,
   adminEventReview: AdminEvents.adminEventReview,
-  adminExitNoteSave: AdminEvents.adminExitNoteSave
+  adminExitNoteSave: AdminEvents.adminExitNoteSave,
+
+  // Templates / Waybill
+  waybillTemplateGet: Waybill.waybillTemplateGet,
+  waybillGenerate: Waybill.waybillGenerate
 };
 
 export async function fakeCallFunction({ name, data }) {

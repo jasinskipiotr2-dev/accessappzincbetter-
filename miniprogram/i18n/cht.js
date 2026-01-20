@@ -455,42 +455,28 @@ module.exports = {
     topBarTitle: "出廠資訊",
     loading: "載入中…",
     loadFail: "載入失敗。",
-
+  
     summaryTitle: "摘要",
     eventId: "事件編號",
-
     entryApprovedAt: "入廠核准時間",
     exitApprovedAt: "出廠核准時間",
-
-    // ✅ unified label
     visitReasonLabel: "訪問事由",
-
-    // ✅ admin note title
     adminRecord: "管理員紀錄",
-
-    // Logistics exit form
+  
     exitFormTitle: "出廠表單",
     exitFormLoading: "正在載入出廠表單…",
     waybillNo: "物流單號",
     cargoOutInfo: "出廠貨物資訊",
-    attachments: "附件",
-    noAttachments: "目前沒有附件",
-
-    // PDF
+  
+    waybillTitle: "貨運單",
+    downloadPdf: "下載 PDF",
+  
     exportTitle: "匯出",
     exportPdf: "下載 PDF",
     pdfNotReadyHint: "PDF 尚未產生。",
-
-    // misc
+  
     openFail: "開啟失敗",
-    demoNoPreview: "示範檔案無法預覽",
-    notSupportedPreview: "不支援預覽",
     demoPdfTodo: "PDF 下載（待完成）",
-
-    // legacy / compatibility (optional)
-    status: "狀態",
-    statusExitApproved: "出廠核准",
-    notExitApproved: "此事件尚未出廠核准。",
-    updatedAt: "更新時間"
-  }
+    generating: "產生中…"
+  }  
 };
