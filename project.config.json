@@ -17,7 +17,9 @@
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "folder", "value": "doc" }
+    ],
     "include": []
   },
   "appid": "wxdde4f2531455d328",
