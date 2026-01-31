@@ -1,5 +1,9 @@
 // cloudfunctions/app/index.js
 const cloud = require("wx-server-sdk");
+const { PDFDocument, rgb } = require("pdf-lib");
+const fontkit = require("@pdf-lib/fontkit");
+const fs = require("fs");
+const path = require("path");
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
@@ -13,6 +17,20 @@ const ROLE = {
 };
 
 const ALLOWED_ROLES = ["logistics", "supplier", "visitor"];
+
+const CJK_FONT_REL = "fonts/NotoSansSC-Regular.ttf"; // 你實際放的路徑
+const CJK_FONT_ABS = path.join(__dirname, CJK_FONT_REL);
+
+let CJK_FONT_BYTES = null; // ✅ warm cache
+
+function getCjkFontBytes() {
+  if (CJK_FONT_BYTES) return CJK_FONT_BYTES;
+  if (!fs.existsSync(CJK_FONT_ABS)) {
+    throw new Error(`CJK font not found: ${CJK_FONT_REL}`);
+  }
+  CJK_FONT_BYTES = fs.readFileSync(CJK_FONT_ABS);
+  return CJK_FONT_BYTES;
+}
 
 function now() {
   return Date.now();
@@ -129,62 +147,6 @@ function estimateWidth(text, fontSize) {
   return s.length * fontSize * 0.52; // ASCII-ish
 }
 
-function wrapText(text, maxWidth, fontSize) {
-  const raw = String(text == null ? "" : text);
-  const parts = raw.replace(/\r/g, "").split("\n");
-
-  const lines = [];
-  parts.forEach((para) => {
-    const p = String(para || "");
-    if (!p.trim()) {
-      lines.push("");
-      return;
-    }
-
-    const hasSpaces = p.includes(" ");
-    if (hasSpaces) {
-      const words = p.split(/\s+/).filter(Boolean);
-      let cur = "";
-      for (const w of words) {
-        const next = cur ? `${cur} ${w}` : w;
-        if (estimateWidth(next, fontSize) <= maxWidth) {
-          cur = next;
-        } else {
-          if (cur) lines.push(cur);
-          if (estimateWidth(w, fontSize) > maxWidth) {
-            let buf = "";
-            for (const ch of w) {
-              const n2 = buf + ch;
-              if (estimateWidth(n2, fontSize) <= maxWidth) buf = n2;
-              else {
-                if (buf) lines.push(buf);
-                buf = ch;
-              }
-            }
-            cur = buf;
-          } else {
-            cur = w;
-          }
-        }
-      }
-      if (cur) lines.push(cur);
-    } else {
-      let buf = "";
-      for (const ch of p) {
-        const n2 = buf + ch;
-        if (estimateWidth(n2, fontSize) <= maxWidth) buf = n2;
-        else {
-          if (buf) lines.push(buf);
-          buf = ch;
-        }
-      }
-      if (buf) lines.push(buf);
-    }
-  });
-
-  return lines;
-}
-
 // ✅ Real 端先內建 logistics schema（跟 miniprogram/pages/exit_form/schema.js 對齊）
 // 之後你要「真正同步」也很簡單：把這段抽成 shared 檔，兩邊都 require 同一份。
 function getLogisticsExitSchema() {
@@ -261,7 +223,43 @@ function buildSectionsFromSchema(schema, exitForm) {
   return { groups, attachments };
 }
 
-function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
+function wrapTextByFont(text, maxWidth, font, fontSize) {
+  const raw = String(text == null ? "" : normalizeText(text)).replace(/\r/g, "");
+  const paras = raw.split("\n");
+
+  const lines = [];
+  for (const para of paras) {
+    const p = String(para || "");
+    if (!p.trim()) {
+      lines.push("");
+      continue;
+    }
+
+    // 以「字」為單位比較穩（中英混排也 OK）
+    let cur = "";
+    for (const ch of Array.from(p)) {
+      const next = cur + ch;
+      const w = font.widthOfTextAtSize(next, fontSize);
+      if (w <= maxWidth) cur = next;
+      else {
+        if (cur) lines.push(cur);
+        cur = ch;
+      }
+    }
+    if (cur) lines.push(cur);
+  }
+  return lines;
+}
+
+function normalizeText(s) {
+  return String(s ?? "")
+    .normalize("NFKC")                    // ✅ 全形英數 -> 半形
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")// 零寬字元
+    .replace(/[\u0000-\u001F]/g, "")      // 控制字元
+    .replace(/[\uE000-\uF8FF]/g, "");     // ✅ 私用區 (PUA) 直接移除
+}
+
+async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
   const M = 40;
@@ -270,6 +268,8 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const FONT_TITLE = 18;
   const FONT_H2 = 12;
   const FONT_BODY = 10;
+
+  const LINE = 1;
   const LINE_GAP = 4;
 
   const TITLE_GAP_BELOW = 8;
@@ -278,36 +278,56 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const BOX_PAD_LEFT = 10;
   const SECTION_GAP_AFTER = 14;
 
+  // schema（你前面那套）
   const schema = getLogisticsExitSchema();
   const { groups, attachments } = buildSectionsFromSchema(schema, exitForm);
 
-  const streams = [];
-  let pageStream = "";
+  // create doc + embed font
+  const pdfDoc = await PDFDocument.create();
+  pdfDoc.registerFontkit(fontkit);
+
+  const fontBytes = getCjkFontBytes();
+  const cjkFont = await pdfDoc.embedFont(fontBytes);
+
+  let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
   let y = PAGE_H - M;
 
   const drawText = (x, yTop, size, text) => {
-    const t = pdfEscape(text || "");
-    pageStream += `BT /F1 ${Number(size).toFixed(2)} Tf ${x.toFixed(2)} ${yTop.toFixed(2)} Td (${t}) Tj ET\n`;
+    page.drawText(String(text == null ? "" : normalizeText(text)), {
+      x,
+      y: yTop - size,
+      size,
+      font: cjkFont
+    });
   };
-  const setLineWidth = (w) => { pageStream += `${Number(w || 1).toFixed(2)} w\n`; };
-  const drawLine = (x1, y1, x2, y2, width) => {
-    setLineWidth(width || 1);
-    pageStream += `${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S\n`;
+
+  const drawLine = (x1, y1, x2, y2) => {
+    page.drawLine({
+      start: { x: x1, y: y1 },
+      end: { x: x2, y: y2 },
+      thickness: LINE,
+      color: rgb(0, 0, 0)
+    });
   };
-  const drawRect = (x, yTop, w, h, width) => {
-    const yBottom = yTop - h;
-    setLineWidth(width || 1);
-    pageStream += `${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S\n`;
+
+  const drawRect = (x, yTop, w, h) => {
+    page.drawRectangle({
+      x,
+      y: yTop - h,
+      width: w,
+      height: h,
+      borderColor: rgb(0, 0, 0),
+      borderWidth: 0.9
+    });
   };
 
   const newPage = () => {
-    if (pageStream) streams.push(pageStream);
-    pageStream = "";
+    page = pdfDoc.addPage([PAGE_W, PAGE_H]);
     y = PAGE_H - M;
 
     drawText(M, y, FONT_BODY, `Waybill (REAL)    Event: ${eventId}    Generated: ${new Date().toISOString()}`);
     y -= (FONT_BODY + 8);
-    drawLine(M, y, PAGE_W - M, y, 1);
+    drawLine(M, y, PAGE_W - M, y);
     y -= 14;
   };
 
@@ -315,35 +335,38 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
     if (y - need < M + 30) newPage();
   };
 
-  const measureKVHeight = (pairs, labelW, valueW, font, rowGap) => {
+  const measureKVHeight = (pairs, labelW, valueW, fontSize, rowGap) => {
     let h = BOX_PAD_TOP;
-    pairs.forEach(([_, value]) => {
+    for (const [_, value] of pairs) {
       const v = safeStr(value) || "-";
-      const lines = wrapText(v, valueW, font);
-      const rowH = lines.length * (font + LINE_GAP) + rowGap;
+      const lines = wrapTextByFont(v, valueW, cjkFont, fontSize);
+      const rowH = lines.length * (fontSize + LINE_GAP) + rowGap;
       h += rowH;
-    });
+    }
     h += BOX_PAD_BOTTOM;
     return h;
   };
 
-  const renderKVInBox = (pairs, boxTopY, labelW, valueW, font, rowGap) => {
+  const renderKVInBox = (pairs, boxTopY, labelW, valueW, fontSize, rowGap) => {
     let cy = boxTopY - BOX_PAD_TOP;
-    pairs.forEach(([label, value]) => {
+
+    for (const [label, value] of pairs) {
       const v = safeStr(value) || "-";
-      const lines = wrapText(v, valueW, font);
+      const lines = wrapTextByFont(v, valueW, cjkFont, fontSize);
 
-      drawText(M + BOX_PAD_LEFT, cy, font, String(label || ""));
+      // label
+      drawText(M + BOX_PAD_LEFT, cy, fontSize, String(label || ""));
 
+      // value lines
       let vy = cy;
-      lines.forEach((ln) => {
-        drawText(M + BOX_PAD_LEFT + labelW, vy, font, ln);
-        vy -= (font + LINE_GAP);
-      });
+      for (const ln of lines) {
+        drawText(M + BOX_PAD_LEFT + labelW, vy, fontSize, ln);
+        vy -= (fontSize + LINE_GAP);
+      }
 
-      const rowH = lines.length * (font + LINE_GAP) + rowGap;
+      const rowH = lines.length * (fontSize + LINE_GAP) + rowGap;
       cy -= rowH;
-    });
+    }
   };
 
   const drawBoxedBlock = (title, pairs) => {
@@ -351,10 +374,9 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
 
     const labelW = 160;
     const valueW = CONTENT_W - (BOX_PAD_LEFT * 2) - labelW;
-    const font = FONT_BODY;
     const rowGap = 6;
 
-    const boxH = measureKVHeight(pairs, labelW, valueW, font, rowGap);
+    const boxH = measureKVHeight(pairs, labelW, valueW, FONT_BODY, rowGap);
     const need = FONT_H2 + TITLE_GAP_BELOW + boxH + SECTION_GAP_AFTER;
     ensureSpace(need);
 
@@ -362,16 +384,14 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
     y -= (FONT_H2 + TITLE_GAP_BELOW);
 
     const boxTopY = y;
-    drawRect(M, boxTopY, CONTENT_W, boxH, 0.9);
+    drawRect(M, boxTopY, CONTENT_W, boxH);
 
-    renderKVInBox(pairs, boxTopY, labelW, valueW, font, rowGap);
+    renderKVInBox(pairs, boxTopY, labelW, valueW, FONT_BODY, rowGap);
 
     y = boxTopY - boxH - SECTION_GAP_AFTER;
   };
 
-  // ---------- Content ----------
-  newPage();
-
+  // header
   ensureSpace(60);
   drawText(M, y, FONT_TITLE, "WAYBILL");
   y -= (FONT_TITLE + 6);
@@ -382,6 +402,7 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
   drawText(M, y, FONT_BODY, `Role: ${safeStr(ev.role)}    Plate: ${safeStr(ev.plateNumber) || "-"}    Status: ${safeStr(ev.status)}`);
   y -= 18;
 
+  // sections
   const trackingPairs = (groups.tracking || []).map((x) => [x.label, x.value]);
   const shippingPairs = (groups.shipping || []).map((x) => [x.label, x.value]);
   const senderPairs = (groups.sender || []).map((x) => [x.label, x.value]);
@@ -408,71 +429,14 @@ function buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm }) {
   drawBoxedBlock("Attachments", attPairs);
 
   ensureSpace(70);
-  drawLine(M, y, PAGE_W - M, y, 0.8);
+  drawLine(M, y, PAGE_W - M, y);
   y -= 18;
   drawText(M, y, FONT_BODY, "Sender signature: ____________________________");
   y -= 18;
   drawText(M, y, FONT_BODY, "Receiver signature: __________________________");
-  y -= 18;
 
-  if (pageStream) streams.push(pageStream);
-
-  // ---------- PDF objects ----------
-  const objects = [];
-  const offsets = [];
-  const pushObj = (s) => objects.push(s);
-
-  const N = streams.length;
-  const firstPageId = 3;
-  const fontId = firstPageId + N;
-  const firstContentId = fontId + 1;
-
-  pushObj(`1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n`);
-  const kids = [];
-  for (let i = 0; i < N; i++) kids.push(`${firstPageId + i} 0 R`);
-  pushObj(`2 0 obj << /Type /Pages /Count ${N} /Kids [${kids.join(" ")}] >> endobj\n`);
-
-  const PAGE_W_STR = PAGE_W.toFixed(2);
-  const PAGE_H_STR = PAGE_H.toFixed(2);
-
-  for (let i = 0; i < N; i++) {
-    const pageId = firstPageId + i;
-    const contentId = firstContentId + i;
-    pushObj(
-      `${pageId} 0 obj << /Type /Page /Parent 2 0 R ` +
-        `/MediaBox [0 0 ${PAGE_W_STR} ${PAGE_H_STR}] ` +
-        `/Resources << /Font << /F1 ${fontId} 0 R >> >> ` +
-        `/Contents ${contentId} 0 R >> endobj\n`
-    );
-  }
-
-  pushObj(`${fontId} 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n`);
-
-  for (let i = 0; i < N; i++) {
-    const content = streams[i] || "";
-    const len = content.length;
-    pushObj(`${firstContentId + i} 0 obj << /Length ${len} >> stream\n${content}\nendstream endobj\n`);
-  }
-
-  let pdf = `%PDF-1.4\n`;
-  offsets.push(0);
-
-  for (let i = 0; i < objects.length; i++) {
-    offsets.push(pdf.length);
-    pdf += objects[i];
-  }
-
-  const xrefPos = pdf.length;
-  pdf += `xref\n0 ${offsets.length}\n`;
-  pdf += `0000000000 65535 f \n`;
-  for (let i = 1; i < offsets.length; i++) {
-    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  }
-  pdf += `trailer << /Size ${offsets.length} /Root 1 0 R >>\n`;
-  pdf += `startxref\n${xrefPos}\n%%EOF\n`;
-
-  // Node: Buffer (UTF-8)
-  return Buffer.from(pdf, "utf8");
+  const bytes = await pdfDoc.save();
+  return Buffer.from(bytes);
 }
 
 
@@ -1279,27 +1243,68 @@ exports.main = async (event, context) => {
           throw new Error("Waybill is only available for logistics");
         }
       
-        // ✅ If already exists, refresh temp url and return (avoid regen spam)
-        if (ev.waybill && ev.waybill.fileID) {
-          const fileID = String(ev.waybill.fileID || "");
-          const cloudPath = String(ev.waybill.cloudPath || "");
-          const generated_at = Number(ev.waybill.generated_at || 0);
+        // ✅ FAST PATH: already generated -> reuse (avoid regen spam + timeout)
+        {
+          const wb = ev.waybill || {};
+          const existingFileID = String(wb.fileID || "").trim();
       
-          const tmp = await cloud.getTempFileURL({ fileList: [fileID] });
-          const tempFileURL =
-            tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
-              ? tmp.fileList[0].tempFileURL
-              : "";
+          if (existingFileID) {
+            const cloudPath = String(wb.cloudPath || "").trim();
+            const generated_at = Number(wb.generated_at || wb.generatedAt || 0) || 0;
       
-          // sync back (temp url may change / expire)
-          await db.collection("events").doc(eventId).update({
-            data: {
-              updated_at: now(),
-              waybill: { fileID, cloudPath, tempFileURL, generated_at: generated_at || now() }
+            // If tempFileURL exists, return immediately (fastest)
+            const cachedUrl = String(wb.tempFileURL || "").trim();
+            if (cachedUrl) {
+              return {
+                ok: true,
+                ready: true,
+                fileID: existingFileID,
+                tempFileURL: cachedUrl,
+                cloudPath,
+                generated_at
+              };
             }
-          });
       
-          return { ok: true, ready: true, fileID, tempFileURL, cloudPath };
+            // Otherwise try to refresh temp URL (may fail / file deleted / permission)
+            let tempFileURL = "";
+            try {
+              const tmp = await cloud.getTempFileURL({ fileList: [existingFileID] });
+              tempFileURL =
+                tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+                  ? tmp.fileList[0].tempFileURL
+                  : "";
+            } catch (e) {
+              console.warn("[waybillGenerate] getTempFileURL failed for existing fileID:", existingFileID, e);
+            }
+      
+            // Best effort: sync back (temp url may change / expire)
+            // If tempFileURL is still empty, keep it empty (do not throw)
+            try {
+              await db.collection("events").doc(eventId).update({
+                data: {
+                  updated_at: now(),
+                  waybill: {
+                    ...wb,
+                    fileID: existingFileID,
+                    cloudPath,
+                    tempFileURL: tempFileURL || cachedUrl || "",
+                    generated_at: generated_at || now()
+                  }
+                }
+              });
+            } catch (e) {
+              console.warn("[waybillGenerate] update cached waybill failed:", eventId, e);
+            }
+      
+            return {
+              ok: true,
+              ready: true,
+              fileID: existingFileID,
+              tempFileURL: tempFileURL || cachedUrl || "",
+              cloudPath,
+              generated_at: generated_at || 0
+            };
+          }
         }
       
         // load exit form
@@ -1307,7 +1312,7 @@ exports.main = async (event, context) => {
         if (!exitForm) throw new Error("Exit form not found");
       
         // ✅ build raw PDF (no template / no AcroForm)
-        const buf = buildMinimalWaybillPdfBuffer({ eventId, ev, exitForm });
+        const buf = await buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm });
       
         // upload generated PDF
         const dir = "generated/waybill";
@@ -1316,11 +1321,16 @@ exports.main = async (event, context) => {
         const up = await cloud.uploadFile({ cloudPath, fileContent: buf });
         const fileID = up.fileID;
       
-        const tmp = await cloud.getTempFileURL({ fileList: [fileID] });
-        const tempFileURL =
-          tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
-            ? tmp.fileList[0].tempFileURL
-            : "";
+        let tempFileURL = "";
+        try {
+          const tmp = await cloud.getTempFileURL({ fileList: [fileID] });
+          tempFileURL =
+            tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+              ? tmp.fileList[0].tempFileURL
+              : "";
+        } catch (e) {
+          console.warn("[waybillGenerate] getTempFileURL failed for new fileID:", fileID, e);
+        }
       
         // ✅ sync to events.waybill
         await db.collection("events").doc(eventId).update({

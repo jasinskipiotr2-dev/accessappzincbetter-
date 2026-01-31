@@ -14,6 +14,7 @@ export async function realCallFunction({ name, data }) {
       name: "app",
       // ✅ action name 放到 payload 裡
       data: { name, data },
+      timeout: 30,
 
       success: (res) => resolve(res.result),
       fail: (err) => {
