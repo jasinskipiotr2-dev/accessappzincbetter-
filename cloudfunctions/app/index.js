@@ -18,7 +18,7 @@ const ROLE = {
 
 const ALLOWED_ROLES = ["logistics", "supplier", "visitor"];
 
-const CJK_FONT_REL = "fonts/NotoSansSC-Regular.ttf"; // 你實際放的路徑
+const CJK_FONT_REL = "fonts/MicrosoftYaHei-Regular.ttf"; // 你實際放的路徑
 const CJK_FONT_ABS = path.join(__dirname, CJK_FONT_REL);
 
 let CJK_FONT_BYTES = null; // ✅ warm cache
@@ -256,7 +256,6 @@ function normalizeText(s) {
     .normalize("NFKC")                    // ✅ 全形英數 -> 半形
     .replace(/[\u200B-\u200F\uFEFF]/g, "")// 零寬字元
     .replace(/[\u0000-\u001F]/g, "")      // 控制字元
-    .replace(/[\uE000-\uF8FF]/g, "");     // ✅ 私用區 (PUA) 直接移除
 }
 
 async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
