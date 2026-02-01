@@ -286,7 +286,7 @@ async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
   pdfDoc.registerFontkit(fontkit);
 
   const fontBytes = getCjkFontBytes();
-  const cjkFont = await pdfDoc.embedFont(fontBytes);
+  const cjkFont = await pdfDoc.embedFont(fontBytes, { subset: true });
 
   let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
   let y = PAGE_H - M;
@@ -434,7 +434,7 @@ async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
   y -= 18;
   drawText(M, y, FONT_BODY, "Receiver signature: __________________________");
 
-  const bytes = await pdfDoc.save();
+  const bytes = await pdfDoc.save({ useObjectStreams: true});
   return Buffer.from(bytes);
 }
 
