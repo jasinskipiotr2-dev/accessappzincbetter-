@@ -624,61 +624,49 @@ exports.main = async (event, context) => {
         const eventId = String(data.eventId || "").trim();
         requireRole(role);
         assert(eventId, "Missing eventId");
-
+      
         const ev = await safeGetOneById("events", eventId);
         if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
+      
+        // ✅ Compatibility patch (same spirit as fake):
+        // If approved timestamps are missing, infer from updated_at / created_at.
+        // This keeps UI meaningful for old events created before you added these fields.
+        const st = String(ev.status || "");
+        const hasEntry = !!(ev.entryApprovedAt || ev.entry_approved_at);
+        const hasExit = !!(ev.exitApprovedAt || ev.exit_approved_at);
+      
+        let patch = null;
+      
+        // Entry-approved-ish states: entry_approved / exit_pending / exit_approved / exit_rejected
+        if (
+          (st === "entry_approved" || st === "exit_pending" || st === "exit_approved" || st === "exit_rejected") &&
+          !hasEntry
+        ) {
+          patch = patch || {};
+          patch.entryApprovedAt = Number(ev.updated_at || ev.created_at || now());
+        }
+      
+        // Exit approved
+        if (st === "exit_approved" && !hasExit) {
+          patch = patch || {};
+          patch.exitApprovedAt = Number(ev.updated_at || now());
+        }
+      
+        // Optional: persist back so next time you don't need fallback.
+        if (patch) {
+          try {
+            await db.collection("events").doc(eventId).update({
+              data: { ...patch, updated_at: now() }
+            });
+            // keep returned object consistent with what we wrote
+            Object.assign(ev, patch, { updated_at: now() });
+          } catch (e) {
+            // If update fails, still return patched fields in response (best effort)
+            Object.assign(ev, patch);
+          }
+        }
+      
         return { ok: true, event: ev };
-      }
-
-      case "eventResubmit": {
-        const role = String(data.role || "").trim();
-        const eventId = String(data.eventId || "").trim();
-        const basicFormId = String(data.basicFormId || "").trim();
-        const safetyAgreementId = String(data.safetyAgreementId || "").trim();
-        requireRole(role);
-        assert(eventId, "Missing eventId");
-        assert(basicFormId && safetyAgreementId, "Missing basicFormId or safetyAgreementId");
-
-        const ev = await safeGetOneById("events", eventId);
-        if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
-        if (String(ev.status || "") !== "entry_rejected") throw new Error("Resubmit is only allowed when entry is rejected");
-
-        const bf = await safeGetOneById("basic_forms", basicFormId);
-        if (!bf || bf.openid !== openid || bf.role !== role) throw new Error("Basic form not found");
-
-        const sa = await safeGetOneById("safety_agreements", safetyAgreementId);
-        if (!sa || sa.openid !== openid || sa.role !== role) throw new Error("Safety agreement not found");
-
-        const np = deriveNamePlate(role, bf.form || {});
-        const summary =
-          bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
-            ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
-            : (ev.summary || "");
-
-        await db.collection("events").doc(eventId).update({
-          data: {
-            updated_at: now(),
-            status: "entry_pending",
-            basicFormId,
-            safetyAgreementId,
-            personName: np.name,
-            plateNumber: np.plate,
-            summary
-          }
-        });
-
-        await db.collection("event_records").add({
-          data: {
-            event_id: eventId,
-            ts: now(),
-            created_at: now(),
-            actor: openid,
-            action: "resubmit",
-            msg: "RESUBMIT: entry_rejected -> entry_pending"
-          }
-        });
-
-        return { ok: true };
       }
 
       case "eventCancel": {
@@ -1035,7 +1023,7 @@ exports.main = async (event, context) => {
         const role = String(ev.role || "");
         const isSupplierOrVisitor = (role === "supplier" || role === "visitor");
       
-        // ✅ align with frontend: ONLY require note when approving EXIT for supplier/visitor
+        // ✅ ONLY require note when approving EXIT for supplier/visitor
         if (isExit && act === "approve" && isSupplierOrVisitor) {
           if (!noteInput) throw new Error("Exit note is required before approving this exit request");
         }
@@ -1045,19 +1033,39 @@ exports.main = async (event, context) => {
             ? (isExit ? "exit_approved" : "entry_approved")
             : (isExit ? "exit_rejected" : "entry_rejected");
       
+        const tnow = now();
+      
+        // Build update payload
         const updateData = {
           status: nextStatus,
-          updated_at: now(),
+          updated_at: tnow,
           reviewed_by: openid
         };
       
         // ✅ save exit note only in exit flow AND when provided
-        // - approve exit supplier/visitor: noteInput must exist -> will be stored
-        // - reject exit: store only if admin typed something (optional)
         let writeNoteRecord = false;
         if (isExit && noteInput) {
           updateData.exitNote = noteInput;
           if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
+        }
+      
+        // ✅ IMPORTANT: write approved timestamps on approve
+        // - approve entry => entryApprovedAt
+        // - approve exit  => exitApprovedAt
+        // Also: if approving exit but entryApprovedAt missing (old data), fill it too.
+        if (act === "approve") {
+          if (!isExit) {
+            if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+              updateData.entryApprovedAt = tnow;
+            }
+          } else {
+            if (!ev.exitApprovedAt && !ev.exit_approved_at) {
+              updateData.exitApprovedAt = tnow;
+            }
+            if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+              updateData.entryApprovedAt = Number(ev.updated_at || ev.created_at || tnow);
+            }
+          }
         }
       
         await db.collection("events").doc(id).update({ data: updateData });
@@ -1067,8 +1075,8 @@ exports.main = async (event, context) => {
           await db.collection("event_records").add({
             data: {
               event_id: id,
-              ts: now(),
-              created_at: now(),
+              ts: tnow,
+              created_at: tnow,
               actor: openid,
               action: "admin_exit_note",
               msg: "ADMIN_EXIT_NOTE: updated"
@@ -1080,8 +1088,8 @@ exports.main = async (event, context) => {
         await db.collection("event_records").add({
           data: {
             event_id: id,
-            ts: now(),
-            created_at: now(),
+            ts: tnow,
+            created_at: tnow,
             actor: openid,
             action: act,
             msg: `${act.toUpperCase()}: ${st} -> ${nextStatus}`
