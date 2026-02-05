@@ -4,12 +4,12 @@ import { ensureAllowedRole, now } from "../utils";
 import { genId } from "../db";
 
 export async function safetyGetContent(ctx) {
-  const { db } = ctx;
+  const { db, data } = ctx;
 
   db.safety_rules = db.safety_rules || { eng: "", chs: "", cht: "" };
 
-  const lang = wx.getStorageSync("lang") || "eng";
-  const text = (db.safety_rules[lang] || "").trim();
+  const lang = String((data && data.lang) || "").trim() || "eng";
+  const text = String(db.safety_rules[lang] || "").trim();
 
   return { ok: true, text };
 }
@@ -20,8 +20,14 @@ export async function safetySubmit(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
 
+  // ✅ align real: accept localTempPath OR cloud fileID
   const signatureLocalPath = String(payload.signatureLocalPath || "").trim();
-  if (!signatureLocalPath) throw new Error("Missing signature");
+  const signatureFileId = String(payload.signatureFileId || "").trim();
+  if (!signatureLocalPath && !signatureFileId) throw new Error("Missing signature");
+
+  const signature = signatureFileId
+    ? { type: "cloudFileID", value: signatureFileId }
+    : { type: "localTempPath", value: signatureLocalPath };
 
   db.safety_agreements = db.safety_agreements || [];
 
@@ -32,11 +38,8 @@ export async function safetySubmit(ctx) {
     openid: requesterOpenid,
     role,
     agree: true,
-    rulesText: String(payload.rulesText || ""), // ✅ snapshot 文字（你原本就這樣）
-    signature: {
-      type: "localTempPath",
-      value: signatureLocalPath
-    }
+    rulesText: String(payload.rulesText || ""),
+    signature
   };
 
   db.safety_agreements.unshift(record);
@@ -53,7 +56,9 @@ export async function safetyGet(ctx) {
   const id = String((data && data.id) || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const record = (db.safety_agreements || []).find(x => x._id === id && x.openid === requesterOpenid && x.role === role);
+  const record = (db.safety_agreements || []).find(
+    (x) => x && x._id === id && x.openid === requesterOpenid && x.role === role
+  );
   if (!record) throw new Error("Safety agreement not found");
 
   return { ok: true, safetyAgreement: record };

@@ -3,7 +3,8 @@
 // FAKE waybill generator (schema-driven, NO pdf-lib/template).
 // - Generates a minimal PDF via raw PDF syntax (Helvetica).
 // - Uses exit_form schema for fields + ordering.
-// - FIX: Section title never overlaps previous boxes (use local cursor inside box).
+// - Layout: fixed (no overlap).
+// - ✅ Align REAL text normalization (NFKC + remove zero-width/control chars).
 
 function now() {
   return Date.now();
@@ -15,6 +16,14 @@ function assert(cond, msg) {
 
 function safeStr(v) {
   return String(v == null ? "" : v).trim();
+}
+
+// ✅ Align REAL: normalize text for stability
+function normalizeText(s) {
+  return String(s ?? "")
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/[\u0000-\u001F]/g, "");
 }
 
 async function getEventById(db, eventId) {
@@ -65,7 +74,7 @@ function fileExists(p) {
 // Minimal PDF helpers
 // -------------------------
 function pdfEscape(s) {
-  const x = String(s == null ? "" : s);
+  const x = normalizeText(String(s == null ? "" : s));
   return x
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
@@ -80,7 +89,7 @@ function estimateWidth(text, fontSize) {
 }
 
 function wrapText(text, maxWidth, fontSize) {
-  const raw = String(text == null ? "" : text);
+  const raw = normalizeText(String(text == null ? "" : text));
   const parts = raw.replace(/\r/g, "").split("\n");
 
   const lines = [];
@@ -120,7 +129,7 @@ function wrapText(text, maxWidth, fontSize) {
       if (cur) lines.push(cur);
     } else {
       let buf = "";
-      for (const ch of p) {
+      for (const ch of Array.from(p)) {
         const n2 = buf + ch;
         if (estimateWidth(n2, fontSize) <= maxWidth) buf = n2;
         else {
@@ -171,14 +180,7 @@ function buildSectionsFromSchema(schema, exitForm) {
   const form = (exitForm && exitForm.form) || {};
   const fields = Array.isArray(schema.fields) ? schema.fields : [];
 
-  const groups = {
-    tracking: [],
-    shipping: [],
-    sender: [],
-    receiver: [],
-    cargo: [],
-    other: []
-  };
+  const groups = { tracking: [], shipping: [], sender: [], receiver: [], cargo: [], other: [] };
 
   fields.forEach((f) => {
     if (!f || !f.key) return;
@@ -190,8 +192,6 @@ function buildSectionsFromSchema(schema, exitForm) {
 
     groups[g].push({
       key,
-      type: String(f.type || "text"),
-      required: !!f.required,
       label: prettyLabelFromKey(key),
       value: raw == null ? "" : String(raw)
     });
@@ -201,11 +201,11 @@ function buildSectionsFromSchema(schema, exitForm) {
   const attKey = attDefs[0] && attDefs[0].key ? String(attDefs[0].key) : "attachments";
   const attachments = Array.isArray(form[attKey]) ? form[attKey] : [];
 
-  return { groups, attachments, attachmentKey: attKey };
+  return { groups, attachments };
 }
 
 // -------------------------
-// PDF build (FIXED layout)
+// PDF build (layout aligned with REAL sections; font differs due to FAKE limitation)
 // -------------------------
 function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   const PAGE_W = 595.28;
@@ -218,12 +218,11 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   const FONT_BODY = 10;
   const LINE_GAP = 4;
 
-  // section spacing constants (tuned to avoid overlap)
-  const TITLE_GAP_BELOW = 8;     // after section title
+  const TITLE_GAP_BELOW = 8;
   const BOX_PAD_TOP = 12;
   const BOX_PAD_BOTTOM = 10;
   const BOX_PAD_LEFT = 10;
-  const SECTION_GAP_AFTER = 14;  // after a boxed block
+  const SECTION_GAP_AFTER = 14;
 
   const schema = getLogisticsExitSchema();
   const { groups, attachments } = buildSectionsFromSchema(schema, exitForm);
@@ -257,7 +256,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     pageStream = "";
     y = PAGE_H - M;
 
-    drawText(M, y, FONT_BODY, `Waybill (FAKE DEV)    Event: ${eventId}    Generated: ${new Date().toISOString()}`);
+    drawText(M, y, FONT_BODY, `Waybill (FAKE)    Event: ${eventId}    Generated: ${new Date().toISOString()}`);
     y -= (FONT_BODY + 8);
     drawLine(M, y, PAGE_W - M, y, 1);
     y -= 14;
@@ -267,7 +266,6 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     if (y - need < M + 30) newPage();
   };
 
-  // Measure height needed for a two-col KV block INSIDE a box
   const measureKVHeight = (pairs, labelW, valueW, font, rowGap) => {
     let h = BOX_PAD_TOP;
     pairs.forEach(([_, value]) => {
@@ -280,26 +278,24 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     return h;
   };
 
-  // Render KV into a box using LOCAL cursor (no global y drift)
   const renderKVInBox = (pairs, boxTopY, labelW, valueW, font, rowGap) => {
-    let cy = boxTopY - BOX_PAD_TOP; // local cursor, move downward
+    let cy = boxTopY - BOX_PAD_TOP;
     pairs.forEach(([label, value]) => {
       const v = safeStr(value) || "-";
       const lines = wrapText(v, valueW, font);
-      // label (single line)
+
       drawText(M + BOX_PAD_LEFT, cy, font, String(label || ""));
-      // value lines
       let vy = cy;
       lines.forEach((ln) => {
         drawText(M + BOX_PAD_LEFT + labelW, vy, font, ln);
         vy -= (font + LINE_GAP);
       });
+
       const rowH = lines.length * (font + LINE_GAP) + rowGap;
       cy -= rowH;
     });
   };
 
-  // ✅ FIXED boxed section: title -> box -> content via local cursor -> y jumps to box bottom
   const drawBoxedBlock = (title, pairs) => {
     if (!pairs || pairs.length === 0) return;
 
@@ -308,28 +304,22 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     const font = FONT_BODY;
     const rowGap = 6;
 
-    // Title height + box height
     const boxH = measureKVHeight(pairs, labelW, valueW, font, rowGap);
     const need = FONT_H2 + TITLE_GAP_BELOW + boxH + SECTION_GAP_AFTER;
-
     ensureSpace(need);
 
-    // Title (outside box)
     drawText(M, y, FONT_H2, title);
     y -= (FONT_H2 + TITLE_GAP_BELOW);
 
-    // Box top is current y (so title never touches the box)
     const boxTopY = y;
     drawRect(M, boxTopY, CONTENT_W, boxH, 0.9);
 
-    // Content inside
     renderKVInBox(pairs, boxTopY, labelW, valueW, font, rowGap);
 
-    // Jump y to BELOW the box (no drift, no overlap)
     y = boxTopY - boxH - SECTION_GAP_AFTER;
   };
 
-  // ---------- Build content ----------
+  // ---------- Build ----------
   newPage();
 
   ensureSpace(60);
@@ -338,9 +328,13 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   drawText(M, y, FONT_BODY, "Development-only document (FAKE). Generated from exit_form data.");
   y -= 16;
 
-  // Keep minimal meta line (not boxed)
   ensureSpace(18);
-  drawText(M, y, FONT_BODY, `Role: ${safeStr(ev.role)}    Plate: ${safeStr(ev.plateNumber) || "-"}    Status: ${safeStr(ev.status)}`);
+  drawText(
+    M,
+    y,
+    FONT_BODY,
+    `Role: ${safeStr(ev.role)}    Plate: ${safeStr(ev.plateNumber) || "-"}    Status: ${safeStr(ev.status)}`
+  );
   y -= 18;
 
   const trackingPairs = (groups.tracking || []).map((x) => [x.label, x.value]);
@@ -357,19 +351,14 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   if (cargoPairs.length) drawBoxedBlock("Cargo", cargoPairs);
   if (otherPairs.length) drawBoxedBlock("Other", otherPairs);
 
-  // Attachments (schema key)
   const attachmentNames = (attachments || [])
     .map((a) => safeStr(a && a.name))
     .filter(Boolean)
     .slice(0, 20);
 
-  const attPairs = attachmentNames.length
-    ? attachmentNames.map((n, i) => [`#${i + 1}`, n])
-    : [["-", "-"]];
-
+  const attPairs = attachmentNames.length ? attachmentNames.map((n, i) => [`#${i + 1}`, n]) : [["-", "-"]];
   drawBoxedBlock("Attachments", attPairs);
 
-  // Footer signatures
   ensureSpace(70);
   drawLine(M, y, PAGE_W - M, y, 0.8);
   y -= 18;
@@ -377,8 +366,6 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   y -= 18;
   drawText(M, y, FONT_BODY, "Receiver signature: __________________________");
   y -= 18;
-  drawText(M, y, FONT_BODY, "Remark: FAKE dev document for functional testing only.");
-  y -= 10;
 
   if (pageStream) streams.push(pageStream);
 
@@ -416,10 +403,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   for (let i = 0; i < N; i++) {
     const content = streams[i] || "";
     const len = content.length;
-    pushObj(
-      `${firstContentId + i} 0 obj << /Length ${len} >> stream\n` +
-        `${content}\nendstream endobj\n`
-    );
+    pushObj(`${firstContentId + i} 0 obj << /Length ${len} >> stream\n${content}\nendstream endobj\n`);
   }
 
   let pdf = `%PDF-1.4\n`;
@@ -452,15 +436,6 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
 // -------------------------
 // APIs
 // -------------------------
-export async function waybillTemplateGet(ctx) {
-  return {
-    ok: true,
-    fileID: "FAKE_FILEID_WAYBILL_TEMPLATE_V1",
-    tempFileURL: "",
-    cloudPath: "templates/waybill_template_v1.pdf"
-  };
-}
-
 export async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data } = ctx || {};
   const payload = data || {};
@@ -502,10 +477,7 @@ export async function waybillGenerate(ctx) {
     };
   }
 
-  const exitForm = ev.exitFormId
-    ? (db.exit_forms || []).find((x) => String(x._id) === String(ev.exitFormId))
-    : null;
-
+  const exitForm = ev.exitFormId ? (db.exit_forms || []).find((x) => String(x._id) === String(ev.exitFormId)) : null;
   if (!exitForm) throw new Error("Exit form not found");
 
   const bytesU8 = buildMinimalWaybillPdfBytes({ eventId, ev, exitForm });

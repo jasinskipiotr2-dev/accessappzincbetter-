@@ -7,7 +7,6 @@ const path = require("path");
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
-const _ = db.command;
 
 const ROLE = {
   SUPER: "SUPER_ADMIN",
@@ -155,21 +154,6 @@ async function getFreshTempFileURL(fileID) {
 
 function safeStr(v) {
   return String(v == null ? "" : v).trim();
-}
-
-function pdfEscape(s) {
-  const x = String(s == null ? "" : s);
-  return x
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)")
-    .replace(/\r/g, "")
-    .replace(/\n/g, "\\n");
-}
-
-function estimateWidth(text, fontSize) {
-  const s = String(text || "");
-  return s.length * fontSize * 0.52; // ASCII-ish
 }
 
 // ✅ Real 端先內建 logistics schema（跟 miniprogram/pages/exit_form/schema.js 對齊）
@@ -1225,20 +1209,6 @@ exports.main = async (event, context) => {
           data: { scopes: normalizeScopes(data.scopes) }
         });
         return { ok: true };
-      }
-
-      // -------------------------
-      // Templates: waybill (PDF AcroForm template)
-      // -------------------------
-      case "waybillTemplateGet": {
-        // ✅ 已不再使用 AcroForm/template；保留接口，避免前端舊版呼叫報錯
-        return {
-          ok: true,
-          deprecated: true,
-          fileID: "",
-          tempFileURL: "",
-          cloudPath: ""
-        };
       }
       
       // -------------------------

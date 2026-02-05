@@ -3,8 +3,7 @@ import { TAB_STATUS, DB_CAP } from "../constants";
 import {
   now,
   resolveAllowedRolesForAdmin,
-  requireAdmin,
-  deriveNamePlate
+  requireAdmin
 } from "../utils";
 import { genId } from "../db";
 
@@ -22,31 +21,19 @@ export async function adminEventsList(ctx) {
   const endTime = payload.endTime ? Number(payload.endTime) : null;
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
-
   const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
 
   let list = (db.events || [])
-    .filter(ev => allowedRoles.includes(ev.role))
-    .filter(ev => statusSet.includes(String(ev.status || "entry_pending")));
+    .filter((ev) => allowedRoles.includes(ev.role))
+    .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
 
-  if (startTime !== null) list = list.filter(ev => Number(ev.created_at || 0) >= startTime);
-  if (endTime !== null) list = list.filter(ev => Number(ev.created_at || 0) <= endTime);
+  if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
+  if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
 
   list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
   const slice = list.slice(cursor, cursor + limit);
-
-  const events = slice.map(ev => {
-    if (ev.personName || ev.plateNumber) return ev;
-
-    const bf = (db.basic_forms || []).find(x => x._id === ev.basicFormId);
-    const np = deriveNamePlate(ev.role, (bf && bf.form) || {});
-    return {
-      ...ev,
-      personName: ev.personName || np.name,
-      plateNumber: ev.plateNumber || np.plate
-    };
-  });
+  const events = slice.map((ev) => ev);
 
   const nextCursor = cursor + events.length;
   return {
@@ -67,13 +54,19 @@ export async function adminEventGetDetail(ctx) {
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
 
-  const ev = (db.events || []).find(x => x._id === id);
+  const ev = (db.events || []).find((x) => x && x._id === id);
   if (!ev) return { ok: true, event: null };
 
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
-  const basicForm = (db.basic_forms || []).find(x => x._id === ev.basicFormId) || null;
-  const safetyAgreement = (db.safety_agreements || []).find(x => x._id === ev.safetyAgreementId) || null;
+  const basicForm = (db.basic_forms || []).find((x) => x && x._id === ev.basicFormId) || null;
+  const safetyAgreement =
+    (db.safety_agreements || []).find((x) => x && x._id === ev.safetyAgreementId) || null;
+
+  // ✅ real: exitForm 不限 role（只要有 exitFormId 就抓）
+  const exitForm = ev.exitFormId
+    ? (db.exit_forms || []).find((x) => x && x._id === ev.exitFormId) || null
+    : null;
 
   const adminMeta = {
     reviewedBy: ev.reviewed_by || "",
@@ -82,35 +75,47 @@ export async function adminEventGetDetail(ctx) {
     hasRecord: !!ev.has_record
   };
 
-  const sameUser = (db.events || []).filter(x => x.openid === ev.openid);
-  const samePlate = (db.events || []).filter(x =>
-    String(x.plateNumber || "") === String(ev.plateNumber || "") && String(ev.plateNumber || "").trim() !== ""
-  );
-  const rejectedCount = sameUser.filter(x => String(x.status || "").includes("rejected")).length;
+  const sameUser = (db.events || []).filter((x) => x && x.openid === ev.openid);
 
-  const rawTrail = (db.event_records || []).filter(r => r && r.event_id === id);
-  const auditTrail = (rawTrail.length > 0)
-    ? rawTrail.map(r => ({
+  const totalByPlate = String(ev.plateNumber || "").trim()
+    ? (db.events || []).filter(
+        (x) =>
+          x &&
+          String(x.plateNumber || "") === String(ev.plateNumber || "") &&
+          String(ev.plateNumber || "").trim() !== ""
+      ).length
+    : 0;
+
+  const rejectedCount = sameUser.filter((x) => String(x.status || "").includes("rejected")).length;
+
+  // ✅ real: auditTrail 取 event_records 並依 ts 升冪排序；沒有就 fallback
+  const rawTrail = (db.event_records || []).filter((r) => r && r.event_id === id);
+  let auditTrail = [];
+
+  if (rawTrail.length > 0) {
+    auditTrail = rawTrail
+      .map((r) => ({
         ts: r.ts || r.created_at || now(),
         msg: r.msg || r.action || "Updated"
       }))
-    : [{
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  } else {
+    auditTrail = [
+      {
         ts: ev.created_at || now(),
         msg: "Created / submitted"
-      }];
+      }
+    ];
+  }
 
   const history = {
     totalByUser: sameUser.length,
-    totalByPlate: samePlate.length,
+    totalByPlate,
     rejectedCount,
     auditTrail
   };
 
-  const exitForm = (ev.role === "logistics" && ev.exitFormId)
-    ? ((db.exit_forms || []).find(x => x._id === ev.exitFormId) || null)
-    : null;
-
-  // ✅ NEW: admin exit note (mainly for supplier/visitor in exit_pending)
+  // ✅ real: exitNote 直接回傳字串
   const exitNote = String(ev.exitNote || "");
 
   return {
@@ -125,64 +130,21 @@ export async function adminEventGetDetail(ctx) {
   };
 }
 
-// ✅ NEW: admin saves exit note (for supplier/visitor, and allowed also for logistics)
-export async function adminExitNoteSave(ctx) {
-  const { db, data, requesterOpenid, setDb } = ctx;
-
-  const me = requireAdmin(db, requesterOpenid);
-
-  const id = String((data && data.id) || "").trim();
-  const note = String((data && data.note) || "").trim();
-
-  if (!id) throw new Error("Missing id");
-
-  const allowedRoles = resolveAllowedRolesForAdmin(me);
-
-  const ev = (db.events || []).find(x => x._id === id);
-  if (!ev) throw new Error("Event not found");
-  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
-
-  const st = String(ev.status || "");
-  if (st !== "exit_pending") throw new Error("Exit note can only be edited in exit_pending");
-
-  // supplier/visitor: must provide note
-  if ((ev.role === "supplier" || ev.role === "visitor") && !note) {
-    throw new Error("Exit note is required for supplier/visitor");
-  }
-
-  ev.exitNote = note;
-  ev.updated_at = now();
-
-  db.event_records = db.event_records || [];
-  db.event_records.unshift({
-    _id: genId("er"),
-    event_id: id,
-    ts: now(),
-    created_at: now(),
-    actor: requesterOpenid,
-    action: "admin_exit_note",
-    msg: "ADMIN_EXIT_NOTE: updated"
-  });
-  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
-
-  setDb(db);
-  return { ok: true };
-}
-
 export async function adminEventReview(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
 
   const me = requireAdmin(db, requesterOpenid);
 
   const id = String((data && data.id) || "").trim();
-  const action = String((data && data.action) || "").trim();
+  const act = String((data && data.action) || "").trim();
   const noteInput = String((data && data.note) || "").trim();
+
   if (!id) throw new Error("Missing id");
-  if (!(action === "approve" || action === "reject")) throw new Error("Invalid action");
+  if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
 
-  const ev = (db.events || []).find(x => x._id === id);
+  const ev = (db.events || []).find((x) => x && x._id === id);
   if (!ev) throw new Error("Event not found");
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
@@ -191,77 +153,79 @@ export async function adminEventReview(ctx) {
     throw new Error("This event cannot be reviewed");
   }
 
-  const isExit = (st === "exit_pending");
-  const isSupplierOrVisitor = (ev.role === "supplier" || ev.role === "visitor");
+  const isExit = st === "exit_pending";
+  const role = String(ev.role || "");
+  const isSupplierOrVisitor = role === "supplier" || role === "visitor";
 
-  // ✅ ONLY require note when approving exit for supplier/visitor
-  if (isExit && action === "approve" && isSupplierOrVisitor) {
-    if (!noteInput) throw new Error("Exit note is required for supplier/visitor before approving exit");
+  // ✅ real: ONLY require note when approving EXIT for supplier/visitor
+  if (isExit && act === "approve" && isSupplierOrVisitor) {
+    if (!noteInput) throw new Error("Exit note is required before approving this exit request");
   }
 
-  // ✅ store note into event in exit flow (optional on reject)
-  let wroteNote = false;
-  if (isExit && noteInput) {
-    if (String(ev.exitNote || "") !== noteInput) wroteNote = true;
-    ev.exitNote = noteInput;
-  }
-
-  const nextStatus = (action === "approve")
-    ? (isExit ? "exit_approved" : "entry_approved")
-    : (isExit ? "exit_rejected" : "entry_rejected");
+  const nextStatus =
+    act === "approve"
+      ? isExit
+        ? "exit_approved"
+        : "entry_approved"
+      : isExit
+      ? "exit_rejected"
+      : "entry_rejected";
 
   const tnow = now();
 
-  // ✅ record approved timestamps
-  // approve entry: set entryApprovedAt
-  if (!isExit && action === "approve") {
+  // ✅ real: update payload
+  let writeNoteRecord = false;
+  if (isExit && noteInput) {
+    if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
+    ev.exitNote = noteInput;
+  }
+
+  // ✅ real: approved timestamps only on approve AND only if missing
+  // approve entry => entryApprovedAt
+  if (act === "approve" && !isExit) {
     if (!ev.entryApprovedAt && !ev.entry_approved_at) {
       ev.entryApprovedAt = tnow;
     }
   }
-  
-  // approve exit: set exitApprovedAt
-  if (isExit && action === "approve") {
+
+  // approve exit => exitApprovedAt; and if entryApprovedAt missing (old data), fill it
+  if (act === "approve" && isExit) {
     if (!ev.exitApprovedAt && !ev.exit_approved_at) {
       ev.exitApprovedAt = tnow;
+    }
+    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+      ev.entryApprovedAt = Number(ev.updated_at || ev.created_at || tnow);
     }
   }
 
   ev.status = nextStatus;
-  ev.updated_at = now();
+  ev.updated_at = tnow;
   ev.reviewed_by = requesterOpenid;
-
-  // ✅ NEW: store approve timestamps
-  if (action === "approve") {
-    if (!isExit) {
-      ev.entryApprovedAt = now();
-    } else {
-      ev.exitApprovedAt = now();
-    }
-  }
 
   db.event_records = db.event_records || [];
 
-  if (isExit && wroteNote) {
+  // ✅ real: optional record for note updates
+  if (isExit && writeNoteRecord) {
     db.event_records.unshift({
       _id: genId("er"),
       event_id: id,
-      ts: now(),
-      created_at: now(),
+      ts: tnow,
+      created_at: tnow,
       actor: requesterOpenid,
       action: "admin_exit_note",
       msg: "ADMIN_EXIT_NOTE: updated"
     });
   }
 
+  // review record
   db.event_records.unshift({
     _id: genId("er"),
     event_id: id,
-    ts: now(),
-    created_at: now(),
+    ts: tnow,
+    created_at: tnow,
     actor: requesterOpenid,
-    action,
-    msg: `${action.toUpperCase()}: ${st} -> ${nextStatus}`
+    action: act,
+    msg: `${act.toUpperCase()}: ${st} -> ${nextStatus}`
   });
 
   db.event_records = db.event_records.slice(0, DB_CAP.event_records);

@@ -58,10 +58,8 @@ const ROUTES = {
   adminEventsList: AdminEvents.adminEventsList,
   adminEventGetDetail: AdminEvents.adminEventGetDetail,
   adminEventReview: AdminEvents.adminEventReview,
-  adminExitNoteSave: AdminEvents.adminExitNoteSave,
 
   // Templates / Waybill
-  waybillTemplateGet: Waybill.waybillTemplateGet,
   waybillGenerate: Waybill.waybillGenerate
 };
 
