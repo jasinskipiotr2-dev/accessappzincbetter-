@@ -123,6 +123,31 @@ async function safeCountEventsBy(filter) {
   }
 }
 
+// -------------------------
+// Waybill helpers
+// -------------------------
+async function getFreshTempFileURL(fileID) {
+  const id = String(fileID || "").trim();
+  if (!id) return "";
+
+  try {
+    // 有些环境支持 maxAge（秒）。如果你的环境不支持，删掉这一行也没问题。
+    const tmp = await cloud.getTempFileURL({
+      fileList: [id],
+      // maxAge: 60 * 60 * 24, // 24h（可选）
+    });
+
+    const url =
+      tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
+        ? tmp.fileList[0].tempFileURL
+        : "";
+
+    return String(url || "").trim();
+  } catch (e) {
+    console.warn("[getFreshTempFileURL] failed:", id, e);
+    return "";
+  }
+}
 
 // -------------------------
 // Waybill (REAL): schema-driven + raw PDF (NO AcroForm/template)
@@ -1214,8 +1239,8 @@ exports.main = async (event, context) => {
           tempFileURL: "",
           cloudPath: ""
         };
-      }      
-
+      }
+      
       // -------------------------
       // Waybill: generate PDF
       // -------------------------
@@ -1251,6 +1276,7 @@ exports.main = async (event, context) => {
         }
       
         // ✅ FAST PATH: already generated -> reuse (avoid regen spam + timeout)
+        // ✅ BUT: tempFileURL is short-lived, so ALWAYS refresh it (never directly return cachedUrl)
         {
           const wb = ev.waybill || {};
           const existingFileID = String(wb.fileID || "").trim();
@@ -1259,33 +1285,10 @@ exports.main = async (event, context) => {
             const cloudPath = String(wb.cloudPath || "").trim();
             const generated_at = Number(wb.generated_at || wb.generatedAt || 0) || 0;
       
-            // If tempFileURL exists, return immediately (fastest)
-            const cachedUrl = String(wb.tempFileURL || "").trim();
-            if (cachedUrl) {
-              return {
-                ok: true,
-                ready: true,
-                fileID: existingFileID,
-                tempFileURL: cachedUrl,
-                cloudPath,
-                generated_at
-              };
-            }
-      
-            // Otherwise try to refresh temp URL (may fail / file deleted / permission)
-            let tempFileURL = "";
-            try {
-              const tmp = await cloud.getTempFileURL({ fileList: [existingFileID] });
-              tempFileURL =
-                tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
-                  ? tmp.fileList[0].tempFileURL
-                  : "";
-            } catch (e) {
-              console.warn("[waybillGenerate] getTempFileURL failed for existing fileID:", existingFileID, e);
-            }
+            // Always refresh temp url
+            const tempFileURL = await getFreshTempFileURL(existingFileID);
       
             // Best effort: sync back (temp url may change / expire)
-            // If tempFileURL is still empty, keep it empty (do not throw)
             try {
               await db.collection("events").doc(eventId).update({
                 data: {
@@ -1294,7 +1297,7 @@ exports.main = async (event, context) => {
                     ...wb,
                     fileID: existingFileID,
                     cloudPath,
-                    tempFileURL: tempFileURL || cachedUrl || "",
+                    tempFileURL: tempFileURL || "", // ✅ only store fresh one
                     generated_at: generated_at || now()
                   }
                 }
@@ -1307,7 +1310,7 @@ exports.main = async (event, context) => {
               ok: true,
               ready: true,
               fileID: existingFileID,
-              tempFileURL: tempFileURL || cachedUrl || "",
+              tempFileURL: tempFileURL || "", // ✅ may be empty if refresh failed
               cloudPath,
               generated_at: generated_at || 0
             };
@@ -1328,22 +1331,14 @@ exports.main = async (event, context) => {
         const up = await cloud.uploadFile({ cloudPath, fileContent: buf });
         const fileID = up.fileID;
       
-        let tempFileURL = "";
-        try {
-          const tmp = await cloud.getTempFileURL({ fileList: [fileID] });
-          tempFileURL =
-            tmp && tmp.fileList && tmp.fileList[0] && tmp.fileList[0].tempFileURL
-              ? tmp.fileList[0].tempFileURL
-              : "";
-        } catch (e) {
-          console.warn("[waybillGenerate] getTempFileURL failed for new fileID:", fileID, e);
-        }
+        // Always fetch fresh temp url
+        const tempFileURL = await getFreshTempFileURL(fileID);
       
         // ✅ sync to events.waybill
         await db.collection("events").doc(eventId).update({
           data: {
             updated_at: now(),
-            waybill: { fileID, cloudPath, tempFileURL, generated_at: now() }
+            waybill: { fileID, cloudPath, tempFileURL: tempFileURL || "", generated_at: now() }
           }
         });
       
@@ -1358,7 +1353,7 @@ exports.main = async (event, context) => {
           }
         });
       
-        return { ok: true, ready: true, fileID, tempFileURL, cloudPath };
+        return { ok: true, ready: true, fileID, tempFileURL: tempFileURL || "", cloudPath };
       }
 
       default:
