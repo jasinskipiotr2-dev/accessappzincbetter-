@@ -1,7 +1,7 @@
 // miniprogram/cloud/fake/bootstrap.js
 import { dbGet, dbSet, genId } from "./db";
 import { ROLE, DEMO_USERS, DEV_OPENID_KEY, DB_CAP } from "./constants";
-import { now, upsertAdmin, deriveNamePlate } from "./utils";
+import { now, upsertAdmin, deriveNamePlate, ensureProfile } from "./utils";
 import { validateBySchema, validateExitForm } from "./validators";
 
 // ✅ 讀 exit_form schema，用來產生 demo exit form
@@ -411,6 +411,8 @@ function ensureDemoEvents(db) {
 export function ensureBootstrap() {
   const db = dbGet();
   db.admin_users = db.admin_users || [];
+  db.admin_invites = db.admin_invites || [];
+  db.user_profiles = db.user_profiles || [];
   db.event_records = db.event_records || [];
   db.templates = db.templates || [];
   db.dev_user_openids = db.dev_user_openids || [];
@@ -454,6 +456,23 @@ export function ensureBootstrap() {
     status: "active",
     created_by: "fake-super-admin"
   });
+
+  // ✅ create profiles for known accounts (wechatId simulation)
+  const knownOpenids = [
+    "fake-super-admin",
+    "fake-senior-admin",
+    "fake-admin-logistics",
+    DEMO_USERS.logistics,
+    DEMO_USERS.supplier,
+    DEMO_USERS.visitor,
+    "fake-user-example"
+  ];
+
+  knownOpenids.forEach((oid) => {
+    ensureProfile(db, { openid: oid, wechatId: `wx_${oid}` });
+  });
+
+  // Also for dev_user_openids generated later, we’ll ensure on login in auth handler.
 
   ensureDemoEvents(db);
 

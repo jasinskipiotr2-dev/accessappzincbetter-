@@ -1,0 +1,43 @@
+<!-- miniprogram/pages/admin_invite_accept/admin_invite_accept.wxml -->
+<view class="aia-page">
+  <top-bar
+    id="topbar"
+    title="Admin Invitation"
+    showHome="{{true}}"
+    homeUrl="/pages/user_home/user_home"
+    bind:logout="onLogout"
+  />
+
+  <view class="aia-content">
+    <view wx:if="{{invites.length===0}}" class="aia-empty-card">
+      <text class="aia-empty-text">No pending invitations.</text>
+      <button type="primary" bindtap="goHome">Go Home</button>
+    </view>
+
+    <view wx:for="{{invites}}" wx:key="_id" class="aia-card">
+      <view class="aia-row">
+        <text class="aia-label">From</text>
+        <text class="aia-value">{{item.from_openid}}</text>
+      </view>
+
+      <view class="aia-row">
+        <text class="aia-label">Role</text>
+        <text class="aia-value">{{item.target_role}}</text>
+      </view>
+
+      <view class="aia-row">
+        <text class="aia-label">Managed</text>
+        <text class="aia-value">{{item.managed_roles_text}}</text>
+      </view>
+
+      <view class="aia-ops">
+        <button size="mini" type="primary" bindtap="respond" data-id="{{item._id}}" data-decision="accept">
+          Accept
+        </button>
+        <button size="mini" type="warn" bindtap="respond" data-id="{{item._id}}" data-decision="reject">
+          Reject
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

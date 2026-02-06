@@ -1,0 +1,69 @@
+<!-- miniprogram/pages/admin_invite/admin_invite.wxml -->
+<view class="ai-page">
+  <top-bar
+    id="topbar"
+    title="Invite Admin"
+    showHome="{{true}}"
+    homeUrl="/pages/admin_manage/admin_manage"
+    bind:logout="onLogout"
+  />
+
+  <view class="ai-content">
+    <!-- Search block -->
+    <view class="ai-card">
+      <text class="ai-label">Search WechatID</text>
+
+      <view class="ai-input-row">
+        <input
+          class="ai-input"
+          placeholder="e.g. wx_fake-user-123"
+          value="{{wechatId}}"
+          bindinput="onWechatInput"
+        />
+        <button class="ai-mini" size="mini" bindtap="search">Search</button>
+      </view>
+
+      <view wx:if="{{found}}" class="ai-found">
+        <text class="ai-found-title">Found: {{profile.wechatId}}</text>
+        <text class="ai-found-sub">openid: {{profile.openid}}</text>
+      </view>
+
+      <view wx:if="{{searched && !found}}" class="ai-notfound">
+        <text>Not found. (In fake: user must login once to create profile.)</text>
+      </view>
+    </view>
+
+    <!-- Invite role -->
+    <view class="ai-card" wx:if="{{found}}">
+      <text class="ai-label">Invite Role</text>
+      <picker
+        mode="selector"
+        range="{{roleOptions}}"
+        range-key="label"
+        value="{{roleIndex}}"
+        bindchange="onPickRole"
+      >
+        <view class="ai-picker">{{roleOptions[roleIndex].label}}</view>
+      </picker>
+    </view>
+
+    <!-- Managed roles -->
+    <view class="ai-card" wx:if="{{found}}">
+      <text class="ai-label">Managed Roles (subset of yours)</text>
+
+      <checkbox-group bindchange="onManagedChange">
+        <view class="ai-checks">
+          <label wx:for="{{managedRoleOptions}}" wx:key="key" class="ai-check">
+            <checkbox value="{{item.key}}" checked="{{item.checked}}" />
+            <text class="ai-check-text">{{item.key}}</text>
+          </label>
+        </view>
+      </checkbox-group>
+    </view>
+
+    <!-- Send -->
+    <view class="ai-card" wx:if="{{found}}">
+      <button type="primary" bindtap="sendInvite">Send Invite</button>
+    </view>
+  </view>
+</view>

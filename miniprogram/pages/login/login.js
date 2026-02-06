@@ -268,6 +268,20 @@ Page({
 
       wx.setStorageSync("auth", res);
 
+      wx.hideLoading();
+
+      // ✅ invite bridge (priority)
+      if (res && res.pendingInvite) {
+        wx.redirectTo({ url: "/pages/admin_invite_accept/admin_invite_accept" });
+        return;
+      }
+
+      if (res.isAdmin) {
+        wx.redirectTo({ url: "/pages/admin_home/admin_home" });
+      } else {
+        wx.redirectTo({ url: "/pages/user_home/user_home" });
+      }
+
       const app = getApp();
       app.globalData.openid = res.openid;
       app.globalData.auth = res;

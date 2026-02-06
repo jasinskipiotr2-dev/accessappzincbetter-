@@ -4,6 +4,9 @@ const KEY = "FAKE_DB_V1";
 function load() {
   return wx.getStorageSync(KEY) || {
     admin_users: [],
+    admin_invites: [],
+    user_profiles: [],
+
     event_records: [],
     templates: [],
     dev_user_openids: [],

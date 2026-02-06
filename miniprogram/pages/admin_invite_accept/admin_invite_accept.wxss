@@ -1,0 +1,70 @@
+/* miniprogram/pages/admin_invite_accept/admin_invite_accept.wxss */
+
+.aia-page {
+  min-height: 100vh;
+  background: #fff;
+}
+
+/* ✅ 避開 fixed top-bar */
+.aia-content {
+  padding: 160rpx 28rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* empty card */
+.aia-empty-card {
+  border: 1rpx solid #eee;
+  border-radius: 18rpx;
+  padding: 22rpx 22rpx;
+  text-align: center;
+  background: #fff;
+}
+
+.aia-empty-text {
+  display: block;
+  font-size: 30rpx;
+  opacity: 0.75;
+  margin-bottom: 18rpx;
+}
+
+/* list card */
+.aia-card {
+  border: 1rpx solid #eee;
+  border-radius: 18rpx;
+  padding: 22rpx 22rpx;
+  margin-bottom: 18rpx;
+  background: #fff;
+}
+
+.aia-card:active {
+  background: #f7f7f7;
+}
+
+.aia-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-bottom: 12rpx;
+}
+
+.aia-label {
+  width: 160rpx;
+  flex: 0 0 auto;
+  font-size: 28rpx;
+  opacity: 0.7;
+}
+
+.aia-value {
+  flex: 1;
+  font-size: 28rpx;
+  text-align: right;
+  word-break: break-all;
+}
+
+.aia-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14rpx;
+  margin-top: 10rpx;
+}

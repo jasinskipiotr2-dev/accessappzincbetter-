@@ -5,12 +5,14 @@ import { getCurrentOpenid } from "./utils";
 
 // handlers
 import * as Auth from "./handlers/auth";
+import * as AdminUsers from "./handlers/admin_users";
+import * as AdminEvents from "./handlers/admin_events";
+import * as AdminManage from "./handlers/admin_manage";
+import * as AdminInvites from "./handlers/admin_invites";
 import * as Basic from "./handlers/basic";
 import * as Safety from "./handlers/safety";
 import * as EventsUser from "./handlers/events_user";
 import * as Exit from "./handlers/exit";
-import * as AdminUsers from "./handlers/admin_users";
-import * as AdminEvents from "./handlers/admin_events";
 import * as Waybill from "./handlers/waybill";
 
 /**
@@ -23,6 +25,29 @@ const ROUTES = {
   devListLoginOpenids: Auth.devListLoginOpenids,
   devGenerateUserOpenid: Auth.devGenerateUserOpenid,
   devDeleteUserOpenid: Auth.devDeleteUserOpenid,
+
+  // Admin users
+  adminListUsers: AdminUsers.adminListUsers,
+  adminCreateUser: AdminUsers.adminCreateUser,
+  adminDeleteUser: AdminUsers.adminDeleteUser,
+  adminSetStatus: AdminUsers.adminSetStatus,
+  adminUpdateScopes: AdminUsers.adminUpdateScopes,
+
+  // Admin events
+  adminEventsList: AdminEvents.adminEventsList,
+  adminEventGetDetail: AdminEvents.adminEventGetDetail,
+  adminEventReview: AdminEvents.adminEventReview,
+
+  // ✅ Admin manage
+  adminManageList: AdminManage.adminManageList,
+  adminManageUpdate: AdminManage.adminManageUpdate,
+  adminManageDelete: AdminManage.adminManageDelete,
+  adminSearchWechatId: AdminManage.adminSearchWechatId,
+
+  // ✅ Invites
+  adminInviteCreate: AdminInvites.adminInviteCreate,
+  inviteInboxList: AdminInvites.inviteInboxList,
+  inviteRespond: AdminInvites.inviteRespond,
 
   // Basic
   basicSubmit: Basic.basicSubmit,
@@ -46,18 +71,6 @@ const ROUTES = {
   eventExitSubmit: Exit.eventExitSubmit,
   eventExitResubmit: Exit.eventExitResubmit,
   eventExitCancel: Exit.eventExitCancel,
-
-  // Admin users
-  adminListUsers: AdminUsers.adminListUsers,
-  adminCreateUser: AdminUsers.adminCreateUser,
-  adminDeleteUser: AdminUsers.adminDeleteUser,
-  adminSetStatus: AdminUsers.adminSetStatus,
-  adminUpdateScopes: AdminUsers.adminUpdateScopes,
-
-  // Admin events
-  adminEventsList: AdminEvents.adminEventsList,
-  adminEventGetDetail: AdminEvents.adminEventGetDetail,
-  adminEventReview: AdminEvents.adminEventReview,
 
   // Templates / Waybill
   waybillGenerate: Waybill.waybillGenerate

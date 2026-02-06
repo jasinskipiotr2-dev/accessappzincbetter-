@@ -1,22 +1,11 @@
 // miniprogram/cloud/fake/utils.js
 import { DEV_OPENID_KEY, ROLE, ALLOWED_ROLES } from "./constants";
 
-export function now() {
-  return Date.now();
-}
+export function now() { return Date.now(); }
 
 export function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return [];
   return scopes.map(s => String(s).trim()).filter(Boolean);
-}
-
-export function pick(obj, keys) {
-  const out = {};
-  const src = obj || {};
-  (keys || []).forEach((k) => {
-    if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
-  });
-  return out;
 }
 
 export function assert(cond, msg) {
@@ -59,6 +48,66 @@ export function requireAdminManage(me) {
   }
 }
 
+/** ✅ profile helpers */
+export function normalizeWechatId(v) {
+  return String(v || "").trim();
+}
+
+export function getProfileByOpenid(db, openid) {
+  return (db.user_profiles || []).find(p => p.openid === openid) || null;
+}
+
+export function getProfileByWechatId(db, wechatId) {
+  const w = normalizeWechatId(wechatId);
+  if (!w) return null;
+  return (db.user_profiles || []).find(p => String(p.wechatId || "").trim() === w) || null;
+}
+
+export function ensureProfile(db, { openid, wechatId }) {
+  db.user_profiles = db.user_profiles || [];
+  const oid = String(openid || "").trim();
+  const wid = normalizeWechatId(wechatId);
+  if (!oid) return null;
+
+  let p = db.user_profiles.find(x => x.openid === oid);
+  const t = now();
+
+  if (!p) {
+    p = { openid: oid, wechatId: wid || `wx_${oid}`, created_at: t, updated_at: t };
+    db.user_profiles.push(p);
+  } else {
+    // only update if non-empty and changed
+    if (wid && wid !== String(p.wechatId || "").trim()) {
+      p.wechatId = wid;
+      p.updated_at = t;
+    }
+  }
+  return p;
+}
+
+export function managedRolesFromScopes(scopes) {
+  const set = new Set(normalizeScopes(scopes));
+  return ALLOWED_ROLES.filter(r => set.has(r));
+}
+
+export function isSubsetRoles(childRoles, parentScopes) {
+  const parent = new Set(managedRolesFromScopes(parentScopes));
+  for (const r of (childRoles || [])) {
+    if (!parent.has(String(r))) return false;
+  }
+  return true;
+}
+
+export function getPendingInvitesForOpenid(db, openid) {
+  const oid = String(openid || "").trim();
+  if (!oid) return [];
+  return (db.admin_invites || []).filter(inv =>
+    inv &&
+    inv.status === "pending" &&
+    String(inv.to_openid || "").trim() === oid
+  );
+}
+
 /**
  * 你的 seed/admin bootstrap 會用到
  */
@@ -89,9 +138,6 @@ export function upsertAdmin(db, record) {
   }
 }
 
-/**
- * 從 basic form 推導 name / plate（跟你原檔一致）
- */
 export function deriveNamePlate(role, form) {
   const f = form || {};
   if (role === "logistics") {
@@ -110,9 +156,6 @@ export function deriveNamePlate(role, form) {
   return { name, plate };
 }
 
-/**
- * Admin 可看哪些 role
- */
 export function resolveAllowedRolesForAdmin(me) {
   let allowedRoles = ["logistics", "supplier", "visitor"];
   if (me.role === ROLE.ADMIN) {
