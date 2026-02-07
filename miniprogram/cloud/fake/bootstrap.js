@@ -7,6 +7,25 @@ import { validateBySchema, validateExitForm } from "./validators";
 // ✅ 讀 exit_form schema，用來產生 demo exit form
 const { getExitSchema } = require("../../pages/exit_form/schema");
 
+function ensureSeedAdmin(db, record) {
+  db.admin_users = db.admin_users || [];
+  const openid = String(record.openid || "").trim();
+  if (!openid) return;
+
+  const idx = db.admin_users.findIndex(u => u && u.openid === openid);
+  if (idx >= 0) {
+    // ✅ already exists → DO NOT overwrite role/scopes (so UI edits persist)
+    db.admin_users[idx] = {
+      ...db.admin_users[idx],
+      status: "active"
+    };
+    return;
+  }
+
+  // ✅ not exists → create with defaults
+  upsertAdmin(db, record);
+}
+
 function genDemoValueByKey(key) {
   const k = String(key || "");
 
@@ -423,7 +442,7 @@ export function ensureBootstrap() {
   db.__seed = db.__seed || {};
 
   // SUPER_ADMIN
-  upsertAdmin(db, {
+  ensureSeedAdmin(db, {
     openid: "fake-super-admin",
     role: ROLE.SUPER,
     scopes: [
@@ -440,7 +459,7 @@ export function ensureBootstrap() {
   });
 
   // SENIOR_ADMIN
-  upsertAdmin(db, {
+  ensureSeedAdmin(db, {
     openid: "fake-senior-admin",
     role: ROLE.SENIOR,
     scopes: ["logistics", "supplier", "visitor", "admin_manage", "template_manage", "event_audit"],
@@ -449,7 +468,7 @@ export function ensureBootstrap() {
   });
 
   // sample ADMIN
-  upsertAdmin(db, {
+  ensureSeedAdmin(db, {
     openid: "fake-admin-logistics",
     role: ROLE.ADMIN,
     scopes: ["logistics", "event_audit"],

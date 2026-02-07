@@ -1,5 +1,5 @@
 // miniprogram/cloud/fake/handlers/admin_manage.js
-import { ROLE } from "../constants";
+import { ROLE, ALLOWED_ROLES } from "../constants";
 import {
   requireAdmin,
   requireAdminManage,
@@ -7,9 +7,18 @@ import {
   normalizeScopes,
   managedRolesFromScopes,
   getProfileByOpenid,
-  getProfileByWechatId,
-  isSubsetRoles
+  getProfileByWechatId
 } from "../utils";
+
+function toSet(arr) {
+  return new Set((arr || []).map(String));
+}
+
+function intersect(a, b) {
+  const A = toSet(a);
+  for (const x of (b || [])) if (A.has(String(x))) return true;
+  return false;
+}
 
 export async function adminManageList(ctx) {
   const { db, requesterOpenid } = ctx;
@@ -17,11 +26,28 @@ export async function adminManageList(ctx) {
   const me = requireAdmin(db, requesterOpenid);
   requireAdminManage(me);
 
+  const myManaged = managedRolesFromScopes(me.scopes || []);
+
   let list = (db.admin_users || []).filter(u => u && u.status === "active");
 
-  // Senior can only see self + ADMIN
+  // ---- Role-level visibility (existing rule) ----
   if (me.role === ROLE.SENIOR) {
+    // Senior can only see self + ADMIN
     list = list.filter(u => u.openid === me.openid || u.role === ROLE.ADMIN);
+  } else if (me.role === ROLE.ADMIN) {
+    // Admin: can only see self (role-level). We'll still allow showing peers by managed-scope overlap,
+    // but Admin cannot edit anyway. If you want "admin_manage" admins to see peers, keep it.
+    // (Requirement says: admin sees subset within scope. We'll allow it.)
+  }
+
+  // ---- Managed-roles scope visibility (NEW) ----
+  // SUPER sees all (no filtering)
+  if (me.role !== ROLE.SUPER) {
+    list = list.filter(u => {
+      if (u.openid === me.openid) return true;
+      const targetManaged = managedRolesFromScopes(u.scopes || []);
+      return intersect(targetManaged, myManaged);
+    });
   }
 
   // attach wechatId + managed_roles for display
@@ -40,7 +66,11 @@ export async function adminManageList(ctx) {
     return String(a.wechatId || a.openid).localeCompare(String(b.wechatId || b.openid));
   });
 
-  return { ok: true, admins };
+  return {
+    ok: true,
+    admins,
+    myManaged // optional: useful for debugging/UI, harmless
+  };
 }
 
 export async function adminManageUpdate(ctx) {
@@ -58,29 +88,46 @@ export async function adminManageUpdate(ctx) {
 
   const target = (db.admin_users || []).find(u => u && u.openid === openid);
   if (!target) throw new Error("User not found");
-
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
 
-  // role constraints
+  // ---- role constraints (existing) ----
   if (nextRole) {
     if (nextRole === ROLE.SUPER) throw new Error("Invalid role");
     if (!canManageRole(me.role, nextRole)) throw new Error("Permission denied");
     target.role = nextRole;
   } else {
-    // if no role change, still need permission to edit this target
     if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
   }
 
-  // scope constraints: managed_roles must be subset of me scopes (for role scopes)
-  if (!isSubsetRoles(managed_roles, me.scopes || [])) {
-    throw new Error("managed_roles must be a subset of your scopes");
+  // ---- scope constraints (NEW: partial-edit with locks) ----
+  const myManaged = managedRolesFromScopes(me.scopes || []);
+  const editableSet = me.role === ROLE.SUPER ? new Set(ALLOWED_ROLES) : new Set(myManaged);
+
+  // Reject any attempt to modify roles outside editable set
+  for (const r of managed_roles) {
+    const k = String(r);
+    if (!editableSet.has(k)) {
+      throw new Error(`Cannot modify role: ${k}`);
+    }
   }
 
-  // keep non-role scopes (like admin_manage/event_audit/template_manage) untouched unless you want to manage them too
-  const keep = normalizeScopes(target.scopes).filter(s => !["logistics","supplier","visitor"].includes(s));
-  const nextScopes = [...keep, ...managed_roles];
+  const targetScopesNorm = normalizeScopes(target.scopes);
+  const targetManagedCurrent = managedRolesFromScopes(targetScopesNorm);
 
-  target.scopes = normalizeScopes(nextScopes);
+  const keepNonRoleScopes = targetScopesNorm.filter(s => !ALLOWED_ROLES.includes(String(s)));
+  const keepUneditableRoleScopes = targetManagedCurrent.filter(r => !editableSet.has(String(r)));
+
+  // what requester wants (editable roles only)
+  const nextEditableRoles = managed_roles.filter(r => editableSet.has(String(r)));
+
+  // final role scopes = (uneditable existing) + (editable requested)
+  const nextRoleScopes = Array.from(new Set([...keepUneditableRoleScopes, ...nextEditableRoles]));
+
+  if (nextRoleScopes.length === 0) {
+    throw new Error("Admin must manage at least one role");
+  }
+
+  target.scopes = normalizeScopes([...keepNonRoleScopes, ...nextRoleScopes]);
 
   setDb(db);
   return { ok: true };
@@ -102,11 +149,20 @@ export async function adminManageDelete(ctx) {
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
+  // NEW: managed-role scope visibility also applies to delete (non-super)
+  if (me.role !== ROLE.SUPER) {
+    const myManaged = managedRolesFromScopes(me.scopes || []);
+    const targetManaged = managedRolesFromScopes(target.scopes || []);
+    const hasOverlap = intersect(targetManaged, myManaged);
+    if (!hasOverlap) throw new Error("Permission denied");
+  }
+
   db.admin_users.splice(idx, 1);
   setDb(db);
   return { ok: true };
 }
 
+// 保留：如果你之後還要 wechatId search（目前 invite 已不用）也可留著
 export async function adminSearchWechatId(ctx) {
   const { db, data, requesterOpenid } = ctx;
 

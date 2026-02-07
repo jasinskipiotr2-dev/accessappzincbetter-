@@ -1,9 +1,21 @@
 // miniprogram/pages/admin_manage/admin_manage.js
 import { callFunction } from "../../cloud/index";
 
+const ROLE_KEYS = ["logistics", "supplier", "visitor"];
+
 function canManageRole(requesterRole, targetRole) {
   if (requesterRole === "SUPER_ADMIN") return targetRole === "SENIOR_ADMIN" || targetRole === "ADMIN";
   if (requesterRole === "SENIOR_ADMIN") return targetRole === "ADMIN";
+  return false;
+}
+
+function toSet(arr) {
+  return new Set((arr || []).map(String));
+}
+
+function hasOverlap(a, b) {
+  const A = toSet(a);
+  for (const x of (b || [])) if (A.has(String(x))) return true;
   return false;
 }
 
@@ -11,13 +23,14 @@ Page({
   data: {
     admins: [],
     meRole: "ADMIN",
+    myManaged: [],
 
     editOpen: false,
     editOpenid: "",
     roleOptions: [],
     editRoleIndex: 0,
 
-    managedRoleOptions: [] // [{key, checked}]
+    managedRoleOptions: [] // [{key, checked, disabled}]
   },
 
   async onShow() {
@@ -27,7 +40,10 @@ Page({
       return;
     }
 
-    this.setData({ meRole: String(auth.role || "ADMIN") });
+    const meRole = String(auth.role || "ADMIN");
+    const myManaged = (auth.scopes || []).filter(x => ROLE_KEYS.includes(String(x)));
+
+    this.setData({ meRole, myManaged });
 
     this.initRoleOptions();
     await this.reloadAdmins();
@@ -57,24 +73,31 @@ Page({
     this.setData({ roleOptions: opts, editRoleIndex: 0 });
   },
 
-  // ✅ Refresh button handler (bindtap="onReloadTap")
   onReloadTap() {
     this.reloadAdmins();
   },
 
-  // ✅ The real loader (no name collision)
   async reloadAdmins() {
     try {
       const r = await callFunction({ name: "adminManageList", data: {} });
+
       const meRole = this.data.meRole;
       const auth = wx.getStorageSync("auth") || {};
       const myOpenid = String(auth.openid || "");
+      const myManaged = this.data.myManaged || [];
 
       const admins = (r.admins || []).map((a) => {
         const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
         const managed_roles_text = roles.length ? roles.join(", ") : "-";
 
-        const canEdit = a.openid !== myOpenid && canManageRole(meRole, a.role);
+        // canEdit still depends on role hierarchy AND not self
+        let canEdit = a.openid !== myOpenid && canManageRole(meRole, a.role);
+
+        // If you want an extra safety guard: require overlap for non-super
+        if (meRole !== "SUPER_ADMIN" && canEdit) {
+          canEdit = hasOverlap(roles, myManaged);
+        }
+
         const canDelete = canEdit;
 
         return { ...a, managed_roles_text, canEdit, canDelete };
@@ -99,11 +122,21 @@ Page({
     let idx = roleOptions.findIndex((x) => x.value === admin.role);
     if (idx < 0) idx = 0;
 
+    const meRole = this.data.meRole;
+    const myManagedSet = toSet(this.data.myManaged || []);
     const managed = new Set(Array.isArray(admin.managed_roles) ? admin.managed_roles : []);
-    const managedRoleOptions = ["logistics", "supplier", "visitor"].map((k) => ({
-      key: k,
-      checked: managed.has(k)
-    }));
+
+    // disabled rule:
+    // - SUPER can edit all roles
+    // - Non-SUPER: only roles within myManaged are editable; others disabled
+    const managedRoleOptions = ROLE_KEYS.map((k) => {
+      const disabled = meRole !== "SUPER_ADMIN" && !myManagedSet.has(k);
+      return {
+        key: k,
+        checked: managed.has(k),
+        disabled
+      };
+    });
 
     this.setData({
       editOpen: true,
@@ -122,28 +155,36 @@ Page({
     this.setData({ editRoleIndex: idx });
   },
 
-  // ✅ checkbox-group change gives selected array
   onManagedRolesChange(e) {
     const val = (e && e.detail && e.detail.value) || [];
     const selected = new Set(val.map(String));
-    const next = (this.data.managedRoleOptions || []).map((x) => ({
-      ...x,
-      checked: selected.has(x.key)
-    }));
+
+    // disabled ones won't change anyway, but we keep them stable
+    const next = (this.data.managedRoleOptions || []).map((x) => {
+      if (x.disabled) return x;
+      return { ...x, checked: selected.has(x.key) };
+    });
+
     this.setData({ managedRoleOptions: next });
   },
 
   async saveEdit() {
     const openid = String(this.data.editOpenid || "").trim();
-    const role = (this.data.roleOptions[this.data.editRoleIndex] || {}).value || "ADMIN";
-    const managed_roles = (this.data.managedRoleOptions || []).filter((x) => x.checked).map((x) => x.key);
-
     if (!openid) {
       wx.showToast({ title: "Missing openid", icon: "none" });
       return;
     }
 
-    if (managed_roles.length === 0) {
+    const role = (this.data.roleOptions[this.data.editRoleIndex] || {}).value || "ADMIN";
+
+    // ✅ Only send editable roles to backend.
+    // Backend will keep uneditable roles unchanged.
+    const editableSelected = (this.data.managedRoleOptions || [])
+      .filter((x) => !x.disabled && x.checked)
+      .map((x) => x.key);
+
+    // SUPER must ensure at least 1 role overall (since SUPER can edit all, editableSelected is the full set)
+    if (this.data.meRole === "SUPER_ADMIN" && editableSelected.length === 0) {
       wx.showToast({ title: "Select at least one managed role", icon: "none" });
       return;
     }
@@ -151,7 +192,7 @@ Page({
     try {
       await callFunction({
         name: "adminManageUpdate",
-        data: { openid, role, managed_roles }
+        data: { openid, role, managed_roles: editableSelected }
       });
 
       wx.showToast({ title: "Saved", icon: "success" });
@@ -183,7 +224,5 @@ Page({
     });
   },
 
-  onLogout() {
-    // top-bar handles it
-  }
+  onLogout() {}
 });

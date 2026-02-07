@@ -95,7 +95,7 @@
       <checkbox-group bindchange="onManagedRolesChange">
         <view class="am-checks">
           <label wx:for="{{managedRoleOptions}}" wx:key="key" class="am-check">
-            <checkbox value="{{item.key}}" checked="{{item.checked}}" />
+            <checkbox value="{{item.key}}" checked="{{item.checked}}" disabled="{{item.disabled}}" />
             <text class="am-check-text">{{item.key}}</text>
           </label>
         </view>
