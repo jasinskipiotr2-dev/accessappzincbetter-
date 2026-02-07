@@ -94,15 +94,6 @@ function requireAdminManage(me) {
   if (!scopes.includes("admin_manage")) throw new Error("Permission denied");
 }
 
-function getAllowedRolesForAdmin(me) {
-  let allowedRoles = ["logistics", "supplier", "visitor"];
-  if (me.role === ROLE.ADMIN) {
-    allowedRoles = allowedRoles.filter((r) => (me.scopes || []).includes(r));
-    if (allowedRoles.length === 0) throw new Error("Permission denied");
-  }
-  return allowedRoles;
-}
-
 async function safeGetOneById(collection, id) {
   try {
     const r = await db.collection(collection).doc(id).get();
@@ -447,6 +438,232 @@ async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
   return Buffer.from(bytes);
 }
 
+function normalizeManagedRoles(roles) {
+  if (!Array.isArray(roles)) return [];
+  const set = new Set();
+  const out = [];
+  roles.forEach((r) => {
+    const v = String(r || "").trim();
+    if (!v) return;
+    if (!ALLOWED_ROLES.includes(v)) return;
+    if (set.has(v)) return;
+    set.add(v);
+    out.push(v);
+  });
+  return out;
+}
+
+function managedRolesFromScopes(scopes) {
+  const set = new Set(normalizeScopes(scopes));
+  return ALLOWED_ROLES.filter((r) => set.has(r));
+}
+
+function uniq(list) {
+  const set = new Set();
+  const out = [];
+  (list || []).forEach((x) => {
+    const v = String(x || "").trim();
+    if (!v) return;
+    if (set.has(v)) return;
+    set.add(v);
+    out.push(v);
+  });
+  return out;
+}
+
+// -------------------------
+// user_profiles helpers (REAL)
+// -------------------------
+function normalizeWechatId(v) {
+  return String(v || "").trim();
+}
+
+async function getProfileByOpenid(openid) {
+  const oid = String(openid || "").trim();
+  if (!oid) return null;
+  try {
+    const r = await db.collection("user_profiles").where({ openid: oid }).limit(1).get();
+    return (r.data && r.data[0]) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function getProfileByWechatId(wechatId) {
+  const w = normalizeWechatId(wechatId);
+  if (!w) return null;
+  try {
+    const r = await db.collection("user_profiles").where({ wechatId: w }).limit(1).get();
+    return (r.data && r.data[0]) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function ensureProfile({ openid, wechatId }) {
+  const oid = String(openid || "").trim();
+  const wid = normalizeWechatId(wechatId);
+  if (!oid) return null;
+
+  const t = now();
+  const defaultWechatId = wid || `wx_${oid}`;
+
+  const existing = await getProfileByOpenid(oid);
+  if (!existing) {
+    try {
+      await db.collection("user_profiles").add({
+        data: {
+          openid: oid,
+          wechatId: defaultWechatId,
+          created_at: t,
+          updated_at: t
+        }
+      });
+    } catch (e) {}
+    return { openid: oid, wechatId: defaultWechatId };
+  }
+
+  if (wid && String(existing.wechatId || "").trim() !== wid) {
+    try {
+      await db.collection("user_profiles").doc(existing._id).update({
+        data: { wechatId: wid, updated_at: t }
+      });
+    } catch (e) {}
+    return { ...existing, wechatId: wid };
+  }
+
+  return existing;
+}
+
+// -------------------------
+// upsertAdmin (REAL) - keep scopes + managed_roles consistent
+// -------------------------
+async function upsertAdmin(record) {
+  const openid = String(record.openid || "").trim();
+  if (!openid) return;
+
+  const role = String(record.role || ROLE.ADMIN).trim();
+
+  const incomingScopes = normalizeScopes(record.scopes);
+  const incomingManaged = normalizeManagedRoles(record.managed_roles);
+
+  let finalManaged = [];
+  if (role === ROLE.SUPER || role === ROLE.SENIOR) {
+    finalManaged = ALLOWED_ROLES.slice();
+  } else {
+    finalManaged = incomingManaged.length > 0 ? incomingManaged : managedRolesFromScopes(incomingScopes);
+  }
+
+  const finalScopes = uniq([...(incomingScopes || []), ...(finalManaged || [])]);
+
+  const fixed = {
+    openid,
+    role,
+    scopes: finalScopes,
+    managed_roles: finalManaged,
+    status: record.status || "active",
+    created_at: record.created_at || now(),
+    created_by: record.created_by || "system",
+    updated_at: now()
+  };
+
+  // find existing
+  const q = await db.collection("admin_users").where({ openid }).limit(1).get();
+  const exists = (q.data && q.data[0]) || null;
+
+  if (exists) {
+    await db.collection("admin_users").doc(exists._id).update({
+      data: {
+        ...fixed,
+        created_at: exists.created_at || fixed.created_at,
+        created_by: exists.created_by || fixed.created_by
+      }
+    });
+  } else {
+    await db.collection("admin_users").add({ data: fixed });
+  }
+}
+
+// -------------------------
+// Allowed roles for admin (REAL) - align FAKE
+// -------------------------
+function getAllowedRolesForAdmin(me) {
+  // SUPER/SENIOR: full access
+  if (me.role === ROLE.SUPER || me.role === ROLE.SENIOR) return ALLOWED_ROLES.slice();
+
+  // ADMIN: prefer managed_roles
+  const mr = normalizeManagedRoles(me.managed_roles);
+  if (mr.length > 0) return mr;
+
+  // fallback: derive from scopes
+  const fromScopes = managedRolesFromScopes(me.scopes || []);
+  if (fromScopes.length === 0) throw new Error("Permission denied");
+  return fromScopes;
+}
+
+function genInviteCode() {
+  const a = Math.random().toString(36).slice(2, 8);
+  const b = Math.random().toString(36).slice(2, 8);
+  return (a + b).toUpperCase();
+}
+function normalizeCode(code) {
+  return String(code || "").trim().toUpperCase();
+}
+
+function isSubsetRoles(childRoles, parentScopes) {
+  const parent = new Set(managedRolesFromScopes(parentScopes));
+  for (const r of childRoles || []) {
+    if (!parent.has(String(r))) return false;
+  }
+  return true;
+}
+
+function canManageRoleForInvite(me, target_role) {
+  if (target_role === ROLE.SUPER) return false;
+  return canManageRole(me.role, target_role);
+}
+
+// ✅ 只允許 inviter 具有 admin_manage 才能下放 admin_manage（與 fake 一致）
+async function inviterCanGrantAdminManage(inviterOpenid) {
+  const oid = String(inviterOpenid || "").trim();
+  if (!oid) return false;
+  try {
+    const r = await db.collection("admin_users").where({ openid: oid, status: "active" }).limit(1).get();
+    const inviter = (r.data && r.data[0]) || null;
+    if (!inviter) return false;
+    return Array.isArray(inviter.scopes) && inviter.scopes.includes("admin_manage");
+  } catch (e) {
+    return false;
+  }
+}
+
+function toSet(arr) {
+  return new Set((arr || []).map((x) => String(x)));
+}
+function hasOverlap(a, b) {
+  const A = toSet(a);
+  for (const x of (b || [])) if (A.has(String(x))) return true;
+  return false;
+}
+
+// roles = managed_roles 優先；若空才從 scopes 推回來（相容舊資料）
+function readManagedRoles(adminUser) {
+  const mr = normalizeManagedRoles(adminUser && adminUser.managed_roles);
+  if (mr.length > 0) return mr;
+  return managedRolesFromScopes((adminUser && adminUser.scopes) || []);
+}
+
+function splitScopes(scopes) {
+  const norm = normalizeScopes(scopes);
+  const roleScopes = norm.filter((s) => ALLOWED_ROLES.includes(String(s)));
+  const funcScopes = norm.filter((s) => !ALLOWED_ROLES.includes(String(s)));
+  return { funcScopes, roleScopes };
+}
+
+function rankRole(r) {
+  return r === ROLE.SUPER ? 0 : r === ROLE.SENIOR ? 1 : 2;
+}
+
 
 exports.main = async (event, context) => {
   const wxContext = cloud.getWXContext();
@@ -462,15 +679,49 @@ exports.main = async (event, context) => {
       // -------------------------
       case "authLogin": {
         try {
+          // ensure profile exists (wechatId simulation)
+          const defaultWechatId = `wx_${openid}`;
+          await ensureProfile({ openid, wechatId: defaultWechatId });
+          const profile = await getProfileByOpenid(openid);
+          const wechatId = profile ? (profile.wechatId || defaultWechatId) : defaultWechatId;
+      
           const me = await findMe(openid);
-          if (me) return { openid, isAdmin: true, role: me.role, scopes: me.scopes || [] };
-          return { openid, isAdmin: false, role: ROLE.USER, scopes: [] };
+      
+          if (me) {
+            const scopes = Array.isArray(me.scopes) ? me.scopes : [];
+            const managed_roles =
+              normalizeManagedRoles(me.managed_roles).length > 0
+                ? normalizeManagedRoles(me.managed_roles)
+                : managedRolesFromScopes(scopes);
+      
+            // pendingInvite：fake 目前其實沒有有效 to_openid 綁定，所以這裡先固定 false
+            return {
+              openid,
+              wechatId,
+              isAdmin: true,
+              role: me.role,
+              scopes,
+              managed_roles,
+              pendingInvite: false
+            };
+          }
+      
+          return {
+            openid,
+            wechatId,
+            isAdmin: false,
+            role: ROLE.USER,
+            scopes: [],
+            managed_roles: [],
+            pendingInvite: false
+          };
         } catch (e) {
           const msg = String((e && (e.errMsg || e.message)) || "");
           console.error("[authLogin] error:", e);
-
+      
           if (msg.includes("DATABASE_COLLECTION_NOT_EXIST") || msg.includes("collection not exists")) {
-            return { openid, isAdmin: false, role: ROLE.USER, scopes: [] };
+            // collection missing -> treat as fresh env
+            return { openid, isAdmin: false, role: ROLE.USER, scopes: [], managed_roles: [], pendingInvite: false };
           }
           throw e;
         }
@@ -1324,6 +1575,335 @@ exports.main = async (event, context) => {
         });
       
         return { ok: true, ready: true, fileID, tempFileURL: tempFileURL || "", cloudPath };
+      }
+
+      case "eventResubmit": {
+        const role = String(data.role || "").trim();
+        const eventId = String(data.eventId || "").trim();
+        const basicFormId = String(data.basicFormId || "").trim();
+        const safetyAgreementId = String(data.safetyAgreementId || "").trim();
+      
+        requireRole(role);
+        assert(eventId, "Missing eventId");
+        assert(basicFormId && safetyAgreementId, "Missing basicFormId or safetyAgreementId");
+      
+        const ev = await safeGetOneById("events", eventId);
+        if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
+      
+        const st = String(ev.status || "");
+        if (st !== "entry_rejected") {
+          throw new Error("Resubmit is only allowed when entry is rejected");
+        }
+      
+        const bf = await safeGetOneById("basic_forms", basicFormId);
+        if (!bf || bf.openid !== openid || bf.role !== role) throw new Error("Basic form not found");
+      
+        const sa = await safeGetOneById("safety_agreements", safetyAgreementId);
+        if (!sa || sa.openid !== openid || sa.role !== role) throw new Error("Safety agreement not found");
+      
+        const np = deriveNamePlate(role, bf.form || {});
+        const summary =
+          bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
+            ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
+            : (ev.summary || "");
+      
+        await db.collection("events").doc(eventId).update({
+          data: {
+            basicFormId,
+            safetyAgreementId,
+            personName: np.name,
+            plateNumber: np.plate,
+            summary,
+            status: "entry_pending",
+            updated_at: now()
+          }
+        });
+      
+        await db.collection("event_records").add({
+          data: {
+            event_id: eventId,
+            ts: now(),
+            created_at: now(),
+            actor: openid,
+            action: "resubmit",
+            msg: "RESUBMIT: entry_rejected -> entry_pending"
+          }
+        });
+      
+        return { ok: true };
+      }
+
+      case "adminInviteCreate": {
+        const me = requireAdmin(await findMe(openid));
+        requireAdminManage(me);
+      
+        const payload = data || {};
+        const target_role = String(payload.target_role || "").trim();
+        const managed_roles_raw = Array.isArray(payload.managed_roles) ? payload.managed_roles.map(String) : [];
+      
+        if (!target_role) throw new Error("Missing target_role");
+        if (!canManageRoleForInvite(me, target_role)) throw new Error("Permission denied");
+      
+        const managed_roles = normalizeManagedRoles(managed_roles_raw);
+        if (managed_roles.length === 0) throw new Error("managed_roles is required");
+      
+        // 必須是我的 scopes 子集合（與 fake 一致）
+        if (!isSubsetRoles(managed_roles, me.scopes || [])) {
+          throw new Error("managed_roles must be a subset of your scopes");
+        }
+      
+        // generate unique code (best effort)
+        let invite_code = "";
+        for (let i = 0; i < 5; i++) {
+          const c = genInviteCode();
+          const dup = await db
+            .collection("admin_invites")
+            .where({ invite_code: normalizeCode(c), status: "pending" })
+            .limit(1)
+            .get();
+          if (!dup.data || dup.data.length === 0) {
+            invite_code = normalizeCode(c);
+            break;
+          }
+        }
+        if (!invite_code) throw new Error("Failed to generate invite code");
+      
+        const t = now();
+      
+        await db.collection("admin_invites").add({
+          data: {
+            created_at: t,
+            updated_at: t,
+            from_openid: me.openid,
+      
+            invite_code,
+            target_role,
+            managed_roles,
+      
+            status: "pending",
+            responded_at: 0,
+      
+            redeemed_by: "",
+            redeemed_at: 0,
+      
+            expires_at: t + 24 * 60 * 60 * 1000
+          }
+        });
+      
+        const path = `/pages/admin_invite_accept/admin_invite_accept?ic=${invite_code}`;
+        return { ok: true, invite_code, path };
+      }
+      
+      case "inviteGetByCode": {
+        const payload = data || {};
+        const invite_code = normalizeCode(payload.invite_code);
+        if (!invite_code) throw new Error("Missing invite_code");
+      
+        const q = await db.collection("admin_invites").where({ invite_code }).limit(1).get();
+        const inv = (q.data && q.data[0]) || null;
+        if (!inv) return { ok: true, found: false };
+      
+        const t = now();
+        if (inv.expires_at && t > inv.expires_at) return { ok: true, found: false };
+        if (inv.status !== "pending") return { ok: true, found: false };
+      
+        return {
+          ok: true,
+          found: true,
+          invite: {
+            from_openid: inv.from_openid,
+            target_role: inv.target_role,
+            managed_roles: Array.isArray(inv.managed_roles) ? inv.managed_roles : [],
+            created_at: inv.created_at
+          }
+        };
+      }
+      
+      case "inviteRedeemCode": {
+        const payload = data || {};
+        const invite_code = normalizeCode(payload.invite_code);
+        const decision = String(payload.decision || "").trim(); // accept | reject
+      
+        if (!invite_code) throw new Error("Missing invite_code");
+        if (!(decision === "accept" || decision === "reject")) throw new Error("Invalid decision");
+      
+        const q = await db.collection("admin_invites").where({ invite_code }).limit(1).get();
+        const inv = (q.data && q.data[0]) || null;
+        if (!inv) throw new Error("Invite not found");
+        if (inv.status !== "pending") throw new Error("Invite already used");
+        if (inv.expires_at && now() > inv.expires_at) throw new Error("Invite expired");
+      
+        const t = now();
+      
+        await db.collection("admin_invites").doc(inv._id).update({
+          data: {
+            updated_at: t,
+            responded_at: t,
+            redeemed_by: String(openid || ""),
+            redeemed_at: t,
+            status: decision === "accept" ? "accepted" : "rejected"
+          }
+        });
+      
+        if (decision === "accept") {
+          const managed_roles = normalizeManagedRoles(inv.managed_roles || []);
+          if (managed_roles.length === 0) throw new Error("Invite managed_roles invalid");
+      
+          const extraScopes = [];
+          if (await inviterCanGrantAdminManage(inv.from_openid)) {
+            extraScopes.push("admin_manage");
+          }
+      
+          await upsertAdmin({
+            openid,
+            role: inv.target_role,
+            managed_roles,                 // ✅ MUST
+            scopes: ["event_audit", ...extraScopes],
+            status: "active",
+            created_by: inv.from_openid
+          });
+      
+          await ensureProfile({ openid, wechatId: `wx_${openid}` });
+        }
+      
+        return { ok: true, status: decision === "accept" ? "accepted" : "rejected" };
+      }
+
+      case "adminManageList": {
+        const me = requireAdmin(await findMe(openid));
+        requireAdminManage(me);
+      
+        const myManaged = readManagedRoles(me);
+      
+        let res = await db.collection("admin_users").where({ status: "active" }).limit(200).get();
+        let list = res.data || [];
+      
+        // Role-level visibility (same as fake)
+        if (me.role === ROLE.SENIOR) {
+          list = list.filter((u) => u.openid === me.openid || u.role === ROLE.ADMIN);
+        } else if (me.role === ROLE.ADMIN) {
+          // 你 fake 註解說可更嚴格；這裡保持「可見重疊 managed roles」的設計
+        }
+      
+        // Managed-roles overlap visibility for non-super
+        if (me.role !== ROLE.SUPER) {
+          list = list.filter((u) => {
+            if (u.openid === me.openid) return true;
+            const targetManaged = readManagedRoles(u);
+            return hasOverlap(targetManaged, myManaged);
+          });
+        }
+      
+        // attach wechatId + managed_roles
+        const admins = [];
+        for (const u of list) {
+          const p = await getProfileByOpenid(u.openid);
+          const wechatId = p ? (p.wechatId || "") : "";
+          admins.push({ ...u, wechatId, managed_roles: readManagedRoles(u) });
+        }
+      
+        admins.sort((a, b) => {
+          const ra = rankRole(a.role), rb = rankRole(b.role);
+          if (ra !== rb) return ra - rb;
+          return String(a.wechatId || a.openid).localeCompare(String(b.wechatId || b.openid));
+        });
+      
+        return { ok: true, admins, myManaged };
+      }
+      
+      case "adminManageUpdate": {
+        const me = requireAdmin(await findMe(openid));
+        requireAdminManage(me);
+      
+        const payload = data || {};
+        const targetOpenid = String(payload.openid || "").trim();
+        const nextRole = String(payload.role || "").trim();
+        const requestedManagedRoles = Array.isArray(payload.managed_roles) ? payload.managed_roles.map(String) : [];
+      
+        if (!targetOpenid) throw new Error("Missing openid");
+      
+        const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
+        const target = (q.data && q.data[0]) || null;
+        if (!target) throw new Error("User not found");
+        if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
+      
+        // role constraints
+        let patchedRole = target.role;
+        if (nextRole) {
+          if (nextRole === ROLE.SUPER) throw new Error("Invalid role");
+          if (!canManageRole(me.role, nextRole)) throw new Error("Permission denied");
+          patchedRole = nextRole;
+        } else {
+          if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
+        }
+      
+        const myManaged = readManagedRoles(me);
+        const editableSet = me.role === ROLE.SUPER ? new Set(ALLOWED_ROLES) : new Set(myManaged);
+      
+        // normalize requested roles
+        const requested = normalizeManagedRoles(requestedManagedRoles);
+      
+        for (const r of requested) {
+          if (!editableSet.has(String(r))) throw new Error(`Cannot modify role: ${r}`);
+        }
+      
+        const targetManagedCurrent = readManagedRoles(target);
+        const locked = targetManagedCurrent.filter((r) => !editableSet.has(String(r)));
+        const nextManaged = Array.from(new Set([...locked, ...requested]));
+      
+        if (nextManaged.length === 0) throw new Error("Admin must manage at least one role");
+      
+        const { funcScopes } = splitScopes(target.scopes);
+      
+        const nextScopes = normalizeScopes([...funcScopes, ...nextManaged]);
+      
+        await db.collection("admin_users").doc(target._id).update({
+          data: {
+            role: patchedRole,
+            managed_roles: nextManaged,
+            scopes: nextScopes,
+            updated_at: now()
+          }
+        });
+      
+        return { ok: true };
+      }
+      
+      case "adminManageDelete": {
+        const me = requireAdmin(await findMe(openid));
+        requireAdminManage(me);
+      
+        const targetOpenid = String((data && data.openid) || "").trim();
+        if (!targetOpenid) throw new Error("Missing openid");
+      
+        const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
+        const target = (q.data && q.data[0]) || null;
+        if (!target) throw new Error("User not found");
+      
+        if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
+        if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
+      
+        if (me.role !== ROLE.SUPER) {
+          const myManaged = readManagedRoles(me);
+          const targetManaged = readManagedRoles(target);
+          if (!hasOverlap(targetManaged, myManaged)) throw new Error("Permission denied");
+        }
+      
+        await db.collection("admin_users").doc(target._id).remove();
+        return { ok: true };
+      }
+      
+      case "adminSearchWechatId": {
+        const me = requireAdmin(await findMe(openid));
+        requireAdminManage(me);
+      
+        const qid = String((data && data.wechatId) || "").trim();
+        if (!qid) return { ok: true, found: false };
+      
+        const p = await getProfileByWechatId(qid);
+        if (!p) return { ok: true, found: false };
+      
+        return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };
       }
 
       default:
