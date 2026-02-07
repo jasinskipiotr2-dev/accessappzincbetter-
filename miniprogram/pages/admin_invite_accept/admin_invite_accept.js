@@ -39,6 +39,22 @@ function formatManagedRolesText(inv, i18n) {
   return roles.map((k) => roleKeyToLabel(k, i18n)).join(", ");
 }
 
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+
+  // 常見：auth.role === 'ADMIN' / 'USER'
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN") return true;
+
+  // 你專案可能用 roles / is_admin
+  if (auth.is_admin === true) return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  if (roles.map((x) => String(x).toUpperCase()).includes("ADMIN")) return true;
+
+  return false;
+}
+
 Page({
   data: {
     i18n: buildI18n("admin_invite_accept"),
@@ -128,20 +144,40 @@ Page({
 
       if (decision === "accept") {
         wx.showToast({ title: i18n.toastAccepted || "Accepted", icon: "success" });
-        wx.reLaunch({ url: "/pages/admin_home/admin_home" });
-        return;
+      } else {
+        wx.showToast({ title: i18n.toastRejected || "Rejected", icon: "success" });
       }
 
-      wx.showToast({ title: i18n.toastRejected || "Rejected", icon: "success" });
-      wx.reLaunch({ url: "/pages/user_home/user_home" });
+      const isAdmin = isAdminFromAuth(auth);
+      wx.reLaunch({
+        url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
+      });
     } catch (err) {
       wx.showToast({ title: err.message || i18n.toastFailed || "Failed", icon: "none" });
       this.setData({ acting: false });
     }
   },
 
+  async reLoginAndGoHome() {
+    const i18n = this.data.i18n || {};
+    try {
+      const auth = await callFunction({ name: "authLogin", data: {} });
+      wx.setStorageSync("auth", auth);
+      syncAuthToGlobal(auth);
+
+      const isAdmin = isAdminFromAuth(auth);
+      wx.reLaunch({
+        url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
+      });
+    } catch (e) {
+      // 如果連 authLogin 都失敗，就回 login
+      wx.showToast({ title: e.message || i18n.toastFailed || "Failed", icon: "none" });
+      wx.redirectTo({ url: "/pages/login/login" });
+    }
+  },
+
   goHome() {
-    wx.reLaunch({ url: "/pages/user_home/user_home" });
+    this.reLoginAndGoHome();
   },
 
   onLogout() {}
