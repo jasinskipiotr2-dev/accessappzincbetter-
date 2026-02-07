@@ -81,6 +81,8 @@ export async function devGenerateUserOpenid(ctx) {
   db.dev_user_openids.unshift(openid);
   db.dev_user_openids = db.dev_user_openids.slice(0, DB_CAP.dev_user_openids);
 
+  ensureProfile(db, { openid, wechatId: `wx_${openid}` });
+
   setDb(db);
   wx.setStorageSync("DEV_CURRENT_OPENID", openid);
   return { ok: true, openid };

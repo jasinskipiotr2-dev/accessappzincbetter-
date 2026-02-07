@@ -4,37 +4,49 @@
     id="topbar"
     title="Admin Invitation"
     showHome="{{true}}"
-    homeUrl="/pages/user_home/user_home"
+    homeUrl="/pages/admin_home/admin_home"
     bind:logout="onLogout"
   />
 
   <view class="aia-content">
-    <view wx:if="{{invites.length===0}}" class="aia-empty-card">
-      <text class="aia-empty-text">No pending invitations.</text>
+    <!-- invalid / missing -->
+    <view wx:if="{{status==='invalid'}}" class="aia-empty-card">
+      <text class="aia-empty-text">Invalid or expired invitation.</text>
       <button type="primary" bindtap="goHome">Go Home</button>
     </view>
 
-    <view wx:for="{{invites}}" wx:key="_id" class="aia-card">
+    <!-- loading -->
+    <view wx:if="{{status==='loading'}}" class="aia-empty-card">
+      <text class="aia-empty-text">Loading invitation...</text>
+    </view>
+
+    <!-- ready -->
+    <view wx:if="{{status==='ready'}}" class="aia-card">
       <view class="aia-row">
         <text class="aia-label">From</text>
-        <text class="aia-value">{{item.from_openid}}</text>
+        <text class="aia-value">{{invite.from_openid}}</text>
       </view>
 
       <view class="aia-row">
         <text class="aia-label">Role</text>
-        <text class="aia-value">{{item.target_role}}</text>
+        <text class="aia-value">{{invite.target_role}}</text>
       </view>
 
       <view class="aia-row">
         <text class="aia-label">Managed</text>
-        <text class="aia-value">{{item.managed_roles_text}}</text>
+        <text class="aia-value">{{invite.managed_roles_text}}</text>
+      </view>
+
+      <view class="aia-row">
+        <text class="aia-label">Invite Code</text>
+        <text class="aia-value">{{invite_code}}</text>
       </view>
 
       <view class="aia-ops">
-        <button size="mini" type="primary" bindtap="respond" data-id="{{item._id}}" data-decision="accept">
+        <button size="mini" type="primary" bindtap="accept" loading="{{acting}}" disabled="{{acting}}">
           Accept
         </button>
-        <button size="mini" type="warn" bindtap="respond" data-id="{{item._id}}" data-decision="reject">
+        <button size="mini" type="warn" bindtap="reject" loading="{{acting}}" disabled="{{acting}}">
           Reject
         </button>
       </view>

@@ -46,8 +46,8 @@ const ROUTES = {
 
   // ✅ Invites
   adminInviteCreate: AdminInvites.adminInviteCreate,
-  inviteInboxList: AdminInvites.inviteInboxList,
-  inviteRespond: AdminInvites.inviteRespond,
+  inviteGetByCode: AdminInvites.inviteGetByCode,
+  inviteRedeemCode: AdminInvites.inviteRedeemCode,
 
   // Basic
   basicSubmit: Basic.basicSubmit,

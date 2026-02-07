@@ -3,8 +3,8 @@
   <top-bar
     id="topbar"
     title="Manage Admins"
-    showHome="{{true}}"
-    homeUrl="/pages/admin_home/admin_home"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_home/admin_home"
     bind:logout="onLogout"
   />
 

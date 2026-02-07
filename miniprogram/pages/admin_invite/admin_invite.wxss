@@ -5,13 +5,11 @@
   background: #fff;
 }
 
-/* ✅ 避開 fixed top-bar（比照 admin_home / admin_manage） */
 .ai-content {
   padding: 160rpx 28rpx 60rpx;
   box-sizing: border-box;
 }
 
-/* card style aligned */
 .ai-card {
   border: 1rpx solid #eee;
   border-radius: 18rpx;
@@ -29,26 +27,6 @@
   font-size: 28rpx;
   opacity: 0.75;
   margin-bottom: 12rpx;
-}
-
-.ai-input-row {
-  display: flex;
-  gap: 14rpx;
-  align-items: center;
-}
-
-.ai-input {
-  flex: 1;
-  padding: 18rpx 18rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid #eee;
-  background: #fafafa;
-  font-size: 30rpx;
-  box-sizing: border-box;
-}
-
-.ai-mini {
-  flex: 0 0 auto;
 }
 
 .ai-picker {
@@ -81,24 +59,47 @@
   font-size: 28rpx;
 }
 
-.ai-found {
-  margin-top: 16rpx;
+/* invite result */
+.ai-invite-box {
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx dashed #eee;
 }
 
-.ai-found-title {
+.ai-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-bottom: 14rpx;
+}
+
+.ai-label2 {
+  font-size: 26rpx;
+  opacity: 0.7;
+}
+
+.ai-mono {
   font-size: 30rpx;
   font-weight: 650;
-}
-
-.ai-found-sub {
-  margin-top: 6rpx;
-  font-size: 28rpx;
-  opacity: 0.7;
   word-break: break-all;
 }
 
-.ai-notfound {
-  margin-top: 16rpx;
+.ai-link {
   font-size: 28rpx;
-  color: #b00020;
+  opacity: 0.85;
+  word-break: break-all;
+}
+
+.ai-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14rpx;
+  margin-top: 6rpx;
+}
+
+.ai-hint {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  opacity: 0.7;
 }

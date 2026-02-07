@@ -5,13 +5,11 @@
   background: #fff;
 }
 
-/* ✅ 避開 fixed top-bar */
 .aia-content {
   padding: 160rpx 28rpx 60rpx;
   box-sizing: border-box;
 }
 
-/* empty card */
 .aia-empty-card {
   border: 1rpx solid #eee;
   border-radius: 18rpx;
@@ -27,7 +25,6 @@
   margin-bottom: 18rpx;
 }
 
-/* list card */
 .aia-card {
   border: 1rpx solid #eee;
   border-radius: 18rpx;
@@ -49,7 +46,7 @@
 }
 
 .aia-label {
-  width: 160rpx;
+  width: 180rpx;
   flex: 0 0 auto;
   font-size: 28rpx;
   opacity: 0.7;
