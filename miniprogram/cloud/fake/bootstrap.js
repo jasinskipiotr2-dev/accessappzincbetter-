@@ -14,17 +14,14 @@ function ensureSeedAdmin(db, record) {
 
   const idx = db.admin_users.findIndex(u => u && u.openid === openid);
   if (idx >= 0) {
-    // ✅ already exists → DO NOT overwrite role/scopes (so UI edits persist)
-    db.admin_users[idx] = {
-      ...db.admin_users[idx],
-      status: "active"
-    };
+    // ✅ already exists → DO NOT overwrite anything (role/scopes/status all keep)
     return;
   }
 
   // ✅ not exists → create with defaults
   upsertAdmin(db, record);
 }
+
 
 function genDemoValueByKey(key) {
   const k = String(key || "");
@@ -440,41 +437,46 @@ export function ensureBootstrap() {
   db.events = db.events || [];
   db.exit_forms = db.exit_forms || [];
   db.__seed = db.__seed || {};
+  db.__seed.seed_admins_once = db.__seed.seed_admins_once || false;
 
   // SUPER_ADMIN
-  ensureSeedAdmin(db, {
-    openid: "fake-super-admin",
-    role: ROLE.SUPER,
-    scopes: [
-      "logistics",
-      "supplier",
-      "visitor",
-      "admin_manage",
-      "template_manage",
-      "event_view_all",
-      "event_audit"
-    ],
-    status: "active",
-    created_by: "system"
-  });
+  if (!db.__seed.seed_admins_once) {
+    ensureSeedAdmin(db, {
+      openid: "fake-super-admin",
+      role: ROLE.SUPER,
+      scopes: [
+        "logistics",
+        "supplier",
+        "visitor",
+        "admin_manage",
+        "template_manage",
+        "event_view_all",
+        "event_audit"
+      ],
+      status: "active",
+      created_by: "system"
+    });
 
-  // SENIOR_ADMIN
-  ensureSeedAdmin(db, {
-    openid: "fake-senior-admin",
-    role: ROLE.SENIOR,
-    scopes: ["logistics", "supplier", "visitor", "admin_manage", "template_manage", "event_audit"],
-    status: "active",
-    created_by: "fake-super-admin"
-  });
+    // SENIOR_ADMIN
+    ensureSeedAdmin(db, {
+      openid: "fake-senior-admin",
+      role: ROLE.SENIOR,
+      scopes: ["logistics", "supplier", "visitor", "admin_manage", "template_manage", "event_audit"],
+      status: "active",
+      created_by: "fake-super-admin"
+    });
 
-  // sample ADMIN
-  ensureSeedAdmin(db, {
-    openid: "fake-admin-logistics",
-    role: ROLE.ADMIN,
-    scopes: ["logistics", "event_audit"],
-    status: "active",
-    created_by: "fake-super-admin"
-  });
+    // sample ADMIN
+    ensureSeedAdmin(db, {
+      openid: "fake-admin-logistics",
+      role: ROLE.ADMIN,
+      scopes: ["logistics", "event_audit"],
+      status: "active",
+      created_by: "fake-super-admin"
+    });
+
+    db.__seed.seed_admins_once = true;
+  }
 
   // ✅ create profiles for known accounts (wechatId simulation)
   const knownOpenids = [
