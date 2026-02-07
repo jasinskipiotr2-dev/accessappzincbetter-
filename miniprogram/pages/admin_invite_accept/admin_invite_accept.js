@@ -2,7 +2,6 @@
 import { callFunction } from "../../cloud/index";
 
 function decodeScene(scene) {
-  // scene is URL-encoded; we expect something like "ic=XXXX"
   try {
     const s = decodeURIComponent(String(scene || ""));
     const parts = s.split("&").map((x) => x.split("="));
@@ -17,6 +16,15 @@ function decodeScene(scene) {
   }
 }
 
+function syncAuthToGlobal(auth) {
+  try {
+    const app = getApp();
+    app.globalData = app.globalData || {};
+    app.globalData.openid = auth && auth.openid;
+    app.globalData.auth = auth || null;
+  } catch (_) {}
+}
+
 Page({
   data: {
     status: "loading", // loading | ready | invalid
@@ -26,17 +34,14 @@ Page({
   },
 
   async onLoad(options) {
-    // Ensure logged-in (fake or real)
     const auth = wx.getStorageSync("auth");
     if (!auth) {
       wx.redirectTo({ url: "/pages/login/login" });
       return;
     }
 
-    // read invite code from query
     let ic = String((options && options.ic) || "").trim();
 
-    // read from scene (qr)
     if (!ic && options && options.scene) {
       const q = decodeScene(options.scene);
       ic = String(q.ic || "").trim();
@@ -49,10 +54,6 @@ Page({
 
     this.setData({ invite_code: ic, status: "loading" });
     await this.loadInvite(ic);
-  },
-
-  async onShow() {
-    // Do nothing; we load on onLoad
   },
 
   async loadInvite(invite_code) {
@@ -93,17 +94,21 @@ Page({
     try {
       await callFunction({ name: "inviteRedeemCode", data: { invite_code, decision } });
 
-      // refresh auth (user became admin if accepted)
+      // ✅ refresh auth and sync everywhere
       const auth = await callFunction({ name: "authLogin", data: {} });
       wx.setStorageSync("auth", auth);
+      syncAuthToGlobal(auth);
 
       if (decision === "accept") {
         wx.showToast({ title: "Accepted", icon: "success" });
-        wx.redirectTo({ url: "/pages/admin_home/admin_home" });
-      } else {
-        wx.showToast({ title: "Rejected", icon: "success" });
-        wx.redirectTo({ url: "/pages/user_home/user_home" });
+
+        // ✅ IMPORTANT: reLaunch to rebuild page stack / reduce stale module cache effect
+        wx.reLaunch({ url: "/pages/admin_home/admin_home" });
+        return;
       }
+
+      wx.showToast({ title: "Rejected", icon: "success" });
+      wx.reLaunch({ url: "/pages/user_home/user_home" });
     } catch (err) {
       wx.showToast({ title: err.message || "Failed", icon: "none" });
       this.setData({ acting: false });
@@ -111,7 +116,7 @@ Page({
   },
 
   goHome() {
-    wx.redirectTo({ url: "/pages/user_home/user_home" });
+    wx.reLaunch({ url: "/pages/user_home/user_home" });
   },
 
   onLogout() {}

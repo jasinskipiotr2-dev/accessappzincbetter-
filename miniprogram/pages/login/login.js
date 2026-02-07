@@ -258,7 +258,7 @@ Page({
     wx.showLoading({ title: this.data.i18n.loggingIn || "Logging in..." });
 
     try {
-      // ✅ 重要：FAKE 模式必須把目前選的 openid 傳給 authLogin
+      // ✅ FAKE 模式：把目前選的 openid 傳給 authLogin
       const data = {};
       if (this.data.isFake) {
         data.openid = wx.getStorageSync(DEV_OPENID_KEY) || DEFAULT_OPENIDS[0];
@@ -266,7 +266,13 @@ Page({
 
       const res = await callFunction({ name: "authLogin", data });
 
+      // ✅ 先存 storage（所有頁面都能讀到）
       wx.setStorageSync("auth", res);
+
+      // ✅ 再存 globalData（有些 guard 可能用到）
+      const app = getApp();
+      app.globalData.openid = res.openid;
+      app.globalData.auth = res;
 
       wx.hideLoading();
 
@@ -276,23 +282,10 @@ Page({
         return;
       }
 
-      if (res.isAdmin) {
-        wx.redirectTo({ url: "/pages/admin_home/admin_home" });
-      } else {
-        wx.redirectTo({ url: "/pages/user_home/user_home" });
-      }
-
-      const app = getApp();
-      app.globalData.openid = res.openid;
-      app.globalData.auth = res;
-
-      wx.hideLoading();
-
-      if (res.isAdmin) {
-        wx.redirectTo({ url: "/pages/admin_home/admin_home" });
-      } else {
-        wx.redirectTo({ url: "/pages/user_home/user_home" });
-      }
+      // ✅ ONLY redirect once
+      wx.redirectTo({
+        url: res.isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
+      });
     } catch (e) {
       wx.hideLoading();
       wx.showToast({ title: e.message || "Login failed", icon: "none" });

@@ -1,4 +1,5 @@
 // miniprogram/pages/admin_home/admin_home.js
+import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
 function isSeniorPlus(role) {
@@ -18,6 +19,15 @@ function roleToClass(role) {
   return "admin";
 }
 
+function syncAuthToGlobal(auth) {
+  try {
+    const app = getApp();
+    app.globalData = app.globalData || {};
+    app.globalData.openid = auth && auth.openid;
+    app.globalData.auth = auth || null;
+  } catch (_) {}
+}
+
 Page({
   data: {
     i18n: buildI18n("admin_home"),
@@ -29,29 +39,49 @@ Page({
     isSeniorPlus: false
   },
 
-  onLoad() {
-    // nothing
-  },
+  onLoad() {},
 
-  onShow() {
+  async onShow() {
     const i18n = buildI18n("admin_home");
-    const auth = wx.getStorageSync("auth");
 
-    // 必須是 admin 才能留在此頁
-    if (!auth || !auth.isAdmin) {
-      wx.redirectTo({ url: "/pages/login/login" });
-      return;
+    try {
+      // ✅ Force refresh auth every time entering admin_home
+      const auth = await callFunction({ name: "authLogin", data: {} });
+      wx.setStorageSync("auth", auth);
+      syncAuthToGlobal(auth);
+
+      if (!auth || !auth.isAdmin) {
+        wx.redirectTo({ url: "/pages/login/login" });
+        return;
+      }
+
+      const role = String(auth.role || "ADMIN");
+      this.setData({
+        i18n,
+        common: buildI18n("common"),
+        adminRole: role,
+        adminRoleText: roleToText(role, i18n),
+        adminRoleClass: roleToClass(role),
+        isSeniorPlus: isSeniorPlus(role)
+      });
+    } catch (e) {
+      // fallback to storage if authLogin fails
+      const auth = wx.getStorageSync("auth");
+      if (!auth || !auth.isAdmin) {
+        wx.redirectTo({ url: "/pages/login/login" });
+        return;
+      }
+
+      const role = String(auth.role || "ADMIN");
+      this.setData({
+        i18n,
+        common: buildI18n("common"),
+        adminRole: role,
+        adminRoleText: roleToText(role, i18n),
+        adminRoleClass: roleToClass(role),
+        isSeniorPlus: isSeniorPlus(role)
+      });
     }
-
-    const role = String(auth.role || "ADMIN");
-    this.setData({
-      i18n,
-      common: buildI18n("common"),
-      adminRole: role,
-      adminRoleText: roleToText(role, i18n),
-      adminRoleClass: roleToClass(role),
-      isSeniorPlus: isSeniorPlus(role)
-    });
   },
 
   onPageScroll(e) {
@@ -70,25 +100,30 @@ Page({
     });
   },
 
-  onLogout() {
-    // top-bar 已處理清 auth + redirect login
-  },
+  onLogout() {},
 
   openModule(e) {
     const key = e.currentTarget.dataset.key;
     const i18n = this.data.i18n || {};
 
-    // double safety: admin 不該看到，但若用 URL 亂進也擋一下
+    // ✅ always read latest auth from storage at click time
+    const auth = wx.getStorageSync("auth");
+    if (!auth || !auth.isAdmin) {
+      wx.redirectTo({ url: "/pages/login/login" });
+      return;
+    }
+
+    const role = String(auth.role || "ADMIN");
+    const seniorPlus = isSeniorPlus(role);
+
     const seniorOnly = (key === "docs" || key === "audit" || key === "manage");
-    if (seniorOnly && !this.data.isSeniorPlus) {
+    if (seniorOnly && !seniorPlus) {
       wx.showToast({ title: i18n.toastNoPermission || "No permission", icon: "none" });
       return;
     }
 
     const routes = {
-      // ✅ 改成新的「事件管理主頁」
       review: "/pages/admin_event_center/admin_event_center",
-
       visitor: "/pages/admin_visitor/admin_visitor",
       docs: "/pages/admin_docs/admin_docs",
       audit: "/pages/admin_audit/admin_audit",
@@ -104,7 +139,6 @@ Page({
     wx.navigateTo({
       url,
       fail: () => {
-        // 若頁面尚未建立，避免白屏：用 toast 提示即可
         wx.showToast({ title: i18n.toastComingSoon || "Coming soon", icon: "none" });
       }
     });
