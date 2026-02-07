@@ -1,5 +1,5 @@
 // miniprogram/cloud/fake/handlers/admin_invites.js
-import { ROLE } from "../constants";
+import { ROLE, ALLOWED_ROLES } from "../constants";
 import {
   now,
   requireAdmin,
@@ -7,13 +7,12 @@ import {
   canManageRole,
   isSubsetRoles,
   upsertAdmin,
-  ensureProfile
+  ensureProfile,
+  normalizeManagedRoles
 } from "../utils";
 import { genId } from "../db";
 
 function genInviteCode() {
-  // fake: short enough for testing, but non-trivial
-  // real should be longer (16+)
   const a = Math.random().toString(36).slice(2, 8);
   const b = Math.random().toString(36).slice(2, 8);
   return (a + b).toUpperCase();
@@ -24,9 +23,7 @@ function normalizeCode(code) {
 }
 
 /**
- * ✅ Inviter-based privilege propagation
- * - Only propagate admin_manage if the inviter currently has admin_manage.
- * - This prevents accidentally granting admin management to someone invited by a non-manager.
+ * ✅ 只允許由 inviter 具有 admin_manage 才能下放 admin_manage
  */
 function inviterCanGrantAdminManage(db, inviterOpenid) {
   const oid = String(inviterOpenid || "").trim();
@@ -40,7 +37,6 @@ function inviterCanGrantAdminManage(db, inviterOpenid) {
   return Array.isArray(inviter.scopes) && inviter.scopes.includes("admin_manage");
 }
 
-// ✅ NEW: create invite code (no wechatId search)
 export async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
 
@@ -49,21 +45,25 @@ export async function adminInviteCreate(ctx) {
 
   const payload = data || {};
   const target_role = String(payload.target_role || "").trim();
-  const managed_roles = Array.isArray(payload.managed_roles)
+  const managed_roles_raw = Array.isArray(payload.managed_roles)
     ? payload.managed_roles.map(String)
     : [];
 
   if (!target_role) throw new Error("Missing target_role");
   if (target_role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be invited");
   if (!canManageRole(me.role, target_role)) throw new Error("Permission denied");
+
+  // ✅ normalize + validate
+  const managed_roles = normalizeManagedRoles(managed_roles_raw);
+  if (managed_roles.length === 0) throw new Error("managed_roles is required");
+
+  // 必須是我的 scopes 子集合（你的既有規則）
   if (!isSubsetRoles(managed_roles, me.scopes || [])) {
     throw new Error("managed_roles must be a subset of your scopes");
   }
-  if (managed_roles.length === 0) throw new Error("managed_roles is required");
 
   db.admin_invites = db.admin_invites || [];
 
-  // avoid duplicate pending invite with same code (very unlikely) by retry a few times
   let invite_code = "";
   for (let i = 0; i < 5; i++) {
     const c = genInviteCode();
@@ -85,10 +85,9 @@ export async function adminInviteCreate(ctx) {
     updated_at: t,
     from_openid: me.openid,
 
-    // code-based
     invite_code,
     target_role,
-    managed_roles,
+    managed_roles, // ✅ store normalized managed roles
 
     status: "pending",
     responded_at: 0,
@@ -96,7 +95,6 @@ export async function adminInviteCreate(ctx) {
     redeemed_by: "",
     redeemed_at: 0,
 
-    // optional expiry for fake (24h)
     expires_at: t + 24 * 60 * 60 * 1000
   });
 
@@ -106,7 +104,6 @@ export async function adminInviteCreate(ctx) {
   return { ok: true, invite_code, path };
 }
 
-// ✅ NEW: get invite by code
 export async function inviteGetByCode(ctx) {
   const { db, data } = ctx;
   const payload = data || {};
@@ -128,13 +125,12 @@ export async function inviteGetByCode(ctx) {
     invite: {
       from_openid: inv.from_openid,
       target_role: inv.target_role,
-      managed_roles: inv.managed_roles,
+      managed_roles: Array.isArray(inv.managed_roles) ? inv.managed_roles : [],
       created_at: inv.created_at
     }
   };
 }
 
-// ✅ NEW: redeem invite code (accept/reject) - one-time
 export async function inviteRedeemCode(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
 
@@ -152,7 +148,6 @@ export async function inviteRedeemCode(ctx) {
   if (inv.status !== "pending") throw new Error("Invite already used");
   if (inv.expires_at && now() > inv.expires_at) throw new Error("Invite expired");
 
-  // one-time binding: first redeemer wins
   const t = now();
   inv.updated_at = t;
   inv.responded_at = t;
@@ -161,22 +156,25 @@ export async function inviteRedeemCode(ctx) {
   inv.status = decision === "accept" ? "accepted" : "rejected";
 
   if (decision === "accept") {
-    // ✅ NEW: propagate admin_manage only if inviter has it
+    const managed_roles = normalizeManagedRoles(inv.managed_roles || []);
+    if (managed_roles.length === 0) throw new Error("Invite managed_roles invalid");
+
     const extraScopes = [];
     if (inviterCanGrantAdminManage(db, inv.from_openid)) {
       extraScopes.push("admin_manage");
     }
 
-    // create admin
+    // ✅ 关键：显式写入 managed_roles
+    // scopes 仅放“功能 scopes”，managed_roles 由 upsertAdmin 自动 union 进去，避免 scopes 混用导致前端/后端误判
     upsertAdmin(db, {
       openid: requesterOpenid,
       role: inv.target_role,
-      scopes: [...(inv.managed_roles || []), "event_audit", ...extraScopes],
+      managed_roles,                    // ✅ MUST
+      scopes: ["event_audit", ...extraScopes],
       status: "active",
       created_by: inv.from_openid
     });
 
-    // ensure profile exists (simulate wechatId)
     ensureProfile(db, {
       openid: requesterOpenid,
       wechatId: `wx_${requesterOpenid}`

@@ -1,12 +1,19 @@
 // miniprogram/cloud/fake/handlers/auth.js
 import { ROLE, DEMO_USERS, DB_CAP } from "../constants";
-import { now, findMe, ensureProfile, getProfileByOpenid, getPendingInvitesForOpenid } from "../utils";
+import {
+  now,
+  findMe,
+  ensureProfile,
+  getProfileByOpenid,
+  getPendingInvitesForOpenid,
+  normalizeManagedRoles,
+  managedRolesFromScopes
+} from "../utils";
 
 export async function authLogin(ctx) {
   const { db, requesterOpenid } = ctx;
   const openid = requesterOpenid;
 
-  // ✅ ensure profile exists (simulate wechatid)
   const defaultWechatId = `wx_${openid}`;
   ensureProfile(db, { openid, wechatId: defaultWechatId });
 
@@ -16,18 +23,22 @@ export async function authLogin(ctx) {
   const me = findMe(db, openid);
   const pending = getPendingInvitesForOpenid(db, openid);
 
-  // ✅ IMPORTANT: setDb is not in auth ctx currently, but db object will be persisted by fakeCallFunction setDb only when handler calls it.
-  // We can rely on ensureBootstrap/dbSet already persisted profile for known accounts; for generated users it's ok even if not persisted,
-  // but better: you can add setDb into ctx for authLogin too if you want. (Current fakeCallFunction already has setDb, so OK.)
   if (ctx.setDb) ctx.setDb(db);
 
   if (me) {
+    const scopes = Array.isArray(me.scopes) ? me.scopes : [];
+    const managed_roles =
+      normalizeManagedRoles(me.managed_roles).length > 0
+        ? normalizeManagedRoles(me.managed_roles)
+        : managedRolesFromScopes(scopes);
+
     return {
       openid,
       wechatId,
       isAdmin: true,
       role: me.role,
-      scopes: me.scopes || [],
+      scopes,
+      managed_roles, // ✅ NEW: always return
       pendingInvite: pending.length > 0
     };
   }
@@ -38,6 +49,7 @@ export async function authLogin(ctx) {
     isAdmin: false,
     role: ROLE.USER,
     scopes: [],
+    managed_roles: [],
     pendingInvite: pending.length > 0
   };
 }
