@@ -1,15 +1,19 @@
-// miniprogram/pages/admin_invite/admin_invite.js
 import { callFunction } from "../../cloud/index";
+const { buildI18n } = require("../../i18n/index");
+
+const ROLE_KEYS = ["logistics", "supplier", "visitor"];
 
 Page({
   data: {
+    i18n: buildI18n("admin_invite"),
+
     meRole: "ADMIN",
     myManaged: [],
 
     roleOptions: [],
     roleIndex: 0,
 
-    managedRoleOptions: [], // [{key, checked}]
+    managedRoleOptions: [], // [{key, label, checked}]
 
     generating: false,
     inviteReady: false,
@@ -25,12 +29,14 @@ Page({
       return;
     }
 
-    // allow share button
     wx.showShareMenu({ withShareTicket: false });
 
+    const i18n = buildI18n("admin_invite");
+
     this.setData({
+      i18n,
       meRole: String(auth.role || "ADMIN"),
-      myManaged: (auth.scopes || []).filter((x) => ["logistics", "supplier", "visitor"].includes(x)),
+      myManaged: (auth.scopes || []).filter((x) => ROLE_KEYS.includes(String(x))),
       inviteReady: false,
       inviteCode: "",
       invitePath: "",
@@ -40,14 +46,44 @@ Page({
     this.initOptions();
   },
 
+  // ✅ will be triggered by top-bar
+  onLangChange() {
+    const i18n = buildI18n("admin_invite");
+
+    // keep checked state
+    const checkedMap = new Map(
+      (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
+    );
+
+    const rebuiltManaged = this.buildManagedRoleOptions(i18n, checkedMap);
+
+    this.setData({
+      i18n,
+      managedRoleOptions: rebuiltManaged
+    });
+  },
+
   onShareAppMessage() {
     if (!this.data.inviteReady || !this.data.invitePath) {
       return { title: "Admin Invite", path: "/pages/user_home/user_home" };
     }
-    return {
-      title: "Admin Invitation",
-      path: this.data.invitePath
+    return { title: "Admin Invitation", path: this.data.invitePath };
+  },
+
+  buildManagedRoleOptions(i18n, checkedMap) {
+    const labels = {
+      logistics: i18n.roleLogistics || "logistics",
+      supplier: i18n.roleSupplier || "supplier",
+      visitor: i18n.roleVisitor || "visitor"
     };
+
+    return ROLE_KEYS
+      .filter((k) => (this.data.myManaged || []).includes(k))
+      .map((k) => ({
+        key: k,
+        label: labels[k] || k,
+        checked: checkedMap ? !!checkedMap.get(k) : true
+      }));
   },
 
   initOptions() {
@@ -65,9 +101,13 @@ Page({
       roleOptions = [];
     }
 
-    const managedRoleOptions = ["logistics", "supplier", "visitor"]
-      .filter((r) => this.data.myManaged.includes(r))
-      .map((r) => ({ key: r, checked: true }));
+    const i18n = this.data.i18n || {};
+
+    // default checked true
+    const managedRoleOptions = this.buildManagedRoleOptions(i18n, null).map((x) => ({
+      ...x,
+      checked: true
+    }));
 
     this.setData({
       roleOptions,
@@ -92,17 +132,23 @@ Page({
   async generateInvite() {
     if (this.data.generating) return;
 
+    const i18n = this.data.i18n || {};
     const roleOptions = this.data.roleOptions || [];
     if (roleOptions.length === 0) {
-      wx.showToast({ title: "Permission denied", icon: "none" });
+      wx.showToast({ title: i18n.toastPermissionDenied || "Permission denied", icon: "none" });
       return;
     }
 
     const target_role = roleOptions[this.data.roleIndex]?.value || "ADMIN";
-    const managed_roles = (this.data.managedRoleOptions || []).filter((x) => x.checked).map((x) => x.key);
+    const managed_roles = (this.data.managedRoleOptions || [])
+      .filter((x) => x.checked)
+      .map((x) => x.key);
 
     if (managed_roles.length === 0) {
-      wx.showToast({ title: "Select at least one role", icon: "none" });
+      wx.showToast({
+        title: i18n.toastSelectAtLeastOneRole || "Select at least one role",
+        icon: "none"
+      });
       return;
     }
 
@@ -118,31 +164,32 @@ Page({
       const invitePath = String((r && r.path) || "");
       if (!inviteCode || !invitePath) throw new Error("Invalid invite response");
 
-      // for display only: build a readable "link"
-      // mini program doesn't have a real URL; show path so user can copy/share it.
-      const inviteLink = invitePath;
-
       this.setData({
         generating: false,
         inviteReady: true,
         inviteCode,
         invitePath,
-        inviteLink
+        inviteLink: invitePath
       });
 
-      wx.showToast({ title: "Invite generated", icon: "success" });
+      wx.showToast({ title: i18n.toastInviteGenerated || "Invite generated", icon: "success" });
     } catch (e) {
       this.setData({ generating: false });
-      wx.showToast({ title: e.message || "Generate failed", icon: "none" });
+      wx.showToast({
+        title: e.message || i18n.toastGenerateFailed || "Generate failed",
+        icon: "none"
+      });
     }
   },
 
   copyLink() {
+    const i18n = this.data.i18n || {};
     const link = String(this.data.inviteLink || "").trim();
     if (!link) return;
+
     wx.setClipboardData({
       data: link,
-      success: () => wx.showToast({ title: "Copied", icon: "success" })
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
     });
   },
 

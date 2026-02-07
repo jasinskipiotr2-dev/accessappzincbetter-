@@ -1,5 +1,5 @@
-// miniprogram/pages/admin_invite_accept/admin_invite_accept.js
 import { callFunction } from "../../cloud/index";
+const { buildI18n } = require("../../i18n/index");
 
 function decodeScene(scene) {
   try {
@@ -25,8 +25,23 @@ function syncAuthToGlobal(auth) {
   } catch (_) {}
 }
 
+function roleKeyToLabel(k, i18n) {
+  const key = String(k || "").trim();
+  if (key === "logistics") return i18n.roleLogistics || "logistics";
+  if (key === "supplier") return i18n.roleSupplier || "supplier";
+  if (key === "visitor") return i18n.roleVisitor || "visitor";
+  return key;
+}
+
+function formatManagedRolesText(inv, i18n) {
+  const roles = Array.isArray(inv && inv.managed_roles) ? inv.managed_roles : [];
+  if (!roles.length) return "-";
+  return roles.map((k) => roleKeyToLabel(k, i18n)).join(", ");
+}
+
 Page({
   data: {
+    i18n: buildI18n("admin_invite_accept"),
     status: "loading", // loading | ready | invalid
     acting: false,
     invite_code: "",
@@ -56,7 +71,20 @@ Page({
     await this.loadInvite(ic);
   },
 
+  // ✅ triggered by top-bar
+  onLangChange() {
+    const i18n = buildI18n("admin_invite_accept");
+
+    let invite = this.data.invite;
+    if (invite) {
+      invite = { ...invite, managed_roles_text: formatManagedRolesText(invite, i18n) };
+    }
+
+    this.setData({ i18n, invite });
+  },
+
   async loadInvite(invite_code) {
+    const i18n = this.data.i18n || {};
     try {
       const r = await callFunction({ name: "inviteGetByCode", data: { invite_code } });
       if (!r || !r.found) {
@@ -65,12 +93,11 @@ Page({
       }
 
       const inv = r.invite || {};
-      const roles = Array.isArray(inv.managed_roles) ? inv.managed_roles : [];
-      inv.managed_roles_text = roles.length ? roles.join(", ") : "-";
+      inv.managed_roles_text = formatManagedRolesText(inv, i18n);
 
       this.setData({ status: "ready", invite: inv });
     } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
+      wx.showToast({ title: e.message || i18n.toastLoadFailed || "Load failed", icon: "none" });
       this.setData({ status: "invalid", invite: null });
     }
   },
@@ -86,6 +113,7 @@ Page({
   async act(decision) {
     if (this.data.acting) return;
 
+    const i18n = this.data.i18n || {};
     const invite_code = String(this.data.invite_code || "").trim();
     if (!invite_code) return;
 
@@ -94,23 +122,20 @@ Page({
     try {
       await callFunction({ name: "inviteRedeemCode", data: { invite_code, decision } });
 
-      // ✅ refresh auth and sync everywhere
       const auth = await callFunction({ name: "authLogin", data: {} });
       wx.setStorageSync("auth", auth);
       syncAuthToGlobal(auth);
 
       if (decision === "accept") {
-        wx.showToast({ title: "Accepted", icon: "success" });
-
-        // ✅ IMPORTANT: reLaunch to rebuild page stack / reduce stale module cache effect
+        wx.showToast({ title: i18n.toastAccepted || "Accepted", icon: "success" });
         wx.reLaunch({ url: "/pages/admin_home/admin_home" });
         return;
       }
 
-      wx.showToast({ title: "Rejected", icon: "success" });
+      wx.showToast({ title: i18n.toastRejected || "Rejected", icon: "success" });
       wx.reLaunch({ url: "/pages/user_home/user_home" });
     } catch (err) {
-      wx.showToast({ title: err.message || "Failed", icon: "none" });
+      wx.showToast({ title: err.message || i18n.toastFailed || "Failed", icon: "none" });
       this.setData({ acting: false });
     }
   },

@@ -482,5 +482,88 @@ module.exports = {
     openFail: "Open failed",
     demoPdfTodo: "PDF download (todo)",
     generating: "Generating..."
-  }  
+  },
+  
+  adminInvite: {
+    topBarTitle: "Invite Admin",
+    step1Title: "Invite Role",
+    step2Title: "Managed Roles (subset of yours)",
+    step3Title: "Generate",
+    pickerPlaceholder: "Select",
+  
+    btnGenerate: "Generate Invite",
+    toastPermissionDenied: "Permission denied",
+    toastSelectAtLeastOneRole: "Select at least one role",
+    toastInviteGenerated: "Invite generated",
+    toastGenerateFailed: "Generate failed",
+    toastCopied: "Copied",
+  
+    inviteBoxTitle: "Invitation",
+    inviteCodeLabel: "Invite Code",
+    inviteLinkLabel: "Invite Link",
+    btnCopyLink: "Copy Link",
+    btnShare: "Share",
+    hintShare: "Share this link privately to the invited person. The code is one-time use.",
+
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor"
+  },
+
+  adminInviteAccept: {
+    topBarTitle: "Admin Invitation",
+  
+    invalidText: "Invalid or expired invitation.",
+    btnGoHome: "Go Home",
+  
+    loadingText: "Loading invitation...",
+  
+    fromLabel: "From",
+    roleLabel: "Role",
+    managedLabel: "Managed",
+    inviteCodeLabel: "Invite Code",
+  
+    btnAccept: "Accept",
+    btnReject: "Reject",
+  
+    toastAccepted: "Accepted",
+    toastRejected: "Rejected",
+    toastLoadFailed: "Load failed",
+    toastFailed: "Failed"
+  },
+
+  adminManage: {
+    topBarTitle: "Manage Admins",
+  
+    btnInvite: "Invite Admin",
+    btnRefresh: "Refresh",
+  
+    hintEditable: "Only admins below your level are editable.",
+    emptyText: "No admins",
+  
+    labelWechatId: "WechatID",
+    labelOpenid: "OpenID",
+    labelRole: "Role",
+    labelManaged: "Managed",
+  
+    btnEdit: "Edit",
+    btnDelete: "Delete",
+  
+    modalTitle: "Edit Admin",
+    modalRole: "Role",
+    modalManaged: "Managed Roles",
+    modalCancel: "Cancel",
+    modalSave: "Save",
+  
+    toastLoadFailed: "Load failed",
+    toastSaved: "Saved",
+    toastSaveFailed: "Save failed",
+    toastDeleted: "Deleted",
+    toastDeleteFailed: "Delete failed",
+    toastMissingOpenid: "Missing openid",
+    toastSelectAtLeastOne: "Select at least one managed role",
+  
+    confirmTitle: "Confirm",
+    confirmDeleteBodyPrefix: "Delete admin: "
+  }
 };

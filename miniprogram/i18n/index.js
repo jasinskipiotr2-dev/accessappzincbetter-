@@ -69,6 +69,9 @@ function buildI18n(namespace) {
     namespace === "admin_home" ? "adminHome" :
     namespace === "admin_event_center" ? "adminEventCenter" :
     namespace === "admin_event_detail" ? "adminEventDetail" :
+    namespace === "admin_invite" ? "adminInvite" :
+    namespace === "admin_invite_accept" ? "adminInviteAccept" :
+    namespace === "admin_manage" ? "adminManage" :
     namespace;
 
   switch (ns) {
@@ -575,7 +578,96 @@ function buildI18n(namespace) {
         demoPdfTodo: t("exitInfo.demoPdfTodo"),
     
         generating: t("exitInfo.generating")
-      };      
+      };
+    
+    // ✅ NEW: admin_invite
+    case "adminInvite":
+      return {
+        topBarTitle: t("adminInvite.topBarTitle"),
+        step1Title: t("adminInvite.step1Title"),
+        step2Title: t("adminInvite.step2Title"),
+        step3Title: t("adminInvite.step3Title"),
+        pickerPlaceholder: t("adminInvite.pickerPlaceholder"),
+
+        btnGenerate: t("adminInvite.btnGenerate"),
+        toastPermissionDenied: t("adminInvite.toastPermissionDenied"),
+        toastSelectAtLeastOneRole: t("adminInvite.toastSelectAtLeastOneRole"),
+        toastInviteGenerated: t("adminInvite.toastInviteGenerated"),
+        toastGenerateFailed: t("adminInvite.toastGenerateFailed"),
+        toastCopied: t("adminInvite.toastCopied"),
+
+        inviteBoxTitle: t("adminInvite.inviteBoxTitle"),
+        inviteCodeLabel: t("adminInvite.inviteCodeLabel"),
+        inviteLinkLabel: t("adminInvite.inviteLinkLabel"),
+        btnCopyLink: t("adminInvite.btnCopyLink"),
+        btnShare: t("adminInvite.btnShare"),
+        hintShare: t("adminInvite.hintShare"),
+
+        roleLogistics: t("adminInvite.roleLogistics"),
+        roleSupplier: t("adminInvite.roleSupplier"),
+        roleVisitor: t("adminInvite.roleVisitor")
+      };
+
+    // ✅ NEW: admin_invite_accept
+    case "adminInviteAccept":
+      return {
+        topBarTitle: t("adminInviteAccept.topBarTitle"),
+
+        invalidText: t("adminInviteAccept.invalidText"),
+        btnGoHome: t("adminInviteAccept.btnGoHome"),
+
+        loadingText: t("adminInviteAccept.loadingText"),
+
+        fromLabel: t("adminInviteAccept.fromLabel"),
+        roleLabel: t("adminInviteAccept.roleLabel"),
+        managedLabel: t("adminInviteAccept.managedLabel"),
+        inviteCodeLabel: t("adminInviteAccept.inviteCodeLabel"),
+
+        btnAccept: t("adminInviteAccept.btnAccept"),
+        btnReject: t("adminInviteAccept.btnReject"),
+
+        toastAccepted: t("adminInviteAccept.toastAccepted"),
+        toastRejected: t("adminInviteAccept.toastRejected"),
+        toastLoadFailed: t("adminInviteAccept.toastLoadFailed"),
+        toastFailed: t("adminInviteAccept.toastFailed")
+      };
+
+    // ✅ NEW: admin_manage
+    case "adminManage":
+      return {
+        topBarTitle: t("adminManage.topBarTitle"),
+
+        btnInvite: t("adminManage.btnInvite"),
+        btnRefresh: t("adminManage.btnRefresh"),
+
+        hintEditable: t("adminManage.hintEditable"),
+        emptyText: t("adminManage.emptyText"),
+
+        labelWechatId: t("adminManage.labelWechatId"),
+        labelOpenid: t("adminManage.labelOpenid"),
+        labelRole: t("adminManage.labelRole"),
+        labelManaged: t("adminManage.labelManaged"),
+
+        btnEdit: t("adminManage.btnEdit"),
+        btnDelete: t("adminManage.btnDelete"),
+
+        modalTitle: t("adminManage.modalTitle"),
+        modalRole: t("adminManage.modalRole"),
+        modalManaged: t("adminManage.modalManaged"),
+        modalCancel: t("adminManage.modalCancel"),
+        modalSave: t("adminManage.modalSave"),
+
+        toastLoadFailed: t("adminManage.toastLoadFailed"),
+        toastSaved: t("adminManage.toastSaved"),
+        toastSaveFailed: t("adminManage.toastSaveFailed"),
+        toastDeleted: t("adminManage.toastDeleted"),
+        toastDeleteFailed: t("adminManage.toastDeleteFailed"),
+        toastMissingOpenid: t("adminManage.toastMissingOpenid"),
+        toastSelectAtLeastOne: t("adminManage.toastSelectAtLeastOne"),
+
+        confirmTitle: t("adminManage.confirmTitle"),
+        confirmDeleteBodyPrefix: t("adminManage.confirmDeleteBodyPrefix")
+      };
 
     default:
       return {};

@@ -1,47 +1,49 @@
-<!-- miniprogram/pages/admin_manage/admin_manage.wxml -->
 <view class="am-page">
   <top-bar
     id="topbar"
-    title="Manage Admins"
+    title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
     backFallbackUrl="/pages/admin_home/admin_home"
+    bind:langchange="onLangChange"
     bind:logout="onLogout"
   />
 
   <view class="am-content">
-    <!-- actions -->
     <view class="am-actions-card">
-      <button class="am-btn" type="primary" size="mini" bindtap="goInvite">Invite Admin</button>
-      <button class="am-btn" size="mini" bindtap="onReloadTap">Refresh</button>
+      <button class="am-btn" type="primary" size="mini" bindtap="goInvite">
+        {{i18n.btnInvite}}
+      </button>
+      <button class="am-btn" size="mini" bindtap="onReloadTap">
+        {{i18n.btnRefresh}}
+      </button>
     </view>
 
     <view class="am-hint">
-      <text>Only admins below your level are editable.</text>
+      <text>{{i18n.hintEditable}}</text>
     </view>
 
     <view wx:if="{{admins.length===0}}" class="am-empty">
-      <text>No admins</text>
+      <text>{{i18n.emptyText}}</text>
     </view>
 
-    <!-- admin list -->
     <view wx:for="{{admins}}" wx:key="openid" class="am-card">
       <view class="am-row">
-        <text class="am-label">WechatID</text>
+        <text class="am-label">{{i18n.labelWechatId}}</text>
         <text class="am-value">{{item.wechatId || "-"}}</text>
       </view>
 
       <view class="am-row">
-        <text class="am-label">OpenID</text>
+        <text class="am-label">{{i18n.labelOpenid}}</text>
         <text class="am-value">{{item.openid}}</text>
       </view>
 
       <view class="am-row">
-        <text class="am-label">Role</text>
+        <text class="am-label">{{i18n.labelRole}}</text>
         <text class="am-value">{{item.role}}</text>
       </view>
 
       <view class="am-row">
-        <text class="am-label">Managed</text>
+        <text class="am-label">{{i18n.labelManaged}}</text>
         <text class="am-value">{{item.managed_roles_text}}</text>
       </view>
 
@@ -52,7 +54,7 @@
           data-openid="{{item.openid}}"
           disabled="{{!item.canEdit}}"
         >
-          Edit
+          {{i18n.btnEdit}}
         </button>
         <button
           size="mini"
@@ -61,21 +63,19 @@
           data-openid="{{item.openid}}"
           disabled="{{!item.canDelete}}"
         >
-          Delete
+          {{i18n.btnDelete}}
         </button>
       </view>
     </view>
   </view>
 
-  <!-- mask -->
   <view wx:if="{{editOpen}}" class="am-mask" catchtap="closeEdit"></view>
 
-  <!-- modal -->
   <view wx:if="{{editOpen}}" class="am-modal" catchtap="noop">
-    <view class="am-modal-title">Edit Admin</view>
+    <view class="am-modal-title">{{i18n.modalTitle}}</view>
 
     <view class="am-modal-row">
-      <text class="am-modal-label">Role</text>
+      <text class="am-modal-label">{{i18n.modalRole}}</text>
       <picker
         mode="selector"
         range="{{roleOptions}}"
@@ -84,13 +84,13 @@
         bindchange="onPickRole"
       >
         <view class="am-picker">
-          {{roleOptions[editRoleIndex].label}}
+          {{(roleOptions[editRoleIndex] && roleOptions[editRoleIndex].label) || "-"}}
         </view>
       </picker>
     </view>
 
     <view class="am-modal-row">
-      <text class="am-modal-label">Managed Roles</text>
+      <text class="am-modal-label">{{i18n.modalManaged}}</text>
 
       <checkbox-group bindchange="onManagedRolesChange">
         <view class="am-checks">
@@ -103,8 +103,8 @@
     </view>
 
     <view class="am-modal-actions">
-      <button size="mini" bindtap="closeEdit">Cancel</button>
-      <button size="mini" type="primary" bindtap="saveEdit">Save</button>
+      <button size="mini" bindtap="closeEdit">{{i18n.modalCancel}}</button>
+      <button size="mini" type="primary" bindtap="saveEdit">{{i18n.modalSave}}</button>
     </view>
   </view>
 </view>

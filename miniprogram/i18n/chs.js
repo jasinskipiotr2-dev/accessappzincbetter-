@@ -521,5 +521,88 @@ module.exports = {
     openFail: "打开失败",
     demoPdfTodo: "PDF 下载（待完成）",
     generating: "生成中…"
-  }  
+  },
+
+  adminInvite: {
+    topBarTitle: "邀请管理员",
+    step1Title: "邀请身份",
+    step2Title: "负责管理身份（需为你的子集）",
+    step3Title: "生成邀请",
+    pickerPlaceholder: "请选择",
+  
+    btnGenerate: "生成邀请",
+    toastPermissionDenied: "无权限",
+    toastSelectAtLeastOneRole: "请至少选择一个身份",
+    toastInviteGenerated: "邀请已生成",
+    toastGenerateFailed: "生成失败",
+    toastCopied: "已复制",
+  
+    inviteBoxTitle: "邀请信息",
+    inviteCodeLabel: "邀请码",
+    inviteLinkLabel: "邀请链接",
+    btnCopyLink: "复制链接",
+    btnShare: "分享",
+    hintShare: "请私下分享此链接给被邀请者。邀请码仅可使用一次。",
+
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客"
+  },
+
+  adminInviteAccept: {
+    topBarTitle: "管理员邀请",
+  
+    invalidText: "邀请无效或已过期。",
+    btnGoHome: "返回首页",
+  
+    loadingText: "正在加载邀请...",
+  
+    fromLabel: "邀请人",
+    roleLabel: "角色",
+    managedLabel: "管理范围",
+    inviteCodeLabel: "邀请码",
+  
+    btnAccept: "接受",
+    btnReject: "拒绝",
+  
+    toastAccepted: "已接受",
+    toastRejected: "已拒绝",
+    toastLoadFailed: "加载失败",
+    toastFailed: "操作失败"
+  },
+
+  adminManage: {
+    topBarTitle: "管理员管理",
+  
+    btnInvite: "邀请管理员",
+    btnRefresh: "刷新",
+  
+    hintEditable: "仅可编辑你权限等级以下的管理员。",
+    emptyText: "暂无管理员",
+  
+    labelWechatId: "微信号",
+    labelOpenid: "OpenID",
+    labelRole: "角色",
+    labelManaged: "管理范围",
+  
+    btnEdit: "编辑",
+    btnDelete: "删除",
+  
+    modalTitle: "编辑管理员",
+    modalRole: "角色",
+    modalManaged: "负责管理身份",
+    modalCancel: "取消",
+    modalSave: "保存",
+  
+    toastLoadFailed: "加载失败",
+    toastSaved: "已保存",
+    toastSaveFailed: "保存失败",
+    toastDeleted: "已删除",
+    toastDeleteFailed: "删除失败",
+    toastMissingOpenid: "缺少 openid",
+    toastSelectAtLeastOne: "请至少选择一个管理身份",
+  
+    confirmTitle: "确认",
+    confirmDeleteBodyPrefix: "删除管理员："
+  }
 };

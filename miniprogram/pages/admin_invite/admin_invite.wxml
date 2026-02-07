@@ -1,17 +1,16 @@
-<!-- miniprogram/pages/admin_invite/admin_invite.wxml -->
 <view class="ai-page">
   <top-bar
     id="topbar"
-    title="Invite Admin"
+    title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
     backFallbackUrl="/pages/admin_manage/admin_manage"
+    bind:langchange="onLangChange"
     bind:logout="onLogout"
   />
 
   <view class="ai-content">
-    <!-- Step 1: choose role -->
     <view class="ai-card">
-      <text class="ai-label">Invite Role</text>
+      <text class="ai-label">{{i18n.step1Title}}</text>
       <picker
         mode="selector"
         range="{{roleOptions}}"
@@ -19,49 +18,52 @@
         value="{{roleIndex}}"
         bindchange="onPickRole"
       >
-        <view class="ai-picker">{{roleOptions[roleIndex].label}}</view>
+        <view class="ai-picker">
+          {{(roleOptions[roleIndex] && roleOptions[roleIndex].label) || i18n.pickerPlaceholder}}
+        </view>
       </picker>
     </view>
 
-    <!-- Step 2: managed roles -->
     <view class="ai-card">
-      <text class="ai-label">Managed Roles (subset of yours)</text>
+      <text class="ai-label">{{i18n.step2Title}}</text>
 
       <checkbox-group bindchange="onManagedChange">
         <view class="ai-checks">
           <label wx:for="{{managedRoleOptions}}" wx:key="key" class="ai-check">
             <checkbox value="{{item.key}}" checked="{{item.checked}}" />
-            <text class="ai-check-text">{{item.key}}</text>
+            <text class="ai-check-text">{{item.label}}</text>
           </label>
         </view>
       </checkbox-group>
     </view>
 
-    <!-- Step 3: generate -->
     <view class="ai-card">
-      <button type="primary" bindtap="generateInvite" loading="{{generating}}" disabled="{{generating}}">
-        Generate Invite
+      <button
+        type="primary"
+        bindtap="generateInvite"
+        loading="{{generating}}"
+        disabled="{{generating}}"
+      >
+        {{i18n.btnGenerate}}
       </button>
 
       <view wx:if="{{inviteReady}}" class="ai-invite-box">
         <view class="ai-row">
-          <text class="ai-label2">Invite Code</text>
+          <text class="ai-label2">{{i18n.inviteCodeLabel}}</text>
           <text class="ai-mono">{{inviteCode}}</text>
         </view>
 
         <view class="ai-row">
-          <text class="ai-label2">Invite Link</text>
+          <text class="ai-label2">{{i18n.inviteLinkLabel}}</text>
           <text class="ai-link">{{inviteLink}}</text>
         </view>
 
         <view class="ai-ops">
-          <button size="mini" bindtap="copyLink">Copy Link</button>
-          <button size="mini" type="primary" open-type="share">Share</button>
+          <button size="mini" bindtap="copyLink">{{i18n.btnCopyLink}}</button>
+          <button size="mini" type="primary" open-type="share">{{i18n.btnShare}}</button>
         </view>
 
-        <text class="ai-hint">
-          Share this link privately to the invited person. The code is one-time use.
-        </text>
+        <text class="ai-hint">{{i18n.hintShare}}</text>
       </view>
     </view>
   </view>
