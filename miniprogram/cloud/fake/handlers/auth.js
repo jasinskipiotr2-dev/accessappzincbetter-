@@ -99,14 +99,87 @@ export async function devDeleteUserOpenid(ctx) {
     throw new Error("Only fake-user-* can be deleted");
   }
 
+  // ----- remove from dev user list -----
   db.dev_user_openids = db.dev_user_openids || [];
+  const beforeDev = db.dev_user_openids.length;
   db.dev_user_openids = db.dev_user_openids.filter(id => String(id) !== target);
+
+  // ----- purge all user-related data in fake DB -----
+  const purgeByOpenid = (arr, key = "openid") => {
+    if (!Array.isArray(arr)) return { arr: [], removed: 0 };
+    const before = arr.length;
+    const next = arr.filter(x => !(x && String(x[key] || "").trim() === target));
+    return { arr: next, removed: before - next.length };
+  };
+
+  const purgeEventRecords = (arr) => {
+    if (!Array.isArray(arr)) return { arr: [], removed: 0 };
+    const before = arr.length;
+    const next = arr.filter(x => {
+      if (!x) return false;
+      const actor = String(x.actor || "").trim();
+      return actor !== target;
+    });
+    return { arr: next, removed: before - next.length };
+  };
+
+  // profiles
+  db.user_profiles = db.user_profiles || [];
+  const beforeProfiles = db.user_profiles.length;
+  db.user_profiles = db.user_profiles.filter(p => !(p && String(p.openid || "").trim() === target));
+
+  // admin users (如果他曾被邀請成 admin，也一起清掉)
+  db.admin_users = db.admin_users || [];
+  const beforeAdmins = db.admin_users.length;
+  db.admin_users = db.admin_users.filter(u => !(u && String(u.openid || "").trim() === target));
+
+  // admin invites (如果這個 fake-user 曾建立/兌換邀請，也清掉)
+  db.admin_invites = db.admin_invites || [];
+  const beforeInvites = db.admin_invites.length;
+  db.admin_invites = db.admin_invites.filter(inv => {
+    if (!inv) return false;
+    const from = String(inv.from_openid || "").trim();
+    const redeemed = String(inv.redeemed_by || "").trim();
+    return from !== target && redeemed !== target;
+  });
+
+  // forms / events / exit_forms
+  const r1 = purgeByOpenid(db.basic_forms || [], "openid");
+  db.basic_forms = r1.arr;
+
+  const r2 = purgeByOpenid(db.safety_agreements || [], "openid");
+  db.safety_agreements = r2.arr;
+
+  const r3 = purgeByOpenid(db.events || [], "openid");
+  db.events = r3.arr;
+
+  const r4 = purgeByOpenid(db.exit_forms || [], "openid");
+  db.exit_forms = r4.arr;
+
+  const r5 = purgeEventRecords(db.event_records || []);
+  db.event_records = r5.arr;
+
+  // persist
   setDb(db);
 
+  // also reset current dev identity if it is deleted (client side)
   const current = wx.getStorageSync("DEV_CURRENT_OPENID");
   if (String(current) === target) {
     wx.setStorageSync("DEV_CURRENT_OPENID", "fake-super-admin");
   }
 
-  return { ok: true };
+  return {
+    ok: true,
+    removed: {
+      dev_user_openids: beforeDev - (db.dev_user_openids || []).length,
+      user_profiles: beforeProfiles - (db.user_profiles || []).length,
+      admin_users: beforeAdmins - (db.admin_users || []).length,
+      admin_invites: beforeInvites - (db.admin_invites || []).length,
+      basic_forms: r1.removed,
+      safety_agreements: r2.removed,
+      events: r3.removed,
+      exit_forms: r4.removed,
+      event_records: r5.removed
+    }
+  };
 }
