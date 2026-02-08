@@ -6,13 +6,20 @@ function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; 
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
 function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
 
+// ✅ FIX: return to the existing events page in the stack (pop entry_info/offboarding)
+// - If found "pages/events/events" in stack: navigateBack to it
+// - Else: redirectTo events
 function backToEventsOrFallback(role) {
-  const pages = getCurrentPages();
-  if (pages && pages.length >= 2) {
-    const prev = pages[pages.length - 2];
-    if (prev && prev.route === "pages/events/events") {
-      wx.navigateBack({ delta: 1 });
-      return;
+  const pages = getCurrentPages() || [];
+  if (pages.length >= 2) {
+    // find the nearest events page in stack (from top-1 downward)
+    for (let i = pages.length - 2; i >= 0; i--) {
+      const p = pages[i];
+      if (p && p.route === "pages/events/events") {
+        const delta = (pages.length - 1) - i; // pop until that events page
+        wx.navigateBack({ delta });
+        return;
+      }
     }
   }
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
