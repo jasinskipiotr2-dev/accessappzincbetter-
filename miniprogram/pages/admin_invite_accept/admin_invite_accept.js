@@ -42,13 +42,15 @@ function formatManagedRolesText(inv, i18n) {
 function isAdminFromAuth(auth) {
   if (!auth) return false;
 
-  // 常見：auth.role === 'ADMIN' / 'USER'
-  const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN") return true;
-
-  // 你專案可能用 roles / is_admin
+  // ✅ 先吃後端明確旗標（你的 authLogin 回傳的是 isAdmin）
+  if (auth.isAdmin === true) return true;
   if (auth.is_admin === true) return true;
 
+  // ✅ 角色判斷（包含 SENIOR_ADMIN）
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  // 兼容舊欄位
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   if (roles.map((x) => String(x).toUpperCase()).includes("ADMIN")) return true;
 
