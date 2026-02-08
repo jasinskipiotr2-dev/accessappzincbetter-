@@ -19,10 +19,19 @@ module.exports = {
   basicSubmit: basic.basicSubmit,
   basicGet: basic.basicGet,
 
-  // Safety
+  // Safety (user)
   safetyGetContent: safety.safetyGetContent,
   safetySubmit: safety.safetySubmit,
   safetyGet: safety.safetyGet,
+
+  // ✅ Safety (admin)
+  adminSafetyRulesList: safety.adminSafetyRulesList,
+  adminSafetyRulesCreate: safety.adminSafetyRulesCreate,
+  adminSafetyRulesPublish: safety.adminSafetyRulesPublish,
+  adminSafetyRulesGet: safety.adminSafetyRulesGet,
+  adminSafetyRulesRenameTitle: safety.adminSafetyRulesRenameTitle,
+  adminSafetyRulesSetArchived: safety.adminSafetyRulesSetArchived,
+  adminSafetyRulesImportFromRole: safety.adminSafetyRulesImportFromRole,
 
   // Events (user)
   eventCreate: eventsUser.eventCreate,
