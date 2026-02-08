@@ -7,19 +7,66 @@ const { mdToRichNodes } = require("../../utils/md");
 function keySafetyDone(role) {
   return `OB_SAFETY_DONE_V1_${role}`;
 }
-function keySafetyRecordId(role) {
-  return `OB_SAFETY_RECORD_ID_V1_${role}`;
-}
 function keyDraft(role) {
   return `SA_DRAFT_V1_${role}`;
 }
 
-// optional: if you already have a central i18n lang storage, adjust here.
+/** 你的 i18n lang key：eng/chs/cht */
 function getLang() {
   const v = String(wx.getStorageSync("lang") || "").trim();
-  // your i18n uses eng/chs/cht in fake safety handler
   if (v === "chs" || v === "cht" || v === "eng") return v;
   return "eng";
+}
+
+/** 把 tempFilePath 轉成持久檔案（避免重啟/回收 temp 檔後消失） */
+async function persistSignatureFile(tempPath, role) {
+  const p = String(tempPath || "").trim();
+  if (!p) return "";
+
+  // 已經是 user_data_path 的檔案就不用再存一次
+  if (p.indexOf(wx.env.USER_DATA_PATH) === 0) return p;
+
+  const fs = wx.getFileSystemManager();
+  const dir = `${wx.env.USER_DATA_PATH}/safety_signatures`;
+  const dst = `${dir}/sig_${role}.png`;
+
+  // mkdir (recursive)
+  try {
+    await new Promise((resolve) => {
+      fs.mkdir({
+        dirPath: dir,
+        recursive: true,
+        complete: () => resolve()
+      });
+    });
+  } catch (_) {}
+
+  // saveFile 會把 temp 檔複製到 user_data_path
+  try {
+    const savedPath = await new Promise((resolve, reject) => {
+      fs.saveFile({
+        tempFilePath: p,
+        filePath: dst,
+        success: (res) => resolve(res.savedFilePath || dst),
+        fail: reject
+      });
+    });
+    return String(savedPath || dst);
+  } catch (_) {
+    // fallback: 若 saveFile 失敗，就先留 tempPath（至少本次會話可用）
+    return p;
+  }
+}
+
+/** 安全 parse storage */
+function readJsonStorage(key) {
+  const raw = wx.getStorageSync(key);
+  if (!raw) return null;
+  try {
+    return (typeof raw === "string") ? JSON.parse(raw) : raw;
+  } catch (_) {
+    return null;
+  }
 }
 
 Page({
@@ -31,8 +78,10 @@ Page({
     rulesFormat: "md",
     rulesContent: "",
     rulesNodes: [],
+    title: "",
     safetyRuleVersionId: "",
     safetyRuleHash: "",
+    // 目前頁面邏輯仍需要它來控制「滑到底才能勾」
     hasRead: false,
 
     /* ===== agree + signature ===== */
@@ -55,7 +104,10 @@ Page({
     const role = options.role || "logistics";
     this.setData({ role, i18n: buildI18n("safetyAgreement") });
 
+    // 先載入 draft，讓 UI 立即回填
     this.restoreDraft();
+
+    // 再拉規則（可能會更新 version/hash/content/title）
     await this.loadRules();
   },
 
@@ -77,6 +129,7 @@ Page({
 
   async loadRules() {
     try {
+      // ✅ 規則內容仍然從雲端拿（因為是 admin 發布的）
       const res = await callFunction({
         name: "safetyGetContent",
         data: {
@@ -89,27 +142,28 @@ Page({
       const content = String((res && res.rulesContent) || "");
       const versionId = String((res && res.safetyRuleVersionId) || "");
       const hash = String((res && res.safetyRuleHash) || "");
+      const title = String((res && res.title) || "");
 
-      const nodes = format === "md" ? mdToRichNodes(content) : mdToRichNodes(content);
+      const nodes = mdToRichNodes(content);
 
       this.setData({
         rulesFormat: format,
         rulesContent: content,
         rulesNodes: nodes,
+        title,
         safetyRuleVersionId: versionId,
         safetyRuleHash: hash
       });
 
+      // ✅ 把最新的 rule meta/content/title 存到 draft，避免 onboarding 送審缺資料
+      this.saveDraft();
+
       wx.nextTick(() => this.afterRulesRenderedCheck());
-    } catch (e) {
-      // 如果這裡都失敗，代表 fake db 沒 seed 或路由沒掛上
-      // 直接顯示空（不要從 i18n fallback）
+    } catch (_) {
+      // 即使失敗，也保持現狀（不要清空使用者已填的內容）
+      // 但 rules 區塊顯示空，並且不要寫入 draft 覆蓋掉舊的 rule meta
       this.setData({
-        rulesFormat: "md",
-        rulesContent: "",
-        rulesNodes: mdToRichNodes(""),
-        safetyRuleVersionId: "",
-        safetyRuleHash: ""
+        rulesNodes: mdToRichNodes(this.data.rulesContent || ""),
       });
       wx.nextTick(() => this.afterRulesRenderedCheck());
     }
@@ -169,24 +223,41 @@ Page({
   /* ================= Draft ================= */
 
   restoreDraft() {
-    const raw = wx.getStorageSync(keyDraft(this.data.role));
-    if (!raw) return;
+    const d = readJsonStorage(keyDraft(this.data.role));
+    if (!d) return;
 
-    try {
-      const d = typeof raw === "string" ? JSON.parse(raw) : raw;
-      this.setData({
-        hasRead: !!d.hasRead,
-        agreeChecked: !!d.agreeChecked,
-        signaturePath: d.signaturePath || ""
-      });
-    } catch (_) {}
+    this.setData({
+      hasRead: !!d.hasRead,
+      agreeChecked: !!d.agreeChecked,
+      signaturePath: String(d.signaturePath || "").trim(),
+
+      // ✅ A 方案：restore rule meta/content/title（若存在）
+      rulesFormat: String(d.rulesFormat || this.data.rulesFormat || "md"),
+      rulesContent: String(d.rulesContent || this.data.rulesContent || ""),
+      title: String(d.title || this.data.title || ""),
+      safetyRuleVersionId: String(d.safetyRuleVersionId || this.data.safetyRuleVersionId || ""),
+      safetyRuleHash: String(d.safetyRuleHash || this.data.safetyRuleHash || "")
+    });
+
+    // draft 內容回填後，先 render 一次（避免等雲端 loadRules 才有內容）
+    if (String(d.rulesContent || "").length > 0) {
+      this.setData({ rulesNodes: mdToRichNodes(String(d.rulesContent || "")) });
+    }
   },
 
   saveDraft() {
     const d = {
       hasRead: this.data.hasRead,
       agreeChecked: this.data.agreeChecked,
-      signaturePath: this.data.signaturePath || ""
+      signaturePath: this.data.signaturePath || "",
+
+      // ✅ A 方案：完整保存 rule identity + snapshot
+      // onboarding 送審時要用 version/hash 驗證，也要帶 snapshot（或至少 content）
+      rulesFormat: this.data.rulesFormat || "md",
+      rulesContent: this.data.rulesContent || "",
+      title: this.data.title || "",
+      safetyRuleVersionId: this.data.safetyRuleVersionId || "",
+      safetyRuleHash: this.data.safetyRuleHash || ""
     };
     wx.setStorageSync(keyDraft(this.data.role), JSON.stringify(d));
   },
@@ -259,9 +330,10 @@ Page({
     wx.canvasToTempFilePath(
       {
         canvasId: "signCanvas",
-        success: (res) => {
+        success: async (res) => {
+          const persisted = await persistSignatureFile(res.tempFilePath, this.data.role);
           this.setData({
-            signaturePath: res.tempFilePath,
+            signaturePath: persisted,
             signPadOpen: false
           });
           this.saveDraft();
@@ -280,7 +352,7 @@ Page({
     this.saveDraft();
   },
 
-  /* ================= Submit ================= */
+  /* ================= Submit (LOCAL ONLY) ================= */
 
   async submit() {
     const i18n = this.data.i18n;
@@ -299,46 +371,30 @@ Page({
       return;
     }
 
-    // safety rules must be loaded
+    // ✅ 必須有 version/hash：因為 onboarding 最終會呼叫 safetySubmit（real 端會 assert）
     if (!this.data.safetyRuleVersionId || !this.data.safetyRuleHash) {
-      wx.showToast({ title: i18n.errSubmitFail || "Submit failed", icon: "none" });
+      wx.showToast({ title: i18n.errSubmitFail || "Save failed", icon: "none" });
       return;
     }
 
     this.setData({ _submitting: true });
 
     try {
-      const res = await callFunction({
-        name: "safetySubmit",
-        data: {
-          role: this.data.role,
+      // ✅ 確保簽名是持久檔（避免 temp 檔被回收）
+      const persisted = await persistSignatureFile(this.data.signaturePath, this.data.role);
+      this.setData({ signaturePath: persisted });
 
-          // ✅ new: store version + hash (avoid generic "rulesText")
-          safetyRuleVersionId: this.data.safetyRuleVersionId,
-          safetyRuleHash: this.data.safetyRuleHash,
-          rulesFormat: this.data.rulesFormat,   // "md"
-          rulesContent: this.data.rulesContent, // keep in record for fake simplicity (real can drop snapshot)
+      // ✅ 存草稿（包含 rule meta/content/title）
+      this.saveDraft();
 
-          signatureLocalPath: this.data.signaturePath
-        }
-      });
-
-      const id = res && res.id ? String(res.id) : "";
-      if (!id) throw new Error("Safety submit failed: missing id");
-
+      // ✅ 只標記本地完成，不送 DB
       wx.setStorageSync(keySafetyDone(this.data.role), true);
-      wx.setStorageSync(keySafetyRecordId(this.data.role), id);
 
-      this.clearDraft();
+      wx.showToast({ title: i18n.savedOk || i18n.submitted || "Saved", icon: "success" });
+      setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
 
-      wx.showToast({ title: i18n.submitted, icon: "success" });
-
-      setTimeout(() => wx.navigateBack({ delta: 1 }), 350);
     } catch (e) {
-      wx.showToast({
-        title: (e && e.message) || (i18n.errSubmitFail || "Submit failed"),
-        icon: "none"
-      });
+      wx.showToast({ title: (e && e.message) || (i18n.errSubmitFail || "Save failed"), icon: "none" });
       this.setData({ _submitting: false });
     }
   }

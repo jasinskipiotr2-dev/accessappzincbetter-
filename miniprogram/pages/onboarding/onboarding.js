@@ -89,6 +89,142 @@ function computeBtnState(isExistingEvent, i18n) {
   return { submitText, submitBtnFontSize, cancelEntryBtnFontSize };
 }
 
+/* =========================
+ * Local draft helpers
+ * ========================= */
+
+function readJsonStorage(key) {
+  const raw = wx.getStorageSync(key);
+  if (!raw) return null;
+  try {
+    return (typeof raw === "string") ? JSON.parse(raw) : raw;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getLocalBasicDraft(role) {
+  const d = readJsonStorage(keyBasicDraft(role));
+  // basic_form 存的是平鋪 form object
+  if (!d || typeof d !== "object") return null;
+  return d;
+}
+
+function getLocalSafetyDraft(role) {
+  const d = readJsonStorage(keySafetyDraft(role));
+  if (!d || typeof d !== "object") return null;
+  return {
+    hasRead: !!d.hasRead,
+    agreeChecked: !!d.agreeChecked,
+    signaturePath: String(d.signaturePath || "").trim(),
+
+    safetyRuleVersionId: String(d.safetyRuleVersionId || "").trim(),
+    safetyRuleHash: String(d.safetyRuleHash || "").trim(),
+    rulesFormat: String(d.rulesFormat || "md"),
+    rulesContent: String(d.rulesContent || ""),
+    title: String(d.title || "")
+  };
+}
+
+function ensureCloudReadyError(e) {
+  const msg = String((e && (e.message || e.errMsg)) || "");
+  // 常見：cloud api isn't enable / wx.cloud not initialized
+  return msg || "Cloud unavailable";
+}
+
+async function submitBasicToDB(role) {
+  const form = getLocalBasicDraft(role);
+  if (!form) throw new Error("Missing basic form draft");
+
+  const res = await callFunction({
+    name: "basicSubmit",
+    data: {
+      role,
+      form,
+      ts: Date.now()
+    }
+  });
+
+  const id = res && res.id ? String(res.id) : "";
+  if (!id) throw new Error("basicSubmit failed: missing id");
+  return id;
+}
+
+/** 若 draft 缺 version/hash，直接向雲端拿最新 active 規則補齊 */
+async function ensureSafetyRuleMeta(role, draft) {
+  const cur = draft || {};
+  const hasMeta = !!(cur.safetyRuleVersionId && cur.safetyRuleHash);
+
+  if (hasMeta) return cur;
+
+  const r = await callFunction({
+    name: "safetyGetContent",
+    data: { role, lang: String(wx.getStorageSync("lang") || "eng") }
+  });
+
+  const safetyRuleVersionId = String((r && r.safetyRuleVersionId) || "").trim();
+  const safetyRuleHash = String((r && r.safetyRuleHash) || "").trim();
+
+  if (!safetyRuleVersionId || !safetyRuleHash) {
+    // 代表 admin 沒有發布 active 規則，或 active 指標壞了
+    throw new Error("Safety rule not published yet");
+  }
+
+  const patched = {
+    ...cur,
+    safetyRuleVersionId,
+    safetyRuleHash,
+    rulesFormat: String((r && r.rulesFormat) || cur.rulesFormat || "md"),
+    rulesContent: String((r && r.rulesContent) || cur.rulesContent || ""),
+    title: String((r && r.title) || cur.title || "")
+  };
+
+  // ✅ 回寫 draft，避免下次還要補
+  wx.setStorageSync(keySafetyDraft(role), JSON.stringify({
+    hasRead: !!patched.hasRead,
+    agreeChecked: !!patched.agreeChecked,
+    signaturePath: patched.signaturePath,
+
+    safetyRuleVersionId: patched.safetyRuleVersionId,
+    safetyRuleHash: patched.safetyRuleHash,
+    rulesFormat: patched.rulesFormat,
+    rulesContent: patched.rulesContent,
+    title: patched.title
+  }));
+
+  return patched;
+}
+
+async function submitSafetyToDB(role) {
+  let d = getLocalSafetyDraft(role);
+  if (!d) throw new Error("Missing safety agreement draft");
+
+  if (!d.hasRead || !d.agreeChecked) throw new Error("Safety agreement not completed");
+  if (!d.signaturePath) throw new Error("Missing signature");
+
+  // ✅ 關鍵：補齊 version/hash（避免你遇到的 Missing safetyRuleVersionId or safetyRuleHash）
+  d = await ensureSafetyRuleMeta(role, d);
+
+  const res = await callFunction({
+    name: "safetySubmit",
+    data: {
+      role,
+
+      safetyRuleVersionId: d.safetyRuleVersionId,
+      safetyRuleHash: d.safetyRuleHash,
+      rulesFormat: d.rulesFormat,
+      rulesContent: d.rulesContent,
+      title: d.title,
+
+      signatureLocalPath: d.signaturePath
+    }
+  });
+
+  const id = res && res.id ? String(res.id) : "";
+  if (!id) throw new Error("safetySubmit failed: missing id");
+  return id;
+}
+
 Page({
   data: {
     role: "logistics",
@@ -115,7 +251,8 @@ Page({
 
     // internal flags
     _navigatingToChild: false,
-    _submitted: false
+    _submitted: false,
+    _submittingFinal: false
   },
 
   onLoad(options) {
@@ -129,7 +266,6 @@ Page({
     const isExistingEvent = !!eventId;
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } = computeBtnState(isExistingEvent, i18n);
 
-    // ✅ existing event
     if (eventId) {
       this.setData({
         role,
@@ -145,7 +281,6 @@ Page({
       return;
     }
 
-    // ✅ new flow: clear draft
     if (isNew) clearDraftByRole(role);
 
     this.setData({
@@ -238,7 +373,7 @@ Page({
       basicDone,
       safetyDone,
       canSubmit: basicDone && safetyDone,
-      canShowSubmit: true,      // new event: always show submit
+      canShowSubmit: true,
       canCancelEntry: false
     });
   },
@@ -255,12 +390,6 @@ Page({
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
 
-      /**
-       * ✅ 新規則：
-       * - entry_pending / submitted：不能 resubmit，只能取消入廠
-       * - entry_rejected：可以 resubmit + 取消入廠
-       * - 其他狀態：都不能操作
-       */
       const canResubmit = (st === "entry_rejected");
       const canCancel = (st === "entry_pending" || st === "entry_rejected" || st === "submitted");
 
@@ -270,16 +399,16 @@ Page({
         canShowSubmit: canResubmit
       });
 
-      // 非 entry flow：不需要載入草稿，但可以把 badge 顯示成完成
       if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
         this.setData({ basicDone: true, safetyDone: true, canSubmit: false });
         return;
       }
 
-      // ✅ 仍然沿用你原本：用 event 的 basic/safety id 初始化本地草稿，方便 rejected 時直接改
+      // ✅ existing event：仍從 DB 載回草稿，方便 rejected 時修改後再送
       const evBasicId = String((ev && ev.basicFormId) || "").trim();
       const evSafetyId = String((ev && ev.safetyAgreementId) || "").trim();
 
+      // 這兩個 local id 只用來相容舊版；新流程將以 draft -> submit at finalSubmit
       const localBasicId = String(wx.getStorageSync(keyBasicRecordId(role)) || "").trim();
       const localSafetyId = String(wx.getStorageSync(keySafetyRecordId(role)) || "").trim();
 
@@ -298,7 +427,6 @@ Page({
           const basic = (r && (r.basicForm || r.record)) || null;
           if (basic) {
             wx.setStorageSync(keyBasicDone(role), true);
-            wx.setStorageSync(keyBasicRecordId(role), useBasicId);
             setBasicDraft(role, basic);
             basicOk = true;
           }
@@ -311,7 +439,6 @@ Page({
           const safety = (r && (r.safetyAgreement || r.record)) || null;
           if (safety) {
             wx.setStorageSync(keySafetyDone(role), true);
-            wx.setStorageSync(keySafetyRecordId(role), useSafetyId);
             setSafetyDraft(role, safety);
             safetyOk = true;
           }
@@ -324,7 +451,6 @@ Page({
       this.setData({
         basicDone: doneBasic,
         safetyDone: doneSafety,
-        // ✅ 只有「可 resubmit」時才需要 canSubmit
         canSubmit: canResubmit ? (doneBasic && doneSafety) : false
       });
 
@@ -371,28 +497,52 @@ Page({
     });
   },
 
+  /**
+   * ✅ FINAL SUBMIT (new behavior)
+   * - Read drafts from local storage
+   * - Submit basic + safety to DB (get ids)
+   * - Create/resubmit event with those ids
+   */
   async finalSubmit() {
     if (!this.data.canSubmit) return;
+    if (this.data._submittingFinal) return;
 
     const role = this.data.role;
-    const basicId = wx.getStorageSync(keyBasicRecordId(role));
-    const safetyId = wx.getStorageSync(keySafetyRecordId(role));
+    const i18n = this.data.i18n || {};
 
-    if (!basicId || !safetyId) {
-      wx.showToast({ title: this.data.i18n.submitHint || "Incomplete", icon: "none" });
+    // quick local checks (avoid cloud call if clearly incomplete)
+    const basicDraft = getLocalBasicDraft(role);
+    const safetyDraft = getLocalSafetyDraft(role);
+
+    if (!basicDraft) {
+      wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
+      return;
+    }
+    if (!safetyDraft || !safetyDraft.hasRead || !safetyDraft.agreeChecked || !safetyDraft.signaturePath) {
+      wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
       return;
     }
 
+    this.setData({ _submittingFinal: true });
+
     try {
+      // 1) submit basic + safety to DB now
+      const basicFormId = await submitBasicToDB(role);
+      const safetyAgreementId = await submitSafetyToDB(role);
+
+      // store record ids for existing-event refresh logic / compatibility
+      wx.setStorageSync(keyBasicRecordId(role), basicFormId);
+      wx.setStorageSync(keySafetyRecordId(role), safetyAgreementId);
+
+      // 2) create/resubmit event
       if (this.data.isExistingEvent) {
-        // ✅ 依新規則：只會在 entry_rejected 時顯示按鈕，也會去打 eventResubmit
         await callFunction({
           name: "eventResubmit",
           data: {
             role,
             eventId: this.data.eventId,
-            basicFormId: basicId,
-            safetyAgreementId: safetyId
+            basicFormId,
+            safetyAgreementId
           }
         });
 
@@ -400,7 +550,7 @@ Page({
         clearDraftByRole(role);
 
         wx.showToast({
-          title: this.data.i18n.resubmitted || this.data.i18n.submitted || "Submitted",
+          title: i18n.resubmitted || i18n.submitted || "Submitted",
           icon: "success"
         });
 
@@ -410,14 +560,14 @@ Page({
 
       await callFunction({
         name: "eventCreate",
-        data: { role, basicFormId: basicId, safetyAgreementId: safetyId }
+        data: { role, basicFormId, safetyAgreementId }
       });
 
       this.setData({ _submitted: true });
       clearDraftByRole(role);
 
       wx.showToast({
-        title: this.data.i18n.submitted || "Submitted",
+        title: i18n.submitted || "Submitted",
         icon: "success"
       });
 
@@ -425,9 +575,11 @@ Page({
 
     } catch (e) {
       wx.showToast({
-        title: (e && e.message) || (this.data.i18n.errSubmitFail || "Submit failed"),
+        title: ensureCloudReadyError(e) || (i18n.errSubmitFail || "Submit failed"),
         icon: "none"
       });
+    } finally {
+      this.setData({ _submittingFinal: false });
     }
   }
 });

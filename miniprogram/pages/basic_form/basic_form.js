@@ -1,5 +1,7 @@
 // miniprogram/pages/basic_form/basic_form.js
-import { callFunction } from "../../cloud/index";
+// ✅ Local-only version: do NOT write to DB on submit
+// ✅ Works for both fake and real without cloud API
+
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("./schema");
 
@@ -33,11 +35,9 @@ function buildDefaultForm(schema) {
   const form = {};
   safeArr(schema && schema.fields).forEach((f) => {
     if (!f || !f.key) return;
-    // radio default empty
     form[f.key] = "";
   });
 
-  // ensure attachment keys exist
   safeArr(schema && schema.attachments).forEach((a) => {
     if (!a || !a.key) return;
     if (!Array.isArray(form[a.key])) form[a.key] = [];
@@ -46,7 +46,7 @@ function buildDefaultForm(schema) {
   return form;
 }
 
-// ✅ 方案B：把 schema + i18n 組成可直接 render 的 fields
+// ✅ schema + i18n -> render fields
 function buildRenderFields(schema, i18n) {
   const t = i18n || {};
   return safeArr(schema && schema.fields).map((f) => ({
@@ -73,12 +73,11 @@ function buildAttachmentBlocks(schema, i18n) {
   }));
 }
 
-// ✅ 方案B：schema-driven validate (front-end)
+// ✅ schema-driven validate (front-end)
 function validateBySchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
 
-  // required fields
   for (const field of safeArr(schema && schema.fields)) {
     if (!field || !field.key) continue;
     if (!field.required) continue;
@@ -88,7 +87,6 @@ function validateBySchema(schema, form, i18n) {
     }
   }
 
-  // required attachments
   for (const a of safeArr(schema && schema.attachments)) {
     if (!a || !a.key) continue;
     if (!a.required) continue;
@@ -108,7 +106,6 @@ Page({
     i18n: buildI18n("basicForm"),
     submitting: false,
 
-    // ✅ schema-driven
     schema: null,
     schemaFields: [],
     attachmentBlocks: [],
@@ -215,7 +212,7 @@ Page({
   },
 
   async pickAttachmentImage(e) {
-    const k = e.currentTarget.dataset.k; // attachment key (e.g. "waybill")
+    const k = e.currentTarget.dataset.k;
     if (!k) return;
 
     try {
@@ -272,6 +269,7 @@ Page({
     return err || "";
   },
 
+  // ✅ CHANGED: local save only, no DB write
   async submit() {
     if (this.data.submitting) return;
 
@@ -284,23 +282,19 @@ Page({
     this.setData({ submitting: true });
 
     try {
-      const payload = {
-        role: this.data.role,
-        form: this.data.form,
-        ts: Date.now()
-      };
-
-      const res = await callFunction({ name: "basicSubmit", data: payload });
-
-      wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
-      if (res && res.id) wx.setStorageSync(onboardingBasicRecordIdKey(this.data.role), res.id);
-
+      // ✅ store locally
       this.saveDraftNow();
+
+      // ✅ mark onboarding done (but DO NOT create DB record id)
+      wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
+
+      // Optional: clear any stale record id from older versions
+      wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
       setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
     } catch (e) {
-      wx.showToast({ title: e.message || "Submit failed", icon: "none" });
+      wx.showToast({ title: e.message || "Save failed", icon: "none" });
     } finally {
       this.setData({ submitting: false });
     }
@@ -319,6 +313,10 @@ Page({
         const defaultForm = buildDefaultForm(this.data.schema);
         this.setData({ form: { ...defaultForm } });
         this.clearDraft();
+
+        // also clear done flag
+        wx.removeStorageSync(onboardingBasicDoneKey(this.data.role));
+        wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
 
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }
