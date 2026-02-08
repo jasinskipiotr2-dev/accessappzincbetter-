@@ -291,6 +291,18 @@ module.exports = {
     exitNoteSave: "Save",
     exitNoteSaving: "Saving...",
 
+    // ✅ Waybill (admin)
+    waybillTitle: "Waybill",
+    openWaybill: "Open waybill",
+    opening: "Opening...",
+    waybillHint: "Open the generated waybill PDF.",
+    waybillCloudPath: "Cloud path",
+    waybillNotReady: "PDF is not ready yet.",
+    generating: "Generating...",
+    retrying: "Retrying...",
+    openFail: "Open failed",
+    waybillUnavailable: "Waybill is only available for logistics.",
+
     // Admin meta
     openid: "OpenID",
     status: "Status",

@@ -133,7 +133,7 @@
             <text wx:else class="hint">{{i18n.exitNoteHint}}</text>
           </view>
 
-          <!-- ✅ Waybill: ONLY show after exit approved -->
+          <!-- ✅ Waybill: ONLY show after exit approved (AND ONLY logistics) -->
           <view class="subblock" wx:if="{{showWaybillBlock}}">
             <text class="subttl">{{i18n.waybillTitle || 'Waybill'}}</text>
 

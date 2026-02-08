@@ -368,6 +368,18 @@ function buildI18n(namespace) {
         exitNoteSave: t("adminEventDetail.exitNoteSave"),
         exitNoteSaving: t("adminEventDetail.exitNoteSaving"),
 
+        // ✅ waybill (admin only, logistics + exit_approved)
+        waybillTitle: t("adminEventDetail.waybillTitle"),
+        openWaybill: t("adminEventDetail.openWaybill"),
+        opening: t("adminEventDetail.opening"),
+        waybillHint: t("adminEventDetail.waybillHint"),
+        waybillCloudPath: t("adminEventDetail.waybillCloudPath"),
+        waybillNotReady: t("adminEventDetail.waybillNotReady"),
+        generating: t("adminEventDetail.generating"),
+        retrying: t("adminEventDetail.retrying"),
+        openFail: t("adminEventDetail.openFail"),
+        waybillUnavailable: t("adminEventDetail.waybillUnavailable"),
+
         // admin meta
         openid: t("adminEventDetail.openid"),
         status: t("adminEventDetail.status"),

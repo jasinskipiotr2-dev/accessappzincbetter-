@@ -291,6 +291,18 @@ module.exports = {
     exitNoteSave: "儲存",
     exitNoteSaving: "儲存中...",
 
+    // ✅ 貨運單（管理員）
+    waybillTitle: "貨運單",
+    openWaybill: "開啟貨運單",
+    opening: "開啟中...",
+    waybillHint: "開啟已產生的貨運單 PDF。",
+    waybillCloudPath: "雲端路徑",
+    waybillNotReady: "PDF 尚未準備好。",
+    generating: "產生中...",
+    retrying: "重試中...",
+    openFail: "開啟失敗",
+    waybillUnavailable: "只有物流身分才提供貨運單。",
+
     // Admin meta
     openid: "OpenID",
     status: "狀態",

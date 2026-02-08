@@ -73,6 +73,45 @@ function isExitNoteRequired(ev) {
   return (role === "supplier" || role === "visitor");
 }
 
+// -------------------------
+// PDF helpers (admin)
+// - Support both real(temp url) and fake(localFilePath)
+// -------------------------
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function statFileSize(filePath) {
+  const p = String(filePath || "").trim();
+  if (!p) return 0;
+  try {
+    const fsm = wx.getFileSystemManager();
+    const st = await new Promise((resolve, reject) => {
+      fsm.stat({
+        path: p,
+        success: resolve,
+        fail: reject
+      });
+    });
+    const size = Number((st && (st.size || (st.stats && st.stats.size))) || 0);
+    return size > 0 ? size : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function openPdfFile(filePath) {
+  const p = String(filePath || "").trim();
+  if (!p) throw new Error("PDF is not ready yet.");
+
+  await new Promise((resolve, reject) => {
+    wx.openDocument({
+      filePath: p,
+      showMenu: true,
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
 async function downloadAndOpenPdf(tempUrl, i18n) {
   const url = String(tempUrl || "").trim();
   if (!url) throw new Error((i18n && i18n.waybillNotReady) || "PDF is not ready yet.");
@@ -85,17 +124,21 @@ async function downloadAndOpenPdf(tempUrl, i18n) {
     });
   });
 
-  const filePath = dl && dl.tempFilePath ? dl.tempFilePath : "";
+  const statusCode = Number(dl && dl.statusCode);
+  const filePath = String((dl && dl.tempFilePath) || "").trim();
+
+  if (statusCode && statusCode !== 200) {
+    throw new Error(`Download failed (HTTP ${statusCode})`);
+  }
   if (!filePath) throw new Error("Download failed");
 
-  await new Promise((resolve, reject) => {
-    wx.openDocument({
-      filePath,
-      showMenu: true,
-      success: resolve,
-      fail: reject
-    });
-  });
+  // ✅ Avoid 0 bytes / error page
+  const size = await statFileSize(filePath);
+  if (size > 0 && size < 500) {
+    throw new Error(`Downloaded file is too small (${size} bytes)`);
+  }
+
+  await openPdfFile(filePath);
 }
 
 Page({
@@ -160,9 +203,10 @@ Page({
     rejectBtnText: "",
 
     // ✅ Waybill (open only)
-    showWaybillBlock: false,          // only after exit_approved
+    showWaybillBlock: false,          // only after exit_approved AND logistics
     waybillTempFileURL: "",
     waybillCloudPath: "",
+    waybillLocalFilePath: "",
     waybillOpening: false
   },
 
@@ -300,11 +344,13 @@ Page({
       const exitNoteRequired = isExitNoteRequired(eventUI);
       const exitEditable = (st === "exit_pending");
 
-      // ✅ Waybill: only show after exit approved
+      // ✅ Waybill: ONLY show after exit approved AND ONLY logistics
+      const role = String(ev.role || "");
       const waybill = (ev && ev.waybill) || {};
       const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
       const waybillCloudPath = String(waybill.cloudPath || "").trim();
-      const showWaybillBlock = (st === "exit_approved");
+      const waybillLocalFilePath = String(waybill.localFilePath || "").trim();
+      const showWaybillBlock = (st === "exit_approved" && role === "logistics");
 
       this.setData({
         event: eventUI,
@@ -343,6 +389,7 @@ Page({
         showWaybillBlock,
         waybillTempFileURL,
         waybillCloudPath,
+        waybillLocalFilePath,
         waybillOpening: false
       });
     } catch (e) {
@@ -387,6 +434,7 @@ Page({
       showWaybillBlock: false,
       waybillTempFileURL: "",
       waybillCloudPath: "",
+      waybillLocalFilePath: "",
       waybillOpening: false
     });
   },
@@ -482,12 +530,25 @@ Page({
     }
   },
 
-  // ✅ Open only: if missing temp URL, generate silently then open
+  // ✅ Open waybill (admin):
+  // - Only logistics + exit_approved
+  // - Always call waybillGenerate to get latest
+  // - Support fake(localFilePath) and real(tempFileURL)
   async onWaybillOpen() {
     const ev = this.data.event;
     if (!ev) return;
 
+    const role = String(ev.role || "");
     const st = String(ev.status || "");
+
+    if (role !== "logistics") {
+      wx.showToast({
+        title: this.data.i18n.waybillUnavailable || "Waybill is only available for logistics.",
+        icon: "none"
+      });
+      return;
+    }
+
     if (st !== "exit_approved") {
       wx.showToast({ title: this.data.i18n.waybillNotReady || "PDF is not ready yet.", icon: "none" });
       return;
@@ -496,34 +557,75 @@ Page({
     if (this.data.waybillOpening) return;
     this.setData({ waybillOpening: true });
 
+    // retry a bit to avoid "generated but not immediately available"
+    const MAX_TRIES = 3;
+    let lastErr = null;
+
     try {
-      let url = String(this.data.waybillTempFileURL || "").trim();
+      for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+        try {
+          wx.showLoading({
+            title: attempt === 1
+              ? (this.data.i18n.generating || "Generating...")
+              : (this.data.i18n.retrying || `Retrying... (${attempt}/${MAX_TRIES})`)
+          });
 
-      // If no URL, generate now (no button, but action is "open")
-      if (!url) {
-        wx.showLoading({ title: this.data.i18n.generating || "Generating..." });
-        const r = await callFunction({
-          name: "waybillGenerate",
-          data: { eventId: this.data.id }
-        });
-        wx.hideLoading();
+          const r = await callFunction({
+            name: "waybillGenerate",
+            data: { eventId: this.data.id }
+          });
 
-        url = String((r && r.tempFileURL) || "").trim();
-        const cloudPath = String((r && r.cloudPath) || "").trim();
+          wx.hideLoading();
 
-        this.setData({
-          waybillTempFileURL: url,
-          waybillCloudPath: cloudPath
-        });
+          // ✅ fake path: localFilePath
+          const localPath = String((r && r.localFilePath) || "").trim();
+          if (r && r.ok && r.ready && localPath) {
+            const size = await statFileSize(localPath);
+            if (size > 0 && size < 500) throw new Error(`Downloaded file is too small (${size} bytes)`);
+            await openPdfFile(localPath);
+
+            this.setData({
+              waybillLocalFilePath: localPath,
+              waybillTempFileURL: String((r && r.tempFileURL) || "").trim(),
+              waybillCloudPath: String((r && r.cloudPath) || "").trim()
+            });
+            return;
+          }
+
+          // ✅ real path: tempFileURL
+          const url = String((r && r.tempFileURL) || "").trim();
+          const cloudPath = String((r && r.cloudPath) || "").trim();
+
+          this.setData({
+            waybillTempFileURL: url,
+            waybillCloudPath: cloudPath,
+            waybillLocalFilePath: localPath
+          });
+
+          if (r && r.ok && r.ready && url) {
+            wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+            await downloadAndOpenPdf(url, this.data.i18n);
+            wx.hideLoading();
+            return;
+          }
+
+          throw new Error(this.data.i18n.waybillNotReady || "PDF is not ready yet.");
+        } catch (e) {
+          wx.hideLoading();
+          lastErr = e;
+          if (attempt < MAX_TRIES) {
+            await sleep(400 * attempt);
+            continue;
+          }
+        }
       }
 
-      wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
-      await downloadAndOpenPdf(url, this.data.i18n);
-      wx.hideLoading();
+      throw lastErr || new Error(this.data.i18n.openFail || "Open failed");
     } catch (e) {
       wx.hideLoading();
       wx.showToast({ title: (e && e.message) || (this.data.i18n.openFail || "Open failed"), icon: "none" });
     } finally {
+      wx.hideLoading();
       this.setData({ waybillOpening: false });
     }
   },
