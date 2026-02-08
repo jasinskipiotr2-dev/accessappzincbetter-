@@ -51,12 +51,17 @@ async function getActiveVersionId(role) {
 
 async function setActiveVersionId(role, id) {
   const t = now();
-  const ref = db.collection(COL_ACTIVE).doc(role);
-  await ref.set({
+  const rid = String(role || "").trim();
+  const vid = String(id || "").trim();
+  assert(rid, "Missing role");
+  assert(vid, "Missing id");
+
+  // ✅ 最穩：直接覆蓋寫入到 doc(role)
+  // ✅ 注意：data 內不能包含 _id
+  await db.collection(COL_ACTIVE).doc(rid).set({
     data: {
-      _id: role,
-      role,
-      activeVersionId: String(id || ""),
+      role: rid,                 // 可留可不留，但留著方便 debug
+      activeVersionId: vid,
       updated_at: t
     }
   });
