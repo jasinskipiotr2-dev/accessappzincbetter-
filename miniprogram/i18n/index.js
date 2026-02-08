@@ -700,7 +700,7 @@ function buildI18n(namespace) {
       return {
         topBarTitle: t("adminSafetyRules.topBarTitle"),
     
-        // ✅ NEW：內容語言清單（給 editor tabs / preview tabs 用）
+        // ✅ content language tabs
         contentLangs: getContentLangOptions(),
     
         roleLabel: t("adminSafetyRules.roleLabel"),
@@ -712,14 +712,29 @@ function buildI18n(namespace) {
         versionsLabel: t("adminSafetyRules.versionsLabel"),
         loading: t("adminSafetyRules.loading"),
         empty: t("adminSafetyRules.empty"),
-        activeBadge: t("adminSafetyRules.activeBadge"),
     
+        activeBadge: t("adminSafetyRules.activeBadge"),
+        archivedBadge: t("adminSafetyRules.archivedBadge"),
+        showArchived: t("adminSafetyRules.showArchived"),
+    
+        // Actions
+        preview: t("adminSafetyRules.preview"),
         publish: t("adminSafetyRules.publish"),
         published: t("adminSafetyRules.published"),
     
-        // ✅ NEW：新版 UI 用單一 preview
-        preview: t("adminSafetyRules.preview") || "Preview",
-        close: t("adminSafetyRules.close"),
+        editTitle: t("adminSafetyRules.editTitle"),
+        editTitleModalTitle: t("adminSafetyRules.editTitleModalTitle"),
+        save: t("adminSafetyRules.save"),
+        saved: t("adminSafetyRules.saved"),
+        cancel: t("adminSafetyRules.cancel"),
+    
+        archive: t("adminSafetyRules.archive"),
+        unarchive: t("adminSafetyRules.unarchive"),
+        archived: t("adminSafetyRules.archived"),
+        unarchived: t("adminSafetyRules.unarchived"),
+    
+        copyId: t("adminSafetyRules.copyId"),
+        actionFail: t("adminSafetyRules.actionFail"),
     
         // Create
         createTitle: t("adminSafetyRules.createTitle"),
@@ -728,9 +743,40 @@ function buildI18n(namespace) {
         createBtn: t("adminSafetyRules.createBtn"),
         created: t("adminSafetyRules.created"),
     
-        // errors
+        // Import
+        importBtn: t("adminSafetyRules.importBtn"),
+        importHint: t("adminSafetyRules.importHint"),
+        importOk: t("adminSafetyRules.importOk"),
+        importFail: t("adminSafetyRules.importFail"),
+        importTooLarge: t("adminSafetyRules.importTooLarge"),
+        importBadExt: t("adminSafetyRules.importBadExt"),
+    
+        // Dialog
+        close: t("adminSafetyRules.close"),
+    
+        // Errors
         errNeedContent: t("adminSafetyRules.errNeedContent"),
-        errLoadVersionFail: t("adminSafetyRules.errLoadVersionFail") || "Load version failed"
+        errNeedTitle: t("adminSafetyRules.errNeedTitle"),
+        errLoadVersionFail: t("adminSafetyRules.errLoadVersionFail"),
+
+        missingLangInline: t("adminSafetyRules.missingLangInline"),
+        missingLangTitle: t("adminSafetyRules.missingLangTitle"),
+        missingLangMsgPrefix: t("adminSafetyRules.missingLangMsgPrefix"),
+        missingLangGoFill: t("adminSafetyRules.missingLangGoFill"),
+        missingLangCreateAnyway: t("adminSafetyRules.missingLangCreateAnyway"),
+
+        importFromRoleBtn: t("adminSafetyRules.importFromRoleBtn"),
+        importFromRoleTitle: t("adminSafetyRules.importFromRoleTitle"),
+        importFromRoleSource: t("adminSafetyRules.importFromRoleSource"),
+        importFromRoleHint: t("adminSafetyRules.importFromRoleHint"),
+        importFromRoleEmpty: t("adminSafetyRules.importFromRoleEmpty"),
+        importFromRoleLoadFail: t("adminSafetyRules.importFromRoleLoadFail"),
+
+        refresh: t("adminSafetyRules.refresh"),
+        import: t("adminSafetyRules.import"),
+        imported: t("adminSafetyRules.imported"),
+        importConfirmTitle: t("adminSafetyRules.importConfirmTitle"),
+        importConfirmMsgPrefix: t("adminSafetyRules.importConfirmMsgPrefix")
       };
 
     default:

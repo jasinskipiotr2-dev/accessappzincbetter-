@@ -578,32 +578,75 @@ module.exports = {
 
   adminSafetyRules: {
     topBarTitle: "安全規範",
-
+  
     roleLabel: "身份",
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",
-
+  
     activeLabel: "目前發布版本",
     versionsLabel: "版本列表",
+    showArchived: "顯示封存",
     loading: "載入中...",
-    empty: "尚無版本",
+    empty: "暫無版本",
+  
     activeBadge: "已發布",
-
+    archivedBadge: "已封存",
+  
+    preview: "預覽",
     publish: "發布",
     published: "已發布",
-
-    preview: "預覽",
-    errLoadVersionFail: "讀取版本失敗",
-
+  
+    editTitle: "修改標題",
+    editTitleModalTitle: "修改標題",
+    save: "儲存",
+    saved: "已儲存",
+    cancel: "取消",
+  
+    archive: "封存",
+    unarchive: "取消封存",
+    archived: "已封存",
+    unarchived: "已取消封存",
+  
+    copyId: "複製ID",
+    actionFail: "操作失敗",
+  
     createTitle: "新增版本",
     titlePh: "標題（可選）",
     contentPh: "請在此輸入 Markdown 內容...",
     createBtn: "新增",
     created: "已新增",
-
+  
+    importBtn: "匯入檔案",
+    importHint: "支援 .md/.txt，匯入會覆蓋目前語言內容。",
+    importOk: "已匯入",
+    importFail: "匯入失敗",
+    importTooLarge: "檔案過大",
+    importBadExt: "僅支援 .md/.txt",
+  
     close: "關閉",
+  
+    errNeedContent: "請至少填寫一種語言內容",
+    errNeedTitle: "請輸入標題",
+    errLoadVersionFail: "讀取版本失敗",
 
-    errNeedContent: "請至少填寫一種語言內容"
-  }
+    missingLangInline: "缺少：",
+    missingLangTitle: "語言內容不完整",
+    missingLangMsgPrefix: "以下語言內容為空：",
+    missingLangGoFill: "去補齊",
+    missingLangCreateAnyway: "仍要新增",
+
+    importFromRoleBtn: "從其他身份導入",
+    importFromRoleTitle: "從其他身份導入版本",
+    importFromRoleSource: "來源身份",
+    importFromRoleHint: "僅顯示目前身份未存在的版本。",
+    importFromRoleEmpty: "沒有可導入的版本",
+    importFromRoleLoadFail: "讀取導入列表失敗",
+
+    refresh: "刷新",
+    import: "導入",
+    imported: "已導入",
+    importConfirmTitle: "導入版本",
+    importConfirmMsgPrefix: "確定導入此版本到目前身份嗎？"
+  }  
 };

@@ -14,9 +14,15 @@
     <view class="asr-card">
       <text class="asr-label">{{i18n.roleLabel}}</text>
       <view class="asr-role-row">
-        <button class="asr-chip {{role==='logistics'?'on':''}}" data-role="logistics" bindtap="setRole">{{i18n.roleLogistics}}</button>
-        <button class="asr-chip {{role==='supplier'?'on':''}}" data-role="supplier" bindtap="setRole">{{i18n.roleSupplier}}</button>
-        <button class="asr-chip {{role==='visitor'?'on':''}}" data-role="visitor" bindtap="setRole">{{i18n.roleVisitor}}</button>
+        <button class="asr-chip {{role==='logistics'?'on':''}}" data-role="logistics" bindtap="setRole">
+          {{i18n.roleLogistics}}
+        </button>
+        <button class="asr-chip {{role==='supplier'?'on':''}}" data-role="supplier" bindtap="setRole">
+          {{i18n.roleSupplier}}
+        </button>
+        <button class="asr-chip {{role==='visitor'?'on':''}}" data-role="visitor" bindtap="setRole">
+          {{i18n.roleVisitor}}
+        </button>
       </view>
     </view>
 
@@ -28,7 +34,14 @@
 
     <!-- Versions list -->
     <view class="asr-card">
-      <text class="asr-label">{{i18n.versionsLabel}}</text>
+      <view class="asr-row-between">
+        <text class="asr-label">{{i18n.versionsLabel}}</text>
+
+        <view class="asr-arch-toggle">
+          <text class="asr-arch-text">{{i18n.showArchived}}</text>
+          <switch checked="{{showArchived}}" bindchange="onToggleArchived" />
+        </view>
+      </view>
 
       <view wx:if="{{loading}}" class="asr-tip">{{i18n.loading}}</view>
 
@@ -37,37 +50,62 @@
 
         <view wx:else>
           <view wx:for="{{versions}}" wx:key="_id" class="asr-ver">
-            <view class="asr-ver-head">
-              <text class="asr-ver-title">
-                {{item.title || item._id}}
-                <text wx:if="{{item.isActive}}" class="asr-badge">{{i18n.activeBadge}}</text>
-              </text>
+            <view class="asr-ver-top">
+              <view class="asr-ver-left">
+                <text class="asr-ver-title">
+                  {{item.title || item._id}}
+                  <text wx:if="{{item.isActive}}" class="asr-badge">{{i18n.activeBadge}}</text>
+                  <text wx:if="{{item.isArchived}}" class="asr-badge-arch">{{i18n.archivedBadge}}</text>
+                </text>
 
-              <view class="asr-ver-actions">
-                <button class="asr-btn" size="mini" data-id="{{item._id}}" bindtap="openPreview">{{i18n.preview}}</button>
-                <button class="asr-btn" size="mini" data-id="{{item._id}}" bindtap="publish">{{i18n.publish}}</button>
+                <view class="asr-ver-meta-row">
+                  <text class="asr-ver-meta">{{item._id}}</text>
+                  <text class="asr-dot">·</text>
+                  <text class="asr-ver-meta">{{item.createdAtText}}</text>
+                </view>
+              </view>
+
+              <view class="asr-ver-right">
+                <button class="asr-btn-mini" size="mini" data-id="{{item._id}}" bindtap="openPreview">
+                  {{i18n.preview}}
+                </button>
+
+                <button
+                  class="asr-btn-icon"
+                  size="mini"
+                  data-id="{{item._id}}"
+                  data-arch="{{item.isArchived}}"
+                  data-active="{{item.isActive}}"
+                  bindtap="openActions"
+                >
+                  ⋯
+                </button>
               </view>
             </view>
-
-            <text class="asr-ver-meta">{{item._id}}</text>
-            <text class="asr-ver-meta">{{item.createdAtText}}</text>
           </view>
         </view>
       </view>
     </view>
 
     <!-- Create new version -->
-    <view class="asr-card">
-      <text class="asr-label">{{i18n.createTitle}}</text>
+    <view wx:if="{{!previewOpen}}" class="asr-card">
+      <view class="asr-row-between">
+        <text class="asr-label">{{i18n.createTitle}}</text>
+
+        <!-- ✅ NEW: Import from another role -->
+        <button class="asr-btn-mini" size="mini" bindtap="openImportRole">
+          {{i18n.importFromRoleBtn}}
+        </button>
+      </view>
 
       <input class="asr-input" value="{{createTitle}}" placeholder="{{i18n.titlePh}}" bindinput="onTitle" />
 
-      <!-- ✅ 動態語言 tabs -->
+      <!-- Dynamic language tabs (with warning style) -->
       <view class="asr-lang-row">
         <button
           wx:for="{{contentLangs}}"
           wx:key="code"
-          class="asr-lang-chip {{editLang===item.code?'on':''}}"
+          class="asr-lang-chip {{editLang===item.code?'on':''}} {{langWarnings[item.code]?'warn':''}}"
           data-lang="{{item.code}}"
           bindtap="setEditLang"
         >
@@ -75,7 +113,19 @@
         </button>
       </view>
 
-      <!-- ✅ 單一 textarea：跟著 editLang 切換 -->
+      <!-- Optional inline hint when incomplete -->
+      <view wx:if="{{hasAnyContent && missingLangLabels.length>0}}" class="asr-warn-line">
+        {{i18n.missingLangInline}} {{missingLangLabels.join(' / ')}}
+      </view>
+
+      <!-- Import file -->
+      <view class="asr-import-block">
+        <button class="asr-btn asr-import-btn" size="mini" bindtap="importFile">
+          {{i18n.importBtn}}
+        </button>
+        <text class="asr-import-hint">{{i18n.importHint}}</text>
+      </view>
+
       <textarea
         class="asr-textarea"
         value="{{activeEditText}}"
@@ -88,6 +138,24 @@
       </button>
     </view>
 
+    <!-- Edit title dialog -->
+    <view wx:if="{{editTitleOpen}}" class="asr-mask" bindtap="closeEditTitle">
+      <view class="asr-modal" catchtap="noop">
+        <view class="asr-modal-head">
+          <text class="asr-modal-title">{{i18n.editTitleModalTitle}}</text>
+        </view>
+
+        <view class="asr-modal-body2">
+          <input class="asr-input" value="{{editTitleValue}}" placeholder="{{i18n.titlePh}}" bindinput="onEditTitleInput" />
+        </view>
+
+        <view class="asr-modal-actions">
+          <button class="asr-btn-mini" bindtap="closeEditTitle">{{i18n.cancel}}</button>
+          <button class="asr-btn-mini" type="primary" bindtap="saveEditTitle">{{i18n.save}}</button>
+        </view>
+      </view>
+    </view>
+
     <!-- Preview dialog -->
     <view wx:if="{{previewOpen}}" class="asr-mask" bindtap="closePreview">
       <view class="asr-modal" catchtap="noop">
@@ -95,7 +163,6 @@
           <text class="asr-modal-title">{{previewTitle}}</text>
         </view>
 
-        <!-- ✅ 預覽語言切換（動態） -->
         <view class="asr-modal-lang">
           <button
             wx:for="{{contentLangs}}"
@@ -113,7 +180,101 @@
         </scroll-view>
 
         <view class="asr-modal-actions">
-          <button class="asr-btn" bindtap="closePreview">{{i18n.close}}</button>
+          <button class="asr-btn-mini" bindtap="closePreview">{{i18n.close}}</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- ✅ NEW: Import-from-role modal -->
+    <view wx:if="{{importRoleOpen}}" class="asr-mask" bindtap="closeImportRole">
+      <view class="asr-modal" catchtap="noop">
+        <view class="asr-modal-head">
+          <text class="asr-modal-title">{{i18n.importFromRoleTitle}}</text>
+        </view>
+
+        <view class="asr-modal-body2">
+          <text class="asr-sub">{{i18n.importFromRoleSource}}</text>
+
+          <view class="asr-role-row">
+            <button
+              class="asr-chip {{importSourceRole==='logistics'?'on':''}}"
+              data-role="logistics"
+              bindtap="setImportSourceRole"
+              disabled="{{role==='logistics'}}"
+            >{{i18n.roleLogistics}}</button>
+
+            <button
+              class="asr-chip {{importSourceRole==='supplier'?'on':''}}"
+              data-role="supplier"
+              bindtap="setImportSourceRole"
+              disabled="{{role==='supplier'}}"
+            >{{i18n.roleSupplier}}</button>
+
+            <button
+              class="asr-chip {{importSourceRole==='visitor'?'on':''}}"
+              data-role="visitor"
+              bindtap="setImportSourceRole"
+              disabled="{{role==='visitor'}}"
+            >{{i18n.roleVisitor}}</button>
+          </view>
+
+          <view class="asr-row-between asr-import-toolbar">
+            <text class="asr-tip">{{i18n.importFromRoleHint}}</text>
+            <button class="asr-btn-mini" size="mini" bindtap="refreshImportCandidates">
+              {{i18n.refresh}}
+            </button>
+          </view>
+
+          <view wx:if="{{importLoading}}" class="asr-tip">{{i18n.loading}}</view>
+
+          <view wx:else>
+            <view wx:if="{{importCandidates.length===0}}" class="asr-tip">
+              {{i18n.importFromRoleEmpty}}
+            </view>
+
+            <scroll-view wx:else scroll-y="true" class="asr-import-list">
+              <view
+                wx:for="{{importCandidates}}"
+                wx:key="_id"
+                class="asr-import-item"
+              >
+                <view class="asr-import-item-top">
+                  <view class="asr-import-item-left">
+                    <text class="asr-import-item-title">{{item.title || item._id}}</text>
+                    <text class="asr-import-item-meta">{{item._id}}</text>
+                    <text class="asr-import-item-meta">{{item.createdAtText}}</text>
+                  </view>
+
+                  <view class="asr-import-item-right">
+                    <button
+                      class="asr-btn-mini"
+                      size="mini"
+                      data-role="{{importSourceRole}}"
+                      data-id="{{item._id}}"
+                      bindtap="previewImportCandidate"
+                    >
+                      {{i18n.preview}}
+                    </button>
+
+                    <button
+                      class="asr-btn-mini"
+                      size="mini"
+                      type="primary"
+                      data-role="{{importSourceRole}}"
+                      data-id="{{item._id}}"
+                      bindtap="confirmImportCandidate"
+                    >
+                      {{i18n.import}}
+                    </button>
+                  </view>
+                </view>
+              </view>
+            </scroll-view>
+          </view>
+        </view>
+
+        <view class="asr-modal-actions">
+          <button class="asr-btn-mini" bindtap="closeImportRole">{{i18n.close}}</button>
         </view>
       </view>
     </view>

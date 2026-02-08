@@ -582,32 +582,75 @@ module.exports = {
 
   adminSafetyRules: {
     topBarTitle: "Safety Rules",
-
+  
     roleLabel: "Role",
     roleLogistics: "Logistics",
     roleSupplier: "Supplier",
     roleVisitor: "Visitor",
-
+  
     activeLabel: "Active Version",
     versionsLabel: "Versions",
+    showArchived: "Show archived",
     loading: "Loading...",
     empty: "No versions yet",
+  
     activeBadge: "ACTIVE",
-
+    archivedBadge: "ARCHIVED",
+  
+    preview: "Preview",
     publish: "Publish",
     published: "Published",
-
-    preview: "Preview",
-    errLoadVersionFail: "Load version failed",
-
+  
+    editTitle: "Edit title",
+    editTitleModalTitle: "Edit title",
+    save: "Save",
+    saved: "Saved",
+    cancel: "Cancel",
+  
+    archive: "Archive",
+    unarchive: "Unarchive",
+    archived: "Archived",
+    unarchived: "Unarchived",
+  
+    copyId: "Copy ID",
+    actionFail: "Action failed",
+  
     createTitle: "Create New Version",
     titlePh: "Title (optional)",
     contentPh: "Write Markdown content here...",
     createBtn: "Create",
     created: "Created",
-
+  
+    importBtn: "Import",
+    importHint: "Supports .md/.txt. Import will replace current language content.",
+    importOk: "Imported",
+    importFail: "Import failed",
+    importTooLarge: "File too large",
+    importBadExt: "Only .md/.txt",
+  
     close: "Close",
+  
+    errNeedContent: "Please fill at least one language content",
+    errNeedTitle: "Please enter a title",
+    errLoadVersionFail: "Load version failed",
 
-    errNeedContent: "Please fill at least one language content"
-  }
+    missingLangInline: "Missing:",
+    missingLangTitle: "Incomplete languages",
+    missingLangMsgPrefix: "Missing content for:",
+    missingLangGoFill: "Go fill",
+    missingLangCreateAnyway: "Create anyway",
+
+    importFromRoleBtn: "Import from role",
+    importFromRoleTitle: "Import from another role",
+    importFromRoleSource: "Source role",
+    importFromRoleHint: "Only versions not existing in current role are shown.",
+    importFromRoleEmpty: "No importable versions",
+    importFromRoleLoadFail: "Load import list failed",
+
+    refresh: "Refresh",
+    import: "Import",
+    imported: "Imported",
+    importConfirmTitle: "Import version",
+    importConfirmMsgPrefix: "Import this version to current role?"
+  }  
 };

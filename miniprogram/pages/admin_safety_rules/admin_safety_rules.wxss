@@ -12,7 +12,12 @@
   box-shadow: 0 6rpx 18rpx rgba(0,0,0,0.06);
 }
 
-.asr-label { font-size: 28rpx; font-weight: 600; display: block; margin-bottom: 12rpx; }
+.asr-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 12rpx;
+}
 
 .asr-role-row { display: flex; gap: 12rpx; }
 .asr-chip {
@@ -28,20 +33,76 @@
 
 .asr-tip { font-size: 26rpx; opacity: 0.7; padding: 10rpx 0; }
 
-.asr-ver { padding: 16rpx 0; border-top: 1px solid #eee; }
-.asr-ver-head { display: flex; justify-content: space-between; align-items: center; }
-.asr-ver-title { font-size: 28rpx; font-weight: 600; }
-.asr-ver-actions { display: flex; gap: 10rpx; }
-.asr-badge { margin-left: 12rpx; font-size: 22rpx; padding: 2rpx 10rpx; border-radius: 999rpx; background: #dcfce7; }
-.asr-ver-meta { display: block; font-size: 24rpx; opacity: 0.7; margin-top: 6rpx; }
+.asr-row-between { display: flex; justify-content: space-between; align-items: center; }
 
-.asr-preview-row { display: flex; gap: 10rpx; margin-top: 10rpx; }
-.asr-btn { font-size: 24rpx; }
-.asr-btn2 { font-size: 24rpx; opacity: 0.9; }
+.asr-arch-toggle { display: flex; align-items: center; gap: 10rpx; }
+.asr-arch-text { font-size: 22rpx; opacity: 0.75; }
+
+.asr-ver { padding: 16rpx 0; border-top: 1px solid #eee; }
+
+.asr-ver-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+
+.asr-ver-left { flex: 1; min-width: 0; } /* 讓左側可以 ellipsis */
+.asr-ver-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  display: block;
+  /* 若標題很長避免壓爆 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asr-badge {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: #dcfce7;
+}
+
+.asr-badge-arch {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  background: #fee2e2;
+}
+
+.asr-ver-meta-row {
+  margin-top: 8rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-wrap: wrap;
+}
+
+.asr-ver-meta { font-size: 24rpx; opacity: 0.7; }
+.asr-dot { font-size: 24rpx; opacity: 0.5; }
+
+.asr-ver-right { display: flex; gap: 10rpx; flex: 0 0 auto; }
+
+.asr-btn-mini { font-size: 24rpx; padding-left: 14rpx; padding-right: 14rpx; }
+
+.asr-btn-icon {
+  font-size: 28rpx;
+  width: 70rpx;
+  padding-left: 0;
+  padding-right: 0;
+}
 
 .asr-lang-row { display: flex; gap: 10rpx; margin: 10rpx 0 12rpx; flex-wrap: wrap; }
 .asr-lang-chip { border-radius: 999rpx; font-size: 24rpx; padding: 10rpx 18rpx; background: #f3f4f6; }
 .asr-lang-chip.on { background: #111; color: #fff; }
+.asr-lang-chip.warn {
+  border: 2rpx solid rgba(239, 68, 68, 0.65);
+  background: rgba(254, 226, 226, 0.55);
+}
 
 .asr-input {
   background: #f3f4f6;
@@ -51,7 +112,23 @@
   font-size: 26rpx;
 }
 
-.asr-sub { display: block; font-size: 24rpx; opacity: 0.8; margin: 10rpx 0 6rpx; }
+.asr-import-block {
+  margin: 8rpx 0 12rpx;
+}
+.asr-import-btn {
+  width: 100%;
+  font-size: 24rpx;
+  padding-left: 14rpx;
+  padding-right: 14rpx;
+  box-sizing: border-box;
+}
+.asr-import-hint {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  opacity: 0.65;
+  line-height: 1.3;
+}
 
 .asr-textarea {
   background: #f3f4f6;
@@ -73,6 +150,7 @@
   padding: 24rpx;
   z-index: 200;
 }
+
 .asr-modal {
   width: 100%;
   max-height: 80%;
@@ -81,8 +159,61 @@
   overflow: hidden;
   z-index: 201;
 }
+
 .asr-modal-head { padding: 16rpx 20rpx; border-bottom: 1px solid #eee; }
 .asr-modal-title { font-size: 30rpx; font-weight: 600; }
+
 .asr-modal-body { padding: 16rpx 20rpx; max-height: 70vh; }
+.asr-modal-body2 { padding: 16rpx 20rpx; }
+
 .asr-modal-lang { padding: 12rpx 20rpx 0; display: flex; gap: 10rpx; flex-wrap: wrap; }
-.asr-modal-actions { padding: 12rpx 20rpx; border-top: 1px solid #eee; display: flex; justify-content: flex-end; }
+
+.asr-modal-actions {
+  padding: 12rpx 20rpx;
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12rpx;
+}
+
+.asr-import-toolbar { margin-top: 10rpx; }
+
+.asr-import-list {
+  margin-top: 10rpx;
+  max-height: 55vh;
+}
+
+.asr-import-item {
+  padding: 14rpx 0;
+  border-top: 1px solid #eee;
+}
+
+.asr-import-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12rpx;
+}
+
+.asr-import-item-left { flex: 1; min-width: 0; }
+.asr-import-item-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asr-import-item-meta {
+  display: block;
+  font-size: 24rpx;
+  opacity: 0.7;
+  margin-top: 6rpx;
+}
+
+.asr-import-item-right {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 10rpx;
+}

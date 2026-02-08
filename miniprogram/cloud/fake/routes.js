@@ -47,6 +47,9 @@ export const ROUTES = {
   adminSafetyRulesCreate: Safety.adminSafetyRulesCreate,
   adminSafetyRulesPublish: Safety.adminSafetyRulesPublish,
   adminSafetyRulesGet: Safety.adminSafetyRulesGet,
+  adminSafetyRulesRenameTitle: Safety.adminSafetyRulesRenameTitle,
+  adminSafetyRulesSetArchived: Safety.adminSafetyRulesSetArchived,
+  adminSafetyRulesImportFromRole: Safety.adminSafetyRulesImportFromRole,
 
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,

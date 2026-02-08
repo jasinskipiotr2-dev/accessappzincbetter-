@@ -26,22 +26,77 @@ function assertSeniorPlus(me) {
   if (!isSeniorPlus(r)) throw new Error("Permission denied");
 }
 
+/* =========================
+ * DB Shape / Migration
+ * ========================= */
+
 function ensureDbShape(db) {
-  db.safetyRuleVersions = db.safetyRuleVersions || [];
+  // ✅ NEW: per-role versions to allow same _id across roles
+  db.safetyRuleVersionsByRole = db.safetyRuleVersionsByRole || {
+    logistics: [],
+    supplier: [],
+    visitor: []
+  };
+
+  // active pointer by role
   db.safetyRuleActiveByRole = db.safetyRuleActiveByRole || {}; // { logistics: "sr_xxx", ... }
+
+  // legacy field (older fake) - keep if exists; we'll migrate once
+  db.safetyRuleVersions = db.safetyRuleVersions || [];
+
+  // agreements
+  db.safety_agreements = db.safety_agreements || [];
+
   return db;
+}
+
+function getRoleVersions(db, role) {
+  ensureDbShape(db);
+  const r = String(role || "");
+  if (!db.safetyRuleVersionsByRole[r]) db.safetyRuleVersionsByRole[r] = [];
+  return db.safetyRuleVersionsByRole[r];
+}
+
+function migrateLegacyVersionsIfNeeded(db) {
+  ensureDbShape(db);
+
+  const legacy = Array.isArray(db.safetyRuleVersions) ? db.safetyRuleVersions : [];
+  const hasLegacy = legacy.length > 0;
+
+  // only migrate when byRole is empty-ish
+  const byRole = db.safetyRuleVersionsByRole || {};
+  const byRoleCount =
+    (byRole.logistics || []).length + (byRole.supplier || []).length + (byRole.visitor || []).length;
+
+  if (!hasLegacy || byRoleCount > 0) return;
+
+  legacy.forEach((v) => {
+    if (!v || !v.role) return;
+    const role = String(v.role);
+    if (!byRole[role]) byRole[role] = [];
+    byRole[role].push(v);
+  });
+
+  // clear legacy to avoid double counting
+  db.safetyRuleVersions = [];
 }
 
 function seedIfEmpty(db) {
   ensureDbShape(db);
+  migrateLegacyVersionsIfNeeded(db);
 
   const roles = ["logistics", "supplier", "visitor"];
-  const hasAny = (db.safetyRuleVersions || []).length > 0;
+
+  const hasAny =
+    getRoleVersions(db, "logistics").length > 0 ||
+    getRoleVersions(db, "supplier").length > 0 ||
+    getRoleVersions(db, "visitor").length > 0;
+
   if (hasAny) {
     // ensure active exists
     roles.forEach((role) => {
       if (!db.safetyRuleActiveByRole[role]) {
-        const first = (db.safetyRuleVersions || []).find((v) => v.role === role);
+        const first = getRoleVersions(db, role).find((v) => v && !v.isArchived);
         if (first) db.safetyRuleActiveByRole[role] = first._id;
       }
     });
@@ -112,9 +167,14 @@ function seedIfEmpty(db) {
     const record = {
       _id: genId("sr"),
       created_at: t,
+      updated_at: t,
       created_by: "seed",
       role,
+      title: `Seed v1 (${role})`,
       rulesFormat: "md",
+
+      isArchived: false,
+
       contentByLang: {
         eng: contentEng,
         chs: contentChs,
@@ -124,30 +184,55 @@ function seedIfEmpty(db) {
         eng: fnv1a32(contentEng),
         chs: fnv1a32(contentChs),
         cht: fnv1a32(contentCht)
-      },
-      title: `Seed v1 (${role})`
+      }
     };
 
-    db.safetyRuleVersions.push(record);
+    getRoleVersions(db, role).push(record);
     db.safetyRuleActiveByRole[role] = record._id;
   });
 }
+
+/* =========================
+ * Query helpers
+ * ========================= */
 
 function getActiveVersion(db, role) {
   ensureDbShape(db);
   seedIfEmpty(db);
 
   const activeId = String(db.safetyRuleActiveByRole[role] || "");
-  let v = (db.safetyRuleVersions || []).find((x) => x && x._id === activeId && x.role === role);
+  const list = getRoleVersions(db, role);
 
-  // fallback: newest for role
+  let v = list.find((x) => x && x._id === activeId && !x.isArchived);
+
+  // fallback: newest non-archived for role
   if (!v) {
-    const list = (db.safetyRuleVersions || []).filter((x) => x && x.role === role);
-    list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
-    v = list[0] || null;
+    const candidates = list.filter((x) => x && !x.isArchived);
+    candidates.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    v = candidates[0] || null;
     if (v) db.safetyRuleActiveByRole[role] = v._id;
   }
   return v;
+}
+
+function findVersion(db, role, id) {
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const vid = String(id || "").trim();
+  if (!vid) throw new Error("Missing id");
+
+  const list = getRoleVersions(db, role);
+  const v = list.find((x) => x && x._id === vid);
+  if (!v) throw new Error("Version not found");
+  return v;
+}
+
+function capRoleVersions(db, role) {
+  const list = getRoleVersions(db, role);
+  const cap = Math.max(DB_CAP.safety_rule_versions || 200, 200);
+  // keep newest first (we use unshift)
+  if (list.length > cap) db.safetyRuleVersionsByRole[role] = list.slice(0, cap);
 }
 
 /* ========================= USER ========================= */
@@ -214,11 +299,8 @@ export async function safetySubmit(ctx) {
   }
 
   // check version exists & role matches
-  const v = (db.safetyRuleVersions || []).find((x) => x && x._id === safetyRuleVersionId);
+  const v = findVersion(db, role, safetyRuleVersionId);
   if (!v) throw new Error("Safety rule version not found");
-  if (String(v.role) !== String(role)) throw new Error("Safety rule role mismatch");
-
-  db.safety_agreements = db.safety_agreements || [];
 
   const record = {
     _id: genId("sa"),
@@ -228,7 +310,6 @@ export async function safetySubmit(ctx) {
     role,
     agree: true,
 
-    // rule identity
     safetyRuleVersionId,
     safetyRuleHash,
     rulesFormat,
@@ -261,11 +342,9 @@ export async function safetyGet(ctx) {
   );
   if (!record) throw new Error("Safety agreement not found");
 
-  // optional: attach resolved version for display
   let resolvedRule = null;
   if (record.safetyRuleVersionId) {
-    resolvedRule =
-      (db.safetyRuleVersions || []).find((x) => x && x._id === record.safetyRuleVersionId) || null;
+    resolvedRule = getRoleVersions(db, role).find((x) => x && x._id === record.safetyRuleVersionId) || null;
   }
 
   setDb(db);
@@ -284,10 +363,12 @@ export async function adminSafetyRulesList(ctx) {
   assertSeniorPlus(me);
 
   const role = ensureAllowedRole((data && data.role) || "logistics");
+  const includeArchived = !!(data && data.includeArchived);
+
   const activeId = String(db.safetyRuleActiveByRole[role] || "");
 
-  const list = (db.safetyRuleVersions || [])
-    .filter((x) => x && x.role === role)
+  const list = getRoleVersions(db, role)
+    .filter((x) => (includeArchived ? true : !x.isArchived))
     .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
     .map((v) => ({
       _id: v._id,
@@ -295,7 +376,9 @@ export async function adminSafetyRulesList(ctx) {
       title: v.title || "",
       created_at: v.created_at || 0,
       created_by: v.created_by || "",
+      updated_at: v.updated_at || 0,
       isActive: v._id === activeId,
+      isArchived: !!v.isArchived,
       rulesFormat: v.rulesFormat || "md",
       safetyRuleHashByLang: v.safetyRuleHashByLang || {}
     }));
@@ -316,7 +399,6 @@ export async function adminSafetyRulesCreate(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const title = String(payload.title || "").trim() || `v${new Date(now()).toISOString()}`;
-
   const rulesFormat = String(payload.rulesFormat || "md").trim() || "md";
 
   const eng = String(payload.contentEng || "");
@@ -327,13 +409,16 @@ export async function adminSafetyRulesCreate(ctx) {
     throw new Error("Missing content");
   }
 
+  const t = now();
   const record = {
     _id: genId("sr"),
-    created_at: now(),
+    created_at: t,
+    updated_at: t,
     created_by: requesterOpenid,
     role,
     title,
     rulesFormat,
+    isArchived: false,
     contentByLang: { eng, chs, cht },
     safetyRuleHashByLang: {
       eng: fnv1a32(eng),
@@ -342,9 +427,9 @@ export async function adminSafetyRulesCreate(ctx) {
     }
   };
 
-  db.safetyRuleVersions.unshift(record);
-  // cap: reuse safety_agreements cap or default 200
-  db.safetyRuleVersions = db.safetyRuleVersions.slice(0, Math.max(DB_CAP.safety_agreements || 200, 200));
+  const list = getRoleVersions(db, role);
+  list.unshift(record);
+  capRoleVersions(db, role);
 
   setDb(db);
   return { ok: true, id: record._id };
@@ -363,9 +448,8 @@ export async function adminSafetyRulesPublish(ctx) {
   const id = String((data && data.id) || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const v = (db.safetyRuleVersions || []).find((x) => x && x._id === id);
-  if (!v) throw new Error("Version not found");
-  if (String(v.role) !== String(role)) throw new Error("Role mismatch");
+  const v = findVersion(db, role, id);
+  if (v.isArchived) throw new Error("Cannot publish archived version");
 
   db.safetyRuleActiveByRole[role] = id;
 
@@ -373,10 +457,6 @@ export async function adminSafetyRulesPublish(ctx) {
   return { ok: true, role, activeVersionId: id };
 }
 
-/**
- * ✅ NEW: adminSafetyRulesGet
- * For version preview: fetch full contentByLang for a given version id.
- */
 export async function adminSafetyRulesGet(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
 
@@ -390,9 +470,7 @@ export async function adminSafetyRulesGet(ctx) {
   const id = String((data && data.id) || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const v = (db.safetyRuleVersions || []).find((x) => x && x._id === id);
-  if (!v) throw new Error("Version not found");
-  if (String(v.role) !== String(role)) throw new Error("Role mismatch");
+  const v = findVersion(db, role, id);
 
   setDb(db);
   return {
@@ -402,10 +480,124 @@ export async function adminSafetyRulesGet(ctx) {
       role: v.role,
       title: v.title || "",
       created_at: v.created_at || 0,
+      updated_at: v.updated_at || 0,
       created_by: v.created_by || "",
       rulesFormat: v.rulesFormat || "md",
+      isArchived: !!v.isArchived,
       contentByLang: v.contentByLang || {},
       safetyRuleHashByLang: v.safetyRuleHashByLang || {}
     }
   };
+}
+
+/**
+ * ✅ rename title
+ */
+export async function adminSafetyRulesRenameTitle(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const me = requireAdmin(db, requesterOpenid);
+  assertSeniorPlus(me);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const id = String((data && data.id) || "").trim();
+  const title = String((data && data.title) || "").trim();
+  if (!id) throw new Error("Missing id");
+  if (!title) throw new Error("Missing title");
+
+  const v = findVersion(db, role, id);
+  v.title = title;
+  v.updated_at = now();
+
+  setDb(db);
+  return { ok: true };
+}
+
+/**
+ * ✅ archive / unarchive
+ */
+export async function adminSafetyRulesSetArchived(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const me = requireAdmin(db, requesterOpenid);
+  assertSeniorPlus(me);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const id = String((data && data.id) || "").trim();
+  const archived = !!(data && data.archived);
+  if (!id) throw new Error("Missing id");
+
+  const activeId = String(db.safetyRuleActiveByRole[role] || "");
+  if (archived && id === activeId) {
+    throw new Error("Cannot archive active version");
+  }
+
+  const v = findVersion(db, role, id);
+  v.isArchived = archived;
+  v.updated_at = now();
+
+  setDb(db);
+  return { ok: true };
+}
+
+/**
+ * ✅ NEW: import from another role
+ * - Keep same _id (possible now because we store versions per-role)
+ * - If target already has same id => return skipped
+ * - Import resets isArchived=false, and does NOT auto-publish
+ */
+export async function adminSafetyRulesImportFromRole(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const me = requireAdmin(db, requesterOpenid);
+  assertSeniorPlus(me);
+
+  const fromRole = ensureAllowedRole((data && data.fromRole) || "");
+  const toRole = ensureAllowedRole((data && data.toRole) || "");
+  const id = String((data && data.id) || "").trim();
+  if (!fromRole || !toRole || !id) throw new Error("Missing params");
+  if (fromRole === toRole) throw new Error("fromRole equals toRole");
+
+  const src = findVersion(db, fromRole, id);
+
+  // already exists in target role?
+  const targetList = getRoleVersions(db, toRole);
+  const exist = targetList.find((x) => x && x._id === id);
+  if (exist) {
+    setDb(db);
+    return { ok: true, skipped: true, reason: "already_exists", id };
+  }
+
+  const t = now();
+  const copied = {
+    ...src,
+    _id: id,
+    role: toRole,
+
+    // metadata
+    created_at: t,
+    updated_at: t,
+    created_by: requesterOpenid,
+
+    // status reset
+    isArchived: false
+  };
+
+  // keep title as-is (or you can append a hint)
+  // copied.title = src.title || "";
+
+  targetList.unshift(copied);
+  capRoleVersions(db, toRole);
+
+  setDb(db);
+  return { ok: true, imported: true, id };
 }
