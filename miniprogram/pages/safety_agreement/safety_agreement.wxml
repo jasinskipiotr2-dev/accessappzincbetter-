@@ -23,7 +23,8 @@
         bindscrolltolower="onRulesReachBottom"
       >
         <view id="rulesInner" class="sa-rules-inner">
-          <text class="sa-rules-text">{{rulesText}}</text>
+          <!-- ✅ Markdown rendered -->
+          <rich-text nodes="{{rulesNodes}}"></rich-text>
         </view>
       </scroll-view>
 

@@ -1,6 +1,7 @@
 // miniprogram/pages/safety_agreement/safety_agreement.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { mdToRichNodes } = require("../../utils/md");
 
 /* ===== onboarding keys ===== */
 function keySafetyDone(role) {
@@ -13,13 +14,25 @@ function keyDraft(role) {
   return `SA_DRAFT_V1_${role}`;
 }
 
+// optional: if you already have a central i18n lang storage, adjust here.
+function getLang() {
+  const v = String(wx.getStorageSync("lang") || "").trim();
+  // your i18n uses eng/chs/cht in fake safety handler
+  if (v === "chs" || v === "cht" || v === "eng") return v;
+  return "eng";
+}
+
 Page({
   data: {
     role: "logistics",
     i18n: buildI18n("safetyAgreement"),
 
     /* ===== rules ===== */
-    rulesText: "",
+    rulesFormat: "md",
+    rulesContent: "",
+    rulesNodes: [],
+    safetyRuleVersionId: "",
+    safetyRuleHash: "",
     hasRead: false,
 
     /* ===== agree + signature ===== */
@@ -52,9 +65,7 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) {
-      topbar.onPageScroll(e.scrollTop);
-    }
+    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
   },
 
   onLangChange() {
@@ -65,24 +76,43 @@ Page({
   /* ================= Rules ================= */
 
   async loadRules() {
-    let text = "";
-
     try {
       const res = await callFunction({
         name: "safetyGetContent",
-        data: { role: this.data.role }
+        data: {
+          role: this.data.role,
+          lang: getLang()
+        }
       });
-      text = res && res.text ? String(res.text) : "";
+
+      const format = String((res && res.rulesFormat) || "md");
+      const content = String((res && res.rulesContent) || "");
+      const versionId = String((res && res.safetyRuleVersionId) || "");
+      const hash = String((res && res.safetyRuleHash) || "");
+
+      const nodes = format === "md" ? mdToRichNodes(content) : mdToRichNodes(content);
+
+      this.setData({
+        rulesFormat: format,
+        rulesContent: content,
+        rulesNodes: nodes,
+        safetyRuleVersionId: versionId,
+        safetyRuleHash: hash
+      });
+
+      wx.nextTick(() => this.afterRulesRenderedCheck());
     } catch (e) {
-      // ignore -> fallback
+      // 如果這裡都失敗，代表 fake db 沒 seed 或路由沒掛上
+      // 直接顯示空（不要從 i18n fallback）
+      this.setData({
+        rulesFormat: "md",
+        rulesContent: "",
+        rulesNodes: mdToRichNodes(""),
+        safetyRuleVersionId: "",
+        safetyRuleHash: ""
+      });
+      wx.nextTick(() => this.afterRulesRenderedCheck());
     }
-
-    if (!text.trim()) {
-      text = this.data.i18n.rulesFallback || "";
-    }
-
-    this.setData({ rulesText: text });
-    wx.nextTick(() => this.afterRulesRenderedCheck());
   },
 
   afterRulesRenderedCheck() {
@@ -94,7 +124,6 @@ Page({
       const inner = res && res[1];
       if (!box || !inner) return;
 
-      // 如果內容不足以滾動，直接視為已讀
       if (inner.height <= box.height + 2) {
         if (!this.data.hasRead) {
           this.setData({ hasRead: true });
@@ -118,9 +147,7 @@ Page({
       if (!box) return;
 
       const viewH = Number(box.height || 0);
-      if (scrollTop + viewH >= scrollHeight - 60) {
-        this.onRulesReachBottom();
-      }
+      if (scrollTop + viewH >= scrollHeight - 60) this.onRulesReachBottom();
     });
   },
 
@@ -135,7 +162,6 @@ Page({
   onAgreeChange(e) {
     const arr = (e && e.detail && e.detail.value) || [];
     const checked = Array.isArray(arr) && arr.includes("agree");
-
     this.setData({ agreeChecked: checked });
     this.saveDraft();
   },
@@ -153,9 +179,7 @@ Page({
         agreeChecked: !!d.agreeChecked,
         signaturePath: d.signaturePath || ""
       });
-    } catch (e) {
-      // ignore
-    }
+    } catch (_) {}
   },
 
   saveDraft() {
@@ -172,7 +196,6 @@ Page({
   },
 
   onUnload() {
-    // 若沒提交成功，保留草稿
     if (!this.data._submitting) this.saveDraft();
   },
 
@@ -242,16 +265,10 @@ Page({
             signPadOpen: false
           });
           this.saveDraft();
-          wx.showToast({
-            title: this.data.i18n.signSaved,
-            icon: "success"
-          });
+          wx.showToast({ title: this.data.i18n.signSaved, icon: "success" });
         },
         fail: () => {
-          wx.showToast({
-            title: this.data.i18n.signSaveFail,
-            icon: "none"
-          });
+          wx.showToast({ title: this.data.i18n.signSaveFail, icon: "none" });
         }
       },
       this
@@ -282,15 +299,26 @@ Page({
       return;
     }
 
+    // safety rules must be loaded
+    if (!this.data.safetyRuleVersionId || !this.data.safetyRuleHash) {
+      wx.showToast({ title: i18n.errSubmitFail || "Submit failed", icon: "none" });
+      return;
+    }
+
     this.setData({ _submitting: true });
 
     try {
-      // ✅ 真正寫入 DB：取得 sa_xxx 的 id（這個 id 才能被 eventCreate 找到）
       const res = await callFunction({
         name: "safetySubmit",
         data: {
           role: this.data.role,
-          rulesText: this.data.rulesText,
+
+          // ✅ new: store version + hash (avoid generic "rulesText")
+          safetyRuleVersionId: this.data.safetyRuleVersionId,
+          safetyRuleHash: this.data.safetyRuleHash,
+          rulesFormat: this.data.rulesFormat,   // "md"
+          rulesContent: this.data.rulesContent, // keep in record for fake simplicity (real can drop snapshot)
+
           signatureLocalPath: this.data.signaturePath
         }
       });
@@ -298,18 +326,14 @@ Page({
       const id = res && res.id ? String(res.id) : "";
       if (!id) throw new Error("Safety submit failed: missing id");
 
-      // ✅ onboarding 標記完成 + 寫入正確 recordId
       wx.setStorageSync(keySafetyDone(this.data.role), true);
       wx.setStorageSync(keySafetyRecordId(this.data.role), id);
 
-      // ✅ 清掉 safety draft（避免下次進來看到舊簽名）
       this.clearDraft();
 
       wx.showToast({ title: i18n.submitted, icon: "success" });
 
-      setTimeout(() => {
-        wx.navigateBack({ delta: 1 });
-      }, 350);
+      setTimeout(() => wx.navigateBack({ delta: 1 }), 350);
     } catch (e) {
       wx.showToast({
         title: (e && e.message) || (i18n.errSubmitFail || "Submit failed"),

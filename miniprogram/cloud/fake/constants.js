@@ -26,7 +26,8 @@ export const DB_CAP = {
   exit_forms: 800,
   events: 500,
   event_records: 2000,
-  dev_user_openids: 30
+  dev_user_openids: 30,
+  safety_rules_versions: 200
 };
 
 // Admin tabs mapping

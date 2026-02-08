@@ -1,0 +1,27 @@
+<!-- miniprogram/pages/admin_docs/admin_docs.wxml -->
+<view class="ad-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_home/admin_home"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <!-- ✅ 重點：內容區塊要避開 fixed top-bar -->
+  <view class="ad-content">
+    <view class="ad-card" bindtap="openSafetyRules">
+      <view class="ad-left">
+        <image class="ad-icon" src="/assets/icons/document.png" mode="aspectFit" />
+      </view>
+      <view class="ad-mid">
+        <text class="ad-title">{{i18n.safetyRulesTitle}}</text>
+        <text class="ad-desc">{{i18n.safetyRulesDesc}}</text>
+      </view>
+      <view class="ad-right">
+        <text class="ad-arrow">›</text>
+      </view>
+    </view>
+  </view>
+</view>

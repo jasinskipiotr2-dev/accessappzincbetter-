@@ -46,6 +46,10 @@ function getLangOptions() {
   return LANG_OPTIONS.slice();
 }
 
+function getContentLangOptions() {
+  return getLangOptions();
+}
+
 function langToLabel(lang) {
   const hit = LANG_OPTIONS.find((x) => x.code === lang);
   return hit ? hit.label : "English";
@@ -72,6 +76,8 @@ function buildI18n(namespace) {
     namespace === "admin_invite" ? "adminInvite" :
     namespace === "admin_invite_accept" ? "adminInviteAccept" :
     namespace === "admin_manage" ? "adminManage" :
+    namespace === "admin_docs" ? "adminDocs" :
+    namespace === "admin_safety_rules" ? "adminSafetyRules" :
     namespace;
 
   switch (ns) {
@@ -198,7 +204,6 @@ function buildI18n(namespace) {
         topBarTitle: t("safetyAgreement.topBarTitle"),
 
         rulesTitle: t("safetyAgreement.rulesTitle"),
-        rulesFallback: t("safetyAgreement.rulesFallback"),
 
         readTodo: t("safetyAgreement.readTodo"),
         readDone: t("safetyAgreement.readDone"),
@@ -679,6 +684,53 @@ function buildI18n(namespace) {
 
         confirmTitle: t("adminManage.confirmTitle"),
         confirmDeleteBodyPrefix: t("adminManage.confirmDeleteBodyPrefix")
+      };
+    
+    case "adminDocs":
+      return {
+        topBarTitle: t("adminDocs.topBarTitle"),
+
+        safetyRulesTitle: t("adminDocs.safetyRulesTitle"),
+        safetyRulesDesc: t("adminDocs.safetyRulesDesc"),
+
+        toastComingSoon: t("adminDocs.toastComingSoon")
+      };
+
+    case "adminSafetyRules":
+      return {
+        topBarTitle: t("adminSafetyRules.topBarTitle"),
+    
+        // ✅ NEW：內容語言清單（給 editor tabs / preview tabs 用）
+        contentLangs: getContentLangOptions(),
+    
+        roleLabel: t("adminSafetyRules.roleLabel"),
+        roleLogistics: t("adminSafetyRules.roleLogistics"),
+        roleSupplier: t("adminSafetyRules.roleSupplier"),
+        roleVisitor: t("adminSafetyRules.roleVisitor"),
+    
+        activeLabel: t("adminSafetyRules.activeLabel"),
+        versionsLabel: t("adminSafetyRules.versionsLabel"),
+        loading: t("adminSafetyRules.loading"),
+        empty: t("adminSafetyRules.empty"),
+        activeBadge: t("adminSafetyRules.activeBadge"),
+    
+        publish: t("adminSafetyRules.publish"),
+        published: t("adminSafetyRules.published"),
+    
+        // ✅ NEW：新版 UI 用單一 preview
+        preview: t("adminSafetyRules.preview") || "Preview",
+        close: t("adminSafetyRules.close"),
+    
+        // Create
+        createTitle: t("adminSafetyRules.createTitle"),
+        titlePh: t("adminSafetyRules.titlePh"),
+        contentPh: t("adminSafetyRules.contentPh"),
+        createBtn: t("adminSafetyRules.createBtn"),
+        created: t("adminSafetyRules.created"),
+    
+        // errors
+        errNeedContent: t("adminSafetyRules.errNeedContent"),
+        errLoadVersionFail: t("adminSafetyRules.errLoadVersionFail") || "Load version failed"
       };
 
     default:

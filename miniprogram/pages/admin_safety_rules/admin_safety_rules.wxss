@@ -1,0 +1,88 @@
+/* miniprogram/pages/admin_safety_rules/admin_safety_rules.wxss */
+.asr-content {
+  padding: 160rpx 28rpx 60rpx;
+  box-sizing: border-box;
+}
+
+.asr-card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 20rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 6rpx 18rpx rgba(0,0,0,0.06);
+}
+
+.asr-label { font-size: 28rpx; font-weight: 600; display: block; margin-bottom: 12rpx; }
+
+.asr-role-row { display: flex; gap: 12rpx; }
+.asr-chip {
+  flex: 1;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  padding: 12rpx 0;
+  background: #f3f4f6;
+}
+.asr-chip.on { background: #111; color: #fff; }
+
+.asr-active { font-size: 26rpx; opacity: 0.8; }
+
+.asr-tip { font-size: 26rpx; opacity: 0.7; padding: 10rpx 0; }
+
+.asr-ver { padding: 16rpx 0; border-top: 1px solid #eee; }
+.asr-ver-head { display: flex; justify-content: space-between; align-items: center; }
+.asr-ver-title { font-size: 28rpx; font-weight: 600; }
+.asr-ver-actions { display: flex; gap: 10rpx; }
+.asr-badge { margin-left: 12rpx; font-size: 22rpx; padding: 2rpx 10rpx; border-radius: 999rpx; background: #dcfce7; }
+.asr-ver-meta { display: block; font-size: 24rpx; opacity: 0.7; margin-top: 6rpx; }
+
+.asr-preview-row { display: flex; gap: 10rpx; margin-top: 10rpx; }
+.asr-btn { font-size: 24rpx; }
+.asr-btn2 { font-size: 24rpx; opacity: 0.9; }
+
+.asr-lang-row { display: flex; gap: 10rpx; margin: 10rpx 0 12rpx; flex-wrap: wrap; }
+.asr-lang-chip { border-radius: 999rpx; font-size: 24rpx; padding: 10rpx 18rpx; background: #f3f4f6; }
+.asr-lang-chip.on { background: #111; color: #fff; }
+
+.asr-input {
+  background: #f3f4f6;
+  border-radius: 14rpx;
+  padding: 18rpx;
+  margin-bottom: 12rpx;
+  font-size: 26rpx;
+}
+
+.asr-sub { display: block; font-size: 24rpx; opacity: 0.8; margin: 10rpx 0 6rpx; }
+
+.asr-textarea {
+  background: #f3f4f6;
+  border-radius: 14rpx;
+  padding: 18rpx;
+  font-size: 26rpx;
+  min-height: 200rpx;
+}
+
+.asr-create { margin-top: 14rpx; }
+
+.asr-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24rpx;
+  z-index: 200;
+}
+.asr-modal {
+  width: 100%;
+  max-height: 80%;
+  background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+  z-index: 201;
+}
+.asr-modal-head { padding: 16rpx 20rpx; border-bottom: 1px solid #eee; }
+.asr-modal-title { font-size: 30rpx; font-weight: 600; }
+.asr-modal-body { padding: 16rpx 20rpx; max-height: 70vh; }
+.asr-modal-lang { padding: 12rpx 20rpx 0; display: flex; gap: 10rpx; flex-wrap: wrap; }
+.asr-modal-actions { padding: 12rpx 20rpx; border-top: 1px solid #eee; display: flex; justify-content: flex-end; }

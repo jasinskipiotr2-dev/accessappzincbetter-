@@ -4,6 +4,7 @@ import * as AdminUsers from "./handlers/admin_users";
 import * as AdminEvents from "./handlers/admin_events";
 import * as AdminManage from "./handlers/admin_manage";
 import * as AdminInvites from "./handlers/admin_invites";
+// ✅ remove: import * as AdminSafetyRules from "./handlers/admin_safety_rules";
 import * as Basic from "./handlers/basic";
 import * as Safety from "./handlers/safety";
 import * as EventsUser from "./handlers/events_user";
@@ -41,6 +42,11 @@ export const ROUTES = {
   safetyGetContent: Safety.safetyGetContent,
   safetySubmit: Safety.safetySubmit,
   safetyGet: Safety.safetyGet,
+
+  adminSafetyRulesList: Safety.adminSafetyRulesList,
+  adminSafetyRulesCreate: Safety.adminSafetyRulesCreate,
+  adminSafetyRulesPublish: Safety.adminSafetyRulesPublish,
+  adminSafetyRulesGet: Safety.adminSafetyRulesGet,
 
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,

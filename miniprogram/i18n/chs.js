@@ -121,12 +121,6 @@ module.exports = {
     topBarTitle: "同意安全事项",
   
     rulesTitle: "安全事项",
-    rulesFallback:
-  `1. 请遵守现场管理规定并听从工作人员指引。
-  2. 进入指定区域需佩戴必要的防护用品。
-  3. 未经许可不得操作任何设备或机械。
-  4. 发现隐患请立即上报。
-  5. 保持通道畅通，在规定路线内行走。`,
   
     readTodo: "请滑到最底部后继续",
     readDone: "已阅读全部内容",
@@ -616,5 +610,43 @@ module.exports = {
   
     confirmTitle: "确认",
     confirmDeleteBodyPrefix: "删除管理员："
+  },
+
+  adminDocs: {
+    topBarTitle: "文档管理",
+    safetyRulesTitle: "安全规范",
+    safetyRulesDesc: "为不同身份建立版本、发布并管理安全规范内容。",
+    toastComingSoon: "即将上线"
+  },
+
+  adminSafetyRules: {
+    topBarTitle: "安全规范",
+
+    roleLabel: "身份",
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+
+    activeLabel: "当前发布版本",
+    versionsLabel: "版本列表",
+    loading: "加载中...",
+    empty: "暂无版本",
+    activeBadge: "已发布",
+
+    publish: "发布",
+    published: "已发布",
+
+    preview: "预览",
+    errLoadVersionFail: "读取版本失败",
+
+    createTitle: "新增版本",
+    titlePh: "标题（可选）",
+    contentPh: "请在此输入 Markdown 内容...",
+    createBtn: "新增",
+    created: "已新增",
+
+    close: "关闭",
+
+    errNeedContent: "请至少填写一种语言内容"
   }
 };

@@ -121,12 +121,6 @@ module.exports = {
     topBarTitle: "Safety Agreement",
   
     rulesTitle: "Safety Rules",
-    rulesFallback:
-  `1. Follow all site instructions and staff guidance.
-  2. Wear required PPE when entering restricted areas.
-  3. Do not operate machinery without authorization.
-  4. Report hazards immediately.
-  5. Keep pathways clear and stay within designated zones.`,
   
     readTodo: "Scroll to the bottom to continue",
     readDone: "You have read all rules",
@@ -577,5 +571,43 @@ module.exports = {
   
     confirmTitle: "Confirm",
     confirmDeleteBodyPrefix: "Delete admin: "
+  },
+
+  adminDocs: {
+    topBarTitle: "Docs",
+    safetyRulesTitle: "Safety Rules",
+    safetyRulesDesc: "Create versions, publish, and manage safety rules for each role.",
+    toastComingSoon: "Coming soon"
+  },
+
+  adminSafetyRules: {
+    topBarTitle: "Safety Rules",
+
+    roleLabel: "Role",
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+
+    activeLabel: "Active Version",
+    versionsLabel: "Versions",
+    loading: "Loading...",
+    empty: "No versions yet",
+    activeBadge: "ACTIVE",
+
+    publish: "Publish",
+    published: "Published",
+
+    preview: "Preview",
+    errLoadVersionFail: "Load version failed",
+
+    createTitle: "Create New Version",
+    titlePh: "Title (optional)",
+    contentPh: "Write Markdown content here...",
+    createBtn: "Create",
+    created: "Created",
+
+    close: "Close",
+
+    errNeedContent: "Please fill at least one language content"
   }
 };

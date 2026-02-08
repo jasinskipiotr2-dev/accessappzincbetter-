@@ -7,6 +7,8 @@
     "pages/admin_invite_accept/admin_invite_accept",
     "pages/admin_event_center/admin_event_center",
     "pages/admin_event_detail/admin_event_detail",
+    "pages/admin_docs/admin_docs",
+    "pages/admin_safety_rules/admin_safety_rules",
     "pages/user_home/user_home",
     "pages/events/events",
     "pages/onboarding/onboarding",
