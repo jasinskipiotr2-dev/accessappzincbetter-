@@ -9,7 +9,6 @@ function load() {
 
     event_records: [],
     templates: [],
-    dev_user_openids: [],
     basic_forms: [],
 
     // ✅ 安全事項文字（未來 admin 可更新）
@@ -27,7 +26,9 @@ function load() {
     exit_forms: [],
 
     // ✅ 新增：seed 記錄，避免 demo 重複建立
-    __seed: {}
+    __seed: {},
+    // 測試環境openid與wechatid對應表
+    dev_user_openids: []
   };
 }
 
