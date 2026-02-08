@@ -1,14 +1,14 @@
-// cloudfunctions/app/handlers/index.js
-const auth = require("./auth");
-const basic = require("./basic");
-const safety = require("./safety");
-const eventsUser = require("./events_user");
-const exit = require("./exit");
-const adminEvents = require("./admin_events");
-const adminUsers = require("./admin_users");
-const adminInvites = require("./admin_invites");
-const adminManage = require("./admin_manage");
-const waybill = require("./waybill");
+// cloudfunctions/app/routes.js
+const auth = require("./handlers/auth");
+const basic = require("./handlers/basic");
+const safety = require("./handlers/safety");
+const eventsUser = require("./handlers/events_user");
+const exit = require("./handlers/exit");
+const adminEvents = require("./handlers/admin_events");
+const adminUsers = require("./handlers/admin_users");
+const adminInvites = require("./handlers/admin_invites");
+const adminManage = require("./handlers/admin_manage");
+const waybill = require("./handlers/waybill");
 
 // action -> handler
 module.exports = {
@@ -55,7 +55,7 @@ module.exports = {
   inviteGetByCode: adminInvites.inviteGetByCode,
   inviteRedeemCode: adminInvites.inviteRedeemCode,
 
-  // Admin manage (new align fake)
+  // Admin manage (align fake)
   adminManageList: adminManage.adminManageList,
   adminManageUpdate: adminManage.adminManageUpdate,
   adminManageDelete: adminManage.adminManageDelete,
