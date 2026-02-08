@@ -130,6 +130,7 @@
         class="asr-textarea"
         value="{{activeEditText}}"
         placeholder="{{i18n.contentPh}}"
+        maxlength="10000"
         bindinput="onContent"
       />
 
