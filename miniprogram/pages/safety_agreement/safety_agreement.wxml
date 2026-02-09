@@ -15,13 +15,10 @@
     <view wx:if="{{readonly}}" class="sa-section">
       <view class="sa-read-hint todo">
         <text class="sa-read-dot"></text>
-        <text class="sa-read-text">
-          {{i18n.readonlyHint || "Submitted for review. Editing is locked until rejected."}}
-        </text>
+        <text class="sa-read-text">{{i18n.readonlyHint}}</text>
       </view>
     </view>
 
-    <!-- Rules -->
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.rulesTitle}}</text>
 
@@ -46,7 +43,6 @@
       </view>
     </view>
 
-    <!-- Agree -->
     <view class="sa-section">
       <checkbox-group bindchange="onAgreeChange">
         <label class="sa-agree-row">
@@ -62,7 +58,6 @@
       </checkbox-group>
     </view>
 
-    <!-- Signature -->
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.signatureTitle}}</text>
 
@@ -73,13 +68,9 @@
           src="{{signaturePath || signaturePreviewUrl}}"
           mode="aspectFit"
         />
-        <!-- ✅ when only signatureFileId exists but previewUrl not ready yet -->
         <view wx:elif="{{signatureFileId}}" class="sa-sign-placeholder">
-          <text class="sa-sign-placeholder-text">
-            {{i18n.signatureLoading || "Loading signature..."}}
-          </text>
+          <text class="sa-sign-placeholder-text">{{i18n.signatureLoading}}</text>
         </view>
-
         <view wx:else class="sa-sign-placeholder">
           <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder}}</text>
         </view>
@@ -100,30 +91,18 @@
       </view>
     </view>
 
-    <!-- Submit -->
+    <!-- ✅ submit always visible; just disabled -->
     <button
-      wx:if="{{!readonly}}"
       class="sa-submit"
       type="primary"
       loading="{{_submitting}}"
-      disabled="{{_submitting}}"
+      disabled="{{readonly || _submitting}}"
       bindtap="submit"
     >
       {{i18n.submit}}
     </button>
-
-    <button
-      wx:else
-      class="sa-submit"
-      type="default"
-      disabled="true"
-    >
-      {{i18n.readonlyBtn || "Locked during review"}}
-    </button>
-
   </view>
 
-  <!-- Sign pad -->
   <view wx:if="{{signPadOpen}}" class="sa-mask" bindtap="closeSignPad">
     <view class="sa-pad" catchtap="noop">
       <view class="sa-pad-header">

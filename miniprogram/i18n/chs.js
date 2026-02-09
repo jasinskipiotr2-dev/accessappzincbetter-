@@ -98,7 +98,9 @@ module.exports = {
     errLoadType: "请选择装货/卸货",
     errCompanyName: "请填写公司名称",
     errVisitPurpose: "请填写访问事宜",
-    errInvitee: "请填写邀请人/拜访对象"
+    errInvitee: "请填写邀请人/拜访对象",
+
+    readonlyHint: "已送出审核，审核期间不可修改。仅在被拒绝后才可重新编辑。"
   },
 
   basicFormPH: {
@@ -149,7 +151,10 @@ module.exports = {
     errSubmitFail: "提交失败",
     errUploadFail: "上传失败",
   
-    submitted: "已提交"
+    submitted: "已提交",
+
+    readonlyHint: "已送出审核，审核期间不可修改。仅在被拒绝后才可重新提交。",
+    signatureLoading: "签名载入中..."
   },
 
   // ✅ NEW: events

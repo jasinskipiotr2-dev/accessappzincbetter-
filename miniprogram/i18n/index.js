@@ -196,7 +196,9 @@ function buildI18n(namespace) {
         errWaybill: t("basicForm.waybillRequired"),
         errCompanyName: t("basicForm.errCompanyName"),
         errVisitPurpose: t("basicForm.errVisitPurpose"),
-        errInvitee: t("basicForm.errInvitee")
+        errInvitee: t("basicForm.errInvitee"),
+
+        readonlyHint: t("basicForm.readonlyHint"),
       };
 
     case "safetyAgreement":
@@ -232,7 +234,10 @@ function buildI18n(namespace) {
         errSubmitFail: t("safetyAgreement.errSubmitFail"),
         errUploadFail: t("safetyAgreement.errUploadFail"),
 
-        submitted: t("safetyAgreement.submitted")
+        submitted: t("safetyAgreement.submitted"),
+
+        readonlyHint: t("safetyAgreement.readonlyHint"),
+        signatureLoading: t("safetyAgreement.signatureLoading")
       };
 
     case "events":

@@ -98,7 +98,9 @@ module.exports = {
     errLoadType: "Load type is required",
     errCompanyName: "Company name is required",
     errVisitPurpose: "Purpose is required",
-    errInvitee: "Host / Contact person is required"
+    errInvitee: "Host / Contact person is required",
+
+    readonlyHint: "Editing is locked during review. You can edit again only after rejection."
   },
 
   basicFormPH: {
@@ -149,7 +151,10 @@ module.exports = {
     errSubmitFail: "Submit failed",
     errUploadFail: "Upload failed",
   
-    submitted: "Submitted"
+    submitted: "Submitted",
+
+    readonlyHint: "Submitted for review. Editing is locked until rejected.",
+    signatureLoading: "Loading signature..."
   },
 
   // ✅ NEW: events

@@ -98,7 +98,9 @@ module.exports = {
     errLoadType: "請選擇裝貨/卸貨",
     errCompanyName: "請填寫公司名稱",
     errVisitPurpose: "請填寫訪問事由",
-    errInvitee: "請填寫邀請人/拜訪對象"
+    errInvitee: "請填寫邀請人/拜訪對象",
+
+    readonlyHint: "已送出審核，審核期間不可修改。僅在被拒絕後才可重新編輯。"
   },
 
   basicFormPH: {
@@ -149,7 +151,10 @@ module.exports = {
     errSubmitFail: "提交失敗",
     errUploadFail: "上傳失敗",
   
-    submitted: "已提交"
+    submitted: "已提交",
+
+    readonlyHint: "已送出審核，審核期間不可修改。僅在被拒絕後才可重新提交。",
+    signatureLoading: "簽名載入中..."
   },
 
   // ✅ NEW: events

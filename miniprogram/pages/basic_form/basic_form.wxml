@@ -71,7 +71,6 @@
           <text wx:if="{{att.required}}" class="bf-req">*</text>
         </text>
 
-        <!-- ✅ editable only -->
         <view class="bf-upload-row">
           <button
             class="bf-upload-btn"
@@ -110,31 +109,29 @@
       </block>
     </view>
 
-    <!-- ✅ Actions (only when editable) -->
-    <view wx:if="{{showActions}}">
-      <button
-        class="bf-submit"
-        type="primary"
-        loading="{{submitting}}"
-        disabled="{{submitting || readOnly}}"
-        bindtap="submit"
-      >
-        {{i18n.submit}}
-      </button>
-
-      <button
-        class="bf-reset"
-        type="default"
-        bindtap="resetPage"
-        disabled="{{submitting || readOnly}}"
-      >
-        {{i18n.reset}}
-      </button>
+    <!-- ✅ locked hint (keep this) -->
+    <view wx:if="{{readOnly}}" class="bf-locked-hint">
+      <text>{{i18n.readonlyHint}}</text>
     </view>
 
-    <!-- ✅ Locked hint -->
-    <view wx:else class="bf-locked-hint">
-      <text>{{i18n.readonlyHint || "Editing is locked during review."}}</text>
-    </view>
+    <!-- ✅ actions always visible; disabled when readOnly -->
+    <button
+      class="bf-submit"
+      type="primary"
+      loading="{{submitting}}"
+      disabled="{{submitting || readOnly}}"
+      bindtap="submit"
+    >
+      {{i18n.submit}}
+    </button>
+
+    <button
+      class="bf-reset"
+      type="default"
+      bindtap="resetPage"
+      disabled="{{submitting || readOnly}}"
+    >
+      {{i18n.reset}}
+    </button>
   </view>
 </view>
