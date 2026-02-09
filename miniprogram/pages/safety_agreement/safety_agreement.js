@@ -3,39 +3,43 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { mdToRichNodes } = require("../../utils/md");
 
-/* ===== onboarding keys ===== */
-function keySafetyDone(role) {
-  return `OB_SAFETY_DONE_V1_${role}`;
-}
-function keyDraft(role) {
-  return `SA_DRAFT_V1_${role}`;
-}
+/* =========================
+ * Keys (match onboarding.js)
+ * ========================= */
+function draftKey(role, eventId) { return eventId ? `SA_DRAFT_EVT_V1_${eventId}` : `SA_DRAFT_V1_${role}`; }
+function doneKey(role, eventId) { return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`; }
+function recordIdKey(role, eventId) { return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`; }
+function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
 
-/** 你的 i18n lang key：eng/chs/cht */
+/** i18n lang key：eng/chs/cht */
 function getLang() {
   const v = String(wx.getStorageSync("lang") || "").trim();
   if (v === "chs" || v === "cht" || v === "eng") return v;
   return "eng";
 }
 
-/** 把 tempFilePath 轉成持久檔案（避免重啟/回收 temp 檔後消失） */
-async function persistSignatureFile(tempPath, role) {
+/** safe parse storage */
+function readJsonStorage(key) {
+  const raw = wx.getStorageSync(key);
+  if (!raw) return null;
+  try { return (typeof raw === "string") ? JSON.parse(raw) : raw; } catch (_) { return null; }
+}
+
+/** 把 tempFilePath 轉成持久檔案（避免 temp 檔被回收） */
+async function persistSignatureFile(tempPath, role, eventId) {
   const p = String(tempPath || "").trim();
   if (!p) return "";
 
+  // 已經在 user_data_path 就不用再存
   if (p.indexOf(wx.env.USER_DATA_PATH) === 0) return p;
 
   const fs = wx.getFileSystemManager();
   const dir = `${wx.env.USER_DATA_PATH}/safety_signatures`;
-  const dst = `${dir}/sig_${role}.png`;
+  const dst = `${dir}/sig_${role}_${eventId || "NEW"}.png`;
 
   try {
     await new Promise((resolve) => {
-      fs.mkdir({
-        dirPath: dir,
-        recursive: true,
-        complete: () => resolve()
-      });
+      fs.mkdir({ dirPath: dir, recursive: true, complete: () => resolve() });
     });
   } catch (_) {}
 
@@ -54,20 +58,27 @@ async function persistSignatureFile(tempPath, role) {
   }
 }
 
-/** 安全 parse storage */
-function readJsonStorage(key) {
-  const raw = wx.getStorageSync(key);
-  if (!raw) return null;
+/** cloud://fileId -> temp URL（給 <image> 顯示用） */
+async function getPreviewUrlFromFileId(fileId) {
+  const fid = String(fileId || "").trim();
+  if (!fid) return "";
+  if (!wx.cloud || !wx.cloud.getTempFileURL) return "";
   try {
-    return (typeof raw === "string") ? JSON.parse(raw) : raw;
+    const r = await wx.cloud.getTempFileURL({ fileList: [fid] });
+    const list = (r && r.fileList) || [];
+    const u = list[0] && (list[0].tempFileURL || list[0].tempFileUrl);
+    return String(u || "");
   } catch (_) {
-    return null;
+    return "";
   }
 }
 
 Page({
   data: {
     role: "logistics",
+    eventId: "",
+    readonly: false,
+
     i18n: buildI18n("safetyAgreement"),
 
     /* ===== rules ===== */
@@ -81,7 +92,13 @@ Page({
 
     /* ===== agree + signature ===== */
     agreeChecked: false,
+
+    // 本機路徑（wxfile://... 或 USER_DATA_PATH）
     signaturePath: "",
+    // 雲端 fileId（cloud://...）
+    signatureFileId: "",
+    // 顯示用 temp URL（當只有 fileId）
+    signaturePreviewUrl: "",
 
     /* ===== sign pad ===== */
     signPadOpen: false,
@@ -97,9 +114,20 @@ Page({
 
   async onLoad(options) {
     const role = options.role || "logistics";
-    this.setData({ role, i18n: buildI18n("safetyAgreement") });
+    const eventId = String(options.eventId || "").trim();
 
-    this.restoreDraft();
+    // ✅ lock=1：審核中不可修改；只有 rejected 才 lock=0
+    const lockFlag = String(options.lock || "").trim(); // "1"/"0"
+    const readonly = (lockFlag === "1");
+
+    this.setData({
+      role,
+      eventId,
+      readonly,
+      i18n: buildI18n("safetyAgreement")
+    });
+
+    await this.restoreDraft();
     await this.loadRules();
   },
 
@@ -132,23 +160,20 @@ Page({
       const hash = String((res && res.safetyRuleHash) || "");
       const title = String((res && res.title) || "");
 
-      const nodes = mdToRichNodes(content);
-
       this.setData({
         rulesFormat: format,
         rulesContent: content,
-        rulesNodes: nodes,
+        rulesNodes: mdToRichNodes(content),
         title,
         safetyRuleVersionId: versionId,
         safetyRuleHash: hash
       });
 
-      // ✅ 關鍵：成功拿到規則後，立刻把 meta + snapshot 存到 draft
+      // ✅ 更新 meta + snapshot
       this.saveDraft();
 
       wx.nextTick(() => this.afterRulesRenderedCheck());
     } catch (_) {
-      // 不覆蓋舊 draft，避免把已經存好的 meta 清掉
       this.setData({ rulesNodes: mdToRichNodes(this.data.rulesContent || "") });
       wx.nextTick(() => this.afterRulesRenderedCheck());
     }
@@ -199,6 +224,8 @@ Page({
   /* ================= Agree ================= */
 
   onAgreeChange(e) {
+    if (this.data.readonly) return;
+
     const arr = (e && e.detail && e.detail.value) || [];
     const checked = Array.isArray(arr) && arr.includes("agree");
     this.setData({ agreeChecked: checked });
@@ -207,14 +234,20 @@ Page({
 
   /* ================= Draft ================= */
 
-  restoreDraft() {
-    const d = readJsonStorage(keyDraft(this.data.role));
+  async restoreDraft() {
+    const d = readJsonStorage(draftKey(this.data.role, this.data.eventId));
     if (!d) return;
+
+    const signaturePath = String(d.signaturePath || "").trim();
+    const signatureFileId = String(d.signatureFileId || "").trim();
 
     this.setData({
       hasRead: !!d.hasRead,
       agreeChecked: !!d.agreeChecked,
-      signaturePath: String(d.signaturePath || "").trim(),
+
+      signaturePath,
+      signatureFileId,
+      signaturePreviewUrl: "",
 
       rulesFormat: String(d.rulesFormat || this.data.rulesFormat || "md"),
       rulesContent: String(d.rulesContent || this.data.rulesContent || ""),
@@ -226,13 +259,21 @@ Page({
     if (String(d.rulesContent || "").length > 0) {
       this.setData({ rulesNodes: mdToRichNodes(String(d.rulesContent || "")) });
     }
+
+    // ✅ fileId-only 時補顯示 URL
+    if (!signaturePath && signatureFileId) {
+      const u = await getPreviewUrlFromFileId(signatureFileId);
+      if (u) this.setData({ signaturePreviewUrl: u });
+    }
   },
 
   saveDraft() {
     const d = {
       hasRead: this.data.hasRead,
       agreeChecked: this.data.agreeChecked,
+
       signaturePath: this.data.signaturePath || "",
+      signatureFileId: this.data.signatureFileId || "",
 
       rulesFormat: this.data.rulesFormat || "md",
       rulesContent: this.data.rulesContent || "",
@@ -240,11 +281,7 @@ Page({
       safetyRuleVersionId: this.data.safetyRuleVersionId || "",
       safetyRuleHash: this.data.safetyRuleHash || ""
     };
-    wx.setStorageSync(keyDraft(this.data.role), JSON.stringify(d));
-  },
-
-  clearDraft() {
-    wx.removeStorageSync(keyDraft(this.data.role));
+    wx.setStorageSync(draftKey(this.data.role, this.data.eventId), JSON.stringify(d));
   },
 
   onUnload() {
@@ -254,6 +291,10 @@ Page({
   /* ================= Signature ================= */
 
   openSignPad() {
+    if (this.data.readonly) {
+      wx.showToast({ title: this.data.i18n.readonlyHint || "審核中不可修改", icon: "none" });
+      return;
+    }
     this.setData({ signPadOpen: true });
     wx.nextTick(() => this.initCanvas());
   },
@@ -277,12 +318,14 @@ Page({
   },
 
   onTouchStart(e) {
+    if (this.data.readonly) return;
     const t = e.touches && e.touches[0];
     if (!t) return;
     this.setData({ _drawing: true, _lastX: t.x, _lastY: t.y });
   },
 
   onTouchMove(e) {
+    if (this.data.readonly) return;
     if (!this.data._drawing) return;
     const t = e.touches && e.touches[0];
     if (!t) return;
@@ -304,24 +347,36 @@ Page({
   },
 
   padClear() {
+    if (this.data.readonly) return;
     this.initCanvas();
   },
 
   padSave() {
+    if (this.data.readonly) return;
+
     wx.canvasToTempFilePath(
       {
         canvasId: "signCanvas",
         success: async (res) => {
-          const persisted = await persistSignatureFile(res.tempFilePath, this.data.role);
+          const persisted = await persistSignatureFile(
+            res.tempFilePath,
+            this.data.role,
+            this.data.eventId
+          );
+
+          // ✅ 重新簽名：清掉舊 cloud fileId，避免 resubmit 沿用舊簽名
           this.setData({
             signaturePath: persisted,
+            signatureFileId: "",
+            signaturePreviewUrl: "",
             signPadOpen: false
           });
+
           this.saveDraft();
-          wx.showToast({ title: this.data.i18n.signSaved, icon: "success" });
+          wx.showToast({ title: this.data.i18n.signSaved || "Saved", icon: "success" });
         },
         fail: () => {
-          wx.showToast({ title: this.data.i18n.signSaveFail, icon: "none" });
+          wx.showToast({ title: this.data.i18n.signSaveFail || "Save failed", icon: "none" });
         }
       },
       this
@@ -329,7 +384,13 @@ Page({
   },
 
   clearSignature() {
-    this.setData({ signaturePath: "" });
+    if (this.data.readonly) return;
+
+    this.setData({
+      signaturePath: "",
+      signatureFileId: "",
+      signaturePreviewUrl: ""
+    });
     this.saveDraft();
   },
 
@@ -339,6 +400,11 @@ Page({
     const i18n = this.data.i18n;
     if (this.data._submitting) return;
 
+    if (this.data.readonly) {
+      wx.showToast({ title: i18n.readonlyHint || "審核中不可修改", icon: "none" });
+      return;
+    }
+
     if (!this.data.hasRead) {
       wx.showToast({ title: i18n.errNeedRead, icon: "none" });
       return;
@@ -347,10 +413,13 @@ Page({
       wx.showToast({ title: i18n.errNeedAgree, icon: "none" });
       return;
     }
-    if (!this.data.signaturePath) {
+
+    // ✅ signatureFileId 或 signaturePath 任一存在即可
+    if (!this.data.signaturePath && !this.data.signatureFileId) {
       wx.showToast({ title: i18n.errNeedSign, icon: "none" });
       return;
     }
+
     if (!this.data.safetyRuleVersionId || !this.data.safetyRuleHash) {
       wx.showToast({ title: i18n.errSubmitFail || "Save failed", icon: "none" });
       return;
@@ -359,14 +428,30 @@ Page({
     this.setData({ _submitting: true });
 
     try {
-      const persisted = await persistSignatureFile(this.data.signaturePath, this.data.role);
-      this.setData({ signaturePath: persisted });
+      // ✅ 確保本機簽名檔持久化（避免 uploadFile file not found）
+      if (this.data.signaturePath) {
+        const persisted = await persistSignatureFile(
+          this.data.signaturePath,
+          this.data.role,
+          this.data.eventId
+        );
+        this.setData({ signaturePath: persisted });
+      }
 
+      // ✅ 落盤 draft
       this.saveDraft();
-      wx.setStorageSync(keySafetyDone(this.data.role), true);
+
+      // ✅ onboarding flags
+      wx.setStorageSync(doneKey(this.data.role, this.data.eventId), true);
+      wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
+
+      // ✅ existing event: mark dirty
+      if (this.data.eventId) {
+        wx.setStorageSync(dirtyKey(this.data.eventId), true);
+      }
 
       wx.showToast({ title: i18n.savedOk || i18n.submitted || "Saved", icon: "success" });
-      setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
+      setTimeout(() => wx.navigateBack({ delta: 1 }), 250);
     } catch (e) {
       wx.showToast({ title: (e && e.message) || (i18n.errSubmitFail || "Save failed"), icon: "none" });
       this.setData({ _submitting: false });

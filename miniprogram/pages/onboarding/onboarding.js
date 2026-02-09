@@ -2,48 +2,92 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
-function keyBasicDone(role) { return `OB_BASIC_DONE_V1_${role}`; }
-function keySafetyDone(role) { return `OB_SAFETY_DONE_V1_${role}`; }
-function keyBasicRecordId(role) { return `OB_BASIC_RECORD_ID_V1_${role}`; }
-function keySafetyRecordId(role) { return `OB_SAFETY_RECORD_ID_V1_${role}`; }
+/* =========================
+ * Storage keys (event-scoped for existing event)
+ * ========================= */
+function keyBasicDone(role, eventId) {
+  return eventId ? `OB_BASIC_DONE_EVT_V1_${eventId}` : `OB_BASIC_DONE_V1_${role}`;
+}
+function keySafetyDone(role, eventId) {
+  return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`;
+}
+function keyBasicRecordId(role, eventId) {
+  return eventId ? `OB_BASIC_RECORD_ID_EVT_V1_${eventId}` : `OB_BASIC_RECORD_ID_V1_${role}`;
+}
+function keySafetyRecordId(role, eventId) {
+  return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`;
+}
 
-function keyBasicDraft(role) { return `BF_DRAFT_V1_${role}`; }
-function keySafetyDraft(role) { return `SA_DRAFT_V1_${role}`; }
+function keyBasicDraft(role, eventId) {
+  return eventId ? `BF_DRAFT_EVT_V1_${eventId}` : `BF_DRAFT_V1_${role}`;
+}
+function keySafetyDraft(role, eventId) {
+  return eventId ? `SA_DRAFT_EVT_V1_${eventId}` : `SA_DRAFT_V1_${role}`;
+}
+
+// ✅ dirty flags: only set when user pressed "submit" on basic/safety page (meaning committed locally)
+function keyBasicDirty(eventId) { return `BF_DIRTY_EVT_V1_${eventId}`; }
+function keySafetyDirty(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
+
+function readJsonStorage(key) {
+  const raw = wx.getStorageSync(key);
+  if (!raw) return null;
+  try { return (typeof raw === "string") ? JSON.parse(raw) : raw; } catch (_) { return null; }
+}
 
 function clearDraftByRole(role) {
-  // ✅ new flow reset (new=1) 才用：清乾淨
-  wx.removeStorageSync(keyBasicDone(role));
-  wx.removeStorageSync(keySafetyDone(role));
-  wx.removeStorageSync(keyBasicRecordId(role));
-  wx.removeStorageSync(keySafetyRecordId(role));
-  wx.removeStorageSync(keyBasicDraft(role));
-  wx.removeStorageSync(keySafetyDraft(role));
+  // ✅ new event reset only (role-scoped)
+  wx.removeStorageSync(keyBasicDone(role, ""));
+  wx.removeStorageSync(keySafetyDone(role, ""));
+  wx.removeStorageSync(keyBasicRecordId(role, ""));
+  wx.removeStorageSync(keySafetyRecordId(role, ""));
+  wx.removeStorageSync(keyBasicDraft(role, ""));
+  wx.removeStorageSync(keySafetyDraft(role, ""));
 }
 
-function clearOnboardingFlagsOnly(role) {
-  // ✅ submit success 後用：保留 drafts，避免回去看內容變空
-  wx.removeStorageSync(keyBasicDone(role));
-  wx.removeStorageSync(keySafetyDone(role));
-  wx.removeStorageSync(keyBasicRecordId(role));
-  wx.removeStorageSync(keySafetyRecordId(role));
+function clearOnboardingFlagsOnly(role, eventId) {
+  // ✅ keep drafts (event-scoped or role-scoped)
+  wx.removeStorageSync(keyBasicDone(role, eventId));
+  wx.removeStorageSync(keySafetyDone(role, eventId));
+  wx.removeStorageSync(keyBasicRecordId(role, eventId));
+  wx.removeStorageSync(keySafetyRecordId(role, eventId));
 }
 
-function setBasicDraft(role, basicFormRecord) {
+/* =========================
+ * Draft setters (from DB record -> local draft)
+ * ========================= */
+function setBasicDraft(role, eventId, basicFormRecord) {
   const form =
     (basicFormRecord && basicFormRecord.form && typeof basicFormRecord.form === "object")
       ? basicFormRecord.form
       : (basicFormRecord || {});
-  wx.setStorageSync(keyBasicDraft(role), JSON.stringify(form));
+  wx.setStorageSync(keyBasicDraft(role, eventId), JSON.stringify(form));
 }
 
-function setSafetyDraft(role, safetyRecord) {
-  const signaturePath =
-    (safetyRecord && (safetyRecord.signaturePath || (safetyRecord.signature && safetyRecord.signature.value))) || "";
+function setSafetyDraft(role, eventId, safetyRecord) {
+  const sigFileId =
+    String(
+      (safetyRecord && (
+        safetyRecord.signatureFileId ||
+        safetyRecord.signature_file_id ||
+        (safetyRecord.signature && (
+          safetyRecord.signature.fileId ||
+          safetyRecord.signature.fileID ||
+          safetyRecord.signature.value
+        ))
+      )) || ""
+    ).trim();
 
-  wx.setStorageSync(keySafetyDraft(role), JSON.stringify({
+  const signaturePath =
+    String((safetyRecord && (safetyRecord.signaturePath || "")) || "").trim();
+
+  wx.setStorageSync(keySafetyDraft(role, eventId), JSON.stringify({
     hasRead: true,
     agreeChecked: true,
-    signaturePath,
+
+    // ✅ 優先存 fileId，path 只留本機用
+    signatureFileId: sigFileId,
+    signaturePath: sigFileId ? "" : signaturePath,
 
     safetyRuleVersionId: String((safetyRecord && safetyRecord.safetyRuleVersionId) || "").trim(),
     safetyRuleHash: String((safetyRecord && safetyRecord.safetyRuleHash) || "").trim(),
@@ -65,13 +109,13 @@ function backToEventsOrFallback(role) {
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
-/* ✅ 依文字長度選字體大小 */
+/* =========================
+ * UI helpers
+ * ========================= */
 function pickFontSizeByLen(text, rules, fallback) {
   const s = String(text || "");
   const n = s.length;
-  for (const r of rules) {
-    if (n <= r.max) return r.size;
-  }
+  for (const r of rules) if (n <= r.max) return r.size;
   return fallback;
 }
 
@@ -94,32 +138,30 @@ function computeBtnState(isExistingEvent, i18n) {
   return { submitText, submitBtnFontSize, cancelEntryBtnFontSize };
 }
 
-/* =========================
- * Local draft helpers
- * ========================= */
-
-function readJsonStorage(key) {
-  const raw = wx.getStorageSync(key);
-  if (!raw) return null;
-  try {
-    return (typeof raw === "string") ? JSON.parse(raw) : raw;
-  } catch (_) {
-    return null;
-  }
+function ensureCloudReadyError(e) {
+  const msg = String((e && (e.message || e.errMsg)) || "");
+  return msg || "Cloud unavailable";
 }
 
-function getLocalBasicDraft(role) {
-  const d = readJsonStorage(keyBasicDraft(role));
+/* =========================
+ * Local draft getters
+ * ========================= */
+function getLocalBasicDraft(role, eventId) {
+  const d = readJsonStorage(keyBasicDraft(role, eventId));
   if (!d || typeof d !== "object") return null;
   return d;
 }
 
-function getLocalSafetyDraft(role) {
-  const d = readJsonStorage(keySafetyDraft(role));
+function getLocalSafetyDraft(role, eventId) {
+  const d = readJsonStorage(keySafetyDraft(role, eventId));
   if (!d || typeof d !== "object") return null;
+
   return {
     hasRead: !!d.hasRead,
     agreeChecked: !!d.agreeChecked,
+
+    // ✅ 重要：必須帶出去，讓 submitSafetyToDB 可用
+    signatureFileId: String(d.signatureFileId || "").trim(),
     signaturePath: String(d.signaturePath || "").trim(),
 
     safetyRuleVersionId: String(d.safetyRuleVersionId || "").trim(),
@@ -130,15 +172,9 @@ function getLocalSafetyDraft(role) {
   };
 }
 
-function ensureCloudReadyError(e) {
-  const msg = String((e && (e.message || e.errMsg)) || "");
-  return msg || "Cloud unavailable";
-}
-
 /* =========================
  * Cloud upload helpers (REAL only)
  * ========================= */
-
 function canUseWxCloudUpload() {
   return !!(wx.cloud && typeof wx.cloud.uploadFile === "function");
 }
@@ -150,25 +186,22 @@ function extFromNameOrPath(nameOrPath) {
 }
 
 async function uploadLocalFileToCloud(localPath, cloudPath) {
-  // wx.cloud.uploadFile expects filePath
   const res = await wx.cloud.uploadFile({ cloudPath, filePath: localPath });
   const fileID = res && res.fileID ? String(res.fileID) : "";
   if (!fileID) throw new Error("uploadFile failed: missing fileID");
   return fileID;
 }
 
-// Upload signature (png) and return fileID
 async function uploadSafetySignature(role, signatureLocalPath) {
   const ts = Date.now();
   const cloudPath = `uploads/safety_signatures/${role}/sig_${ts}.png`;
   return await uploadLocalFileToCloud(signatureLocalPath, cloudPath);
 }
 
-// Upload basic attachments (e.g., waybill[]) and return patched form
 async function uploadBasicAttachments(role, form) {
   const f = { ...(form || {}) };
 
-  // 目前 schema 只有 logistics 的 waybill attachments
+  // ✅ 目前 schema 只有 logistics: waybill
   const list = Array.isArray(f.waybill) ? f.waybill.slice() : [];
   if (list.length === 0) return f;
 
@@ -179,7 +212,6 @@ async function uploadBasicAttachments(role, form) {
     const name = String(it.name || `waybill_${Date.now()}_${i}`);
     const type = String(it.type || "file");
 
-    // already uploaded?
     const existingFileId = String(it.fileId || it.fileID || "").trim();
     if (existingFileId) {
       patched.push({ ...it, fileId: existingFileId });
@@ -187,7 +219,6 @@ async function uploadBasicAttachments(role, form) {
     }
 
     if (!url) {
-      // keep, let server validation handle if required
       patched.push({ ...it });
       continue;
     }
@@ -197,14 +228,7 @@ async function uploadBasicAttachments(role, form) {
     const cloudPath = `uploads/basic_attachments/${role}/waybill/${ts}_${i}.${ext}`;
 
     const fileId = await uploadLocalFileToCloud(url, cloudPath);
-
-    // ✅ DB 只存 fileId + meta，不存 local url
-    patched.push({
-      name,
-      type,
-      fileId,
-      url: ""  // 清空本機路徑，避免誤用
-    });
+    patched.push({ name, type, fileId, url: "" });
   }
 
   f.waybill = patched;
@@ -214,18 +238,15 @@ async function uploadBasicAttachments(role, form) {
 /* =========================
  * Submit helpers
  * ========================= */
-
-async function submitBasicToDB(role) {
-  const form0 = getLocalBasicDraft(role);
+async function submitBasicToDB(role, eventId) {
+  const form0 = getLocalBasicDraft(role, eventId);
   if (!form0) throw new Error("Missing basic form draft");
 
   let form = form0;
 
-  // ✅ REAL：先 upload attachments，再送 DB
   if (canUseWxCloudUpload()) {
     form = await uploadBasicAttachments(role, form0);
-    // 回寫 draft，避免下一次又重傳
-    wx.setStorageSync(keyBasicDraft(role), JSON.stringify(form));
+    wx.setStorageSync(keyBasicDraft(role, eventId), JSON.stringify(form));
   }
 
   const res = await callFunction({
@@ -238,7 +259,6 @@ async function submitBasicToDB(role) {
   return id;
 }
 
-/** 若 draft 缺 version/hash，直接向雲端拿最新 active 規則補齊 */
 async function ensureSafetyRuleMeta(role, draft) {
   const cur = draft || {};
   const hasMeta = !!(cur.safetyRuleVersionId && cur.safetyRuleHash);
@@ -251,10 +271,9 @@ async function ensureSafetyRuleMeta(role, draft) {
 
   const safetyRuleVersionId = String((r && r.safetyRuleVersionId) || "").trim();
   const safetyRuleHash = String((r && r.safetyRuleHash) || "").trim();
-
   if (!safetyRuleVersionId || !safetyRuleHash) throw new Error("Safety rule not published yet");
 
-  const patched = {
+  return {
     ...cur,
     safetyRuleVersionId,
     safetyRuleHash,
@@ -262,39 +281,50 @@ async function ensureSafetyRuleMeta(role, draft) {
     rulesContent: String((r && r.rulesContent) || cur.rulesContent || ""),
     title: String((r && r.title) || cur.title || "")
   };
-
-  wx.setStorageSync(keySafetyDraft(role), JSON.stringify({
-    hasRead: !!patched.hasRead,
-    agreeChecked: !!patched.agreeChecked,
-    signaturePath: patched.signaturePath,
-
-    safetyRuleVersionId: patched.safetyRuleVersionId,
-    safetyRuleHash: patched.safetyRuleHash,
-    rulesFormat: patched.rulesFormat,
-    rulesContent: patched.rulesContent,
-    title: patched.title
-  }));
-
-  return patched;
 }
 
-async function submitSafetyToDB(role) {
-  let d = getLocalSafetyDraft(role);
+async function submitSafetyToDB(role, eventId) {
+  let d = getLocalSafetyDraft(role, eventId);
   if (!d) throw new Error("Missing safety agreement draft");
-
   if (!d.hasRead || !d.agreeChecked) throw new Error("Safety agreement not completed");
-  if (!d.signaturePath) throw new Error("Missing signature");
+
+  // ✅ 支援 signatureFileId（優先），signaturePath（本機路徑）其次
+  const signatureFileIdFromDraft = String(d.signatureFileId || "").trim();
+  const signaturePath = String(d.signaturePath || "").trim();
+  if (!signatureFileIdFromDraft && !signaturePath) throw new Error("Missing signature");
 
   d = await ensureSafetyRuleMeta(role, d);
 
-  // ✅ REAL：先 upload signature -> fileID；FAKE：用 local path
-  let signatureFileId = "";
-  let signatureLocalPath = d.signaturePath;
+  let signatureFileId = signatureFileIdFromDraft;
+  let signatureLocalPath = signaturePath;
 
-  if (canUseWxCloudUpload()) {
-    signatureFileId = await uploadSafetySignature(role, d.signaturePath);
-    signatureLocalPath = ""; // 既然已上傳，就不要再送 localPath
-    // 回寫 draft，避免下次又上傳（你也可以加 fileId 欄位，但目前 draft schema 未定）
+  // ✅ 若 signaturePath 本身就是 cloud fileID，就當作已上傳
+  if (!signatureFileId && /^cloud:\/\//.test(signatureLocalPath)) {
+    signatureFileId = signatureLocalPath;
+    signatureLocalPath = "";
+  }
+
+  // ✅ REAL：只有當 signatureLocalPath 是本機檔，才 upload
+  if (canUseWxCloudUpload() && signatureLocalPath) {
+    const looksLocal =
+      signatureLocalPath.startsWith("wxfile://") ||
+      signatureLocalPath.startsWith("/") ||
+      signatureLocalPath.indexOf("tmp") >= 0 ||
+      signatureLocalPath.indexOf(wx.env.USER_DATA_PATH) === 0;
+
+    if (!looksLocal) {
+      throw new Error("Signature file is not a local file path; please re-sign.");
+    }
+
+    signatureFileId = await uploadSafetySignature(role, signatureLocalPath);
+    signatureLocalPath = "";
+
+    // ✅ 回寫 draft：避免下次又上傳、也避免 temp file 失效造成 file not found
+    wx.setStorageSync(keySafetyDraft(role, eventId), JSON.stringify({
+      ...d,
+      signatureFileId,
+      signaturePath: ""
+    }));
   }
 
   const res = await callFunction({
@@ -317,6 +347,9 @@ async function submitSafetyToDB(role) {
   return id;
 }
 
+/* =========================
+ * Page
+ * ========================= */
 Page({
   data: {
     role: "logistics",
@@ -352,22 +385,20 @@ Page({
     const common = buildI18n("common");
 
     const isExistingEvent = !!eventId;
-    const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } = computeBtnState(isExistingEvent, i18n);
+    const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
+      computeBtnState(isExistingEvent, i18n);
 
-    if (eventId) {
+    if (isExistingEvent) {
       this.setData({
         role, i18n, common,
         isExistingEvent: true,
         eventId,
-        submitText,
-        submitBtnFontSize,
-        cancelEntryBtnFontSize,
+        submitText, submitBtnFontSize, cancelEntryBtnFontSize,
         canShowSubmit: true
       });
       return;
     }
 
-    // ✅ new flow: only when user explicitly started a new event
     if (isNew) clearDraftByRole(role);
 
     this.setData({
@@ -375,9 +406,7 @@ Page({
       isExistingEvent: false,
       eventId: "",
       eventStatus: "",
-      submitText,
-      submitBtnFontSize,
-      cancelEntryBtnFontSize,
+      submitText, submitBtnFontSize, cancelEntryBtnFontSize,
       canShowSubmit: true,
       canCancelEntry: false
     });
@@ -386,39 +415,27 @@ Page({
   async onShow() {
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
-
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
       computeBtnState(this.data.isExistingEvent, i18n);
 
     this.setData({
-      i18n,
-      common,
+      i18n, common,
       _navigatingToChild: false,
-      submitText,
-      submitBtnFontSize,
-      cancelEntryBtnFontSize
+      submitText, submitBtnFontSize, cancelEntryBtnFontSize
     });
 
-    if (this.data.isExistingEvent) {
-      await this.refreshExistingEvent();
-    } else {
-      this.refreshState();
-    }
+    if (this.data.isExistingEvent) await this.refreshExistingEvent();
+    else this.refreshState();
   },
 
   onHide() {
     if (this.data.isExistingEvent) return;
-    if (!this.data._navigatingToChild && !this.data._submitted) {
-      // user abandoned the new event
-      clearDraftByRole(this.data.role);
-    }
+    if (!this.data._navigatingToChild && !this.data._submitted) clearDraftByRole(this.data.role);
   },
 
   onUnload() {
     if (this.data.isExistingEvent) return;
-    if (!this.data._navigatingToChild && !this.data._submitted) {
-      clearDraftByRole(this.data.role);
-    }
+    if (!this.data._navigatingToChild && !this.data._submitted) clearDraftByRole(this.data.role);
   },
 
   onPageScroll(e) {
@@ -429,35 +446,23 @@ Page({
   onLangChange() {
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
-
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
       computeBtnState(this.data.isExistingEvent, i18n);
 
-    this.setData({
-      i18n,
-      common,
-      submitText,
-      submitBtnFontSize,
-      cancelEntryBtnFontSize
-    });
+    this.setData({ i18n, common, submitText, submitBtnFontSize, cancelEntryBtnFontSize });
 
-    if (this.data.isExistingEvent) {
-      this.refreshExistingEvent();
-    } else {
-      this.refreshState();
-    }
+    if (this.data.isExistingEvent) this.refreshExistingEvent();
+    else this.refreshState();
   },
 
   onLogout() {},
 
   refreshState() {
     const role = this.data.role;
-    const basicDone = !!wx.getStorageSync(keyBasicDone(role));
-    const safetyDone = !!wx.getStorageSync(keySafetyDone(role));
-
+    const basicDone = !!wx.getStorageSync(keyBasicDone(role, ""));
+    const safetyDone = !!wx.getStorageSync(keySafetyDone(role, ""));
     this.setData({
-      basicDone,
-      safetyDone,
+      basicDone, safetyDone,
       canSubmit: basicDone && safetyDone,
       canShowSubmit: true,
       canCancelEntry: false
@@ -467,12 +472,9 @@ Page({
   async refreshExistingEvent() {
     try {
       const role = this.data.role;
+      const eventId = this.data.eventId;
 
-      const res = await callFunction({
-        name: "eventGet",
-        data: { role, eventId: this.data.eventId }
-      });
-
+      const res = await callFunction({ name: "eventGet", data: { role, eventId } });
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
 
@@ -485,6 +487,7 @@ Page({
         canShowSubmit: canResubmit
       });
 
+      // 不是 pending/rejected/submitted 就鎖住（只讀）
       if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
         this.setData({ basicDone: true, safetyDone: true, canSubmit: false });
         return;
@@ -493,45 +496,57 @@ Page({
       const evBasicId = String((ev && ev.basicFormId) || "").trim();
       const evSafetyId = String((ev && ev.safetyAgreementId) || "").trim();
 
-      const useBasicId = evBasicId;
-      const useSafetyId = evSafetyId;
+      // ✅ 只有在「沒有本地提交過的修改」時，才用 DB 覆寫本地 draft
+      const basicDirty = !!wx.getStorageSync(keyBasicDirty(eventId));
+      const safetyDirty = !!wx.getStorageSync(keySafetyDirty(eventId));
 
       let basicOk = false;
       let safetyOk = false;
 
-      if (useBasicId) {
-        try {
-          const r = await callFunction({ name: "basicGet", data: { role, id: useBasicId } });
-          const basic = (r && (r.basicForm || r.record)) || null;
-          if (basic) {
-            wx.setStorageSync(keyBasicDone(role), true);
-            setBasicDraft(role, basic);
-            basicOk = true;
-          }
-        } catch (e) {}
+      if (evBasicId) {
+        if (!basicDirty) {
+          try {
+            const r = await callFunction({ name: "basicGet", data: { role, id: evBasicId } });
+            const basic = (r && (r.basicForm || r.record)) || null;
+            if (basic) {
+              wx.setStorageSync(keyBasicRecordId(role, eventId), evBasicId);
+              setBasicDraft(role, eventId, basic);
+              wx.setStorageSync(keyBasicDone(role, eventId), true);
+              basicOk = true;
+            }
+          } catch (_) {}
+        } else {
+          basicOk = !!getLocalBasicDraft(role, eventId);
+          if (basicOk) wx.setStorageSync(keyBasicDone(role, eventId), true);
+        }
       }
 
-      if (useSafetyId) {
-        try {
-          const r = await callFunction({ name: "safetyGet", data: { role, id: useSafetyId } });
-          const safety = (r && (r.safetyAgreement || r.record)) || null;
-          if (safety) {
-            wx.setStorageSync(keySafetyDone(role), true);
-            setSafetyDraft(role, safety);
-            safetyOk = true;
-          }
-        } catch (e) {}
+      if (evSafetyId) {
+        if (!safetyDirty) {
+          try {
+            const r = await callFunction({ name: "safetyGet", data: { role, id: evSafetyId } });
+            const safety = (r && (r.safetyAgreement || r.record)) || null;
+            if (safety) {
+              wx.setStorageSync(keySafetyRecordId(role, eventId), evSafetyId);
+              setSafetyDraft(role, eventId, safety);
+              wx.setStorageSync(keySafetyDone(role, eventId), true);
+              safetyOk = true;
+            }
+          } catch (_) {}
+        } else {
+          safetyOk = !!getLocalSafetyDraft(role, eventId);
+          if (safetyOk) wx.setStorageSync(keySafetyDone(role, eventId), true);
+        }
       }
 
-      const doneBasic = basicOk || !!wx.getStorageSync(keyBasicDone(role));
-      const doneSafety = safetyOk || !!wx.getStorageSync(keySafetyDone(role));
+      const doneBasic = basicOk || !!wx.getStorageSync(keyBasicDone(role, eventId));
+      const doneSafety = safetyOk || !!wx.getStorageSync(keySafetyDone(role, eventId));
 
       this.setData({
         basicDone: doneBasic,
         safetyDone: doneSafety,
         canSubmit: canResubmit ? (doneBasic && doneSafety) : false
       });
-
     } catch (e) {
       wx.showToast({ title: e.message || "Load event failed", icon: "none" });
       this.setData({ canCancelEntry: false, canShowSubmit: false, canSubmit: false });
@@ -540,12 +555,35 @@ Page({
 
   goBasicForm() {
     this.setData({ _navigatingToChild: true });
-    wx.navigateTo({ url: `/pages/basic_form/basic_form?role=${this.data.role}` });
+    const role = this.data.role;
+
+    if (this.data.isExistingEvent) {
+      wx.navigateTo({
+        url: `/pages/basic_form/basic_form?role=${role}&eventId=${this.data.eventId}&eventStatus=${this.data.eventStatus}`
+      });
+    } else {
+      wx.navigateTo({ url: `/pages/basic_form/basic_form?role=${role}` });
+    }
   },
 
   goSafety() {
     this.setData({ _navigatingToChild: true });
-    wx.navigateTo({ url: `/pages/safety_agreement/safety_agreement?role=${this.data.role}` });
+
+    const role = this.data.role;
+    const eventId = String(this.data.eventId || "").trim();
+    const st = String(this.data.eventStatus || "").trim();
+
+    // ✅ existing event：entry_rejected 才允許修改；其他（pending/submitted）鎖定
+    const readonly = !!eventId && (st !== "entry_rejected");
+    const lock = readonly ? "1" : "0";
+
+    const url =
+      `/pages/safety_agreement/safety_agreement?role=${role}` +
+      (eventId ? `&eventId=${eventId}` : "") +
+      (st ? `&eventStatus=${encodeURIComponent(st)}` : "") +
+      `&lock=${lock}`;
+
+    wx.navigateTo({ url });
   },
 
   async cancelEntry() {
@@ -575,29 +613,25 @@ Page({
     });
   },
 
-  /**
-   * ✅ FINAL SUBMIT
-   * - Read drafts from local storage
-   * - (REAL) upload files to cloud storage
-   * - Submit basic + safety to DB (get ids)
-   * - Create/resubmit event with those ids
-   * - After success: keep drafts, only clear OB flags
-   */
   async finalSubmit() {
     if (!this.data.canSubmit) return;
     if (this.data._submittingFinal) return;
 
     const role = this.data.role;
     const i18n = this.data.i18n || {};
+    const eventId = this.data.isExistingEvent ? this.data.eventId : "";
 
-    const basicDraft = getLocalBasicDraft(role);
-    const safetyDraft = getLocalSafetyDraft(role);
+    const basicDraft = getLocalBasicDraft(role, eventId);
+    const safetyDraft = getLocalSafetyDraft(role, eventId);
 
     if (!basicDraft) {
       wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
       return;
     }
-    if (!safetyDraft || !safetyDraft.hasRead || !safetyDraft.agreeChecked || !safetyDraft.signaturePath) {
+
+    // ✅ signatureFileId 或 signaturePath 任一存在即可
+    const hasSignature = !!(safetyDraft && (safetyDraft.signatureFileId || safetyDraft.signaturePath));
+    if (!safetyDraft || !safetyDraft.hasRead || !safetyDraft.agreeChecked || !hasSignature) {
       wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
       return;
     }
@@ -605,11 +639,11 @@ Page({
     this.setData({ _submittingFinal: true });
 
     try {
-      const basicFormId = await submitBasicToDB(role);
-      const safetyAgreementId = await submitSafetyToDB(role);
+      const basicFormId = await submitBasicToDB(role, eventId);
+      const safetyAgreementId = await submitSafetyToDB(role, eventId);
 
-      wx.setStorageSync(keyBasicRecordId(role), basicFormId);
-      wx.setStorageSync(keySafetyRecordId(role), safetyAgreementId);
+      wx.setStorageSync(keyBasicRecordId(role, eventId), basicFormId);
+      wx.setStorageSync(keySafetyRecordId(role, eventId), safetyAgreementId);
 
       if (this.data.isExistingEvent) {
         await callFunction({
@@ -618,20 +652,17 @@ Page({
         });
 
         this.setData({ _submitted: true });
-        clearOnboardingFlagsOnly(role);
+        clearOnboardingFlagsOnly(role, eventId);
 
         wx.showToast({ title: i18n.resubmitted || i18n.submitted || "Submitted", icon: "success" });
         backToEventsOrFallback(role);
         return;
       }
 
-      await callFunction({
-        name: "eventCreate",
-        data: { role, basicFormId, safetyAgreementId }
-      });
+      await callFunction({ name: "eventCreate", data: { role, basicFormId, safetyAgreementId } });
 
       this.setData({ _submitted: true });
-      clearOnboardingFlagsOnly(role);
+      clearOnboardingFlagsOnly(role, "");
 
       wx.showToast({ title: i18n.submitted || "Submitted", icon: "success" });
       wx.redirectTo({ url: `/pages/events/events?role=${role}` });

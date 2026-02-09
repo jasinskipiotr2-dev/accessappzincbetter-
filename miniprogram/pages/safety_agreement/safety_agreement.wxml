@@ -4,13 +4,24 @@
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
-    backFallbackUrl="/pages/onboarding/onboarding?role={{role}}"
+    backFallbackUrl="/pages/onboarding/onboarding?role={{role}}&eventId={{eventId}}"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
   />
 
   <view class="sa-content">
-    <!-- 安全事項內容（可滾動） -->
+
+    <!-- ✅ Readonly hint -->
+    <view wx:if="{{readonly}}" class="sa-section">
+      <view class="sa-read-hint todo">
+        <text class="sa-read-dot"></text>
+        <text class="sa-read-text">
+          {{i18n.readonlyHint || "Submitted for review. Editing is locked until rejected."}}
+        </text>
+      </view>
+    </view>
+
+    <!-- Rules -->
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.rulesTitle}}</text>
 
@@ -23,7 +34,6 @@
         bindscrolltolower="onRulesReachBottom"
       >
         <view id="rulesInner" class="sa-rules-inner">
-          <!-- ✅ Markdown rendered -->
           <rich-text nodes="{{rulesNodes}}"></rich-text>
         </view>
       </scroll-view>
@@ -36,14 +46,14 @@
       </view>
     </view>
 
-    <!-- ✅ 同意勾選（滑到底才可勾） -->
+    <!-- Agree -->
     <view class="sa-section">
       <checkbox-group bindchange="onAgreeChange">
         <label class="sa-agree-row">
           <checkbox
             value="agree"
             checked="{{agreeChecked}}"
-            disabled="{{!hasRead}}"
+            disabled="{{readonly || !hasRead}}"
           />
           <text class="sa-agree-text">
             {{hasRead ? i18n.agreeText : i18n.agreeDisabled}}
@@ -52,30 +62,37 @@
       </checkbox-group>
     </view>
 
-    <!-- 簽名 -->
+    <!-- Signature -->
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.signatureTitle}}</text>
 
       <view class="sa-sign-box" bindtap="openSignPad">
         <image
-          wx:if="{{signaturePath}}"
+          wx:if="{{signaturePath || signaturePreviewUrl}}"
           class="sa-sign-image"
-          src="{{signaturePath}}"
+          src="{{signaturePath || signaturePreviewUrl}}"
           mode="aspectFit"
         />
+        <!-- ✅ when only signatureFileId exists but previewUrl not ready yet -->
+        <view wx:elif="{{signatureFileId}}" class="sa-sign-placeholder">
+          <text class="sa-sign-placeholder-text">
+            {{i18n.signatureLoading || "Loading signature..."}}
+          </text>
+        </view>
+
         <view wx:else class="sa-sign-placeholder">
           <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder}}</text>
         </view>
       </view>
 
       <view class="sa-sign-actions">
-        <button class="sa-btn" type="default" bindtap="openSignPad">
+        <button class="sa-btn" type="default" bindtap="openSignPad" disabled="{{readonly}}">
           {{i18n.signBtn}}
         </button>
         <button
           class="sa-btn danger"
           type="default"
-          disabled="{{!signaturePath}}"
+          disabled="{{readonly || (!signaturePath && !signaturePreviewUrl && !signatureFileId)}}"
           bindtap="clearSignature"
         >
           {{i18n.clearSignBtn}}
@@ -83,13 +100,30 @@
       </view>
     </view>
 
-    <!-- 提交 -->
-    <button class="sa-submit" type="primary" bindtap="submit">
+    <!-- Submit -->
+    <button
+      wx:if="{{!readonly}}"
+      class="sa-submit"
+      type="primary"
+      loading="{{_submitting}}"
+      disabled="{{_submitting}}"
+      bindtap="submit"
+    >
       {{i18n.submit}}
     </button>
+
+    <button
+      wx:else
+      class="sa-submit"
+      type="default"
+      disabled="true"
+    >
+      {{i18n.readonlyBtn || "Locked during review"}}
+    </button>
+
   </view>
 
-  <!-- =========== 簽名面板（遮罩+canvas） =========== -->
+  <!-- Sign pad -->
   <view wx:if="{{signPadOpen}}" class="sa-mask" bindtap="closeSignPad">
     <view class="sa-pad" catchtap="noop">
       <view class="sa-pad-header">

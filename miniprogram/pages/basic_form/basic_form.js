@@ -1,30 +1,15 @@
 // miniprogram/pages/basic_form/basic_form.js
-// ✅ Local-only version: do NOT write to DB on submit
-// ✅ Works for both fake and real without cloud API
-
 const { buildI18n } = require("../../i18n/index");
 const { getSchema } = require("./schema");
 
-function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
-}
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
+function safeTrim(v) { return String(v == null ? "" : v).trim(); }
+function safeArr(x) { return Array.isArray(x) ? x : []; }
 
-function draftKey(role) {
-  return `BF_DRAFT_V1_${role}`;
-}
-function onboardingBasicDoneKey(role) {
-  return `OB_BASIC_DONE_V1_${role}`;
-}
-function onboardingBasicRecordIdKey(role) {
-  return `OB_BASIC_RECORD_ID_V1_${role}`;
-}
+function draftKey(role, eventId) { return eventId ? `BF_DRAFT_EVT_V1_${eventId}` : `BF_DRAFT_V1_${role}`; }
+function doneKey(role, eventId) { return eventId ? `OB_BASIC_DONE_EVT_V1_${eventId}` : `OB_BASIC_DONE_V1_${role}`; }
+function recordIdKey(role, eventId) { return eventId ? `OB_BASIC_RECORD_ID_EVT_V1_${eventId}` : `OB_BASIC_RECORD_ID_V1_${role}`; }
+function dirtyKey(eventId) { return `BF_DIRTY_EVT_V1_${eventId}`; }
 
-// ✅ 相容兩種 draft 格式：
-// 1) 平鋪：{name, phone, ...}
-// 2) 包一層：{form:{name, phone, ...}}
 function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
   if (parsed.form && typeof parsed.form === "object") return parsed.form;
@@ -33,20 +18,13 @@ function normalizeDraftObject(parsed) {
 
 function buildDefaultForm(schema) {
   const form = {};
-  safeArr(schema && schema.fields).forEach((f) => {
-    if (!f || !f.key) return;
-    form[f.key] = "";
-  });
-
+  safeArr(schema && schema.fields).forEach((f) => { if (f && f.key) form[f.key] = ""; });
   safeArr(schema && schema.attachments).forEach((a) => {
-    if (!a || !a.key) return;
-    if (!Array.isArray(form[a.key])) form[a.key] = [];
+    if (a && a.key && !Array.isArray(form[a.key])) form[a.key] = [];
   });
-
   return form;
 }
 
-// ✅ schema + i18n -> render fields
 function buildRenderFields(schema, i18n) {
   const t = i18n || {};
   return safeArr(schema && schema.fields).map((f) => ({
@@ -73,14 +51,12 @@ function buildAttachmentBlocks(schema, i18n) {
   }));
 }
 
-// ✅ schema-driven validate (front-end)
 function validateBySchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
 
   for (const field of safeArr(schema && schema.fields)) {
-    if (!field || !field.key) continue;
-    if (!field.required) continue;
+    if (!field || !field.key || !field.required) continue;
     if (!safeTrim(f[field.key])) {
       const errKey = field.errKey;
       return (errKey && t[errKey]) || `Missing field: ${field.key}`;
@@ -88,8 +64,7 @@ function validateBySchema(schema, form, i18n) {
   }
 
   for (const a of safeArr(schema && schema.attachments)) {
-    if (!a || !a.key) continue;
-    if (!a.required) continue;
+    if (!a || !a.key || !a.required) continue;
     const arr = f[a.key];
     if (!Array.isArray(arr) || arr.length === 0) {
       const errKey = a.errKey;
@@ -103,28 +78,49 @@ function validateBySchema(schema, form, i18n) {
 Page({
   data: {
     role: "logistics",
+    eventId: "",
+    eventStatus: "",
+    isExistingEvent: false,
+
+    // UI states
+    readOnly: false,     // existing event + not rejected => true
+    showActions: true,   // only when editable
+
     i18n: buildI18n("basicForm"),
     submitting: false,
 
     schema: null,
     schemaFields: [],
     attachmentBlocks: [],
-
     form: {}
   },
 
-  _autosaveTimer: null,
-
   onLoad(options) {
     const role = options.role || "logistics";
+    const eventId = String(options.eventId || "").trim();
+    const eventStatus = String(options.eventStatus || "").trim();
+
+    const isExistingEvent = !!eventId;
+
+    // ✅ existing event only editable when rejected
+    const isRejectedEditable = (eventStatus === "entry_rejected");
+    const readOnly = isExistingEvent ? !isRejectedEditable : false;
+    const showActions = !readOnly;
+
     const i18n = buildI18n("basicForm");
     const schema = getSchema(role);
 
     const defaultForm = buildDefaultForm(schema);
-    const loaded = this.loadDraft(role, defaultForm);
+    const loaded = this.loadDraft(role, eventId, defaultForm);
 
     this.setData({
       role,
+      eventId,
+      eventStatus,
+      isExistingEvent,
+      readOnly,
+      showActions,
+
       i18n,
       schema,
       schemaFields: buildRenderFields(schema, i18n),
@@ -136,22 +132,22 @@ Page({
   onShow() {
     this.refreshI18nAndSchema();
 
-    // ✅ NEW: 每次回到頁面，都從 storage 重新載入 draft（修 radio / loadType 不回填）
+    // ✅ 每次進入都從 storage 讀一次（radio / loadType 回填）
     try {
       const schema = getSchema(this.data.role);
       const defaultForm = buildDefaultForm(schema);
-      const loaded = this.loadDraft(this.data.role, defaultForm);
+      const loaded = this.loadDraft(this.data.role, this.data.eventId, defaultForm);
       this.setData({ form: { ...defaultForm, ...loaded } });
-      console.log("[basic_form] loaded form.loadType =", (loaded && loaded.loadType), "raw loaded=", loaded);
-      console.log("[basic_form] raw draft =", wx.getStorageSync(draftKey(this.data.role)));
-    } catch (_) {
-      console.log("[basic_form] something is wrong ...")
-    }
-    
+    } catch (_) {}
   },
 
-  onHide() { this.saveDraftNow(); },
-  onUnload() { this.saveDraftNow(); },
+  onHide() {
+    // ✅ existing event 不 autosave，避免未提交就覆寫
+    if (!this.data.isExistingEvent) this.saveDraftNow();
+  },
+  onUnload() {
+    if (!this.data.isExistingEvent) this.saveDraftNow();
+  },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
@@ -165,7 +161,6 @@ Page({
   refreshI18nAndSchema() {
     const i18n = buildI18n("basicForm");
     const schema = getSchema(this.data.role);
-
     this.setData({
       i18n,
       schema,
@@ -176,55 +171,46 @@ Page({
 
   onLogout() {},
 
-  loadDraft(role, defaultForm) {
+  loadDraft(role, eventId, defaultForm) {
     try {
-      const raw = wx.getStorageSync(draftKey(role));
+      const raw = wx.getStorageSync(draftKey(role, eventId));
       if (!raw) return { ...defaultForm };
-
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
       const obj = normalizeDraftObject(parsed);
-
       return { ...defaultForm, ...(obj || {}) };
-    } catch (e) {
+    } catch (_) {
       return { ...defaultForm };
     }
   },
 
-  queueAutosave() {
-    if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
-    this._autosaveTimer = setTimeout(() => {
-      this.saveDraftNow();
-      this._autosaveTimer = null;
-    }, 600);
-  },
-
   saveDraftNow() {
     try {
-      wx.setStorageSync(draftKey(this.data.role), JSON.stringify(this.data.form || {}));
-    } catch (e) {}
+      wx.setStorageSync(draftKey(this.data.role, this.data.eventId), JSON.stringify(this.data.form || {}));
+    } catch (_) {}
   },
 
   clearDraft() {
     try {
-      wx.removeStorageSync(draftKey(this.data.role));
-    } catch (e) {}
+      wx.removeStorageSync(draftKey(this.data.role, this.data.eventId));
+    } catch (_) {}
   },
 
   onInput(e) {
+    if (this.data.readOnly) return;
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
     this.setData({ [`form.${k}`]: v });
-    this.queueAutosave();
   },
 
   onRadioChange(e) {
+    if (this.data.readOnly) return;
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
     this.setData({ [`form.${k}`]: v });
-    this.queueAutosave();
   },
 
   async pickAttachmentImage(e) {
+    if (this.data.readOnly) return;
     const k = e.currentTarget.dataset.k;
     if (!k) return;
 
@@ -243,11 +229,11 @@ Page({
 
       const cur = safeArr(this.data.form && this.data.form[k]);
       this.setData({ [`form.${k}`]: cur.concat(files) });
-      this.queueAutosave();
-    } catch (e2) {}
+    } catch (_) {}
   },
 
   async pickAttachmentFile(e) {
+    if (this.data.readOnly) return;
     const k = e.currentTarget.dataset.k;
     if (!k) return;
 
@@ -262,11 +248,12 @@ Page({
 
       const cur = safeArr(this.data.form && this.data.form[k]);
       this.setData({ [`form.${k}`]: cur.concat(files) });
-      this.queueAutosave();
-    } catch (e2) {}
+    } catch (_) {}
   },
 
   removeAttachment(e) {
+    if (this.data.readOnly) return;
+
     const k = e.currentTarget.dataset.k;
     const idx = Number(e.currentTarget.dataset.idx);
 
@@ -274,16 +261,14 @@ Page({
     if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
 
     this.setData({ [`form.${k}`]: arr });
-    this.queueAutosave();
   },
 
   validate() {
-    const err = validateBySchema(this.data.schema, this.data.form, this.data.i18n);
-    return err || "";
+    return validateBySchema(this.data.schema, this.data.form, this.data.i18n) || "";
   },
 
-  // ✅ local save only, no DB write
   async submit() {
+    if (this.data.readOnly) return;
     if (this.data.submitting) return;
 
     const err = this.validate();
@@ -295,13 +280,20 @@ Page({
     this.setData({ submitting: true });
 
     try {
+      // ✅ 只有按 submit 才落盤（existing event 的需求）
       this.saveDraftNow();
 
-      wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
-      wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
+      // ✅ mark onboarding done
+      wx.setStorageSync(doneKey(this.data.role, this.data.eventId), true);
+      wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
+
+      // ✅ existing event: mark dirty so onboarding won't overwrite from DB
+      if (this.data.isExistingEvent && this.data.eventId) {
+        wx.setStorageSync(dirtyKey(this.data.eventId), true);
+      }
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
-      setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
+      setTimeout(() => wx.navigateBack({ delta: 1 }), 250);
     } catch (e) {
       wx.showToast({ title: e.message || "Save failed", icon: "none" });
     } finally {
@@ -310,6 +302,8 @@ Page({
   },
 
   resetPage() {
+    if (this.data.readOnly) return;
+
     const i18n = this.data.i18n || {};
     wx.showModal({
       title: i18n.resetTitle || "Reset",
@@ -323,8 +317,13 @@ Page({
         this.setData({ form: { ...defaultForm } });
         this.clearDraft();
 
-        wx.removeStorageSync(onboardingBasicDoneKey(this.data.role));
-        wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
+        wx.removeStorageSync(doneKey(this.data.role, this.data.eventId));
+        wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
+
+        // ✅ reset dirty as well (so DB can rehydrate)
+        if (this.data.isExistingEvent && this.data.eventId) {
+          wx.removeStorageSync(dirtyKey(this.data.eventId));
+        }
 
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }

@@ -10,7 +10,6 @@
   />
 
   <view class="bf-content">
-    <!-- ✅ schema-driven fields -->
     <block wx:for="{{schemaFields || []}}" wx:key="key">
       <view class="bf-field">
         <text class="bf-label">
@@ -27,6 +26,7 @@
           placeholder="{{item.placeholder}}"
           placeholder-class="bf-ph"
           maxlength="{{item.maxLen || 140}}"
+          disabled="{{readOnly}}"
         />
 
         <textarea
@@ -38,9 +38,9 @@
           placeholder="{{item.placeholder}}"
           placeholder-class="bf-ph"
           maxlength="{{item.maxLen || 800}}"
+          disabled="{{readOnly}}"
         />
 
-        <!-- radio -->
         <view wx:elif="{{item.type === 'radio'}}">
           <radio-group
             class="bf-radio-row"
@@ -50,7 +50,11 @@
           >
             <block wx:for="{{item.options || []}}" wx:for-item="op" wx:key="value">
               <label class="bf-radio-item">
-                <radio value="{{op.value}}" checked="{{form[item.key] === op.value}}" />
+                <radio
+                  value="{{op.value}}"
+                  checked="{{form[item.key] === op.value}}"
+                  disabled="{{readOnly}}"
+                />
                 <text class="bf-radio-text">{{op.label}}</text>
               </label>
             </block>
@@ -59,7 +63,7 @@
       </view>
     </block>
 
-    <!-- ✅ schema-driven attachments (e.g. logistics waybill) -->
+    <!-- attachments -->
     <view wx:if="{{attachmentBlocks && attachmentBlocks.length}}" class="bf-field">
       <block wx:for="{{attachmentBlocks}}" wx:for-item="att" wx:key="key">
         <text class="bf-label">
@@ -67,11 +71,22 @@
           <text wx:if="{{att.required}}" class="bf-req">*</text>
         </text>
 
+        <!-- ✅ editable only -->
         <view class="bf-upload-row">
-          <button class="bf-upload-btn" data-k="{{att.key}}" bindtap="pickAttachmentImage">
+          <button
+            class="bf-upload-btn"
+            data-k="{{att.key}}"
+            bindtap="pickAttachmentImage"
+            disabled="{{readOnly}}"
+          >
             {{i18n.uploadPhoto}}
           </button>
-          <button class="bf-upload-btn" data-k="{{att.key}}" bindtap="pickAttachmentFile">
+          <button
+            class="bf-upload-btn"
+            data-k="{{att.key}}"
+            bindtap="pickAttachmentFile"
+            disabled="{{readOnly}}"
+          >
             {{i18n.uploadFile}}
           </button>
         </view>
@@ -80,7 +95,9 @@
           <view wx:for="{{form[att.key]}}" wx:key="index" class="bf-file-item">
             <text class="bf-file-name">{{item.name}}</text>
             <text class="bf-file-type">{{item.type}}</text>
+
             <text
+              wx:if="{{!readOnly}}"
               class="bf-file-del"
               data-k="{{att.key}}"
               data-idx="{{index}}"
@@ -93,23 +110,31 @@
       </block>
     </view>
 
-    <button
-      class="bf-submit"
-      type="primary"
-      loading="{{submitting}}"
-      disabled="{{submitting}}"
-      bindtap="submit"
-    >
-      {{i18n.submit}}
-    </button>
+    <!-- ✅ Actions (only when editable) -->
+    <view wx:if="{{showActions}}">
+      <button
+        class="bf-submit"
+        type="primary"
+        loading="{{submitting}}"
+        disabled="{{submitting || readOnly}}"
+        bindtap="submit"
+      >
+        {{i18n.submit}}
+      </button>
 
-    <button
-      class="bf-reset"
-      type="default"
-      bindtap="resetPage"
-      disabled="{{submitting}}"
-    >
-      {{i18n.reset}}
-    </button>
+      <button
+        class="bf-reset"
+        type="default"
+        bindtap="resetPage"
+        disabled="{{submitting || readOnly}}"
+      >
+        {{i18n.reset}}
+      </button>
+    </view>
+
+    <!-- ✅ Locked hint -->
+    <view wx:else class="bf-locked-hint">
+      <text>{{i18n.readonlyHint || "Editing is locked during review."}}</text>
+    </view>
   </view>
 </view>
