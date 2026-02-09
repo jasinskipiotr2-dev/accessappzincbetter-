@@ -42,11 +42,16 @@
 
         <!-- radio -->
         <view wx:elif="{{item.type === 'radio'}}">
-          <radio-group class="bf-radio-row" data-k="{{item.key}}" bindchange="onRadioChange">
-            <block wx:for="{{item.options || []}}" wx:key="value">
+          <radio-group
+            class="bf-radio-row"
+            data-k="{{item.key}}"
+            bindchange="onRadioChange"
+            value="{{form[item.key]}}"
+          >
+            <block wx:for="{{item.options || []}}" wx:for-item="op" wx:key="value">
               <label class="bf-radio-item">
-                <radio value="{{item.value}}" checked="{{form[item.key] === item.value}}" />
-                <text class="bf-radio-text">{{item.label}}</text>
+                <radio value="{{op.value}}" checked="{{form[item.key] === op.value}}" />
+                <text class="bf-radio-text">{{op.label}}</text>
               </label>
             </block>
           </radio-group>
@@ -72,7 +77,7 @@
         </view>
 
         <view wx:if="{{(form[att.key] && form[att.key].length)}}" class="bf-file-list">
-          <view wx:for="{{form[att.key]}}" wx:key="url" class="bf-file-item">
+          <view wx:for="{{form[att.key]}}" wx:key="index" class="bf-file-item">
             <text class="bf-file-name">{{item.name}}</text>
             <text class="bf-file-type">{{item.type}}</text>
             <text

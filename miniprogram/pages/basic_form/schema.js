@@ -105,7 +105,7 @@ const ROLE_SCHEMAS = {
     attachments: [
       {
         key: "waybill",
-        required: true,
+        required: false,
         labelKey: "waybill",
         errKey: "errWaybill"
       }

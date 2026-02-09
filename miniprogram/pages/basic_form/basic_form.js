@@ -135,6 +135,19 @@ Page({
 
   onShow() {
     this.refreshI18nAndSchema();
+
+    // ✅ NEW: 每次回到頁面，都從 storage 重新載入 draft（修 radio / loadType 不回填）
+    try {
+      const schema = getSchema(this.data.role);
+      const defaultForm = buildDefaultForm(schema);
+      const loaded = this.loadDraft(this.data.role, defaultForm);
+      this.setData({ form: { ...defaultForm, ...loaded } });
+      console.log("[basic_form] loaded form.loadType =", (loaded && loaded.loadType), "raw loaded=", loaded);
+      console.log("[basic_form] raw draft =", wx.getStorageSync(draftKey(this.data.role)));
+    } catch (_) {
+      console.log("[basic_form] something is wrong ...")
+    }
+    
   },
 
   onHide() { this.saveDraftNow(); },
@@ -269,7 +282,7 @@ Page({
     return err || "";
   },
 
-  // ✅ CHANGED: local save only, no DB write
+  // ✅ local save only, no DB write
   async submit() {
     if (this.data.submitting) return;
 
@@ -282,13 +295,9 @@ Page({
     this.setData({ submitting: true });
 
     try {
-      // ✅ store locally
       this.saveDraftNow();
 
-      // ✅ mark onboarding done (but DO NOT create DB record id)
       wx.setStorageSync(onboardingBasicDoneKey(this.data.role), true);
-
-      // Optional: clear any stale record id from older versions
       wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
@@ -314,7 +323,6 @@ Page({
         this.setData({ form: { ...defaultForm } });
         this.clearDraft();
 
-        // also clear done flag
         wx.removeStorageSync(onboardingBasicDoneKey(this.data.role));
         wx.removeStorageSync(onboardingBasicRecordIdKey(this.data.role));
 
