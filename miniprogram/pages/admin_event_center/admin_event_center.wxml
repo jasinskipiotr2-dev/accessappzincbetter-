@@ -1,4 +1,3 @@
-<!-- miniprogram/pages/admin_event_center/admin_event_center.wxml -->
 <view class="aec-page">
   <top-bar
     id="topbar"
@@ -11,10 +10,10 @@
 
   <view class="aec-topbar-spacer"></view>
 
-  <!-- ✅ sticky header: tabs + filter -->
+  <!-- ✅ sticky header: tabs + collapsible filter -->
   <view class="aec-sticky">
-    <!-- Tabs -->
-    <view class="aec-tabs">
+    <!-- ✅ Tabs row + search icon (icon is absolute, won't be pushed out) -->
+    <view class="aec-tabs-row">
       <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
         <view class="aec-tabs-inner">
           <view
@@ -30,10 +29,16 @@
           </view>
         </view>
       </scroll-view>
+
+      <!-- ✅ icon overlay (no layout impact) -->
+      <view class="aec-search-btn" bindtap="toggleFilter">
+        <image class="aec-search-icon" src="/assets/icons/search.png" mode="aspectFit" />
+        <view wx:if="{{filtersOn && !filterOpen}}" class="aec-dot"></view>
+      </view>
     </view>
 
-    <!-- ✅ Filter bar -->
-    <view class="aec-filter">
+    <!-- ✅ Collapsible filter bar (pushes content down) -->
+    <view class="aec-filter {{filterOpen ? 'open' : ''}}">
       <input
         class="aec-search"
         value="{{filters.q}}"
@@ -42,6 +47,7 @@
         bindinput="onSearchInput"
         confirm-type="search"
         bindconfirm="applyFilters"
+        focus="{{searchFocus}}"
       />
 
       <view class="aec-date-row">
@@ -75,9 +81,9 @@
     </view>
   </view>
 
-  <!-- Swiper -->
+  <!-- Swiper (height changes based on filter open/close) -->
   <swiper
-    class="aec-swiper"
+    class="aec-swiper {{filterOpen ? 'with-filter' : 'no-filter'}}"
     current="{{currentIndex}}"
     duration="220"
     bindchange="onSwiperChange"

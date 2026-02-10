@@ -1,4 +1,3 @@
-// miniprogram/pages/admin_event_center/admin_event_center.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
@@ -112,13 +111,17 @@ Page({
     noMore: {},
     cursors: {},
 
-    // ✅ filters (date only)
+    // filters
     filters: {
       q: "",
       startDate: "",
       endDate: ""
     },
     filtersOn: false,
+
+    // ✅ collapsible UI state
+    filterOpen: false,
+    searchFocus: false,
 
     showTopBtn: false
   },
@@ -142,7 +145,6 @@ Page({
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
 
-    // optional: show top button
     const show = (e && e.scrollTop > 500);
     if (show !== this.data.showTopBtn) this.setData({ showTopBtn: show });
   },
@@ -249,16 +251,19 @@ Page({
   },
 
   onTabTap(e) {
+    this.closeFilter();
+
     const key = e.currentTarget.dataset.key;
     const index = Number(e.currentTarget.dataset.index || 0);
     if (!key) return;
 
     this.setData({ currentKey: key, currentIndex: index });
-    const list = this.getList(key);
-    if (list.length === 0) this.loadMore(key, true);
+    if (this.getList(key).length === 0) this.loadMore(key, true);
   },
 
   onSwiperChange(e) {
+    this.closeFilter();
+
     const index = e.detail.current || 0;
     const tab = (this.data.tabs || [])[index];
     if (!tab) return;
@@ -276,6 +281,31 @@ Page({
 
   scrollToTop() {
     wx.pageScrollTo({ scrollTop: 0, duration: 220 });
+  },
+
+  // -----------------------
+  // ✅ Collapsible filter UI
+  // -----------------------
+  setSearchFocus(on) {
+    this.setData({ searchFocus: false }, () => {
+      if (on) this.setData({ searchFocus: true });
+    });
+  },
+
+  openFilter() {
+    if (this.data.filterOpen) return;
+    this.setData({ filterOpen: true }, () => this.setSearchFocus(true));
+  },
+
+  closeFilter() {
+    if (!this.data.filterOpen) return;
+    this.setData({ filterOpen: false, searchFocus: false });
+  },
+
+  toggleFilter() {
+    const next = !this.data.filterOpen;
+    if (next) this.openFilter();
+    else this.closeFilter();
   },
 
   // -----------------------
@@ -309,15 +339,20 @@ Page({
 
     const filtersOn = !!(String(q || "").trim() || startDate || endDate);
     this.setData({ filtersOn }, () => {
-      // ✅ only reset current tab to reduce cost
       this.resetCurrentTabAndReload();
+      this.closeFilter();
+      wx.pageScrollTo({ scrollTop: 0, duration: 180 });
     });
   },
 
   clearFilters() {
     this.setData(
       { filters: { q: "", startDate: "", endDate: "" }, filtersOn: false },
-      () => this.resetCurrentTabAndReload()
+      () => {
+        this.resetCurrentTabAndReload();
+        this.closeFilter();
+        wx.pageScrollTo({ scrollTop: 0, duration: 180 });
+      }
     );
   },
 
@@ -367,15 +402,9 @@ Page({
           statusGroup: key,
           limit: 10,
           cursor,
-
-          // ✅ date-only range (ms)
           startTime,
           endTime,
-
-          // ✅ keyword (server should filter by name/phone/plate/eventId)
           q: String(q || "").trim(),
-
-          // optional: also send date string for server if you prefer parsing by string
           startDate: startDate || "",
           endDate: endDate || ""
         }
