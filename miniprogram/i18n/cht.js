@@ -56,17 +56,25 @@ module.exports = {
 
   basicForm: {
     topBarTitle: "填寫基本資料",
-
+  
     saved: "已儲存",
     submit: "提交",
-
+  
     logisticsCompany: "物流公司名稱",
     cargoInfo: "貨物資訊",
-    driverName: "司機姓名",
+  
+    // ❌ driverName removed
+  
     phone: "手機號",
-    plateProvince: "車牌省份縮寫",
-    plateNumber: "車牌號碼",
+  
+    // ❌ plateProvince / plateNumber removed
     plateNumberFull: "車牌號",
+  
+    // ✅ new
+    phoneInvalid: "手機號必須是11碼",
+    plateSuffixPh: "車牌號碼（不含前綴），例如 12345",
+    plateHint: "已選擇：{{prefix}}",
+  
     loadType: "裝貨/卸貨",
     load: "裝貨",
     unload: "卸貨",
@@ -76,12 +84,12 @@ module.exports = {
     uploadImage: "新增圖片",
     uploadFile: "新增檔案",
     waybillRequired: "請上傳貨運單",
-
+  
     name: "姓名",
     company: "公司名稱",
     purpose: "訪問事由",
     host: "邀請人/拜訪對象",
-
+  
     // reset
     reset: "重置本頁內容",
     resetTitle: "重置",
@@ -89,38 +97,41 @@ module.exports = {
     resetOk: "重置",
     resetCancel: "取消",
     resetDone: "已重置",
-
+  
     // Errors
     errGeneric: "請補全必填資訊",
     errName: "請填寫姓名",
     errPhone: "請填寫手機號",
     errLogCompany: "請填寫物流公司名稱",
     errCargoInfo: "請填寫貨物資訊",
-    errDriverName: "請填寫司機姓名",
-    errPlateProvince: "請填寫車牌省份縮寫",
-    errPlateNumber: "請填寫車牌號碼",
+  
+    // ❌ errDriverName removed
+    // ❌ errPlateProvince removed
+    errPlateNumber: "請填寫車牌號",
     errLoadType: "請選擇裝貨/卸貨",
     errCompanyName: "請填寫公司名稱",
     errVisitPurpose: "請填寫訪問事由",
     errInvitee: "請填寫邀請人/拜訪對象",
-
+  
     readonlyHint: "已送出審核，審核期間不可修改。僅在被拒絕後才可重新編輯。"
   },
-
+  
   basicFormPH: {
     logisticsCompany: "例如：XX物流",
     cargoInfo: "請描述貨物資訊...",
-    driverName: "請輸入司機姓名",
+  
+    // ❌ driverName removed
+  
     phone: "例如：138xxxxxxxx",
-    plateProvince: "例如：粵/滬/京",
-    plateNumber: "例如：B12345",
+  
+    plateNumberFull: "請輸入車牌號",
+  
     vehicleWeight: "數字，例如：12000（kg）",
     cargoWeight: "數字，例如：8000（kg）",
     name: "請輸入姓名",
     company: "請輸入公司名稱",
     purpose: "請描述訪問事由...",
-    host: "請輸入邀請人/拜訪對象",
-    plateNumberFull: "請輸入車牌號"
+    host: "請輸入邀請人/拜訪對象"
   },
 
   safetyAgreement: {

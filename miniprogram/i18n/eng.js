@@ -56,17 +56,25 @@ module.exports = {
 
   basicForm: {
     topBarTitle: "Basic Information",
-
+  
     saved: "Saved",
     submit: "Submit",
-
+  
     logisticsCompany: "Logistics company name",
     cargoInfo: "Cargo information",
-    driverName: "Driver name",
+  
+    // ❌ driverName removed
+  
     phone: "Phone number",
-    plateProvince: "Plate province code",
-    plateNumber: "Plate number",
+  
+    // ❌ plateProvince / plateNumber removed
     plateNumberFull: "Plate number",
+  
+    // ✅ new
+    phoneInvalid: "Phone number must be 11 digits",
+    plateSuffixPh: "Plate number (exclude prefix), e.g. 12345",
+    plateHint: "Selected: {{prefix}}",
+  
     loadType: "Load type",
     load: "Load",
     unload: "Unload",
@@ -76,12 +84,12 @@ module.exports = {
     uploadImage: "Add image",
     uploadFile: "Add file",
     waybillRequired: "Waybill is required",
-
+  
     name: "Name",
     company: "Company name",
     purpose: "Purpose / Description",
     host: "Host / Contact person",
-
+  
     // reset
     reset: "Reset this page",
     resetTitle: "Reset",
@@ -89,38 +97,42 @@ module.exports = {
     resetOk: "Reset",
     resetCancel: "Cancel",
     resetDone: "Reset",
-
+  
     // Errors
     errGeneric: "Missing required fields",
     errName: "Name is required",
     errPhone: "Phone number is required",
     errLogCompany: "Logistics company is required",
     errCargoInfo: "Cargo information is required",
-    errDriverName: "Driver name is required",
-    errPlateProvince: "Plate province is required",
+  
+    // ❌ errDriverName removed
+    // ❌ errPlateProvince removed
     errPlateNumber: "Plate number is required",
     errLoadType: "Load type is required",
     errCompanyName: "Company name is required",
     errVisitPurpose: "Purpose is required",
     errInvitee: "Host / Contact person is required",
-
+  
     readonlyHint: "Editing is locked during review. You can edit again only after rejection."
   },
-
+  
   basicFormPH: {
     logisticsCompany: "e.g., ABC Logistics",
     cargoInfo: "Describe cargo details...",
-    driverName: "Driver full name",
+  
+    // ❌ driverName removed
+  
     phone: "e.g., 138xxxxxxxx",
-    plateProvince: "e.g., 粤 / 沪 / 京",
-    plateNumber: "e.g., B12345",
+  
+    // ✅ keep this key because your buildI18n uses platePh mapped to it
+    plateNumberFull: "Full plate number",
+  
     vehicleWeight: "Number only, e.g., 12000 (kg)",
     cargoWeight: "Number only, e.g., 8000 (kg)",
     name: "Full name",
     company: "Company name",
     purpose: "Describe purpose...",
-    host: "Who are you visiting?",
-    plateNumberFull: "Full plate number"
+    host: "Who are you visiting?"
   },
 
   safetyAgreement: {

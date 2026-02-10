@@ -15,12 +15,12 @@ const ROLE_SCHEMAS = {
       },
       {
         key: "phone",
-        type: "text",
+        type: "phone",
         required: true,
         labelKey: "phone",
         placeholderKey: "phonePh",
         errKey: "errPhone",
-        maxLen: 40
+        maxLen: 32
       },
 
       // Logistics
@@ -42,66 +42,50 @@ const ROLE_SCHEMAS = {
         errKey: "errCargoInfo",
         maxLen: 800
       },
+
+      // ✅ 車牌：單一欄位 plate（UI 用 type=plate 組 prefix + suffix）
       {
-        key: "driverName",
-        type: "text",
+        key: "plate",
+        type: "plate",
         required: true,
-        labelKey: "driverName",
-        placeholderKey: "driverNamePh",
-        errKey: "errDriverName",
-        maxLen: 80
-      },
-      {
-        key: "plateProvince",
-        type: "text",
-        required: true,
-        labelKey: "plateProvince",
-        placeholderKey: "plateProvincePh",
-        errKey: "errPlateProvince",
-        maxLen: 10
-      },
-      {
-        key: "plateNumber",
-        type: "text",
-        required: true,
-        labelKey: "plateNumber",
-        placeholderKey: "plateNumberPh",
+        labelKey: "plate",
+        placeholderKey: "platePh",
         errKey: "errPlateNumber",
         maxLen: 20
       },
+
+      // Load type
       {
         key: "loadType",
         type: "radio",
         required: true,
         labelKey: "loadType",
-        placeholderKey: "",
         errKey: "errLoadType",
         options: [
           { value: "load", labelKey: "load" },
           { value: "unload", labelKey: "unload" }
         ]
       },
+
+      // Optional weights
       {
         key: "vehicleWeight",
-        type: "text",
+        type: "number",
         required: false,
         labelKey: "vehicleWeight",
         placeholderKey: "vehicleWeightPh",
-        errKey: "",
-        maxLen: 40
+        maxLen: 20
       },
       {
         key: "cargoWeight",
-        type: "text",
+        type: "number",
         required: false,
         labelKey: "cargoWeight",
         placeholderKey: "cargoWeightPh",
-        errKey: "",
-        maxLen: 40
+        maxLen: 20
       }
     ],
 
-    // ✅ 方案B：attachments 用物件（跟 exit_form 完全一致）
     attachments: [
       {
         key: "waybill",
@@ -114,7 +98,6 @@ const ROLE_SCHEMAS = {
 
   supplier: {
     fields: [
-      // Common
       {
         key: "name",
         type: "text",
@@ -126,15 +109,13 @@ const ROLE_SCHEMAS = {
       },
       {
         key: "phone",
-        type: "text",
+        type: "phone",
         required: true,
         labelKey: "phone",
         placeholderKey: "phonePh",
         errKey: "errPhone",
-        maxLen: 40
+        maxLen: 32
       },
-
-      // Supplier
       {
         key: "companyName",
         type: "text",
@@ -153,14 +134,27 @@ const ROLE_SCHEMAS = {
         errKey: "errVisitPurpose",
         maxLen: 800
       },
+
+      // ✅ 車牌
       {
         key: "plate",
-        type: "text",
-        required: false,
+        type: "plate",
+        required: true,
         labelKey: "plate",
         placeholderKey: "platePh",
-        errKey: "",
+        errKey: "errPlateNumber",
         maxLen: 20
+      },
+
+      // ✅ 邀請人/拜訪對象（你 schema 內是 required）
+      {
+        key: "invitee",
+        type: "text",
+        required: true,
+        labelKey: "invitee",
+        placeholderKey: "inviteePh",
+        errKey: "errInvitee",
+        maxLen: 120
       }
     ],
     attachments: []
@@ -168,7 +162,6 @@ const ROLE_SCHEMAS = {
 
   visitor: {
     fields: [
-      // Common
       {
         key: "name",
         type: "text",
@@ -180,22 +173,20 @@ const ROLE_SCHEMAS = {
       },
       {
         key: "phone",
-        type: "text",
+        type: "phone",
         required: true,
         labelKey: "phone",
         placeholderKey: "phonePh",
         errKey: "errPhone",
-        maxLen: 40
+        maxLen: 32
       },
-
-      // Visitor
       {
-        key: "invitee",
+        key: "companyName",
         type: "text",
         required: true,
-        labelKey: "invitee",
-        placeholderKey: "inviteePh",
-        errKey: "errInvitee",
+        labelKey: "companyName",
+        placeholderKey: "companyNamePh",
+        errKey: "errCompanyName",
         maxLen: 120
       },
       {
@@ -206,6 +197,27 @@ const ROLE_SCHEMAS = {
         placeholderKey: "visitPurposePh",
         errKey: "errVisitPurpose",
         maxLen: 800
+      },
+
+      // ✅ 車牌（visitor 也必填）
+      {
+        key: "plate",
+        type: "plate",
+        required: true,
+        labelKey: "plate",
+        placeholderKey: "platePh",
+        errKey: "errPlateNumber",
+        maxLen: 20
+      },
+
+      {
+        key: "invitee",
+        type: "text",
+        required: true,
+        labelKey: "invitee",
+        placeholderKey: "inviteePh",
+        errKey: "errInvitee",
+        maxLen: 120
       }
     ],
     attachments: []
@@ -213,7 +225,8 @@ const ROLE_SCHEMAS = {
 };
 
 function getSchema(role) {
-  return ROLE_SCHEMAS[String(role || "")] || null;
+  const key = String(role || "").trim();
+  return ROLE_SCHEMAS[key] || ROLE_SCHEMAS.logistics;
 }
 
 module.exports = { getSchema };

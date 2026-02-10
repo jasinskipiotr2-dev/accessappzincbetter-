@@ -12,7 +12,7 @@ function ensureSeedAdmin(db, record) {
   const openid = String(record.openid || "").trim();
   if (!openid) return;
 
-  const idx = db.admin_users.findIndex(u => u && u.openid === openid);
+  const idx = db.admin_users.findIndex((u) => u && u.openid === openid);
   if (idx >= 0) {
     // ✅ already exists → DO NOT overwrite anything (role/scopes/status all keep)
     return;
@@ -22,7 +22,6 @@ function ensureSeedAdmin(db, record) {
   upsertAdmin(db, record);
 }
 
-
 function genDemoValueByKey(key) {
   const k = String(key || "");
 
@@ -30,11 +29,11 @@ function genDemoValueByKey(key) {
   if (k === "trackingNumber") return "TRK-DEMO-0001";
 
   if (k === "senderName") return "Sender Demo";
-  if (k === "senderPhone") return "0912-000-111";
+  if (k === "senderPhone") return "15123456789"; // ✅ 11 digits
   if (k === "senderAddress") return "Sender Address Demo\nNo.1, Demo Rd.";
 
   if (k === "receiverName") return "Receiver Demo";
-  if (k === "receiverPhone") return "0912-222-333";
+  if (k === "receiverPhone") return "16123456789"; // ✅ 11 digits
   if (k === "receiverAddress") return "Receiver Address Demo\nNo.2, Demo St.";
 
   if (k === "cargoDesc") return "Demo cargo: cartons x 20";
@@ -70,24 +69,20 @@ function genDemoExitFormBySchema(role) {
   (schema.attachments || []).forEach((a) => {
     if (!a || !a.key) return;
 
-    // Option 1: placeholder pdf (recommended, avoids image preview logic)
     form[a.key] = [
       {
         name: "placeholder.pdf",
         type: "pdf",
-        url: "demo://placeholder.pdf" // you won't preview it in exit_info anymore
+        url: "demo://placeholder.pdf"
       }
     ];
-
-    // Option 2 (if your validator allows empty): uncomment this instead
-    // form[a.key] = [];
   });
 
   return form;
 }
 
 /**
- * ✅ 一次性 demo seed：建立 demo events（原樣搬過來）
+ * ✅ 一次性 demo seed：建立 demo events
  */
 function ensureDemoEvents(db) {
   db.__seed = db.__seed || {};
@@ -107,17 +102,18 @@ function ensureDemoEvents(db) {
 
   const baseTs = now();
 
-  // v1: entry_pending (保留原邏輯)
+  // v1: entry_pending
   if (!db.__seed.demo_events_v1) {
     // 1) logistics
     const logisticsForm = {
       name: "Demo User L",
-      phone: "0912345678",
+      phone: "13123456789", // ✅ 11 digits
       logCompany: "Demo Logistics Co.",
       cargoInfo: "Demo cargo: cartons x 20",
-      driverName: "Chen Driver",
-      plateProvince: "ABC-",
-      plateNumber: "1234",
+
+      // ✅ schema now requires single plate field
+      plate: "京A12345",
+
       loadType: "load",
       vehicleWeight: "3.5T",
       cargoWeight: "1.2T",
@@ -166,10 +162,15 @@ function ensureDemoEvents(db) {
     // 2) supplier
     const supplierForm = {
       name: "Demo User S",
-      phone: "0987654321",
+      phone: "13876543210", // ✅ 11 digits
       companyName: "Demo Supplier Inc.",
       visitPurpose: "Deliver components to warehouse",
-      plate: "XYZ-5678"
+
+      // ✅ schema requires plate (type=plate)
+      plate: "沪B67890",
+
+      // ✅ schema requires invitee
+      invitee: "Warehouse / Bob"
     };
     validateBySchema("supplier", supplierForm);
 
@@ -195,7 +196,7 @@ function ensureDemoEvents(db) {
     };
     db.safety_agreements.unshift(saSup);
 
-    const npSup = { name: supplierForm.name, plate: supplierForm.plate };
+    const npSup = deriveNamePlate("supplier", supplierForm);
     const evSup = {
       _id: genId("ev"),
       created_at: baseTs - 1000 * 60 * 7,
@@ -214,9 +215,13 @@ function ensureDemoEvents(db) {
     // 3) visitor
     const visitorForm = {
       name: "Demo User V",
-      phone: "0900111222",
+      phone: "13900111222", // ✅ 11 digits
+      companyName: "Demo Visitor Co.", // ✅ schema requires companyName
       invitee: "HR / Alice",
-      visitPurpose: "Interview / meeting"
+      visitPurpose: "Interview / meeting",
+
+      // ✅ schema requires plate
+      plate: "粤C13579"
     };
     validateBySchema("visitor", visitorForm);
 
@@ -242,6 +247,7 @@ function ensureDemoEvents(db) {
     };
     db.safety_agreements.unshift(saVis);
 
+    const npVis = deriveNamePlate("visitor", visitorForm);
     const evVis = {
       _id: genId("ev"),
       created_at: baseTs - 1000 * 60 * 4,
@@ -251,8 +257,8 @@ function ensureDemoEvents(db) {
       status: "entry_pending",
       basicFormId: bfVis._id,
       safetyAgreementId: saVis._id,
-      personName: String(visitorForm.name || "").trim(),
-      plateNumber: "",
+      personName: npVis.name,
+      plateNumber: npVis.plate,
       summary: String(visitorForm.visitPurpose || "").slice(0, 40)
     };
     db.events.unshift(evVis);
@@ -282,12 +288,10 @@ function ensureDemoEvents(db) {
         role === "logistics"
           ? {
               name: "Demo User L",
-              phone: "0912345678",
+              phone: "14123456789", // ✅ 11 digits
               logCompany: "Demo Logistics Co.",
               cargoInfo: "Approved cargo: pallets x 5",
-              driverName: "Chen Driver",
-              plateProvince: "ABC-",
-              plateNumber: "1234",
+              plate: "沪B67890",
               loadType: "load",
               vehicleWeight: "3.5T",
               cargoWeight: "1.2T",
@@ -296,16 +300,19 @@ function ensureDemoEvents(db) {
           : role === "supplier"
           ? {
               name: "Demo User S",
-              phone: "0987654321",
+              phone: "13876543210",
               companyName: "Demo Supplier Inc.",
               visitPurpose: "Approved delivery",
-              plate: "XYZ-5678"
+              plate: "京A12345",
+              invitee: "Warehouse / Bob"
             }
           : {
               name: "Demo User V",
-              phone: "0900111222",
-              invitee: "HR / Alice",
-              visitPurpose: "Approved visit"
+              phone: "13900111222",
+              companyName: "Demo Visitor Co.",
+              visitPurpose: "Approved visit",
+              plate: "粤C13579",
+              invitee: "HR / Alice"
             };
 
       validateBySchema(role, formApproved);
@@ -492,8 +499,6 @@ export function ensureBootstrap() {
   knownOpenids.forEach((oid) => {
     ensureProfile(db, { openid: oid, wechatId: `wx_${oid}` });
   });
-
-  // Also for dev_user_openids generated later, we’ll ensure on login in auth handler.
 
   ensureDemoEvents(db);
 

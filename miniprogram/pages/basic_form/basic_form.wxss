@@ -167,3 +167,65 @@
   height: 96rpx;
   font-size: 40rpx;
 }
+
+/* ✅ invalid red border */
+.bf-input-invalid {
+  border-color: #d9534f !important;
+}
+
+/* ✅ disabled look (input/plate pill) */
+.bf-disabled {
+  opacity: 0.75;
+}
+
+/* ✅ phone warning text */
+.bf-warn {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 30rpx;
+  color: #d9534f;
+}
+
+/* ✅ plate UI */
+.bf-plate-row {
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+
+  /* ✅ allow wrap so suffix can go to next line */
+  flex-wrap: wrap;
+}
+
+/* picker 不變 */
+.bf-plate-picker {
+  flex: 0 0 auto;
+}
+
+.bf-plate-pill {
+  min-width: 160rpx;
+  padding: 0 18rpx;
+  height: 96rpx;
+  border: 1rpx solid #e6e6e6;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+/* ✅ suffix forced to next line and full width */
+.bf-plate-suffix {
+  flex: 0 0 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* hint 不變 */
+.bf-plate-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 30rpx;
+  opacity: 0.6;
+}

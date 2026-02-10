@@ -17,9 +17,54 @@
           <text wx:if="{{item.required}}" class="bf-req">*</text>
         </text>
 
+        <!-- ✅ 車牌：省份(中文代號) + 地區(英文代號) 下拉，再輸入後段 -->
+        <view wx:if="{{item.type === 'plate'}}" class="bf-plate-row">
+          <picker
+            class="bf-plate-picker"
+            mode="selector"
+            range="{{plateProvinceOptions}}"
+            range-key="label"
+            value="{{plateProvinceIndex}}"
+            disabled="{{readOnly}}"
+            bindchange="onPlateProvinceChange"
+          >
+            <view class="bf-plate-pill {{readOnly ? 'bf-disabled' : ''}}">
+              {{plateProvinceOptions[plateProvinceIndex].label}}
+            </view>
+          </picker>
+
+          <picker
+            class="bf-plate-picker"
+            mode="selector"
+            range="{{plateLetterOptions}}"
+            value="{{plateLetterIndex}}"
+            disabled="{{readOnly}}"
+            bindchange="onPlateLetterChange"
+          >
+            <view class="bf-plate-pill {{readOnly ? 'bf-disabled' : ''}}">
+              {{plateLetterOptions[plateLetterIndex]}}
+            </view>
+          </picker>
+
+          <input
+            class="bf-input bf-plate-suffix {{readOnly ? 'bf-disabled' : ''}}"
+            value="{{plateSuffix}}"
+            bindinput="onPlateSuffixInput"
+            placeholder="{{i18n.plateSuffixPh}}"
+            placeholder-class="bf-ph"
+            maxlength="10"
+            disabled="{{readOnly}}"
+          />
+        </view>
+
+        <text wx:if="{{item.type === 'plate' && plateHint}}" class="bf-plate-hint">
+          {{plateHint}}
+        </text>
+
+        <!-- ✅ 一般 input（含 phone 長度提示） -->
         <input
-          wx:if="{{item.type === 'text' || item.type === 'phone' || item.type === 'number'}}"
-          class="bf-input"
+          wx:elif="{{item.type === 'text' || item.type === 'phone' || item.type === 'number'}}"
+          class="bf-input {{invalidMap[item.key] ? 'bf-input-invalid' : ''}} {{readOnly ? 'bf-disabled' : ''}}"
           value="{{form[item.key]}}"
           data-k="{{item.key}}"
           bindinput="onInput"
@@ -29,9 +74,13 @@
           disabled="{{readOnly}}"
         />
 
+        <text wx:if="{{invalidMap[item.key] && item.key === 'phone'}}" class="bf-warn">
+          {{i18n.phoneInvalid}}
+        </text>
+
         <textarea
           wx:elif="{{item.type === 'textarea'}}"
-          class="bf-textarea"
+          class="bf-textarea {{readOnly ? 'bf-disabled' : ''}}"
           value="{{form[item.key]}}"
           data-k="{{item.key}}"
           bindinput="onInput"
@@ -109,12 +158,11 @@
       </block>
     </view>
 
-    <!-- ✅ locked hint (keep this) -->
+    <!-- locked hint -->
     <view wx:if="{{readOnly}}" class="bf-locked-hint">
       <text>{{i18n.readonlyHint}}</text>
     </view>
 
-    <!-- ✅ actions always visible; disabled when readOnly -->
     <button
       class="bf-submit"
       type="primary"

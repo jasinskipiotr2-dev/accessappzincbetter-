@@ -1,6 +1,7 @@
 // miniprogram/pages/basic_form/basic_form.js
-const { buildI18n } = require("../../i18n/index");
+const { buildI18n, getLang } = require("../../i18n/index");
 const { getSchema } = require("./schema");
+const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_prefixes");
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
@@ -51,10 +52,17 @@ function buildAttachmentBlocks(schema, i18n) {
   }));
 }
 
+function isPhone11(v) {
+  const s = String(v || "").replace(/\s+/g, "");
+  // 只要求「長度 11」，不強制只能數字（你也可以改成 /^\d{11}$/）
+  return s.length === 11;
+}
+
 function validateBySchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
 
+  // required fields
   for (const field of safeArr(schema && schema.fields)) {
     if (!field || !field.key || !field.required) continue;
     if (!safeTrim(f[field.key])) {
@@ -63,6 +71,13 @@ function validateBySchema(schema, form, i18n) {
     }
   }
 
+  // ✅ phone length = 11
+  if ("phone" in f) {
+    const val = safeTrim(f.phone);
+    if (val && !isPhone11(val)) return t.phoneInvalid || "Phone number must be 11 digits";
+  }
+
+  // required attachments
   for (const a of safeArr(schema && schema.attachments)) {
     if (!a || !a.key || !a.required) continue;
     const arr = f[a.key];
@@ -75,6 +90,28 @@ function validateBySchema(schema, form, i18n) {
   return "";
 }
 
+function buildProvinceOptions(lang) {
+  return PROVINCES.map((p) => ({
+    code: p.code,
+    label: provinceLabel(p, lang)
+  }));
+}
+
+function parsePlatePrefix(plate) {
+  const s = String(plate || "").trim();
+  if (s.length < 2) return { province: "", letter: "", suffix: s };
+  const province = s.slice(0, 1);
+  const letter = s.slice(1, 2);
+  const suffix = s.slice(2);
+  return { province, letter, suffix };
+}
+
+function buildPlateHint(i18n, provinceCode, letter) {
+  const t = i18n || {};
+  if (!provinceCode || !letter) return "";
+  return (t.plateHint || "Selected: {{prefix}}").replace("{{prefix}}", `${provinceCode}${letter}`);
+}
+
 Page({
   data: {
     role: "logistics",
@@ -82,9 +119,8 @@ Page({
     eventStatus: "",
     isExistingEvent: false,
 
-    // UI states
-    readOnly: false,     // existing event + not rejected => true
-    showActions: true,   // only when editable
+    readOnly: false,
+    showActions: true,
 
     i18n: buildI18n("basicForm"),
     submitting: false,
@@ -92,7 +128,18 @@ Page({
     schema: null,
     schemaFields: [],
     attachmentBlocks: [],
-    form: {}
+    form: {},
+
+    // ✅ invalid fields map
+    invalidMap: {},
+
+    // ✅ plate UI states
+    plateProvinceOptions: [],
+    plateLetterOptions: REGION_LETTERS,
+    plateProvinceIndex: 0,
+    plateLetterIndex: 0,
+    plateSuffix: "",
+    plateHint: ""
   },
 
   onLoad(options) {
@@ -101,8 +148,6 @@ Page({
     const eventStatus = String(options.eventStatus || "").trim();
 
     const isExistingEvent = !!eventId;
-
-    // ✅ existing event only editable when rejected
     const isRejectedEditable = (eventStatus === "entry_rejected");
     const readOnly = isExistingEvent ? !isRejectedEditable : false;
     const showActions = !readOnly;
@@ -112,6 +157,21 @@ Page({
 
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
+
+    // ✅ build plate options by current lang
+    const lang = getLang ? (getLang() || "eng") : "eng";
+    const plateProvinceOptions = buildProvinceOptions(lang);
+
+    // ✅ init plate UI from existing form.plate (or empty)
+    const parsed = parsePlatePrefix(loaded.plate || "");
+    const provIdx = Math.max(0, plateProvinceOptions.findIndex((x) => x.code === parsed.province));
+    const letterIdx = Math.max(0, REGION_LETTERS.findIndex((x) => x === parsed.letter));
+
+    const plateHint = buildPlateHint(i18n, plateProvinceOptions[provIdx]?.code, REGION_LETTERS[letterIdx]);
+
+    // ✅ init invalidMap.phone
+    const invalidMap = {};
+    if (safeTrim(loaded.phone) && !isPhone11(loaded.phone)) invalidMap.phone = true;
 
     this.setData({
       role,
@@ -125,24 +185,38 @@ Page({
       schema,
       schemaFields: buildRenderFields(schema, i18n),
       attachmentBlocks: buildAttachmentBlocks(schema, i18n),
+
+      plateProvinceOptions,
+      plateLetterOptions: REGION_LETTERS,
+      plateProvinceIndex: provIdx,
+      plateLetterIndex: letterIdx,
+      plateSuffix: parsed.suffix || "",
+      plateHint,
+
+      invalidMap,
       form: { ...defaultForm, ...loaded }
+    }, () => {
+      // ✅ ensure plate string is normalized once UI is ready
+      this.syncPlateToForm();
     });
   },
 
   onShow() {
     this.refreshI18nAndSchema();
 
-    // ✅ 每次進入都從 storage 讀一次（radio / loadType 回填）
     try {
       const schema = getSchema(this.data.role);
       const defaultForm = buildDefaultForm(schema);
       const loaded = this.loadDraft(this.data.role, this.data.eventId, defaultForm);
-      this.setData({ form: { ...defaultForm, ...loaded } });
+
+      this.setData({ form: { ...defaultForm, ...loaded } }, () => {
+        // ✅ also re-sync plate UI from loaded form
+        this.syncPlateUIFromForm();
+      });
     } catch (_) {}
   },
 
   onHide() {
-    // ✅ existing event 不 autosave，避免未提交就覆寫
     if (!this.data.isExistingEvent) this.saveDraftNow();
   },
   onUnload() {
@@ -161,11 +235,25 @@ Page({
   refreshI18nAndSchema() {
     const i18n = buildI18n("basicForm");
     const schema = getSchema(this.data.role);
+
+    const lang = getLang ? (getLang() || "eng") : "eng";
+    const plateProvinceOptions = buildProvinceOptions(lang);
+
+    // keep selected province code stable across language
+    const curProvCode = (this.data.plateProvinceOptions?.[this.data.plateProvinceIndex] || {}).code;
+    const newProvIdx = Math.max(0, plateProvinceOptions.findIndex((x) => x.code === curProvCode));
+
+    const plateHint = buildPlateHint(i18n, plateProvinceOptions[newProvIdx]?.code, REGION_LETTERS[this.data.plateLetterIndex]);
+
     this.setData({
       i18n,
       schema,
       schemaFields: buildRenderFields(schema, i18n),
-      attachmentBlocks: buildAttachmentBlocks(schema, i18n)
+      attachmentBlocks: buildAttachmentBlocks(schema, i18n),
+
+      plateProvinceOptions,
+      plateProvinceIndex: newProvIdx,
+      plateHint
     });
   },
 
@@ -195,11 +283,77 @@ Page({
     } catch (_) {}
   },
 
+  // ✅ sync plate UI -> form.plate
+  syncPlateToForm() {
+    const prov = (this.data.plateProvinceOptions?.[this.data.plateProvinceIndex] || {}).code || "";
+    const letter = this.data.plateLetterOptions?.[this.data.plateLetterIndex] || "";
+    const suffix = String(this.data.plateSuffix || "").trim();
+    const full = `${prov}${letter}${suffix}`.trim();
+    this.setData({ "form.plate": full });
+  },
+
+  // ✅ sync form.plate -> plate UI
+  syncPlateUIFromForm() {
+    const plate = (this.data.form && this.data.form.plate) || "";
+    const parsed = parsePlatePrefix(plate);
+
+    const provIdx = Math.max(0, this.data.plateProvinceOptions.findIndex((x) => x.code === parsed.province));
+    const letterIdx = Math.max(0, this.data.plateLetterOptions.findIndex((x) => x === parsed.letter));
+
+    const plateHint = buildPlateHint(this.data.i18n, this.data.plateProvinceOptions[provIdx]?.code, this.data.plateLetterOptions[letterIdx]);
+
+    this.setData({
+      plateProvinceIndex: provIdx,
+      plateLetterIndex: letterIdx,
+      plateSuffix: parsed.suffix || "",
+      plateHint
+    }, () => this.syncPlateToForm());
+  },
+
+  // ✅ plate handlers
+  onPlateProvinceChange(e) {
+    if (this.data.readOnly) return;
+    const idx = Number(e.detail.value || 0);
+    const provCode = (this.data.plateProvinceOptions?.[idx] || {}).code || "";
+    const letter = this.data.plateLetterOptions?.[this.data.plateLetterIndex] || "";
+    const plateHint = buildPlateHint(this.data.i18n, provCode, letter);
+
+    this.setData({ plateProvinceIndex: idx, plateHint }, () => this.syncPlateToForm());
+  },
+
+  onPlateLetterChange(e) {
+    if (this.data.readOnly) return;
+    const idx = Number(e.detail.value || 0);
+    const provCode = (this.data.plateProvinceOptions?.[this.data.plateProvinceIndex] || {}).code || "";
+    const letter = this.data.plateLetterOptions?.[idx] || "";
+    const plateHint = buildPlateHint(this.data.i18n, provCode, letter);
+
+    this.setData({ plateLetterIndex: idx, plateHint }, () => this.syncPlateToForm());
+  },
+
+  onPlateSuffixInput(e) {
+    if (this.data.readOnly) return;
+    const v = (e.detail && e.detail.value) || "";
+    this.setData({ plateSuffix: v }, () => this.syncPlateToForm());
+  },
+
   onInput(e) {
     if (this.data.readOnly) return;
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
-    this.setData({ [`form.${k}`]: v });
+
+    const invalidMap = { ...(this.data.invalidMap || {}) };
+
+    // ✅ phone length check: 11
+    if (k === "phone") {
+      const vv = safeTrim(v);
+      invalidMap.phone = !!vv && !isPhone11(vv);
+    }
+
+    this.setData({
+      [`form.${k}`]: v,
+      invalidMap
+    });
   },
 
   onRadioChange(e) {
@@ -271,6 +425,9 @@ Page({
     if (this.data.readOnly) return;
     if (this.data.submitting) return;
 
+    // ✅ ensure plate is synced before validate/submit
+    this.syncPlateToForm();
+
     const err = this.validate();
     if (err) {
       wx.showToast({ title: err, icon: "none" });
@@ -280,14 +437,11 @@ Page({
     this.setData({ submitting: true });
 
     try {
-      // ✅ 只有按 submit 才落盤（existing event 的需求）
       this.saveDraftNow();
 
-      // ✅ mark onboarding done
       wx.setStorageSync(doneKey(this.data.role, this.data.eventId), true);
       wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
 
-      // ✅ existing event: mark dirty so onboarding won't overwrite from DB
       if (this.data.isExistingEvent && this.data.eventId) {
         wx.setStorageSync(dirtyKey(this.data.eventId), true);
       }
@@ -314,13 +468,22 @@ Page({
         if (!res.confirm) return;
 
         const defaultForm = buildDefaultForm(this.data.schema);
-        this.setData({ form: { ...defaultForm } });
+        this.setData({
+          form: { ...defaultForm },
+          invalidMap: {},
+          plateSuffix: "",
+          plateProvinceIndex: 0,
+          plateLetterIndex: 0,
+          plateHint: ""
+        }, () => {
+          this.syncPlateToForm();
+        });
+
         this.clearDraft();
 
         wx.removeStorageSync(doneKey(this.data.role, this.data.eventId));
         wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
 
-        // ✅ reset dirty as well (so DB can rehydrate)
         if (this.data.isExistingEvent && this.data.eventId) {
           wx.removeStorageSync(dirtyKey(this.data.eventId));
         }

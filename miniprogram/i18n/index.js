@@ -139,72 +139,79 @@ function buildI18n(namespace) {
         safetyNotReady: t("onboarding.safetyNotReady")
       };
 
-    case "basicForm":
-      return {
-        topBarTitle: t("basicForm.topBarTitle"),
-
-        name: t("basicForm.name"),
-        namePh: t("basicFormPH.name"),
-        phone: t("basicForm.phone"),
-        phonePh: t("basicFormPH.phone"),
-
-        logCompany: t("basicForm.logisticsCompany"),
-        logCompanyPh: t("basicFormPH.logisticsCompany"),
-        cargoInfo: t("basicForm.cargoInfo"),
-        cargoInfoPh: t("basicFormPH.cargoInfo"),
-        driverName: t("basicForm.driverName"),
-        driverNamePh: t("basicFormPH.driverName"),
-        plateProvince: t("basicForm.plateProvince"),
-        plateProvincePh: t("basicFormPH.plateProvince"),
-        plateNumber: t("basicForm.plateNumber"),
-        plateNumberPh: t("basicFormPH.plateNumber"),
-        loadType: t("basicForm.loadType"),
-        load: t("basicForm.load"),
-        unload: t("basicForm.unload"),
-        vehicleWeight: t("basicForm.vehicleWeight"),
-        vehicleWeightPh: t("basicFormPH.vehicleWeight"),
-        cargoWeight: t("basicForm.cargoWeight"),
-        cargoWeightPh: t("basicFormPH.cargoWeight"),
-
-        waybill: t("basicForm.waybill"),
-        uploadPhoto: t("basicForm.uploadImage"),
-        uploadFile: t("basicForm.uploadFile"),
-
-        companyName: t("basicForm.company"),
-        companyNamePh: t("basicFormPH.company"),
-        visitPurpose: t("basicForm.purpose"),
-        visitPurposePh: t("basicFormPH.purpose"),
-        plate: t("basicForm.plateNumberFull"),
-        platePh: t("basicFormPH.plateNumberFull"),
-        invitee: t("basicForm.host"),
-        inviteePh: t("basicFormPH.host"),
-
-        submit: t("basicForm.submit"),
-        savedOk: t("basicForm.saved"),
-
-        reset: t("basicForm.reset"),
-        resetTitle: t("basicForm.resetTitle"),
-        resetConfirm: t("basicForm.resetConfirm"),
-        resetOk: t("basicForm.resetOk"),
-        resetCancel: t("basicForm.resetCancel"),
-        resetDone: t("basicForm.resetDone"),
-
-        errGeneric: t("basicForm.errGeneric"),
-        errName: t("basicForm.errName"),
-        errPhone: t("basicForm.errPhone"),
-        errLogCompany: t("basicForm.errLogCompany"),
-        errCargoInfo: t("basicForm.errCargoInfo"),
-        errDriverName: t("basicForm.errDriverName"),
-        errPlateProvince: t("basicForm.errPlateProvince"),
-        errPlateNumber: t("basicForm.errPlateNumber"),
-        errLoadType: t("basicForm.errLoadType"),
-        errWaybill: t("basicForm.waybillRequired"),
-        errCompanyName: t("basicForm.errCompanyName"),
-        errVisitPurpose: t("basicForm.errVisitPurpose"),
-        errInvitee: t("basicForm.errInvitee"),
-
-        readonlyHint: t("basicForm.readonlyHint"),
-      };
+      case "basicForm":
+        return {
+          topBarTitle: t("basicForm.topBarTitle"),
+      
+          name: t("basicForm.name"),
+          namePh: t("basicFormPH.name"),
+          phone: t("basicForm.phone"),
+          phonePh: t("basicFormPH.phone"),
+      
+          // ✅ phone format invalid
+          phoneInvalid: t("basicForm.phoneInvalid"),
+      
+          logCompany: t("basicForm.logisticsCompany"),
+          logCompanyPh: t("basicFormPH.logisticsCompany"),
+          cargoInfo: t("basicForm.cargoInfo"),
+          cargoInfoPh: t("basicFormPH.cargoInfo"),
+      
+          // ❌ driverName removed
+      
+          // ❌ plateProvince / plateNumber removed
+          plate: t("basicForm.plateNumberFull"),
+          platePh: t("basicFormPH.plateNumberFull"),
+      
+          // ✅ new: plate UI
+          plateSuffixPh: t("basicForm.plateSuffixPh"),
+          plateHint: t("basicForm.plateHint"),
+      
+          loadType: t("basicForm.loadType"),
+          load: t("basicForm.load"),
+          unload: t("basicForm.unload"),
+          vehicleWeight: t("basicForm.vehicleWeight"),
+          vehicleWeightPh: t("basicFormPH.vehicleWeight"),
+          cargoWeight: t("basicForm.cargoWeight"),
+          cargoWeightPh: t("basicFormPH.cargoWeight"),
+      
+          waybill: t("basicForm.waybill"),
+          uploadPhoto: t("basicForm.uploadImage"),
+          uploadFile: t("basicForm.uploadFile"),
+      
+          companyName: t("basicForm.company"),
+          companyNamePh: t("basicFormPH.company"),
+          visitPurpose: t("basicForm.purpose"),
+          visitPurposePh: t("basicFormPH.purpose"),
+          invitee: t("basicForm.host"),
+          inviteePh: t("basicFormPH.host"),
+      
+          submit: t("basicForm.submit"),
+          savedOk: t("basicForm.saved"),
+      
+          reset: t("basicForm.reset"),
+          resetTitle: t("basicForm.resetTitle"),
+          resetConfirm: t("basicForm.resetConfirm"),
+          resetOk: t("basicForm.resetOk"),
+          resetCancel: t("basicForm.resetCancel"),
+          resetDone: t("basicForm.resetDone"),
+      
+          errGeneric: t("basicForm.errGeneric"),
+          errName: t("basicForm.errName"),
+          errPhone: t("basicForm.errPhone"),
+          errLogCompany: t("basicForm.errLogCompany"),
+          errCargoInfo: t("basicForm.errCargoInfo"),
+      
+          // ❌ errDriverName removed
+          // ❌ errPlateProvince removed
+          errPlateNumber: t("basicForm.errPlateNumber"),
+          errLoadType: t("basicForm.errLoadType"),
+          errWaybill: t("basicForm.waybillRequired"),
+          errCompanyName: t("basicForm.errCompanyName"),
+          errVisitPurpose: t("basicForm.errVisitPurpose"),
+          errInvitee: t("basicForm.errInvitee"),
+      
+          readonlyHint: t("basicForm.readonlyHint"),
+        };
 
     case "safetyAgreement":
       return {
