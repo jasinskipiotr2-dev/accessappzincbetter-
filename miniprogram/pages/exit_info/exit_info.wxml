@@ -1,4 +1,3 @@
-<!-- miniprogram/pages/exit_info/exit_info.wxml -->
 <view class="xi-page">
   <top-bar
     id="topbar"
@@ -52,12 +51,59 @@
         <view wx:if="{{!exitFormLoaded}}" class="xi-tip">{{i18n.exitFormLoading}}</view>
 
         <view wx:else>
+          <!-- ✅ Tracking / Waybill number -->
           <view class="xi-row">
-            <text class="xi-label">{{i18n.waybillNo}}</text>
-            <text class="xi-value">{{exitForm.waybillNo}}</text>
+            <text class="xi-label">{{i18n.trackingNumber}}</text>
+            <text class="xi-value">{{exitForm.trackingNumber}}</text>
+          </view>
+
+          <!-- ✅ Receiver -->
+          <view class="xi-row">
+            <text class="xi-label">{{i18n.receiverName}}</text>
+            <text class="xi-value">{{exitForm.receiverName}}</text>
+          </view>
+
+          <!-- ✅ clickable phone -->
+          <view class="xi-row">
+            <text class="xi-label">{{i18n.receiverPhone}}</text>
+            <text
+              class="xi-value xi-link"
+              selectable="{{true}}"
+              data-phone="{{exitForm.receiverPhone}}"
+              bindtap="onTapPhone"
+            >
+              {{exitForm.receiverPhone}}
+            </text>
           </view>
 
           <view class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.receiverAddress}}</text>
+            <text class="xi-value xi-pre">{{exitForm.receiverAddress}}</text>
+          </view>
+
+          <!-- ✅ Cargo -->
+          <view class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.cargoDesc}}</text>
+            <text class="xi-value xi-pre">{{exitForm.cargoDesc}}</text>
+          </view>
+
+          <view class="xi-row">
+            <text class="xi-label">{{i18n.cargoQty}}</text>
+            <text class="xi-value">{{exitForm.cargoQty}}</text>
+          </view>
+
+          <view class="xi-row">
+            <text class="xi-label">{{i18n.cargoWeight}}</text>
+            <text class="xi-value">{{exitForm.cargoWeight}}</text>
+          </view>
+
+          <view class="xi-row xi-row-multiline">
+            <text class="xi-label">{{i18n.specialMarks}}</text>
+            <text class="xi-value xi-pre">{{exitForm.specialMarks}}</text>
+          </view>
+
+          <!-- 保留你原本的 cargoOutInfo（若你還想顯示） -->
+          <view wx:if="{{exitForm.cargoOutInfo && exitForm.cargoOutInfo !== '-'}}" class="xi-row xi-row-multiline">
             <text class="xi-label">{{i18n.cargoOutInfo}}</text>
             <text class="xi-value xi-pre">{{exitForm.cargoOutInfo}}</text>
           </view>

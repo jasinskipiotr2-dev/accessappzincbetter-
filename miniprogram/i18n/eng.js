@@ -522,7 +522,17 @@ module.exports = {
   
     openFail: "Open failed",
     demoPdfTodo: "PDF download (todo)",
-    generating: "Generating..."
+    generating: "Generating...",
+
+    trackingNumber: "Tracking No.",
+    receiverName: "Receiver Name",
+    receiverPhone: "Receiver Phone",
+    receiverAddress: "Receiver Address",
+
+    cargoDesc: "Cargo Info",
+    cargoQty: "Cargo Quantity",
+    cargoWeight: "Cargo Weight",
+    specialMarks: "Special Marks"
   },
   
   adminInvite: {

@@ -560,7 +560,17 @@ module.exports = {
   
     openFail: "打开失败",
     demoPdfTodo: "PDF 下载（待完成）",
-    generating: "生成中…"
+    generating: "生成中…",
+
+    trackingNumber: "物流单号",
+    receiverName: "收件人姓名",
+    receiverPhone: "收件人电话",
+    receiverAddress: "收件人地址",
+
+    cargoDesc: "货物信息",
+    cargoQty: "货物数量",
+    cargoWeight: "货物重量",
+    specialMarks: "特殊标记"
   },
 
   adminInvite: {

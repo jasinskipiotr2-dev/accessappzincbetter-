@@ -1,5 +1,3 @@
-/* miniprogram/pages/exit_info/exit_info.wxss */
-
 .xi-page { min-height: 100vh; }
 
 .xi-content {
@@ -72,4 +70,10 @@
   margin-top: 0;
   width: 100%;
   border-radius: 14rpx;
+}
+
+/* ✅ clickable phone */
+.xi-link {
+  text-decoration: underline;
+  font-weight: 600;
 }

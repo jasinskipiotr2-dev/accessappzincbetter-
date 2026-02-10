@@ -626,8 +626,16 @@ function buildI18n(namespace) {
     
         openFail: t("exitInfo.openFail"),
         demoPdfTodo: t("exitInfo.demoPdfTodo"),
-    
-        generating: t("exitInfo.generating")
+        generating: t("exitInfo.generating"),
+
+        trackingNumber: t("exitForm.trackingNumber"),
+        receiverName: t("exitForm.receiverName"),
+        receiverPhone: t("exitForm.receiverPhone"),
+        receiverAddress: t("exitForm.receiverAddress"),
+        cargoDesc: t("exitForm.cargoDesc"),
+        cargoQty: t("exitForm.cargoQty"),
+        cargoWeight: t("exitForm.cargoWeight"),
+        specialMarks: t("exitForm.specialMarks"),
       };
     
     // ✅ NEW: admin_invite

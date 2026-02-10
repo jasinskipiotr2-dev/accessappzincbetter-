@@ -171,7 +171,17 @@ Page({
     adminRecordText: "-",
 
     exitFormLoaded: false,
-    exitForm: { waybillNo: "", cargoOutInfo: "" },
+    exitForm: {
+      trackingNumber: "-",
+      receiverName: "-",
+      receiverPhone: "-",
+      receiverAddress: "-",
+      cargoDesc: "-",
+      cargoQty: "-",
+      cargoWeight: "-",
+      specialMarks: "-",
+      cargoOutInfo: "-"
+    },    
 
     // ✅ show waybill button when exit_approved
     showWaybill: false,
@@ -283,18 +293,41 @@ Page({
         if (!xfId) {
           this.setData({
             exitFormLoaded: true,
-            exitForm: { waybillNo: "", cargoOutInfo: "" }
+            exitForm: {
+              trackingNumber: "-",
+              receiverName: "-",
+              receiverPhone: "-",
+              receiverAddress: "-",
+              cargoDesc: "-",
+              cargoQty: "-",
+              cargoWeight: "-",
+              specialMarks: "-",
+              cargoOutInfo: "-"
+            }
           });
         } else {
           const xfRes = await callFunction({ name: "exitFormGet", data: { role, id: xfId } });
           const xf = xfRes && xfRes.exitForm;
           const f = (xf && xf.form) || {};
 
+          // ✅ 向下相容：舊欄位 waybillNo，新欄位 trackingNumber
+          const trackingNumber = normalizeText(f.trackingNumber || f.waybillNo);
+
           this.setData({
             exitFormLoaded: true,
             exitForm: {
-              waybillNo: String(f.waybillNo || ""),
-              cargoOutInfo: String(f.cargoOutInfo || "")
+              trackingNumber,
+              receiverName: normalizeText(f.receiverName),
+              receiverPhone: normalizeText(f.receiverPhone),
+              receiverAddress: normalizeText(f.receiverAddress),
+
+              cargoDesc: normalizeText(f.cargoDesc),
+              cargoQty: normalizeText(f.cargoQty),
+              cargoWeight: normalizeText(f.cargoWeight),
+              specialMarks: normalizeText(f.specialMarks),
+
+              // 你原本有的自訂欄位，保留
+              cargoOutInfo: normalizeText(f.cargoOutInfo)
             }
           });
         }
@@ -324,6 +357,24 @@ Page({
       wx.hideLoading();
       this.setData({ openingWaybill: false });
     }
+  },
+
+  onTapPhone(e) {
+    const raw = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.phone) || "";
+    const phone = String(raw || "").trim();
+
+    // '-' / 空值就不處理
+    if (!phone || phone === "-") return;
+
+    // 允许 +886 或中间有空格/横线，先做一次清理给 makePhoneCall
+    const cleaned = phone.replace(/[^\d+]/g, "");
+
+    wx.makePhoneCall({
+      phoneNumber: cleaned,
+      fail: () => {
+        wx.showToast({ title: this.data.i18n.callFail || "Call failed", icon: "none" });
+      }
+    });
   },
 
   downloadPdf() {
