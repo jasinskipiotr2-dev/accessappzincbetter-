@@ -99,7 +99,7 @@ function mapEventForUI(ev, i18n, evI18n) {
 
 Page({
   data: {
-    i18n: buildI18n("adminEventCenter"),
+    i18n: buildI18n("admin_event_center"),
     evI18n: buildI18n("events"),
 
     tabs: [],
@@ -123,13 +123,24 @@ Page({
   },
 
   onShow() {
+    this.refreshI18n();
+    
     if (!this.data.tabs || this.data.tabs.length === 0) {
       this.initTabs(this.data.currentKey || "pending");
     }
     this.refreshIfDirty();
   },
 
+  onPageScroll(e) {
+    const topbar = this.selectComponent("#topbar");
+    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
   onLangChange() {
+    this.refreshI18n();
+  },
+
+  refreshI18n() {
     this.setData({
       i18n: buildI18n("adminEventCenter"),
       evI18n: buildI18n("events")
@@ -137,6 +148,8 @@ Page({
     this.initTabs(this.data.currentKey);
     this.remapVisibleLists();
   },
+
+  onLogout() {},
 
   initTabs(forceKey) {
     const i18n = this.data.i18n || {};
