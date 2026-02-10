@@ -1,5 +1,6 @@
 // miniprogram/pages/exit_form/exit_form.js
 import { callFunction } from "../../cloud/index";
+import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
 const { getExitSchema } = require("./schema");
 
@@ -14,6 +15,11 @@ function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
   if (parsed.form && typeof parsed.form === "object") return parsed.form;
   return parsed;
+}
+
+function is11Digits(s) {
+  const v = String(s || "").trim();
+  return /^\d{11}$/.test(v);
 }
 
 function buildDefaultForm(schema) {
@@ -34,7 +40,6 @@ function buildDefaultForm(schema) {
   return form;
 }
 
-// ✅ 這是關鍵：把 schema field + i18n 組成可直接 render 的 fields
 function buildRenderFields(schema, i18n) {
   const t = i18n || {};
   const fields = safeArr(schema && schema.fields);
@@ -49,7 +54,6 @@ function buildRenderFields(schema, i18n) {
   }));
 }
 
-// ✅ schema-driven validate (front-end)
 function validateByExitSchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
@@ -62,18 +66,17 @@ function validateByExitSchema(schema, form, i18n) {
       const errKey = field.errKey;
       return (errKey && t[errKey]) || `Missing field: ${field.key}`;
     }
-  }
 
-  // required attachments
-  for (const a of safeArr(schema && schema.attachments)) {
-    if (!a || !a.key) continue;
-    if (!a.required) continue;
-    const arr = f[a.key];
-    if (!Array.isArray(arr) || arr.length === 0) {
-      const errKey = a.errKey;
-      return (errKey && t[errKey]) || `Missing attachment: ${a.key}`;
+    // phone strict check
+    if (field.type === "phone") {
+      if (!is11Digits(f[field.key])) return t.phoneInvalid || "Phone number must be 11 digits";
     }
   }
+
+  // attachments: required + min/max
+  const attArr = safeArr(f.attachments);
+  if (attArr.length < 1) return t.errAttachments || "Please upload at least 1 attachment";
+  if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
 
   return "";
 }
@@ -84,13 +87,15 @@ Page({
     eventId: "",
     i18n: buildI18n("exitForm"),
 
-    // ✅ schema & render fields
     schema: null,
     schemaFields: [],
     attachmentsLabel: "",
 
     submitting: false,
-    form: { attachments: [] }
+    form: { attachments: [] },
+
+    // ✅ for red border validation
+    fieldInvalid: {}
   },
 
   _autosaveTimer: null,
@@ -104,15 +109,27 @@ Page({
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
 
+    // ✅ apply sender defaults only when empty (avoid overriding user edits)
+    const merged = { ...defaultForm, ...loaded };
+    Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
+      if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
+    });
+
     this.setData({
       role,
       eventId,
       i18n,
       schema,
       schemaFields: buildRenderFields(schema, i18n),
-      attachmentsLabel: (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) || (i18n.attachments || "Attachments"),
-      form: { ...defaultForm, ...loaded }
+      attachmentsLabel:
+        (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) ||
+        (i18n.attachments || "Attachments"),
+      form: merged,
+      fieldInvalid: {}
     });
+
+    // initial phone invalid state
+    this.recomputeInvalidFlags(merged);
   },
 
   onShow() {
@@ -139,7 +156,9 @@ Page({
       i18n,
       schema,
       schemaFields: buildRenderFields(schema, i18n),
-      attachmentsLabel: (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) || (i18n.attachments || "Attachments")
+      attachmentsLabel:
+        (i18n[(schema && schema.attachments && schema.attachments[0] && schema.attachments[0].labelKey) || "attachments"]) ||
+        (i18n.attachments || "Attachments")
     });
   },
 
@@ -180,45 +199,119 @@ Page({
     } catch (e) {}
   },
 
+  recomputeInvalidFlags(form) {
+    const invalid = { ...(this.data.fieldInvalid || {}) };
+
+    // only validate phone fields
+    ["senderPhone", "receiverPhone"].forEach((k) => {
+      if (!(k in (form || {}))) return;
+      const v = safeTrim(form[k]);
+      invalid[k] = !!v && !is11Digits(v);
+    });
+
+    this.setData({ fieldInvalid: invalid });
+  },
+
   onInput(e) {
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
+
+    const nextForm = { ...(this.data.form || {}), [k]: v };
     this.setData({ [`form.${k}`]: v });
+
+    // realtime phone invalid
+    this.recomputeInvalidFlags(nextForm);
     this.queueAutosave();
   },
 
+  getRemainingSlots() {
+    const cur = safeArr(this.data.form && this.data.form.attachments);
+    return Math.max(0, 5 - cur.length);
+  },
+
   async pickImage() {
+    const remain = this.getRemainingSlots();
+    if (remain <= 0) {
+      wx.showToast({ title: this.data.i18n.errAttachmentsMax || "Up to 5 files", icon: "none" });
+      return;
+    }
+
     try {
-      const res = await wx.chooseMedia({ count: 9, mediaType: ["image"], sourceType: ["camera", "album"] });
-      const files = (res.tempFiles || []).map((f, idx) => ({
+      const res = await wx.chooseMedia({
+        count: remain,
+        mediaType: ["image"],
+        sourceType: ["camera", "album"]
+      });
+
+      const files = (res.tempFiles || []).slice(0, remain).map((f, idx) => ({
         name: `exit-image-${Date.now()}-${idx + 1}`,
         type: "image",
         url: f.tempFilePath
       }));
-      this.setData({ "form.attachments": (this.data.form.attachments || []).concat(files) });
+
+      this.setData({ "form.attachments": safeArr(this.data.form.attachments).concat(files) });
       this.queueAutosave();
     } catch (e) {}
   },
 
   async pickFile() {
+    const remain = this.getRemainingSlots();
+    if (remain <= 0) {
+      wx.showToast({ title: this.data.i18n.errAttachmentsMax || "Up to 5 files", icon: "none" });
+      return;
+    }
+
     try {
-      const res = await wx.chooseMessageFile({ count: 9, type: "file" });
-      const files = (res.tempFiles || []).map((f) => ({
+      const res = await wx.chooseMessageFile({ count: remain, type: "file" });
+
+      const files = (res.tempFiles || []).slice(0, remain).map((f) => ({
         name: f.name || `exit-file-${Date.now()}`,
         type: "file",
         url: f.path
       }));
-      this.setData({ "form.attachments": (this.data.form.attachments || []).concat(files) });
+
+      this.setData({ "form.attachments": safeArr(this.data.form.attachments).concat(files) });
       this.queueAutosave();
     } catch (e) {}
   },
 
   removeFile(e) {
     const idx = Number(e.currentTarget.dataset.idx);
-    const arr = (this.data.form.attachments || []).slice();
+    const arr = safeArr(this.data.form.attachments).slice();
     if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
     this.setData({ "form.attachments": arr });
     this.queueAutosave();
+  },
+
+  previewFile(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    const files = safeArr(this.data.form.attachments);
+    const f = files[idx];
+    if (!f || !f.url) return;
+
+    // demo:// or http(s) that isn't downloaded: not openable by openDocument
+    const url = String(f.url || "");
+    const isLocal = url.startsWith("wxfile://") || url.startsWith("/") || url.startsWith("file://") || url.indexOf(":\\") > 0;
+
+    if (f.type === "image") {
+      const imgs = files.filter(x => x && x.type === "image" && x.url).map(x => x.url);
+      wx.previewImage({
+        current: f.url,
+        urls: imgs.length ? imgs : [f.url]
+      });
+      return;
+    }
+
+    if (!isLocal) {
+      wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" });
+      return;
+    }
+
+    wx.openDocument({
+      filePath: f.url,
+      showMenu: true,
+      fail: () => wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" })
+    });
   },
 
   async submit() {
@@ -265,9 +358,19 @@ Page({
       cancelText: i18n.resetCancel || "Cancel",
       success: (res) => {
         if (!res.confirm) return;
+
         const defaultForm = buildDefaultForm(this.data.schema);
-        this.setData({ form: { ...defaultForm } });
+
+        // keep sender defaults on reset
+        const merged = { ...defaultForm };
+        Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
+          merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
+        });
+
+        this.setData({ form: merged, fieldInvalid: {} });
         this.clearDraft();
+        this.recomputeInvalidFlags(merged);
+
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }
     });

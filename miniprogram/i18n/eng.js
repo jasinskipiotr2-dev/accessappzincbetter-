@@ -468,6 +468,10 @@ module.exports = {
     uploadPhoto: "Upload photo",
     uploadFile: "Upload file",
     errAttachments: "Please upload at least one attachment",
+    phoneInvalid: "Phone number must be 11 digits",
+    errAttachmentsMax: "You can upload up to 5 attachments",
+    attachHint: "Upload 1–5 files. Tap a file to preview.",
+    previewNotSupported: "Preview not supported",
   
     // buttons
     submit: "Save",

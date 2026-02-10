@@ -508,6 +508,10 @@ module.exports = {
     uploadPhoto: "上传照片",
     uploadFile: "上传文件",
     errAttachments: "请至少上传一份附件",
+    phoneInvalid: "手机号必须为11位数字",
+    errAttachmentsMax: "最多只能上传5个附件",
+    attachHint: "请上传1–5个文件，点击文件可预览。",
+    previewNotSupported: "暂不支持预览",
   
     submit: "保存",
     reset: "重置",

@@ -523,6 +523,12 @@ function buildI18n(namespace) {
         // attachment block
         attachments: t("exitForm.attachments"),
         errAttachments: t("exitForm.errAttachments"),
+        errAttachmentsMax: t("exitForm.errAttachmentsMax"),
+        attachHint: t("exitForm.attachHint"),
+        previewNotSupported: t("exitForm.previewNotSupported"),
+    
+        // validation
+        phoneInvalid: t("exitForm.phoneInvalid"),
     
         // ✅ schema-driven fields keys
         trackingNumber: t("exitForm.trackingNumber"),

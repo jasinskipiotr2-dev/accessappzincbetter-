@@ -3,7 +3,6 @@
 const EXIT_FORM_SCHEMAS = {
   logistics: {
     fields: [
-      // Tracking Number
       {
         key: "trackingNumber",
         type: "text",
@@ -26,12 +25,12 @@ const EXIT_FORM_SCHEMAS = {
       },
       {
         key: "senderPhone",
-        type: "text",
+        type: "phone",
         required: true,
         labelKey: "senderPhone",
         placeholderKey: "senderPhonePh",
         errKey: "errSenderPhone",
-        maxLen: 40
+        maxLen: 11
       },
       {
         key: "senderAddress",
@@ -55,12 +54,12 @@ const EXIT_FORM_SCHEMAS = {
       },
       {
         key: "receiverPhone",
-        type: "text",
+        type: "phone",
         required: true,
         labelKey: "receiverPhone",
         placeholderKey: "receiverPhonePh",
         errKey: "errReceiverPhone",
-        maxLen: 40
+        maxLen: 11
       },
       {
         key: "receiverAddress",
@@ -85,7 +84,7 @@ const EXIT_FORM_SCHEMAS = {
       {
         key: "cargoQty",
         type: "text",
-        required: false,
+        required: true,
         labelKey: "cargoQty",
         placeholderKey: "cargoQtyPh",
         errKey: "",
@@ -94,7 +93,7 @@ const EXIT_FORM_SCHEMAS = {
       {
         key: "cargoWeight",
         type: "text",
-        required: false,
+        required: true,
         labelKey: "cargoWeight",
         placeholderKey: "cargoWeightPh",
         errKey: "",
@@ -111,15 +110,6 @@ const EXIT_FORM_SCHEMAS = {
       },
 
       // Shipping info
-      {
-        key: "shippingMethod",
-        type: "text",
-        required: true,
-        labelKey: "shippingMethod",
-        placeholderKey: "shippingMethodPh",
-        errKey: "errShippingMethod",
-        maxLen: 40
-      },
       {
         key: "eta",
         type: "text",

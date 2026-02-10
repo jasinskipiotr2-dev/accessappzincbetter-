@@ -26,8 +26,8 @@
           </text>
 
           <input
-            wx:if="{{item.type === 'text'}}"
-            class="xf-input"
+            wx:if="{{item.type === 'text' || item.type === 'phone'}}"
+            class="xf-input {{(fieldInvalid && fieldInvalid[item.key]) ? 'xf-invalid' : ''}}"
             value="{{form[item.key]}}"
             data-k="{{item.key}}"
             bindinput="onInput"
@@ -61,11 +61,19 @@
           <button class="xf-upload-btn" bindtap="pickFile">{{i18n.uploadFile}}</button>
         </view>
 
+        <text class="xf-attach-hint">{{i18n.attachHint}}</text>
+
         <view wx:if="{{(form.attachments && form.attachments.length)}}" class="xf-file-list">
-          <view wx:for="{{form.attachments}}" wx:key="url" class="xf-file-item">
+          <view
+            wx:for="{{form.attachments}}"
+            wx:key="url"
+            class="xf-file-item"
+            data-idx="{{index}}"
+            bindtap="previewFile"
+          >
             <text class="xf-file-name">{{item.name}}</text>
             <text class="xf-file-type">{{item.type}}</text>
-            <text class="xf-file-del" data-idx="{{index}}" bindtap="removeFile">×</text>
+            <text class="xf-file-del" data-idx="{{index}}" catchtap="removeFile">×</text>
           </view>
         </view>
       </view>
