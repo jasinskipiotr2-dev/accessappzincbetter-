@@ -248,7 +248,17 @@ module.exports = {
     loadFail: "載入失敗",
   
     top: "Top",
-    todoOpenDetail: "詳情頁（待做）"
+    todoOpenDetail: "詳情頁（待做）",
+  
+    // ✅ NEW
+    searchPlaceholder: "搜尋：姓名 / 手機 / 車牌 / 事件ID",
+    startDate: "開始日期",
+    endDate: "結束日期",
+    dateTo: "至",
+    apply: "篩選",
+    clear: "清除",
+    invalidDate: "日期範圍不正確",
+    filterOn: "已啟用篩選"
   },
 
   adminEventDetail: {

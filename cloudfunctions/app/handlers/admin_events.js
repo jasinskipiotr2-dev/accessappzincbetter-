@@ -3,6 +3,55 @@ const { db, now } = require("../bootstrap");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
 const { safeGetOneById, safeCountEventsBy, findMe } = require("../db");
 
+function safeTrim(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function normLower(v) {
+  return safeTrim(v).toLowerCase();
+}
+
+// ✅ basic_form plate 相容：新 schema 用 plate；舊 schema 用 plateProvince + plateNumber
+function pickPlateFromBasicForm(form) {
+  const f = form || {};
+
+  // new: single field
+  const p = safeTrim(f.plate);
+  if (p) return p;
+
+  // legacy: split fields
+  const p1 = safeTrim(f.plateProvince);
+  const p2 = safeTrim(f.plateNumber);
+  const joined = safeTrim(`${p1}${p2}`);
+  if (joined) return joined;
+
+  // legacy fallback keys (if any)
+  const p3 = safeTrim(f.plateNumberFull);
+  if (p3) return p3;
+
+  return "";
+}
+
+function matchByQ({ ev, basicForm, q }) {
+  const qq = normLower(q);
+  if (!qq) return true;
+
+  const bfForm = (basicForm && basicForm.form) || {};
+  const bfName = safeTrim(bfForm.name);
+  const bfPhone = safeTrim(bfForm.phone);
+  const bfPlate = pickPlateFromBasicForm(bfForm);
+
+  const evId = safeTrim(ev && (ev._id || ev.id));
+  const evName = safeTrim(ev && (ev.personName || ev.denorm_name));
+  const evPlate = safeTrim(ev && (ev.plateNumber || ev.denorm_plate || ev.plate));
+
+  const hay = normLower(
+    [evId, bfName, bfPhone, bfPlate, evName, evPlate].filter(Boolean).join(" | ")
+  );
+
+  return hay.includes(qq);
+}
+
 async function adminEventsList({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
 
@@ -13,6 +62,9 @@ async function adminEventsList({ openid, data }) {
 
   const startTime = payload.startTime ? Number(payload.startTime) : null;
   const endTime = payload.endTime ? Number(payload.endTime) : null;
+
+  // ✅ NEW: keyword query
+  const q = safeTrim(payload.q || "");
 
   const allowedRoles = getAllowedRolesForAdmin(me);
 
@@ -35,7 +87,45 @@ async function adminEventsList({ openid, data }) {
   if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
   if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
 
+  // 保持穩定排序
   list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+
+  // ✅ NEW: q filter (needs basic_forms)
+  if (q) {
+    // 只抓本次 list 會用到的 basicFormId，避免掃整張表
+    const bfIds = Array.from(
+      new Set(list.map((ev) => safeTrim(ev.basicFormId)).filter(Boolean))
+    );
+
+    const bfById = new Map();
+    if (bfIds.length > 0) {
+      // ⚠️ 小程序云数据库 where 的 in 限制：通常一次最多 10/20（跟环境有关）
+      // 所以这里用分批查询，保持兼容性
+      const BATCH = 20;
+      for (let i = 0; i < bfIds.length; i += BATCH) {
+        const chunk = bfIds.slice(i, i + BATCH);
+        try {
+          const r = await db.collection("basic_forms").where({ _id: db.command.in(chunk) }).get();
+          (r.data || []).forEach((bf) => {
+            if (bf && bf._id) bfById.set(String(bf._id), bf);
+          });
+        } catch (e) {
+          // 如果 in 不可用（某些环境），退化成逐笔 safeGetOneById
+          for (const id of chunk) {
+            try {
+              const bf = await safeGetOneById("basic_forms", id);
+              if (bf && bf._id) bfById.set(String(bf._id), bf);
+            } catch (_) {}
+          }
+        }
+      }
+    }
+
+    list = list.filter((ev) => {
+      const bf = bfById.get(String(ev.basicFormId || "")) || null;
+      return matchByQ({ ev, basicForm: bf, q });
+    });
+  }
 
   const slice = list.slice(cursor, cursor + limit);
   const events = slice.map((ev) => ev);
@@ -62,7 +152,9 @@ async function adminEventGetDetail({ openid, data }) {
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
   const basicForm = ev.basicFormId ? await safeGetOneById("basic_forms", ev.basicFormId) : null;
-  const safetyAgreement = ev.safetyAgreementId ? await safeGetOneById("safety_agreements", ev.safetyAgreementId) : null;
+  const safetyAgreement = ev.safetyAgreementId
+    ? await safeGetOneById("safety_agreements", ev.safetyAgreementId)
+    : null;
   const exitForm = ev.exitFormId ? await safeGetOneById("exit_forms", ev.exitFormId) : null;
 
   const adminMeta = {
@@ -96,7 +188,7 @@ async function adminEventGetDetail({ openid, data }) {
           ts: r.ts || r.created_at || now(),
           msg: r.msg || r.action || "Updated"
         }))
-        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        .sort((a, b) => (a.ts || 0) - (a.ts || 0));
     }
   } catch (e) {
     auditTrail = [];
@@ -169,8 +261,8 @@ async function adminEventReview({ openid, data }) {
         ? "exit_approved"
         : "entry_approved"
       : isExit
-        ? "exit_rejected"
-        : "entry_rejected";
+      ? "exit_rejected"
+      : "entry_rejected";
 
   const tnow = now();
 

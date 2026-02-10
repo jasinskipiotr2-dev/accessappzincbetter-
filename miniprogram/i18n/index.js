@@ -308,28 +308,38 @@ function buildI18n(namespace) {
     case "adminEventCenter":
       return {
         topBarTitle: t("adminEventCenter.topBarTitle"),
-    
+
         tabPending: t("adminEventCenter.tabPending"),
         tabApproved: t("adminEventCenter.tabApproved"),
         tabRejected: t("adminEventCenter.tabRejected"),
         tabCancelled: t("adminEventCenter.tabCancelled"),
-    
+
         roleLogistics: t("adminEventCenter.roleLogistics"),
         roleSupplier: t("adminEventCenter.roleSupplier"),
         roleVisitor: t("adminEventCenter.roleVisitor"),
         roleUnknown: t("adminEventCenter.roleUnknown"),
-    
+
         unknownName: t("adminEventCenter.unknownName"),
         unknownPlate: t("adminEventCenter.unknownPlate"),
-    
+
         loading: t("adminEventCenter.loading"),
         emptyTitle: t("adminEventCenter.emptyTitle"),
         emptyDesc: t("adminEventCenter.emptyDesc"),
         noMore: t("adminEventCenter.noMore"),
         loadFail: t("adminEventCenter.loadFail"),
-        
+
         top: t("adminEventCenter.top"),
-        todoOpenDetail: t("adminEventCenter.todoOpenDetail")
+        todoOpenDetail: t("adminEventCenter.todoOpenDetail"),
+
+        // ✅ NEW: filters
+        searchPlaceholder: t("adminEventCenter.searchPlaceholder"),
+        startDate: t("adminEventCenter.startDate"),
+        endDate: t("adminEventCenter.endDate"),
+        dateTo: t("adminEventCenter.dateTo"),
+        apply: t("adminEventCenter.apply"),
+        clear: t("adminEventCenter.clear"),
+        invalidDate: t("adminEventCenter.invalidDate"),
+        filterOn: t("adminEventCenter.filterOn")
       };
 
     // ✅ NEW: admin_event_detail

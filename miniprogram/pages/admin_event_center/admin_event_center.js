@@ -2,7 +2,6 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
-// ✅ dirty flag keys: admin_event_detail -> admin_event_center
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 
@@ -22,8 +21,6 @@ function statusMetaForAdminTab(status, evI18n) {
     entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
     exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
     cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
-
-    // 舊資料相容：submitted 視為入廠審核中
     submitted:      { text: i18n.statusEntryPending  || "Entry pending", class: "pending" }
   };
   return map[status] || { text: i18n.statusUnknown || "Unknown", class: "pending" };
@@ -37,31 +34,22 @@ function roleToText(role, i18n) {
   return t.roleUnknown || "Unknown";
 }
 
-/**
- * ✅ 修正重點：
- * 你的 DB event 真實欄位是 personName / plateNumber
- * 但這裡之前沒讀，導致永遠落到 unknown
- *
- * 同時仍保留：
- * - _nameRaw/_plateRaw 優先（即使是 "" 也會被視為 raw，避免語言切換污染）
- * - denorm_name/denorm_plate 等後端 denormalize 欄位
- */
 function extractRawName(ev) {
   return String(
-    ev?._nameRaw ??              // ✅ 有就用（就算是 "" 也不 fallback）
+    ev?._nameRaw ??
     ev?.denorm_name ??
     ev?.name ??
-    ev?.personName ??            // ✅ DB 真實欄位（第一次拿到資料時要靠它）
+    ev?.personName ??
     ""
   ).trim();
 }
 
 function extractRawPlate(ev) {
   return String(
-    ev?._plateRaw ??             // ✅ 有就用（就算是 "" 也不 fallback）
+    ev?._plateRaw ??
     ev?.denorm_plate ??
     ev?.plate ??
-    ev?.plateNumber ??           // ✅ DB 真實欄位（第一次拿到資料時要靠它）
+    ev?.plateNumber ??
     ""
   ).trim();
 }
@@ -79,8 +67,6 @@ function mapEventForUI(ev, i18n, evI18n) {
   return {
     ...ev,
     status: st,
-
-    // ✅ 保留 raw，之後語言切換用它重算
     _nameRaw: nameRaw,
     _plateRaw: plateRaw,
 
@@ -89,7 +75,6 @@ function mapEventForUI(ev, i18n, evI18n) {
     statusClass: meta.class,
     roleText: roleToText(String(ev.role || "").trim(), i18n),
 
-    // ✅ 兩套欄位都給，避免你 wxml 用 nameText/plateText 或 personName/plateNumber 不一致
     nameText,
     plateText,
     personName: nameText,
@@ -97,9 +82,25 @@ function mapEventForUI(ev, i18n, evI18n) {
   };
 }
 
+function isValidDateStr(s) {
+  return !!String(s || "").match(/^\d{4}-\d{2}-\d{2}$/);
+}
+
+function dateToStartMs(dateStr) {
+  if (!isValidDateStr(dateStr)) return 0;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+}
+
+function dateToEndMs(dateStr) {
+  if (!isValidDateStr(dateStr)) return 0;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+}
+
 Page({
   data: {
-    i18n: buildI18n("admin_event_center"),
+    i18n: buildI18n("adminEventCenter"),
     evI18n: buildI18n("events"),
 
     tabs: [],
@@ -111,9 +112,15 @@ Page({
     noMore: {},
     cursors: {},
 
-    // reserved time filter
-    startTime: "",
-    endTime: ""
+    // ✅ filters (date only)
+    filters: {
+      q: "",
+      startDate: "",
+      endDate: ""
+    },
+    filtersOn: false,
+
+    showTopBtn: false
   },
 
   onLoad() {
@@ -124,7 +131,7 @@ Page({
 
   onShow() {
     this.refreshI18n();
-    
+
     if (!this.data.tabs || this.data.tabs.length === 0) {
       this.initTabs(this.data.currentKey || "pending");
     }
@@ -134,6 +141,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    // optional: show top button
+    const show = (e && e.scrollTop > 500);
+    if (show !== this.data.showTopBtn) this.setData({ showTopBtn: show });
   },
 
   onLangChange() {
@@ -215,6 +226,10 @@ Page({
     wx.removeStorageSync(AEC_DIRTY_KEY);
     wx.removeStorageSync(AEC_DIRTY_PAYLOAD_KEY);
 
+    this.resetAllTabsAndReloadCurrent();
+  },
+
+  resetAllTabsAndReloadCurrent() {
     const lists = { ...(this.data.lists || {}) };
     const cursors = { ...(this.data.cursors || {}) };
     const noMore = { ...(this.data.noMore || {}) };
@@ -263,6 +278,69 @@ Page({
     wx.pageScrollTo({ scrollTop: 0, duration: 220 });
   },
 
+  // -----------------------
+  // ✅ Filter handlers
+  // -----------------------
+  onSearchInput(e) {
+    const v = (e && e.detail && e.detail.value) || "";
+    this.setData({ "filters.q": v });
+  },
+
+  onStartDateChange(e) {
+    const v = (e && e.detail && e.detail.value) || "";
+    this.setData({ "filters.startDate": v });
+  },
+
+  onEndDateChange(e) {
+    const v = (e && e.detail && e.detail.value) || "";
+    this.setData({ "filters.endDate": v });
+  },
+
+  applyFilters() {
+    const i18n = this.data.i18n || {};
+    const { q, startDate, endDate } = this.data.filters || {};
+
+    if (startDate && endDate && isValidDateStr(startDate) && isValidDateStr(endDate)) {
+      if (dateToStartMs(startDate) > dateToEndMs(endDate)) {
+        wx.showToast({ title: i18n.invalidDate || "Invalid date range", icon: "none" });
+        return;
+      }
+    }
+
+    const filtersOn = !!(String(q || "").trim() || startDate || endDate);
+    this.setData({ filtersOn }, () => {
+      // ✅ only reset current tab to reduce cost
+      this.resetCurrentTabAndReload();
+    });
+  },
+
+  clearFilters() {
+    this.setData(
+      { filters: { q: "", startDate: "", endDate: "" }, filtersOn: false },
+      () => this.resetCurrentTabAndReload()
+    );
+  },
+
+  resetCurrentTabAndReload() {
+    const key = this.data.currentKey || "pending";
+    const lists = { ...(this.data.lists || {}) };
+    const cursors = { ...(this.data.cursors || {}) };
+    const noMore = { ...(this.data.noMore || {}) };
+    const loading = { ...(this.data.loading || {}) };
+
+    lists[key] = [];
+    cursors[key] = 0;
+    noMore[key] = false;
+    loading[key] = false;
+
+    this.setData({ lists, cursors, noMore, loading }, () => {
+      this.loadMore(key, true);
+    });
+  },
+
+  // -----------------------
+  // ✅ Load
+  // -----------------------
   async loadMore(key, reset) {
     if (this.getLoading(key)) return;
     if (!reset && this.getNoMore(key)) return;
@@ -278,6 +356,10 @@ Page({
     try {
       const cursor = reset ? 0 : (cursors[key] || 0);
 
+      const { q, startDate, endDate } = this.data.filters || {};
+      const startTime = startDate ? dateToStartMs(startDate) : "";
+      const endTime = endDate ? dateToEndMs(endDate) : "";
+
       const res = await callFunction({
         name: "adminEventsList",
         data: {
@@ -285,15 +367,23 @@ Page({
           statusGroup: key,
           limit: 10,
           cursor,
-          startTime: this.data.startTime,
-          endTime: this.data.endTime
+
+          // ✅ date-only range (ms)
+          startTime,
+          endTime,
+
+          // ✅ keyword (server should filter by name/phone/plate/eventId)
+          q: String(q || "").trim(),
+
+          // optional: also send date string for server if you prefer parsing by string
+          startDate: startDate || "",
+          endDate: endDate || ""
         }
       });
 
       const arr = (res && res.events) || [];
       const i18n = this.data.i18n || {};
       const evI18n = this.data.evI18n || {};
-
       const mapped = arr.map(ev => mapEventForUI(ev, i18n, evI18n));
 
       lists[key] = reset ? mapped : (lists[key] || []).concat(mapped);

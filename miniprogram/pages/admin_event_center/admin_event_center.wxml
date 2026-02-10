@@ -9,29 +9,73 @@
     bind:logout="onLogout"
   />
 
-  <!-- ✅ 預留 top-bar 高度，避免 tabs 被 fixed top-bar 蓋住 -->
   <view class="aec-topbar-spacer"></view>
 
-  <!-- Tabs（永遠顯示，即使沒資料） -->
-  <view class="aec-tabs">
-    <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
-      <view class="aec-tabs-inner">
-        <view
-          class="aec-tab {{currentKey === tab.key ? 'active' : ''}}"
-          wx:for="{{tabs}}"
-          wx:for-item="tab"
-          wx:key="key"
-          data-key="{{tab.key}}"
-          data-index="{{index}}"
-          bindtap="onTabTap"
-        >
-          <text class="aec-tab-text">{{tab.label}}</text>
+  <!-- ✅ sticky header: tabs + filter -->
+  <view class="aec-sticky">
+    <!-- Tabs -->
+    <view class="aec-tabs">
+      <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
+        <view class="aec-tabs-inner">
+          <view
+            class="aec-tab {{currentKey === tab.key ? 'active' : ''}}"
+            wx:for="{{tabs}}"
+            wx:for-item="tab"
+            wx:key="key"
+            data-key="{{tab.key}}"
+            data-index="{{index}}"
+            bindtap="onTabTap"
+          >
+            <text class="aec-tab-text">{{tab.label}}</text>
+          </view>
         </view>
+      </scroll-view>
+    </view>
+
+    <!-- ✅ Filter bar -->
+    <view class="aec-filter">
+      <input
+        class="aec-search"
+        value="{{filters.q}}"
+        placeholder="{{i18n.searchPlaceholder}}"
+        placeholder-class="aec-ph"
+        bindinput="onSearchInput"
+        confirm-type="search"
+        bindconfirm="applyFilters"
+      />
+
+      <view class="aec-date-row">
+        <picker mode="date" value="{{filters.startDate}}" bindchange="onStartDateChange">
+          <view class="aec-date-pill {{filters.startDate ? '' : 'aec-date-empty'}}">
+            {{filters.startDate || i18n.startDate}}
+          </view>
+        </picker>
+
+        <text class="aec-date-to">{{i18n.dateTo}}</text>
+
+        <picker mode="date" value="{{filters.endDate}}" bindchange="onEndDateChange">
+          <view class="aec-date-pill {{filters.endDate ? '' : 'aec-date-empty'}}">
+            {{filters.endDate || i18n.endDate}}
+          </view>
+        </picker>
       </view>
-    </scroll-view>
+
+      <view class="aec-filter-actions">
+        <button class="aec-btn aec-btn-primary" bindtap="applyFilters">
+          {{i18n.apply}}
+        </button>
+        <button class="aec-btn" bindtap="clearFilters">
+          {{i18n.clear}}
+        </button>
+      </view>
+
+      <view wx:if="{{filtersOn}}" class="aec-filter-on">
+        {{i18n.filterOn}}
+      </view>
+    </view>
   </view>
 
-  <!-- Swiper: 左右滑切換 tab -->
+  <!-- Swiper -->
   <swiper
     class="aec-swiper"
     current="{{currentIndex}}"
@@ -40,21 +84,15 @@
   >
     <swiper-item wx:for="{{tabs}}" wx:for-item="tab" wx:key="key">
       <view class="aec-content">
-        <!-- loading -->
         <view wx:if="{{loading[tab.key]}}" class="aec-tip">
           {{i18n.loading}}
         </view>
 
-        <!-- empty -->
-        <view
-          wx:elif="{{!loading[tab.key] && lists[tab.key].length === 0}}"
-          class="aec-empty"
-        >
+        <view wx:elif="{{!loading[tab.key] && lists[tab.key].length === 0}}" class="aec-empty">
           <text class="aec-empty-title">{{i18n.emptyTitle}}</text>
           <text class="aec-empty-desc">{{i18n.emptyDesc}}</text>
         </view>
 
-        <!-- list -->
         <view wx:else class="aec-list">
           <view
             class="aec-item"
@@ -85,7 +123,6 @@
     </swiper-item>
   </swiper>
 
-  <!-- Top button -->
   <view wx:if="{{showTopBtn}}" class="aec-topbtn" bindtap="scrollToTop">
     {{i18n.top}}
   </view>

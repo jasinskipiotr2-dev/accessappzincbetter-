@@ -1,11 +1,57 @@
 // miniprogram/cloud/fake/handlers/admin_events.js
 import { TAB_STATUS, DB_CAP } from "../constants";
-import {
-  now,
-  resolveAllowedRolesForAdmin,
-  requireAdmin
-} from "../utils";
+import { now, resolveAllowedRolesForAdmin, requireAdmin } from "../utils";
 import { genId } from "../db";
+
+function safeTrim(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function normLower(v) {
+  return safeTrim(v).toLowerCase();
+}
+
+// ✅ basic_form plate 相容：新 schema 用 plate；舊 schema 用 plateProvince + plateNumber
+function pickPlateFromBasicForm(form) {
+  const f = form || {};
+
+  // new: single field
+  const p = safeTrim(f.plate);
+  if (p) return p;
+
+  // legacy: split fields
+  const p1 = safeTrim(f.plateProvince);
+  const p2 = safeTrim(f.plateNumber);
+  const joined = safeTrim(`${p1}${p2}`);
+  if (joined) return joined;
+
+  // legacy fallback keys (if any)
+  const p3 = safeTrim(f.plateNumberFull);
+  if (p3) return p3;
+
+  return "";
+}
+
+// ✅ 用 q 過濾：包含 basic_form 的 name/phone/plate + eventId + event.personName/plateNumber
+function matchByQ({ ev, basicForm, q }) {
+  const qq = normLower(q);
+  if (!qq) return true;
+
+  const bfForm = (basicForm && basicForm.form) || {};
+  const bfName = safeTrim(bfForm.name);
+  const bfPhone = safeTrim(bfForm.phone);
+  const bfPlate = pickPlateFromBasicForm(bfForm);
+
+  const evId = safeTrim(ev && ev._id);
+  const evName = safeTrim(ev && (ev.personName || ev.denorm_name));
+  const evPlate = safeTrim(ev && (ev.plateNumber || ev.denorm_plate || ev.plate));
+
+  const hay = normLower(
+    [evId, bfName, bfPhone, bfPlate, evName, evPlate].filter(Boolean).join(" | ")
+  );
+
+  return hay.includes(qq);
+}
 
 export async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
@@ -17,21 +63,42 @@ export async function adminEventsList(ctx) {
   const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
   const cursor = Math.max(0, Number(payload.cursor || 0));
 
+  // ✅ 日期範圍（你前端送的是 startTime/endTime；是「日」的 00:00~23:59:59.999 轉成 ms）
   const startTime = payload.startTime ? Number(payload.startTime) : null;
   const endTime = payload.endTime ? Number(payload.endTime) : null;
+
+  // ✅ 關鍵字（name/phone/plate/eventId）
+  const q = safeTrim(payload.q || "");
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
   const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
 
+  // 1) 先用 role/status/date 篩選（這些不用 basic_forms 就能做）
   let list = (db.events || [])
-    .filter((ev) => allowedRoles.includes(ev.role))
+    .filter((ev) => ev && allowedRoles.includes(ev.role))
     .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
 
   if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
   if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
 
+  // 2) 排序（維持你原本：新到舊）
   list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
+  // 3) q 過濾（需要 basic_forms）
+  //    ✅ 這裡刻意放在排序後、分頁前，確保 cursor/hasMore 對「過濾後」結果一致
+  if (q) {
+    const bfById = new Map();
+    (db.basic_forms || []).forEach((bf) => {
+      if (bf && bf._id) bfById.set(String(bf._id), bf);
+    });
+
+    list = list.filter((ev) => {
+      const bf = bfById.get(String(ev.basicFormId || "")) || null;
+      return matchByQ({ ev, basicForm: bf, q });
+    });
+  }
+
+  // 4) 分頁
   const slice = list.slice(cursor, cursor + limit);
   const events = slice.map((ev) => ev);
 
@@ -181,14 +248,12 @@ export async function adminEventReview(ctx) {
   }
 
   // ✅ real: approved timestamps only on approve AND only if missing
-  // approve entry => entryApprovedAt
   if (act === "approve" && !isExit) {
     if (!ev.entryApprovedAt && !ev.entry_approved_at) {
       ev.entryApprovedAt = tnow;
     }
   }
 
-  // approve exit => exitApprovedAt; and if entryApprovedAt missing (old data), fill it
   if (act === "approve" && isExit) {
     if (!ev.exitApprovedAt && !ev.exit_approved_at) {
       ev.exitApprovedAt = tnow;

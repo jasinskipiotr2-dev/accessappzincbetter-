@@ -249,7 +249,17 @@ module.exports = {
     loadFail: "Failed to load",
   
     top: "Top",
-    todoOpenDetail: "Detail page (todo)"
+    todoOpenDetail: "Detail page (todo)",
+  
+    // ✅ NEW
+    searchPlaceholder: "Search: name / phone / plate / event id",
+    startDate: "Start date",
+    endDate: "End date",
+    dateTo: "to",
+    apply: "Apply",
+    clear: "Clear",
+    invalidDate: "Invalid date range",
+    filterOn: "Filter enabled"
   },
 
   adminEventDetail: {

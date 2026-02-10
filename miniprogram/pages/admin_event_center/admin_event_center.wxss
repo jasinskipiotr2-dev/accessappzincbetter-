@@ -1,23 +1,24 @@
 /* miniprogram/pages/admin_event_center/admin_event_center.wxss */
 
 .aec-page { min-height: 100vh; background: #fff; }
-
-/* ✅ 對齊 top-bar 的 expanded 高度（你的 top-bar: 140rpx） */
 .aec-topbar-spacer { height: 140rpx; }
 
-/* Tabs */
-.aec-tabs {
+/* ✅ sticky block includes tabs + filter */
+.aec-sticky{
   position: sticky;
-  top: 140rpx;            /* ✅ 卡在 fixed top-bar 下方 */
+  top: 140rpx;
   z-index: 40;
   background: #fff;
   border-bottom: 1rpx solid #f0f0f0;
 }
+
+/* Tabs */
+.aec-tabs { background: #fff; }
 .aec-tabs-scroll { width: 100%; }
 .aec-tabs-inner {
   display: flex;
   gap: 12rpx;
-  padding: 16rpx 18rpx;
+  padding: 16rpx 18rpx 10rpx;
 }
 .aec-tab {
   padding: 14rpx 18rpx;
@@ -33,11 +34,85 @@
 }
 .aec-tab-text { font-size: 30rpx; font-weight: 650; }
 
-/* Swiper：扣掉 top-bar + tabs 的高度（粗估即可） */
-.aec-swiper { height: calc(100vh - 140rpx - 96rpx); }
+/* ✅ Filter */
+.aec-filter{
+  padding: 12rpx 18rpx 16rpx;
+  background: #fff;
+}
+
+.aec-search{
+  width: 100%;
+  box-sizing: border-box;
+  border: 1rpx solid #e6e6e6;
+  border-radius: 18rpx;
+  height: 84rpx;
+  padding: 0 22rpx;
+  font-size: 34rpx;
+  background: #fff;
+}
+.aec-ph{ font-size: 32rpx; opacity: 0.55; }
+
+.aec-date-row{
+  margin-top: 12rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.aec-date-pill{
+  min-width: 220rpx;
+  height: 72rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid #e6e6e6;
+  border-radius: 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  box-sizing: border-box;
+}
+.aec-date-empty{ opacity: 0.55; }
+
+.aec-date-to{
+  font-size: 28rpx;
+  opacity: 0.55;
+  flex: 0 0 auto;
+}
+
+.aec-filter-actions{
+  margin-top: 12rpx;
+  display: flex;
+  gap: 12rpx;
+}
+
+.aec-btn{
+  flex: 1;
+  height: 78rpx;
+  border-radius: 18rpx;
+  font-size: 32rpx;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.aec-btn::after{ border: none; }
+
+.aec-btn-primary{
+  background: #111;
+  color: #fff;
+}
+
+.aec-filter-on{
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  opacity: 0.65;
+}
+
+/* Swiper height: top-bar + sticky(tabs+filter) roughly */
+.aec-swiper { height: calc(100vh - 140rpx - 250rpx); }
 
 .aec-content { padding: 22rpx 22rpx 160rpx; }
-
 .aec-tip { text-align: center; opacity: 0.7; font-size: 30rpx; padding: 40rpx 0; }
 
 .aec-empty { padding: 60rpx 0; text-align: center; }
@@ -63,28 +138,10 @@
   border: 1rpx solid #eee;
   opacity: 0.9;
 }
-
-/* 顏色（跟你 events 用法一致） */
-.aec-status.ok {
-  color: #1a7f37;
-  border-color: rgba(26, 127, 55, 0.25);
-  background: rgba(26, 127, 55, 0.06);
-}
-.aec-status.pending {
-  color: #b26a00;
-  border-color: rgba(178, 106, 0, 0.25);
-  background: rgba(178, 106, 0, 0.06);
-}
-.aec-status.reject {
-  color: #b42318;
-  border-color: rgba(180, 35, 24, 0.25);
-  background: rgba(180, 35, 24, 0.06);
-}
-.aec-status.cancel {
-  color: #667085;
-  border-color: rgba(102, 112, 133, 0.25);
-  background: rgba(102, 112, 133, 0.06);
-}
+.aec-status.ok { color: #1a7f37; border-color: rgba(26, 127, 55, 0.25); background: rgba(26, 127, 55, 0.06); }
+.aec-status.pending { color: #b26a00; border-color: rgba(178, 106, 0, 0.25); background: rgba(178, 106, 0, 0.06); }
+.aec-status.reject { color: #b42318; border-color: rgba(180, 35, 24, 0.25); background: rgba(180, 35, 24, 0.06); }
+.aec-status.cancel { color: #667085; border-color: rgba(102, 112, 133, 0.25); background: rgba(102, 112, 133, 0.06); }
 
 .aec-row2 { display: flex; align-items: center; justify-content: space-between; margin-top: 12rpx; }
 .aec-title { font-size: 34rpx; font-weight: 650; max-width: 600rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
