@@ -1,4 +1,4 @@
-/* miniprogram/pages/role/role.wxss */
+/* miniprogram/pages/user_home/user_home.wxss */
 
 .role-page {
   min-height: 100vh;
@@ -44,4 +44,58 @@
 .role-card-text {
   font-size: 36rpx;
   font-weight: 550;
+}
+
+/* ✅ Emergency Contact card */
+.ec-card {
+  width: 92%;
+  max-width: 680rpx;
+  margin: 28rpx auto 0;
+
+  padding: 24rpx 24rpx;
+  border-radius: 18rpx;
+  border: 1rpx solid #eee;
+  background: #fff;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.ec-card:active {
+  background: #f7f7f7;
+}
+
+.ec-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.ec-title {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.ec-sub {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.ec-right {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.ec-phone {
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.ec-arrow {
+  font-size: 34rpx;
+  color: #999;
+  line-height: 1;
 }

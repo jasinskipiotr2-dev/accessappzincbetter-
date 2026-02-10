@@ -15,14 +15,17 @@ function clearDraftByRole(role) {
 
 Page({
   data: {
-    i18n: buildI18n("role"),
-    common: buildI18n("common")
+    i18n: buildI18n("user_home"),
+    common: buildI18n("common"),
+    emergencyPhone: ""
   },
 
   onShow() {
+    const i18n = buildI18n("user_home");
     this.setData({
-      i18n: buildI18n("role"),
-      common: buildI18n("common")
+      i18n,
+      common: buildI18n("common"),
+      emergencyPhone: i18n.emergencyPhone || ""
     });
   },
 
@@ -32,15 +35,23 @@ Page({
   },
 
   onLangChange() {
+    const i18n = buildI18n("user_home");
     this.setData({
-      i18n: buildI18n("role"),
-      common: buildI18n("common")
+      i18n,
+      common: buildI18n("common"),
+      emergencyPhone: i18n.emergencyPhone || ""
     });
   },
 
   // top-bar logout 會清 auth + 清 drafts；這裡保留你原本的 hook
   onLogout() {
     ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
+  },
+
+  callEmergency() {
+    const phone = this.data.emergencyPhone || "";
+    if (!phone) return;
+    wx.makePhoneCall({ phoneNumber: phone });
   },
 
   goLogistics() {

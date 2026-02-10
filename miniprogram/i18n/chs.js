@@ -14,11 +14,15 @@ module.exports = {
     loggingIn: "正在登录..."
   },
 
-  role: {
+  userHome: {
     topBarTitle: "选择身份",
     logistics: "物流",
     supplier: "供应商",
-    visitor: "访客"
+    visitor: "访客",
+  
+    emergencyTitle: "紧急联系人",
+    emergencyDesc: "点击拨打",
+    emergencyPhone: "18695630504"
   },
 
   onboarding: {
@@ -107,7 +111,7 @@ module.exports = {
     logisticsCompany: "例如：XX物流",
     cargoInfo: "请描述货物信息...",
     driverName: "请输入司机姓名",
-    phone: "例如：138xxxx",
+    phone: "例如：138xxxxxxxx",
     plateProvince: "例如：粤/沪/京",
     plateNumber: "例如：B12345",
     vehicleWeight: "数字，例如：12000（kg）",

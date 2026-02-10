@@ -14,11 +14,15 @@ module.exports = {
     loggingIn: "Logging in..."
   },
 
-  role: {
+  userHome: {
     topBarTitle: "Select Role",
     logistics: "Logistics",
     supplier: "Supplier",
-    visitor: "Visitor"
+    visitor: "Visitor",
+  
+    emergencyTitle: "Emergency Contact",
+    emergencyDesc: "Tap to call",
+    emergencyPhone: "18695630504"
   },
 
   onboarding: {
@@ -107,7 +111,7 @@ module.exports = {
     logisticsCompany: "e.g., ABC Logistics",
     cargoInfo: "Describe cargo details...",
     driverName: "Driver full name",
-    phone: "e.g., +86 138xxxx",
+    phone: "e.g., 138xxxxxxxx",
     plateProvince: "e.g., 粤 / 沪 / 京",
     plateNumber: "e.g., B12345",
     vehicleWeight: "Number only, e.g., 12000 (kg)",

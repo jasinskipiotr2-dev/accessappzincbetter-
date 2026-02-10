@@ -68,6 +68,7 @@ function t(keyPath) {
 
 function buildI18n(namespace) {
   const ns =
+    namespace === "user_home" ? "userHome" :
     namespace === "basic_form" ? "basicForm" :
     namespace === "safety_agreement" ? "safetyAgreement" :
     namespace === "admin_home" ? "adminHome" :
@@ -97,12 +98,16 @@ function buildI18n(namespace) {
         loggingIn: t("login.loggingIn") || "Logging in."
       };
 
-    case "role":
+    case "userHome":
       return {
-        topBarTitle: t("role.topBarTitle"),
-        logistics: t("role.logistics"),
-        supplier: t("role.supplier"),
-        visitor: t("role.visitor")
+        topBarTitle: t("userHome.topBarTitle"),
+        logistics: t("userHome.logistics"),
+        supplier: t("userHome.supplier"),
+        visitor: t("userHome.visitor"),
+    
+        emergencyTitle: t("userHome.emergencyTitle"),
+        emergencyDesc: t("userHome.emergencyDesc"),
+        emergencyPhone: t("userHome.emergencyPhone")
       };
 
     case "onboarding":

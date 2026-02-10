@@ -26,5 +26,18 @@
         <text class="role-card-text">{{i18n.visitor}}</text>
       </view>
     </view>
+
+    <!-- ✅ Emergency Contact -->
+    <view class="ec-card" bindtap="callEmergency">
+      <view class="ec-left">
+        <text class="ec-title">{{i18n.emergencyTitle}}</text>
+        <text class="ec-sub">{{i18n.emergencyDesc}}</text>
+      </view>
+
+      <view class="ec-right">
+        <text class="ec-phone">{{emergencyPhone}}</text>
+        <text class="ec-arrow">›</text>
+      </view>
+    </view>
   </view>
 </view>
