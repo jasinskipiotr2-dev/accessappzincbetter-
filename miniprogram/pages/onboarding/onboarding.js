@@ -176,6 +176,9 @@ function getLocalSafetyDraft(role, eventId) {
  * Cloud upload helpers (REAL only)
  * ========================= */
 function canUseWxCloudUpload() {
+  const app = getApp();
+  const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
+  if (useFake) return false;
   return !!(wx.cloud && typeof wx.cloud.uploadFile === "function");
 }
 

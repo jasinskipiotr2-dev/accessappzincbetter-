@@ -60,6 +60,10 @@ async function persistSignatureFile(tempPath, role, eventId) {
 
 /** cloud://fileId -> temp URL（給 <image> 顯示用） */
 async function getPreviewUrlFromFileId(fileId) {
+  const app = getApp();
+  const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
+  if (useFake) return "";
+  
   const fid = String(fileId || "").trim();
   if (!fid) return "";
   if (!wx.cloud || !wx.cloud.getTempFileURL) return "";
