@@ -90,7 +90,17 @@
     bindchange="onSwiperChange"
   >
     <swiper-item wx:for="{{tabs}}" wx:for-item="tab" wx:key="key">
-      <view class="aec-content">
+
+      <!-- ✅ 改成 scroll-view，避免內容超出後不能滑，並支援滑到底載入更多 -->
+      <scroll-view
+        class="aec-content"
+        scroll-y="true"
+        enhanced="true"
+        show-scrollbar="false"
+        lower-threshold="120"
+        data-key="{{tab.key}}"
+        bindscrolltolower="onListReachBottom"
+      >
         <view wx:if="{{loading[tab.key]}}" class="aec-tip">
           {{i18n.loading}}
         </view>
@@ -122,11 +132,20 @@
             </view>
           </view>
 
+          <!-- ✅ 滑到底時正在載入的提示（可選，但體驗更好） -->
+          <view wx:if="{{loading[tab.key]}}" class="aec-tip">
+            {{i18n.loading}}
+          </view>
+
           <view wx:if="{{noMore[tab.key]}}" class="aec-end">
             {{i18n.noMore}}
           </view>
         </view>
-      </view>
+
+        <!-- 底部留白：避免被 topbtn 壓住 -->
+        <view style="height: 40rpx;"></view>
+      </scroll-view>
+
     </swiper-item>
   </swiper>
 

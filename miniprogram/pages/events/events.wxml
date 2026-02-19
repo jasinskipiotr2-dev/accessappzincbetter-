@@ -9,8 +9,19 @@
     bind:logout="onLogout"
   />
 
-  <view class="ev-content">
-    <view wx:if="{{loading}}" class="ev-tip">{{i18n.loading}}</view>
+  <!-- ✅ scroll container -->
+  <scroll-view
+    class="ev-content"
+    scroll-y="true"
+    scroll-x="false"
+    enhanced="true"
+    show-scrollbar="false"
+    lower-threshold="120"
+    bindscrolltolower="onListReachBottom"
+  >
+    <view wx:if="{{loading && events.length === 0}}" class="ev-tip">
+      {{i18n.loading}}
+    </view>
 
     <view wx:elif="{{events.length === 0}}" class="ev-empty">
       <text class="ev-empty-title">{{i18n.emptyTitle}}</text>
@@ -28,10 +39,13 @@
       >
         <!-- ✅ Row1: 只留右上角狀態 -->
         <view class="ev-row">
-          <text class="ev-status {{item.statusClass}}">{{item.statusText}}</text>
+          <!-- ✅ 用 view + inline-flex，避免文字 baseline/換行空白造成偏移 -->
+          <view class="ev-status {{item.statusClass}}">
+            {{item.statusText}}
+          </view>
         </view>
 
-        <!-- ✅ Row2: 原本 title 的位置改放時間（保留右側箭頭） -->
+        <!-- ✅ Row2: 大字時間 -->
         <view class="ev-row2">
           <text class="ev-time-main">{{item.createdAtText}}</text>
           <text class="ev-arrow">›</text>
@@ -41,8 +55,20 @@
           <text class="ev-meta-text">{{item.summary}}</text>
         </view>
       </view>
+
+      <!-- loading more -->
+      <view wx:if="{{loading}}" class="ev-tip">
+        {{i18n.loading}}
+      </view>
+
+      <!-- no more -->
+      <view wx:if="{{noMore}}" class="ev-tip">
+        {{i18n.noMore}}
+      </view>
+
+      <view style="height: 60rpx;"></view>
     </view>
-  </view>
+  </scroll-view>
 
   <!-- Floating Add -->
   <view class="ev-fab" bindtap="newEvent">

@@ -8,11 +8,24 @@ export async function eventsList(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
 
-  const list = (db.events || [])
+  const limit = Number((data && data.limit) || 10);
+  const cursor = Number((data && data.cursor) || 0);
+
+  const all = (db.events || [])
     .filter((ev) => ev.openid === requesterOpenid && ev.role === role)
     .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
-  return { ok: true, events: list };
+  const slice = all.slice(cursor, cursor + limit);
+
+  const nextCursor = cursor + slice.length;
+  const hasMore = nextCursor < all.length;
+
+  return {
+    ok: true,
+    events: slice,
+    nextCursor,
+    hasMore
+  };
 }
 
 export async function eventGet(ctx) {

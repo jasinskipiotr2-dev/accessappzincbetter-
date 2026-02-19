@@ -55,17 +55,39 @@ async function eventCreate({ openid, data }) {
 }
 
 async function eventsList({ openid, data }) {
-  const role = String(data.role || "").trim();
+  const role = String((data && data.role) || "").trim();
   requireRole(role);
+
+  // pagination params (offset-based)
+  const limitRaw = Number((data && data.limit) || 10);
+  const cursorRaw = Number((data && data.cursor) || 0);
+
+  const limit = Math.max(1, Math.min(50, Number.isFinite(limitRaw) ? limitRaw : 10));
+  const cursor = Math.max(0, Number.isFinite(cursorRaw) ? cursorRaw : 0);
+
+  // fetch one extra to know if hasMore (avoid extra count query)
+  const limitPlus = limit + 1;
 
   const res = await db
     .collection("events")
     .where({ openid, role })
     .orderBy("created_at", "desc")
-    .limit(200)
+    .skip(cursor)
+    .limit(limitPlus)
     .get();
 
-  return { ok: true, events: res.data || [] };
+  const rows = (res && res.data) ? res.data : [];
+  const hasMore = rows.length > limit;
+  const events = hasMore ? rows.slice(0, limit) : rows;
+
+  const nextCursor = cursor + events.length;
+
+  return {
+    ok: true,
+    events,
+    hasMore,
+    nextCursor
+  };
 }
 
 async function eventGet({ openid, data }) {

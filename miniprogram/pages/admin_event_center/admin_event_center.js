@@ -256,8 +256,9 @@ Page({
     if (this.getList(key).length === 0) this.loadMore(key, true);
   },
 
-  onReachBottom() {
-    this.loadMore(this.data.currentKey, false);
+  onListReachBottom(e) {
+    const key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || this.data.currentKey;
+    this.loadMore(key, false);
   },
 
   scrollToTop() {

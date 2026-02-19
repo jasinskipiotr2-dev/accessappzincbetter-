@@ -2,6 +2,8 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
+const PAGE_SIZE = 10;
+
 function fmtTime(ts) {
   const d = new Date(ts);
   const y = d.getFullYear();
@@ -24,14 +26,12 @@ function clearDraftByRole(role) {
 function statusMeta(status, i18n) {
   const map = {
     entry_pending:  { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved",       class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review",  class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved",        class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected",       class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected",        class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled",            class: "cancel" },
-
-    // backward compatibility
+    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
+    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review", class: "pending" },
+    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
+    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
+    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
     submitted:      { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" }
   };
 
@@ -45,17 +45,28 @@ Page({
     common: buildI18n("common"),
 
     loading: false,
-    events: []
+    events: [],
+
+    cursor: 0,
+    noMore: false
   },
 
   onLoad(options) {
     const role = options.role || "logistics";
-    this.setData({ role, i18n: buildI18n("events"), common: buildI18n("common") });
+    this.setData({
+      role,
+      i18n: buildI18n("events"),
+      common: buildI18n("common")
+    });
   },
 
   onShow() {
-    this.setData({ i18n: buildI18n("events"), common: buildI18n("common") });
-    this.loadEvents();
+    this.setData({
+      i18n: buildI18n("events"),
+      common: buildI18n("common")
+    });
+
+    this.resetAndLoad();
   },
 
   onPageScroll(e) {
@@ -64,20 +75,43 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("events"), common: buildI18n("common") });
-    this.loadEvents();
+    this.setData({
+      i18n: buildI18n("events"),
+      common: buildI18n("common")
+    });
+    this.resetAndLoad();
   },
 
   onLogout() {
     ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
   },
 
-  async loadEvents() {
+  resetAndLoad() {
+    this.setData({
+      events: [],
+      cursor: 0,
+      noMore: false
+    }, () => {
+      this.loadMore(true);
+    });
+  },
+
+  async loadMore(reset = false) {
+    if (this.data.loading) return;
+    if (!reset && this.data.noMore) return;
+
     this.setData({ loading: true });
+
     try {
+      const cursor = reset ? 0 : this.data.cursor;
+
       const res = await callFunction({
         name: "eventsList",
-        data: { role: this.data.role }
+        data: {
+          role: this.data.role,
+          limit: PAGE_SIZE,
+          cursor
+        }
       });
 
       const list = (res && res.events) || [];
@@ -93,19 +127,29 @@ Page({
           createdAtText: fmtTime(ev.created_at || Date.now()),
           statusText: meta.text,
           statusClass: meta.class,
-
-          // ✅ 不再需要 title，避免 i18n itemTitle 混亂
           summary: ev.summary || i18n.itemSummaryFallback || ""
         };
       });
 
-      this.setData({ events: mapped });
+      const newList = reset
+        ? mapped
+        : this.data.events.concat(mapped);
+
+      this.setData({
+        events: newList,
+        cursor: cursor + mapped.length,
+        noMore: mapped.length < PAGE_SIZE
+      });
+
     } catch (e) {
       wx.showToast({ title: e.message || "Load failed", icon: "none" });
-      this.setData({ events: [] });
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  onListReachBottom() {
+    this.loadMore(false);
   },
 
   newEvent() {
@@ -118,32 +162,30 @@ Page({
     const id = e.currentTarget.dataset.id;
     const status = e.currentTarget.dataset.status;
     const role = this.data.role;
-  
-    // 1) still editable entry flow
+
     if (status === "entry_pending" || status === "entry_rejected" || status === "submitted") {
       wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&eventId=${id}` });
       return;
     }
-  
-    // 2) approved entry: show entry info
+
     if (status === "entry_approved") {
       wx.navigateTo({ url: `/pages/entry_info/entry_info?role=${role}&eventId=${id}` });
       return;
     }
-  
-    // ✅ 2.5) approved exit: show exit info (NEW)
+
     if (status === "exit_approved") {
       wx.navigateTo({ url: `/pages/exit_info/exit_info?role=${role}&eventId=${id}` });
       return;
     }
-  
-    // 3) exit flow
+
     if (status === "exit_pending" || status === "exit_rejected") {
       wx.navigateTo({ url: `/pages/offboarding/offboarding?role=${role}&eventId=${id}` });
       return;
     }
-  
-    // cancelled or unknown
-    wx.showToast({ title: this.data.i18n.todoOpenDetail || "此狀態暫不支援操作", icon: "none" });
-  }  
+
+    wx.showToast({
+      title: this.data.i18n.todoOpenDetail || "此狀態暫不支援操作",
+      icon: "none"
+    });
+  }
 });
