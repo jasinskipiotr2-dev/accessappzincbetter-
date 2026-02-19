@@ -1,3 +1,4 @@
+<!--pages/admin_event_detail/admin_event_center.wxml-->
 <view class="aec-page">
   <top-bar
     id="topbar"
@@ -83,7 +84,7 @@
 
   <!-- Swiper (height changes based on filter open/close) -->
   <swiper
-    class="aec-swiper {{filterOpen ? 'with-filter' : 'no-filter'}}"
+    class="aec-swiper"
     current="{{currentIndex}}"
     duration="220"
     bindchange="onSwiperChange"

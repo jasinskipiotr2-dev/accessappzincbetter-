@@ -1,5 +1,15 @@
-.aec-page { min-height: 100vh; background: #fff; }
-.aec-topbar-spacer { height: 140rpx; }
+/* pages/admin_event_detail/admin_event_center.wxss */
+
+/* Page base */
+.aec-page{
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+/* topbar spacer (keep your original) */
+.aec-topbar-spacer{ height: 140rpx; }
 
 /* ✅ sticky block includes tabs + filter */
 .aec-sticky{
@@ -19,7 +29,7 @@
 /* ✅ scroll area reserves space for the icon so tabs won't be covered */
 .aec-tabs-scroll{
   width: 100%;
-  padding-right: 86rpx; /* = icon(72) + a little breathing space */
+  padding-right: 86rpx; /* = icon(72) + breathing space */
   box-sizing: border-box;
 }
 
@@ -30,24 +40,24 @@
 }
 
 /* Tabs */
-.aec-tab {
+.aec-tab{
   padding: 14rpx 18rpx;
   border: 1rpx solid rgba(0,0,0,0.12);
   border-radius: 999rpx;
   background: #fff;
   opacity: 0.9;
 }
-.aec-tab.active {
+.aec-tab.active{
   border-color: rgba(0,0,0,0.18);
   background: #f7f7f7;
   opacity: 1;
 }
-.aec-tab-text { font-size: 30rpx; font-weight: 650; }
+.aec-tab-text{ font-size: 30rpx; font-weight: 650; }
 
 /* ✅ icon overlay: fixed at right inside row, not part of flex */
 .aec-search-btn{
   position: absolute;
-  right: 18rpx;     /* align with row padding */
+  right: 18rpx;
   top: 50%;
   transform: translateY(-50%);
   width: 72rpx;
@@ -57,7 +67,6 @@
   justify-content: center;
   z-index: 2;
 }
-
 .aec-search-btn:active{ opacity: 0.7; }
 
 .aec-search-icon{
@@ -159,49 +168,121 @@
   opacity: 0.65;
 }
 
-/* ✅ Swiper height (different when filter open/closed) */
-.aec-swiper.no-filter { height: calc(100vh - 140rpx - 96rpx); }
-.aec-swiper.with-filter { height: calc(100vh - 140rpx - 250rpx); }
+/* ✅ KEY FIX:
+ * swiper should NOT use calc heights.
+ * Make it fill the remaining space of .aec-page flex layout.
+ */
+.aec-swiper{
+  flex: 1;
+  min-height: 0; /* critical for scroll inside flex */
+}
 
-.aec-content { padding: 22rpx 22rpx 160rpx; }
-.aec-tip { text-align: center; opacity: 0.7; font-size: 30rpx; padding: 40rpx 0; }
+/* ✅ Make per-tab content scrollable */
+.aec-content{
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22rpx 22rpx 160rpx;
+  overflow: auto;
+}
 
-.aec-empty { padding: 60rpx 0; text-align: center; }
-.aec-empty-title { display: block; font-size: 38rpx; font-weight: 650; margin-bottom: 10rpx; }
-.aec-empty-desc { display: block; font-size: 30rpx; opacity: 0.7; }
+/* Tips / Empty */
+.aec-tip{
+  text-align: center;
+  opacity: 0.7;
+  font-size: 30rpx;
+  padding: 40rpx 0;
+}
 
-.aec-list { display: flex; flex-direction: column; gap: 18rpx; }
+.aec-empty{
+  padding: 60rpx 0;
+  text-align: center;
+}
+.aec-empty-title{
+  display: block;
+  font-size: 38rpx;
+  font-weight: 650;
+  margin-bottom: 10rpx;
+}
+.aec-empty-desc{
+  display: block;
+  font-size: 30rpx;
+  opacity: 0.7;
+}
 
-.aec-item {
+/* List */
+.aec-list{
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.aec-item{
   border: 1rpx solid #eee;
   border-radius: 18rpx;
   padding: 22rpx 22rpx;
 }
-.aec-item:active { background: #f7f7f7; }
+.aec-item:active{ background: #f7f7f7; }
 
-.aec-row { display: flex; justify-content: space-between; align-items: center; }
-.aec-time { font-size: 28rpx; opacity: 0.75; }
+.aec-row{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.aec-time{ font-size: 28rpx; opacity: 0.75; }
 
-.aec-status {
+.aec-status{
   font-size: 26rpx;
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
   border: 1rpx solid #eee;
   opacity: 0.9;
 }
-.aec-status.ok { color: #1a7f37; border-color: rgba(26, 127, 55, 0.25); background: rgba(26, 127, 55, 0.06); }
-.aec-status.pending { color: #b26a00; border-color: rgba(178, 106, 0, 0.25); background: rgba(178, 106, 0, 0.06); }
-.aec-status.reject { color: #b42318; border-color: rgba(180, 35, 24, 0.25); background: rgba(180, 35, 24, 0.06); }
-.aec-status.cancel { color: #667085; border-color: rgba(102, 112, 133, 0.25); background: rgba(102, 112, 133, 0.06); }
+.aec-status.ok{
+  color: #1a7f37;
+  border-color: rgba(26, 127, 55, 0.25);
+  background: rgba(26, 127, 55, 0.06);
+}
+.aec-status.pending{
+  color: #b26a00;
+  border-color: rgba(178, 106, 0, 0.25);
+  background: rgba(178, 106, 0, 0.06);
+}
+.aec-status.reject{
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.06);
+}
+.aec-status.cancel{
+  color: #667085;
+  border-color: rgba(102, 112, 133, 0.25);
+  background: rgba(102, 112, 133, 0.06);
+}
 
-.aec-row2 { display: flex; align-items: center; justify-content: space-between; margin-top: 12rpx; }
-.aec-title { font-size: 34rpx; font-weight: 650; max-width: 600rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aec-arrow { font-size: 44rpx; opacity: 0.35; }
+.aec-row2{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+.aec-title{
+  font-size: 34rpx;
+  font-weight: 650;
+  max-width: 600rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aec-arrow{ font-size: 44rpx; opacity: 0.35; }
 
-.aec-end { text-align: center; opacity: 0.6; font-size: 28rpx; padding: 26rpx 0 8rpx; }
+.aec-end{
+  text-align: center;
+  opacity: 0.6;
+  font-size: 28rpx;
+  padding: 26rpx 0 8rpx;
+}
 
 /* Top floating button */
-.aec-topbtn {
+.aec-topbtn{
   position: fixed;
   right: 48rpx;
   bottom: 72rpx;
@@ -213,4 +294,4 @@
   z-index: 80;
   font-size: 28rpx;
 }
-.aec-topbtn:active { transform: scale(0.98); }
+.aec-topbtn:active{ transform: scale(0.98); }

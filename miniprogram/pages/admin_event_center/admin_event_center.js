@@ -1,3 +1,4 @@
+// miniprogram/pages/admin_event_detail/admin_event_center.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 
