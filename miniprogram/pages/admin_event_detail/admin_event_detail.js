@@ -52,6 +52,34 @@ function normalizeValue(v) {
   return s.trim() === "" ? "-" : s;
 }
 
+function resolvePersonName(ev, basicForm, i18n) {
+  const t = i18n || {};
+  const v = String(
+    ev?.personName ??
+    basicForm?.form?.name ??
+    basicForm?.form?.personName ??
+    ev?.name ??
+    ev?.denorm_name ??
+    ""
+  ).trim();
+  return v || (t.unknownName || "Unknown");
+}
+
+function resolvePlateNumber(ev, basicForm, i18n) {
+  const t = i18n || {};
+  const v = String(
+    ev?.plateNumber ??
+    basicForm?.form?.plate ??
+    basicForm?.form?.plateNumber ??
+    ev?.plate ??
+    ev?.denorm_plate ??
+    ev?.plate_no ??
+    ev?.plateNo ??
+    ""
+  ).trim();
+  return v || (t.unknownPlate || "No plate");
+}
+
 function reviewModeFromStatus(st) {
   const s = String(st || "");
   if (s === "exit_pending" || s === "exit_approved" || s === "exit_rejected") return "exit";
@@ -280,10 +308,8 @@ Page({
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
 
-      const personName =
-        String(ev.personName || "").trim() || (this.data.i18n.unknownName || "Unknown");
-      const plateNumber =
-        String(ev.plateNumber || "").trim() || (this.data.i18n.unknownPlate || "No plate");
+      const personName = resolvePersonName(ev, basicForm, this.data.i18n);
+      const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
 
       const eventUI = {
         ...ev,

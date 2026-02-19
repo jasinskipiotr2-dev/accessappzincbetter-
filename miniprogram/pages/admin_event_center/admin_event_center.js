@@ -33,49 +33,29 @@ function roleToText(role, i18n) {
   return t.roleUnknown || "Unknown";
 }
 
-function extractRawName(ev) {
-  return String(
-    ev?._nameRaw ??
-    ev?.denorm_name ??
-    ev?.name ??
-    ev?.personName ??
-    ""
-  ).trim();
-}
-
-function extractRawPlate(ev) {
-  return String(
-    ev?._plateRaw ??
-    ev?.denorm_plate ??
-    ev?.plate ??
-    ev?.plateNumber ??
-    ""
-  ).trim();
-}
-
 function mapEventForUI(ev, i18n, evI18n) {
-  const st = String(ev.status || "entry_pending");
+  const st = String((ev && ev.status) || "entry_pending");
   const meta = statusMetaForAdminTab(st, evI18n);
 
-  const nameRaw = extractRawName(ev);
-  const plateRaw = extractRawPlate(ev);
+  const nameRaw = String((ev && ev.personName) || "").trim();
+  const plateRaw = String((ev && ev.plateNumber) || "").trim();
 
-  const nameText = nameRaw || (i18n.unknownName || "Unknown");
-  const plateText = plateRaw || (i18n.unknownPlate || "No plate");
+  const nameText = nameRaw || ((i18n && i18n.unknownName) || "Unknown");
+  const plateText = plateRaw || ((i18n && i18n.unknownPlate) || "No plate");
 
   return {
     ...ev,
     status: st,
-    _nameRaw: nameRaw,
-    _plateRaw: plateRaw,
 
-    createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
+    createdAtText: fmtTime((ev && (ev.created_at || ev.createdAt)) || Date.now()),
     statusText: meta.text,
     statusClass: meta.class,
-    roleText: roleToText(String(ev.role || "").trim(), i18n),
+    roleText: roleToText(String((ev && ev.role) || "").trim(), i18n),
 
     nameText,
     plateText,
+
+    // canonical fields (keep UI bindings consistent)
     personName: nameText,
     plateNumber: plateText
   };
