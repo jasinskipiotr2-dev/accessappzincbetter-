@@ -1,3 +1,4 @@
+<!-- miniprogram/pages/admin_home/admin_invite_accept.wxml -->
 <view class="aia-page">
   <top-bar
     id="topbar"

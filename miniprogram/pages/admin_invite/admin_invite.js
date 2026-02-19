@@ -1,3 +1,4 @@
+// miniprogram/pages/admin_home/admin_invite.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 

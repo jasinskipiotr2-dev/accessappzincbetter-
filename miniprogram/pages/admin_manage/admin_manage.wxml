@@ -1,3 +1,4 @@
+<!-- miniprogram/pages/admin_home/admin_manage.wxml -->
 <view class="am-page">
   <top-bar
     id="topbar"

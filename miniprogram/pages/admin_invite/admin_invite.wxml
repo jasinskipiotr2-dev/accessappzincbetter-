@@ -1,3 +1,4 @@
+<!-- miniprogram/pages/admin_home/admin_invite.wxml -->
 <view class="ai-page">
   <top-bar
     id="topbar"
