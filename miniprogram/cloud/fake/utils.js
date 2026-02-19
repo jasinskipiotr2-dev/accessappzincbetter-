@@ -195,7 +195,7 @@ export function upsertAdmin(db, record) {
 export function deriveNamePlate(role, form) {
   const f = form || {};
   const name = String(f.name || "").trim();
-  const plate = String(f.plateNumberFull || f.plateNumber || f.plate || "").trim();
+  const plate = String(f.plate || f.plateNumberFull || f.plateNumber || "").trim();
   return { name, plate };
 }
 
