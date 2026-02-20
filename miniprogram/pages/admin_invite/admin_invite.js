@@ -14,12 +14,14 @@ Page({
     roleOptions: [],
     roleIndex: 0,
 
-    managedRoleOptions: [], // [{key, label, checked}]
+    managedRoleOptions: [],
 
     generating: false,
     inviteReady: false,
+
     inviteCode: "",
     invitePath: "",
+    inviteUrlLink: "",
     inviteLink: ""
   },
 
@@ -41,17 +43,16 @@ Page({
       inviteReady: false,
       inviteCode: "",
       invitePath: "",
+      inviteUrlLink: "",
       inviteLink: ""
     });
 
     this.initOptions();
   },
 
-  // ✅ will be triggered by top-bar
   onLangChange() {
     const i18n = buildI18n("admin_invite");
 
-    // keep checked state
     const checkedMap = new Map(
       (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
     );
@@ -104,7 +105,6 @@ Page({
 
     const i18n = this.data.i18n || {};
 
-    // default checked true
     const managedRoleOptions = this.buildManagedRoleOptions(i18n, null).map((x) => ({
       ...x,
       checked: true
@@ -163,21 +163,27 @@ Page({
 
       const inviteCode = String((r && r.invite_code) || "");
       const invitePath = String((r && r.path) || "");
+      const inviteUrlLink = String((r && (r.url_link || r.urlLink)) || "");
+
       if (!inviteCode || !invitePath) throw new Error("Invalid invite response");
+
+      const inviteLink = inviteUrlLink || invitePath;
 
       this.setData({
         generating: false,
         inviteReady: true,
         inviteCode,
         invitePath,
-        inviteLink: invitePath
+        inviteUrlLink,
+        inviteLink
       });
 
       wx.showToast({ title: i18n.toastInviteGenerated || "Invite generated", icon: "success" });
     } catch (e) {
+      console.error("[admin_invite] generateInvite failed:", e);
       this.setData({ generating: false });
       wx.showToast({
-        title: e.message || i18n.toastGenerateFailed || "Generate failed",
+        title: e.message || (this.data.i18n.toastGenerateFailed || "Generate failed"),
         icon: "none"
       });
     }
@@ -185,7 +191,7 @@ Page({
 
   copyLink() {
     const i18n = this.data.i18n || {};
-    const link = String(this.data.inviteLink || "").trim();
+    const link = String(this.data.inviteUrlLink || this.data.inviteLink || "").trim();
     if (!link) return;
 
     wx.setClipboardData({

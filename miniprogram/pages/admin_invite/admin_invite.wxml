@@ -56,7 +56,7 @@
 
         <view class="ai-row">
           <text class="ai-label2">{{i18n.inviteLinkLabel}}</text>
-          <text class="ai-link">{{inviteLink}}</text>
+          <text class="ai-link" user-select="true">{{inviteLink}}</text>
         </view>
 
         <view class="ai-ops">

@@ -1,8 +1,41 @@
 // cloudfunctions/app/handlers/admin_invites.js
-const { db, now } = require("../bootstrap");
+const { db, now, cloud } = require("../bootstrap");
 const { requireAdmin, requireAdminManage, canManageRoleForInvite, isSubsetRoles } = require("../validators");
 const { normalizeManagedRoles, normalizeCode, genInviteCode } = require("../utils");
 const { findMe, inviterCanGrantAdminManage, upsertAdmin, ensureProfile } = require("../db");
+
+/**
+ * Best-effort generate a clickable https URL Link for a mini program page.
+ * - Requires cloud.openapi permission: urllink.generate (config.json)
+ * - If failed, return empty string and an error message for debugging.
+ */
+async function buildUrlLinkBestEffort({ pagePath, query }) {
+  const path = String(pagePath || "").replace(/^\//, "");
+  const q = String(query || "").replace(/^\?/, "");
+
+  try {
+    if (!cloud || !cloud.openapi || !cloud.openapi.urllink || !cloud.openapi.urllink.generate) {
+      return { url_link: "", err: "cloud.openapi.urllink.generate not available" };
+    }
+
+    const res = await cloud.openapi.urllink.generate({
+      path,
+      query: q,
+      isExpire: true,
+      expireType: 1,
+      expireInterval: 1
+    });
+
+    const url = String((res && (res.url_link || res.urlLink)) || "").trim();
+    if (!url) return { url_link: "", err: "urllink.generate returned empty url_link" };
+
+    return { url_link: url, err: "" };
+  } catch (e) {
+    const errMsg = String((e && (e.errMsg || e.message)) || e || "");
+    console.error("[admin_invites] urllink.generate failed:", errMsg);
+    return { url_link: "", err: errMsg || "urllink.generate failed" };
+  }
+}
 
 async function adminInviteCreate({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
@@ -18,22 +51,23 @@ async function adminInviteCreate({ openid, data }) {
   const managed_roles = normalizeManagedRoles(managed_roles_raw);
   if (managed_roles.length === 0) throw new Error("managed_roles is required");
 
-  // 必須是我的 scopes 子集合（與 fake 一致）
   if (!isSubsetRoles(managed_roles, me.scopes || [])) {
     throw new Error("managed_roles must be a subset of your scopes");
   }
 
-  // generate unique code (best effort)
   let invite_code = "";
   for (let i = 0; i < 5; i++) {
     const c = genInviteCode();
+    const code = normalizeCode(c);
+
     const dup = await db
       .collection("admin_invites")
-      .where({ invite_code: normalizeCode(c), status: "pending" })
+      .where({ invite_code: code, status: "pending" })
       .limit(1)
       .get();
+
     if (!dup.data || dup.data.length === 0) {
-      invite_code = normalizeCode(c);
+      invite_code = code;
       break;
     }
   }
@@ -62,7 +96,20 @@ async function adminInviteCreate({ openid, data }) {
   });
 
   const path = `/pages/admin_invite_accept/admin_invite_accept?ic=${invite_code}`;
-  return { ok: true, invite_code, path };
+
+  const urlRes = await buildUrlLinkBestEffort({
+    pagePath: "pages/admin_invite_accept/admin_invite_accept",
+    query: `ic=${invite_code}`
+  });
+
+  return {
+    ok: true,
+    invite_code,
+    path,
+    url_link: urlRes.url_link || "",
+    url_link_error: urlRes.err || "",
+    __source: "real_cloud"
+  };
 }
 
 async function inviteGetByCode({ data }) {
@@ -93,7 +140,7 @@ async function inviteGetByCode({ data }) {
 async function inviteRedeemCode({ openid, data }) {
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
-  const decision = String(payload.decision || "").trim(); // accept | reject
+  const decision = String(payload.decision || "").trim();
 
   if (!invite_code) throw new Error("Missing invite_code");
   if (!(decision === "accept" || decision === "reject")) throw new Error("Invalid decision");
@@ -128,7 +175,7 @@ async function inviteRedeemCode({ openid, data }) {
     await upsertAdmin({
       openid,
       role: inv.target_role,
-      managed_roles, // ✅ MUST
+      managed_roles,
       scopes: ["event_audit", ...extraScopes],
       status: "active",
       created_by: inv.from_openid

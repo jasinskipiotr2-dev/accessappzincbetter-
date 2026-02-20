@@ -57,7 +57,7 @@ export async function adminInviteCreate(ctx) {
   const managed_roles = normalizeManagedRoles(managed_roles_raw);
   if (managed_roles.length === 0) throw new Error("managed_roles is required");
 
-  // 必須是我的 scopes 子集合（你的既有規則）
+  // 必須是我的 scopes 子集合（與 real 一致）
   if (!isSubsetRoles(managed_roles, me.scopes || [])) {
     throw new Error("managed_roles must be a subset of your scopes");
   }
@@ -67,11 +67,12 @@ export async function adminInviteCreate(ctx) {
   let invite_code = "";
   for (let i = 0; i < 5; i++) {
     const c = genInviteCode();
+    const code = normalizeCode(c);
     const dup = (db.admin_invites || []).some(
-      (x) => x && normalizeCode(x.invite_code) === normalizeCode(c) && x.status === "pending"
+      (x) => x && normalizeCode(x.invite_code) === code && x.status === "pending"
     );
     if (!dup) {
-      invite_code = c;
+      invite_code = code;
       break;
     }
   }
@@ -87,7 +88,7 @@ export async function adminInviteCreate(ctx) {
 
     invite_code,
     target_role,
-    managed_roles, // ✅ store normalized managed roles
+    managed_roles,
 
     status: "pending",
     responded_at: 0,
@@ -101,7 +102,17 @@ export async function adminInviteCreate(ctx) {
   setDb(db);
 
   const path = `/pages/admin_invite_accept/admin_invite_accept?ic=${invite_code}`;
-  return { ok: true, invite_code, path };
+
+  // fake env cannot generate a real clickable https link.
+  // keep url_link as empty string; frontend will fallback to path.
+  return {
+    ok: true,
+    invite_code,
+    path,
+    url_link: "",
+    url_link_error: "",
+    __source: "fake"
+  };
 }
 
 export async function inviteGetByCode(ctx) {
@@ -164,12 +175,10 @@ export async function inviteRedeemCode(ctx) {
       extraScopes.push("admin_manage");
     }
 
-    // ✅ 关键：显式写入 managed_roles
-    // scopes 仅放“功能 scopes”，managed_roles 由 upsertAdmin 自动 union 进去，避免 scopes 混用导致前端/后端误判
     upsertAdmin(db, {
       openid: requesterOpenid,
       role: inv.target_role,
-      managed_roles,                    // ✅ MUST
+      managed_roles,
       scopes: ["event_audit", ...extraScopes],
       status: "active",
       created_by: inv.from_openid
