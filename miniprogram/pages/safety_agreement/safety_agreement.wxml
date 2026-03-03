@@ -11,34 +11,48 @@
 
   <view class="sa-content">
 
-    <!-- ✅ Readonly hint -->
     <view wx:if="{{readonly}}" class="sa-section">
       <view class="sa-read-hint todo">
         <text class="sa-read-dot"></text>
-        <text class="sa-read-text">{{i18n.readonlyHint}}</text>
+        <text class="sa-read-text">{{i18n.readonlyHint || 'Read-only during review'}}</text>
       </view>
     </view>
 
     <view class="sa-section">
-      <text class="sa-section-title">{{i18n.rulesTitle}}</text>
+      <text class="sa-section-title">{{i18n.rulesTitle || 'Documents'}}</text>
 
-      <scroll-view
-        id="rulesBox"
-        class="sa-rules-box"
-        scroll-y="true"
-        lower-threshold="40"
-        bindscroll="onRulesScroll"
-        bindscrolltolower="onRulesReachBottom"
-      >
-        <view id="rulesInner" class="sa-rules-inner">
-          <rich-text nodes="{{rulesNodes}}"></rich-text>
+      <view wx:if="{{docs.length===0}}" class="sa-empty">
+        <text class="sa-empty-text">{{i18n.noDocsTip || 'No safety documents have been published yet.'}}</text>
+      </view>
+
+      <view wx:else class="sa-doc-list">
+        <view wx:for="{{docs}}" wx:key="docId" class="sa-doc-item">
+          <view class="sa-doc-left">
+            <text class="sa-doc-title">{{item.title || item.fileName || item.docId}}</text>
+            <text class="sa-doc-meta">{{item.versionId}}</text>
+          </view>
+
+          <view class="sa-doc-right">
+            <button
+              class="sa-doc-btn"
+              size="mini"
+              data-docid="{{item.docId}}"
+              bindtap="openDoc"
+            >
+              {{i18n.openPdf || 'Open PDF'}}
+            </button>
+
+            <text class="sa-doc-read {{readMap[item.docId] ? 'ok' : 'todo'}}">
+              {{readMap[item.docId] ? (i18n.readDoneShort || 'Read') : (i18n.readTodoShort || 'Unread')}}
+            </text>
+          </view>
         </view>
-      </scroll-view>
+      </view>
 
       <view class="sa-read-hint {{hasRead ? 'ok' : 'todo'}}">
         <text class="sa-read-dot"></text>
         <text class="sa-read-text">
-          {{hasRead ? i18n.readDone : i18n.readTodo}}
+          {{hasRead ? (i18n.readDone || 'All documents read') : (i18n.readTodo || 'Please read all documents')}}
         </text>
       </view>
     </view>
@@ -52,14 +66,14 @@
             disabled="{{readonly || !hasRead}}"
           />
           <text class="sa-agree-text">
-            {{hasRead ? i18n.agreeText : i18n.agreeDisabled}}
+            {{hasRead ? (i18n.agreeText || 'I agree') : (i18n.agreeDisabled || 'Read all documents to enable')}}
           </text>
         </label>
       </checkbox-group>
     </view>
 
     <view class="sa-section">
-      <text class="sa-section-title">{{i18n.signatureTitle}}</text>
+      <text class="sa-section-title">{{i18n.signatureTitle || 'Signature'}}</text>
 
       <view class="sa-sign-box" bindtap="openSignPad">
         <image
@@ -69,16 +83,16 @@
           mode="aspectFit"
         />
         <view wx:elif="{{signatureFileId}}" class="sa-sign-placeholder">
-          <text class="sa-sign-placeholder-text">{{i18n.signatureLoading}}</text>
+          <text class="sa-sign-placeholder-text">{{i18n.signatureLoading || 'Loading...'}}</text>
         </view>
         <view wx:else class="sa-sign-placeholder">
-          <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder}}</text>
+          <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder || 'Tap to sign'}}</text>
         </view>
       </view>
 
       <view class="sa-sign-actions">
         <button class="sa-btn" type="default" bindtap="openSignPad" disabled="{{readonly}}">
-          {{i18n.signBtn}}
+          {{i18n.signBtn || 'Sign'}}
         </button>
         <button
           class="sa-btn danger"
@@ -86,12 +100,11 @@
           disabled="{{readonly || (!signaturePath && !signaturePreviewUrl && !signatureFileId)}}"
           bindtap="clearSignature"
         >
-          {{i18n.clearSignBtn}}
+          {{i18n.clearSignBtn || 'Clear'}}
         </button>
       </view>
     </view>
 
-    <!-- ✅ submit always visible; just disabled -->
     <button
       class="sa-submit"
       type="primary"
@@ -99,14 +112,14 @@
       disabled="{{readonly || _submitting}}"
       bindtap="submit"
     >
-      {{i18n.submit}}
+      {{i18n.submit || 'Submit'}}
     </button>
   </view>
 
   <view wx:if="{{signPadOpen}}" class="sa-mask" bindtap="closeSignPad">
     <view class="sa-pad" catchtap="noop">
       <view class="sa-pad-header">
-        <text class="sa-pad-title">{{i18n.signPadTitle}}</text>
+        <text class="sa-pad-title">{{i18n.signPadTitle || 'Sign'}}</text>
       </view>
 
       <canvas
@@ -120,13 +133,13 @@
 
       <view class="sa-pad-actions">
         <button class="sa-pad-btn" type="default" bindtap="padClear">
-          {{i18n.padClear}}
+          {{i18n.padClear || 'Clear'}}
         </button>
         <button class="sa-pad-btn" type="default" bindtap="closeSignPad">
-          {{i18n.padCancel}}
+          {{i18n.padCancel || 'Cancel'}}
         </button>
         <button class="sa-pad-btn primary" type="primary" bindtap="padSave">
-          {{i18n.padSave}}
+          {{i18n.padSave || 'Save'}}
         </button>
       </view>
     </view>

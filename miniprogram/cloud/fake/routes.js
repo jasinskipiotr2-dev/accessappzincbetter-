@@ -4,7 +4,6 @@ import * as AdminUsers from "./handlers/admin_users";
 import * as AdminEvents from "./handlers/admin_events";
 import * as AdminManage from "./handlers/admin_manage";
 import * as AdminInvites from "./handlers/admin_invites";
-// ✅ remove: import * as AdminSafetyRules from "./handlers/admin_safety_rules";
 import * as Basic from "./handlers/basic";
 import * as Safety from "./handlers/safety";
 import * as EventsUser from "./handlers/events_user";
@@ -43,13 +42,22 @@ export const ROUTES = {
   safetySubmit: Safety.safetySubmit,
   safetyGet: Safety.safetyGet,
 
-  adminSafetyRulesList: Safety.adminSafetyRulesList,
-  adminSafetyRulesCreate: Safety.adminSafetyRulesCreate,
-  adminSafetyRulesPublish: Safety.adminSafetyRulesPublish,
-  adminSafetyRulesGet: Safety.adminSafetyRulesGet,
-  adminSafetyRulesRenameTitle: Safety.adminSafetyRulesRenameTitle,
-  adminSafetyRulesSetArchived: Safety.adminSafetyRulesSetArchived,
-  adminSafetyRulesImportFromRole: Safety.adminSafetyRulesImportFromRole,
+  adminSafetyDocsList: Safety.adminSafetyDocsList,
+  adminSafetyDocCreate: Safety.adminSafetyDocCreate,
+  adminSafetyDocRenameTitle: Safety.adminSafetyDocRenameTitle,
+  adminSafetyDocSetSubtitle: Safety.adminSafetyDocSetSubtitle,
+  adminSafetyDocSetArchived: Safety.adminSafetyDocSetArchived,
+
+  adminSafetyDocVersionCreate: Safety.adminSafetyDocVersionCreate,
+  adminSafetyDocVersionSetArchived: Safety.adminSafetyDocVersionSetArchived,
+
+  // 原本 action
+  adminSafetyDocVersionRename: Safety.adminSafetyDocVersionRename,
+
+  // ✅ alias：避免 unknown function（前端改呼叫這個）
+  adminSafetyDocVersionRenameName: Safety.adminSafetyDocVersionRename,
+
+  adminSafetyDocsPublishSet: Safety.adminSafetyDocsPublishSet,
 
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,

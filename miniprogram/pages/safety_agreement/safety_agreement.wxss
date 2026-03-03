@@ -1,19 +1,13 @@
 /* miniprogram/pages/safety_agreement/safety_agreement.wxss */
 
-.sa-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.sa-page { min-height: 100vh; background: #fff; }
 
-/* 跟你的 basic_form 一樣：預留 top-bar 空間 */
 .sa-content {
   padding: 160rpx 34rpx 40rpx;
   box-sizing: border-box;
 }
 
-.sa-section {
-  margin-bottom: 26rpx;
-}
+.sa-section { margin-bottom: 26rpx; }
 
 .sa-section-title {
   display: block;
@@ -23,26 +17,51 @@
   line-height: 1.2;
 }
 
-/* ✅ 關鍵：固定高度，確保 scroll-view 真的會滾動 */
-.sa-rules-box {
-  height: 520rpx;          /* 你可以調：480~600rpx 都行 */
+/* Empty tip */
+.sa-empty {
   border: 1rpx solid #e6e6e6;
   border-radius: 18rpx;
+  padding: 18rpx;
+}
+.sa-empty-text { font-size: 32rpx; opacity: 0.7; }
+
+/* Docs list */
+.sa-doc-list {
+  border: 1rpx solid #e6e6e6;
+  border-radius: 18rpx;
+  overflow: hidden;
   background: #fff;
-  box-sizing: border-box;
 }
-
-.sa-rules-inner {
-  padding: 22rpx 22rpx;
-  box-sizing: border-box;
+.sa-doc-item {
+  padding: 18rpx 18rpx;
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  gap: 16rpx;
 }
+.sa-doc-item:first-child { border-top: none; }
 
-.sa-rules-text {
+.sa-doc-left { flex: 1; min-width: 0; }
+.sa-doc-title {
+  display: block;
   font-size: 34rpx;
-  line-height: 1.45;
-  opacity: 0.92;
-  white-space: pre-wrap;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.sa-doc-meta { display: block; font-size: 24rpx; opacity: 0.6; margin-top: 6rpx; }
+
+.sa-doc-right {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+.sa-doc-btn { font-size: 26rpx; }
+.sa-doc-read { font-size: 24rpx; opacity: 0.7; }
+.sa-doc-read.ok { opacity: 0.95; }
 
 .sa-read-hint {
   margin-top: 14rpx;
@@ -50,33 +69,17 @@
   align-items: center;
   gap: 10rpx;
 }
-
 .sa-read-dot {
   width: 14rpx;
   height: 14rpx;
   border-radius: 999rpx;
   background: #d9534f;
 }
+.sa-read-hint.ok .sa-read-dot { background: #1e8e3e; }
+.sa-read-text { font-size: 30rpx; opacity: 0.7; }
 
-.sa-read-hint.ok .sa-read-dot {
-  background: #1e8e3e;
-}
-
-.sa-read-text {
-  font-size: 30rpx;
-  opacity: 0.7;
-}
-
-.sa-agree-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14rpx;
-}
-
-.sa-agree-text {
-  font-size: 34rpx;
-  line-height: 1.35;
-}
+.sa-agree-row { display: flex; align-items: flex-start; gap: 14rpx; }
+.sa-agree-text { font-size: 34rpx; line-height: 1.35; }
 
 .sa-sign-box {
   border: 1rpx solid #e6e6e6;
@@ -88,22 +91,10 @@
   align-items: center;
   justify-content: center;
 }
+.sa-sign-image { width: 100%; height: 100%; }
+.sa-sign-placeholder-text { font-size: 34rpx; opacity: 0.55; }
 
-.sa-sign-image {
-  width: 100%;
-  height: 100%;
-}
-
-.sa-sign-placeholder-text {
-  font-size: 34rpx;
-  opacity: 0.55;
-}
-
-.sa-sign-actions {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 14rpx;
-}
+.sa-sign-actions { display: flex; gap: 16rpx; margin-top: 14rpx; }
 
 .sa-btn {
   flex: 1;
@@ -112,10 +103,7 @@
   line-height: 88rpx;
   font-size: 38rpx;
 }
-
-.sa-btn.danger {
-  color: #d9534f;
-}
+.sa-btn.danger { color: #d9534f; }
 
 .sa-submit {
   margin-top: 22rpx;
@@ -127,17 +115,13 @@
 /* sign pad */
 .sa-mask {
   position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; top: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,0.35);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 9999;
 }
-
 .sa-pad {
   width: 100%;
   background: #fff;
@@ -146,12 +130,7 @@
   padding: 18rpx 22rpx 26rpx;
   box-sizing: border-box;
 }
-
-.sa-pad-title {
-  font-size: 36rpx;
-  font-weight: 650;
-}
-
+.sa-pad-title { font-size: 36rpx; font-weight: 650; }
 .sa-canvas {
   width: 100%;
   height: 420rpx;
@@ -159,13 +138,7 @@
   border-radius: 18rpx;
   margin-top: 14rpx;
 }
-
-.sa-pad-actions {
-  display: flex;
-  gap: 14rpx;
-  margin-top: 14rpx;
-}
-
+.sa-pad-actions { display: flex; gap: 14rpx; margin-top: 14rpx; }
 .sa-pad-btn {
   flex: 1;
   height: 88rpx;
