@@ -17,6 +17,7 @@
 .asr-hint { font-size: 24rpx; opacity: 0.75; margin-top: 10rpx; display: block; }
 
 .asr-row-between { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
+.asr-center-row { display:flex; justify-content:center; align-items:center; }
 
 .asr-arch-toggle { display: flex; align-items: center; gap: 10rpx; }
 .asr-arch-text { font-size: 22rpx; opacity: 0.75; }
@@ -51,17 +52,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.asr-sub {
-  font-size: 24rpx;
-  opacity: 0.75;
-  display: block;
-  margin-top: 6rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .asr-meta { font-size: 22rpx; opacity: 0.6; display: block; margin-top: 6rpx; }
-
 .asr-meta-row { display: flex; align-items: center; gap: 10rpx; margin-top: 6rpx; }
 
 .asr-badge {
@@ -78,7 +69,6 @@
 
 .asr-btn-mini { font-size: 24rpx; padding-left: 14rpx; padding-right: 14rpx; }
 .asr-btn-mini.applied { background: #111; color: #fff; }
-
 .asr-btn-more { font-size: 24rpx; width: 72rpx; padding-left: 0; padding-right: 0; }
 
 .asr-actions-row { display: flex; gap: 12rpx; justify-content: flex-end; margin-top: 14rpx; }
@@ -91,6 +81,17 @@
 }
 .asr-action-btn.primary { background: #111; color: #fff; }
 
+/* ✅ green buttons (same for add version / add doc / create) */
+.asr-action-btn.green,
+.asr-create.green {
+  background: #16a34a;
+  color: #fff;
+}
+.asr-action-btn.green[disabled],
+.asr-create.green[disabled] {
+  opacity: 0.35;
+}
+
 .asr-input {
   background: #f3f4f6;
   border-radius: 14rpx;
@@ -99,11 +100,33 @@
   font-size: 26rpx;
 }
 
-.asr-btn { width: 100%; margin-top: 10rpx; border-radius: 14rpx; }
 .asr-create { margin-top: 12rpx; border-radius: 16rpx; }
 .asr-sep { height: 1px; background: #eee; margin: 16rpx 0; }
 
-.asr-danger { border-radius: 14rpx; color: #d9534f; }
+/* ✅ Doc title inline row */
+.asr-docline{
+  display:flex;
+  align-items:baseline;
+  gap: 12rpx;
+  margin-top: 10rpx;
+  min-width: 0;
+}
+.asr-docline-k{
+  font-size: 24rpx;
+  font-weight: 700;
+  opacity: 0.75;
+  flex: 0 0 auto;
+}
+.asr-docline-v{
+  font-size: 26rpx;
+  font-weight: 650;
+  opacity: 0.9;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* modal / sheet */
 .asr-mask {
@@ -116,6 +139,7 @@
   padding: 24rpx;
   z-index: 5001;
 }
+.asr-mask.top { z-index: 6501; }
 
 .asr-modal {
   width: 100%;
@@ -125,6 +149,8 @@
   overflow: hidden;
   z-index: 5002;
 }
+.asr-mask.top .asr-modal { z-index: 6502; }
+
 .asr-modal.small { max-height: 55%; }
 
 .asr-modal-head { padding: 16rpx 20rpx; border-bottom: 1px solid #eee; }
@@ -171,4 +197,56 @@
   border-radius: 14rpx;
   margin-top: 12rpx;
   background: #f3f4f6;
+}
+
+.asr-lang-box { margin-top: 10rpx; }
+
+.asr-lang-list {
+  border: 1px solid #eee;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: #fff;
+}
+
+.asr-lang-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 14rpx 16rpx;
+  border-top: 1px solid #eee;
+}
+.asr-lang-row:first-child { border-top: none; }
+
+.asr-lang-left { min-width: 0; flex: 1; }
+.asr-lang-label { font-size: 26rpx; font-weight: 650; display: block; }
+.asr-lang-meta { font-size: 22rpx; opacity: 0.6; display: block; margin-top: 4rpx; }
+
+.asr-lang-title-input{
+  margin-top: 10rpx;
+  background: #f3f4f6;
+  border-radius: 14rpx;
+  padding: 12rpx 14rpx;
+  font-size: 24rpx;
+}
+
+.asr-lang-right { flex: 0 0 auto; margin-left: 12rpx; }
+
+.asr-picked-box {
+  margin-top: 12rpx;
+  border: 1px solid #eee;
+  border-radius: 16rpx;
+  padding: 12rpx 14rpx;
+}
+.asr-picked-row { display: flex; justify-content: space-between; gap: 12rpx; margin-top: 6rpx; }
+.asr-picked-left { font-size: 24rpx; opacity: 0.8; }
+.asr-picked-right { font-size: 24rpx; opacity: 0.65; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.asr-default-box { margin-top: 12rpx; }
+
+.asr-picker {
+  margin-top: 8rpx;
+  background: #f3f4f6;
+  border-radius: 14rpx;
+  padding: 18rpx;
+  font-size: 26rpx;
 }

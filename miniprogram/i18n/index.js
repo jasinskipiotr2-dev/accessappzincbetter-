@@ -38,6 +38,10 @@ function initLang() {
   if (!lang) {
     lang = detectSystemLang();
     setLang(lang);
+  } else if (!LANG_MAP[lang]) {
+    // ✅ 若 storage 被污染，回復成系統預設
+    lang = detectSystemLang();
+    setLang(lang);
   }
   return lang;
 }
@@ -46,8 +50,13 @@ function getLangOptions() {
   return LANG_OPTIONS.slice();
 }
 
+// ✅ 內容語言（PDF/titleByLang）用同一份 options，未來若你想分開也只改這裡
 function getContentLangOptions() {
   return getLangOptions();
+}
+
+function getSupportedLangCodes() {
+  return getContentLangOptions().map((x) => x.code).filter(Boolean);
 }
 
 function langToLabel(lang) {
@@ -57,10 +66,9 @@ function langToLabel(lang) {
 
 function t(keyPath) {
   const lang = getLang();
-  // ✅ fallback 用 eng
   const obj = LANG_MAP[lang] || LANG_MAP.eng;
 
-  const keys = keyPath.split(".");
+  const keys = String(keyPath || "").split(".");
   let result = obj;
   for (const k of keys) result = result ? result[k] : "";
   return result || "";
@@ -830,7 +838,10 @@ module.exports = {
   setLang,
   getLang,
   initLang,
+  detectSystemLang,
   getLangOptions,
+  getContentLangOptions,
+  getSupportedLangCodes,
   langToLabel,
   buildI18n
 };

@@ -12,8 +12,23 @@ function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
 
 function getLang() {
   const v = String(wx.getStorageSync("lang") || "").trim();
-  if (v === "chs" || v === "cht" || v === "eng") return v;
-  return "eng";
+
+  // ✅ try to read content language options from i18n module (same source as fake handler)
+  let codes = [];
+  try {
+    const i18n = require("../../i18n/index");
+    const opts = (i18n && i18n.getContentLangOptions && i18n.getContentLangOptions()) || [];
+    codes = opts.map((x) => String(x.code || "").trim()).filter(Boolean);
+  } catch (_) {
+    codes = [];
+  }
+
+  // ✅ fallback if i18n doesn't provide options
+  if (!codes.length) codes = ["eng"];
+
+  const fallback = (codes.includes("eng") ? "eng" : (codes[0] || "eng"));
+  if (codes.includes(v)) return v;
+  return fallback;
 }
 
 function readJsonStorage(key) {
@@ -139,35 +154,42 @@ Page({
   async loadRules() {
     // keep function name for compatibility
     try {
-      const res = await callFunction({
+      const raw = await callFunction({
         name: "safetyGetContent",
         data: { role: this.data.role, lang: getLang() }
       });
-
+  
+      // ✅兼容 wx.cloud.callFunction 標準格式 { result: {...} }
+      // ✅兼容你自訂 callFunction 直接回 {...}
+      const res = (raw && raw.result) ? raw.result : raw;
+  
       const docs = Array.isArray(res && res.docs) ? res.docs : [];
       const bundleHash = String((res && res.bundleHash) || "");
-
+  
       const old = this.data.readMap || {};
       const nextMap = {};
       docs.forEach((d) => { nextMap[d.docId] = !!old[d.docId]; });
-
+  
       const hasRead = docs.length > 0 && docs.every((d) => !!nextMap[d.docId]);
-
+  
       this.setData({ docs, bundleHash, readMap: nextMap, hasRead });
       this.saveDraft();
-
+  
       // ===== debug log to verify what docs were returned (lang + local paths/fileIds)
-      // keep this log to help verify fallback behavior; you can remove it once verified
       try {
+        console.log("[SA] raw=", raw);
+        console.log("[SA] parsed=", res);
         console.log("[SA] lang=", getLang(), "docs=", (docs || []).map(d => ({
           docId: d.docId,
           versionId: d.versionId,
           fileId: d.fileId,
           localPath: d.localPath,
+          localKey: d.localKey,
           fileHash: d.fileHash
         })));
       } catch (_) {}
-    } catch (_) {
+    } catch (e) {
+      try { console.error("[SA] safetyGetContent failed:", e); } catch (_) {}
       this.recomputeHasRead();
     }
   },

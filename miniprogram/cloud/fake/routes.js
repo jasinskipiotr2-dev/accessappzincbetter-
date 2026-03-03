@@ -42,21 +42,33 @@ export const ROUTES = {
   safetySubmit: Safety.safetySubmit,
   safetyGet: Safety.safetyGet,
 
+  // ===== Safety admin: docs =====
   adminSafetyDocsList: Safety.adminSafetyDocsList,
   adminSafetyDocCreate: Safety.adminSafetyDocCreate,
   adminSafetyDocRenameTitle: Safety.adminSafetyDocRenameTitle,
   adminSafetyDocSetSubtitle: Safety.adminSafetyDocSetSubtitle,
   adminSafetyDocSetArchived: Safety.adminSafetyDocSetArchived,
 
+  // ===== Safety admin: versions =====
   adminSafetyDocVersionCreate: Safety.adminSafetyDocVersionCreate,
   adminSafetyDocVersionSetArchived: Safety.adminSafetyDocVersionSetArchived,
 
-  // 原本 action
+  // rename version
   adminSafetyDocVersionRename: Safety.adminSafetyDocVersionRename,
-
-  // ✅ alias：避免 unknown function（前端改呼叫這個）
   adminSafetyDocVersionRenameName: Safety.adminSafetyDocVersionRename,
 
+  // per-lang files
+  adminSafetyDocVersionUpsertLangFile: Safety.adminSafetyDocVersionUpsertLangFile,
+  adminSafetyDocVersionSetDefaultLang: Safety.adminSafetyDocVersionSetDefaultLang,
+  adminSafetyDocVersionDeleteLangFile: Safety.adminSafetyDocVersionDeleteLangFile,
+
+  // ✅ NEW: per-lang titles
+  adminSafetyDocVersionSetTitleByLang: Safety.adminSafetyDocVersionSetTitleByLang,
+
+  // lang options
+  adminSafetyLangOptionsGet: Safety.adminSafetyLangOptionsGet,
+
+  // publish
   adminSafetyDocsPublishSet: Safety.adminSafetyDocsPublishSet,
 
   eventsList: EventsUser.eventsList,
