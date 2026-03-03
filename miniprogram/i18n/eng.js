@@ -627,75 +627,106 @@ module.exports = {
 
   adminSafetyRules: {
     topBarTitle: "Safety Rules",
-  
+
     roleLabel: "Role",
     roleLogistics: "Logistics",
     roleSupplier: "Supplier",
     roleVisitor: "Visitor",
-  
-    activeLabel: "Active Version",
+
+    publishLabel: "Published documents",
+    docsLabel: "Documents library",
     versionsLabel: "Versions",
-    showArchived: "Show archived",
+
     loading: "Loading...",
-    empty: "No versions yet",
-  
-    activeBadge: "ACTIVE",
-    archivedBadge: "ARCHIVED",
-  
+    empty: "Empty",
+    emptyPublish: "Empty",
+    emptyDocs: "No documents",
+
+    showArchived: "Show archived",
+    archived: "Archived",
+
     preview: "Preview",
+    reset: "Reset",
     publish: "Publish",
-    published: "Published",
-  
-    editTitle: "Edit title",
-    editTitleModalTitle: "Edit title",
+    dirtyHint: "You have unpublished changes.",
+
+    apply: "Apply",
+    applied: "Applied",
+
+    addDoc: "Add document",
+
+    title: "Title",
+    titlePh: "Title",
+    createBtn: "New Library",
     save: "Save",
-    saved: "Saved",
     cancel: "Cancel",
-  
+    done: "Done",
+    close: "Close",
+
+    adjustOrder: "Adjust order",
+
+    manage: "Manage",
+    withdraw: "Withdraw",
+    versions: "Versions",
+
+    addVersion: "Add version",
+    newVersion: "Create new version (PDF)",
+    versionNamePh: "Version name (optional)",
+    versionNamePh2: "Version name",
+
+    uploadByLang: "Upload PDFs by language",
+    pickPdf: "Choose PDF",
+    pickedFiles: "Selected files",
+    defaultLang: "Default language",
+    firstAsDefaultHint: "The first uploaded file becomes default language.",
+    addVerHint: "Choose at least one PDF and fill the title for uploaded languages.",
+
+    editVersionFiles: "Edit version files",
+    docTitle: "Doc title",
+    filesByLang: "Files by language",
+    default: "Default",
+    onlyOneFileHint: "Only one language file left. Delete is disabled. You can archive the version instead.",
+
+    renameVersion: "Rename version",
+    chooseVersion: "Choose version",
+    selected: "Selected",
+    useThis: "Use",
+
+    chooseLang: "Choose language",
+    choose: "Choose",
+
+    editTitle: "Edit title",
     archive: "Archive",
     unarchive: "Unarchive",
-    archived: "Archived",
-    unarchived: "Unarchived",
-  
-    copyId: "Copy ID",
-    actionFail: "Action failed",
-  
-    createTitle: "Create New Version",
-    titlePh: "Title (optional)",
-    contentPh: "Write Markdown content here...",
-    createBtn: "Create",
-    created: "Created",
-  
-    importBtn: "Import",
-    importHint: "Supports .md/.txt. Import will replace current language content.",
-    importOk: "Imported",
-    importFail: "Import failed",
-    importTooLarge: "File too large",
-    importBadExt: "Only .md/.txt",
-  
-    close: "Close",
-  
-    errNeedContent: "Please fill at least one language content",
-    errNeedTitle: "Please enter a title",
-    errLoadVersionFail: "Load version failed",
+    delete: "Delete",
+    replace: "Replace",
+    upload: "Upload",
+    setDefault: "Set default",
 
-    missingLangInline: "Missing:",
-    missingLangTitle: "Incomplete languages",
-    missingLangMsgPrefix: "Missing content for:",
-    missingLangGoFill: "Go fill",
-    missingLangCreateAnyway: "Create anyway",
+    cantArchiveAppliedDoc: "Cannot archive while applied in Published documents.",
+    cantArchiveSelectedVersion: "Cannot archive the selected published version.",
 
-    importFromRoleBtn: "Import from role",
-    importFromRoleTitle: "Import from another role",
-    importFromRoleSource: "Source role",
-    importFromRoleHint: "Only versions not existing in current role are shown.",
-    importFromRoleEmpty: "No importable versions",
-    importFromRoleLoadFail: "Load import list failed",
+    confirmTitle: "Confirm",
+    confirmDeletePdfPrefix: "Delete",
 
-    refresh: "Refresh",
-    import: "Import",
-    imported: "Imported",
-    importConfirmTitle: "Import version",
-    importConfirmMsgPrefix: "Import this version to current role?"
-  }  
+    toastLoadFail: "Load failed",
+    toastPublished: "Published",
+    toastPublishFail: "Publish failed",
+    toastNoPdf: "No available PDF",
+    toastOpenFail: "Open failed",
+    toastNoVersion: "No available version",
+    toastMissingTitle: "Missing title",
+    toastMissingPdfOrTitle: "Missing PDF or title",
+    toastFileTooLarge: "File too large (>10MB)",
+    toastChooseFail: "Choose failed",
+    toastCreated: "Created",
+    toastCreateFail: "Create failed",
+    toastSaved: "Saved",
+    toastSaveFail: "Save failed",
+    toastUpdated: "Updated",
+    toastDeleted: "Deleted",
+    toastArchived: "Archived",
+    toastUnarchived: "Unarchived",
+    toastOpFail: "Operation failed"
+  }
 };

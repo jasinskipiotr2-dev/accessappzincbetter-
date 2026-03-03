@@ -664,76 +664,107 @@ module.exports = {
   },
 
   adminSafetyRules: {
-    topBarTitle: "安全规范",
-  
+    topBarTitle: "安全规则",
+
     roleLabel: "身份",
     roleLogistics: "物流",
     roleSupplier: "供应商",
     roleVisitor: "访客",
-  
-    activeLabel: "当前发布版本",
-    versionsLabel: "版本列表",
-    showArchived: "显示封存",
+
+    publishLabel: "已发布文件",
+    docsLabel: "文件库",
+    versionsLabel: "版本",
+
     loading: "加载中...",
-    empty: "暂无版本",
-  
-    activeBadge: "已发布",
-    archivedBadge: "已封存",
-  
+    empty: "空",
+    emptyPublish: "空",
+    emptyDocs: "暂无文件",
+
+    showArchived: "显示封存",
+    archived: "已封存",
+
     preview: "预览",
+    reset: "重置",
     publish: "发布",
-    published: "已发布",
-  
-    editTitle: "修改标题",
-    editTitleModalTitle: "修改标题",
+    dirtyHint: "你有未发布的变更。",
+
+    apply: "套用",
+    applied: "已套用",
+
+    addDoc: "新增文件库",
+
+    title: "标题",
+    titlePh: "标题",
+    createBtn: "新增文件库",
     save: "保存",
-    saved: "已保存",
     cancel: "取消",
-  
+    done: "完成",
+    close: "关闭",
+
+    adjustOrder: "调整顺序",
+
+    manage: "管理",
+    withdraw: "撤回",
+    versions: "版本",
+
+    addVersion: "新增版本",
+    newVersion: "新增版本（PDF）",
+    versionNamePh: "版本名称（可选）",
+    versionNamePh2: "版本名称",
+
+    uploadByLang: "按语言上传 PDF",
+    pickPdf: "选择 PDF",
+    pickedFiles: "已选择文件",
+    defaultLang: "默认语言",
+    firstAsDefaultHint: "第一个上传的文件会成为默认语言。",
+    addVerHint: "请至少选择一个 PDF，并填写已上传语言的标题。",
+
+    editVersionFiles: "编辑版本文件",
+    docTitle: "文件标题",
+    filesByLang: "各语言文件",
+    default: "默认",
+    onlyOneFileHint: "只剩一种语言文件，无法删除。你可以改为封存该版本。",
+
+    renameVersion: "重命名版本",
+    chooseVersion: "选择版本",
+    selected: "已选",
+    useThis: "使用",
+
+    chooseLang: "选择语言",
+    choose: "选择",
+
+    editTitle: "修改标题",
     archive: "封存",
     unarchive: "取消封存",
-    archived: "已封存",
-    unarchived: "已取消封存",
-  
-    copyId: "复制ID",
-    actionFail: "操作失败",
-  
-    createTitle: "新增版本",
-    titlePh: "标题（可选）",
-    contentPh: "请在此输入 Markdown 内容...",
-    createBtn: "新增",
-    created: "已新增",
-  
-    importBtn: "导入文件",
-    importHint: "支持 .md/.txt，导入会覆盖当前语言内容。",
-    importOk: "已导入",
-    importFail: "导入失败",
-    importTooLarge: "文件过大",
-    importBadExt: "仅支持 .md/.txt",
-  
-    close: "关闭",
-  
-    errNeedContent: "请至少填写一种语言内容",
-    errNeedTitle: "请输入标题",
-    errLoadVersionFail: "读取版本失败",
+    delete: "删除",
+    replace: "替换",
+    upload: "上传",
+    setDefault: "设为默认",
 
-    missingLangInline: "缺少：",
-    missingLangTitle: "语言内容不完整",
-    missingLangMsgPrefix: "以下语言内容为空：",
-    missingLangGoFill: "去补齐",
-    missingLangCreateAnyway: "仍要新增",
+    cantArchiveAppliedDoc: "已发布区正在套用，无法封存。",
+    cantArchiveSelectedVersion: "无法封存当前已发布选用的版本。",
 
-    importFromRoleBtn: "从其他身份导入",
-    importFromRoleTitle: "从其他身份导入版本",
-    importFromRoleSource: "来源身份",
-    importFromRoleHint: "仅显示当前身份未存在的版本。",
-    importFromRoleEmpty: "没有可导入的版本",
-    importFromRoleLoadFail: "读取导入列表失败",
+    confirmTitle: "确认",
+    confirmDeletePdfPrefix: "删除",
 
-    refresh: "刷新",
-    import: "导入",
-    imported: "已导入",
-    importConfirmTitle: "导入版本",
-    importConfirmMsgPrefix: "确定导入此版本到当前身份吗？"
-  }  
+    toastLoadFail: "加载失败",
+    toastPublished: "已发布",
+    toastPublishFail: "发布失败",
+    toastNoPdf: "没有可用的 PDF",
+    toastOpenFail: "打开失败",
+    toastNoVersion: "没有可用版本",
+    toastMissingTitle: "缺少标题",
+    toastMissingPdfOrTitle: "缺少 PDF 或标题",
+    toastFileTooLarge: "文件过大（>10MB）",
+    toastChooseFail: "选择失败",
+    toastCreated: "已新增",
+    toastCreateFail: "新增失败",
+    toastSaved: "已保存",
+    toastSaveFail: "保存失败",
+    toastUpdated: "已更新",
+    toastDeleted: "已删除",
+    toastArchived: "已封存",
+    toastUnarchived: "已取消封存",
+    toastOpFail: "操作失败"
+  }
 };

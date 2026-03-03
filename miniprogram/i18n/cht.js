@@ -621,76 +621,107 @@ module.exports = {
   },
 
   adminSafetyRules: {
-    topBarTitle: "安全規範",
-  
+    topBarTitle: "安全規則",
+
     roleLabel: "身份",
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",
-  
-    activeLabel: "目前發布版本",
-    versionsLabel: "版本列表",
-    showArchived: "顯示封存",
+
+    publishLabel: "已發布文件",
+    docsLabel: "文件庫",
+    versionsLabel: "版本",
+
     loading: "載入中...",
-    empty: "暫無版本",
-  
-    activeBadge: "已發布",
-    archivedBadge: "已封存",
-  
+    empty: "空",
+    emptyPublish: "空",
+    emptyDocs: "暫無文件",
+
+    showArchived: "顯示封存",
+    archived: "已封存",
+
     preview: "預覽",
+    reset: "重置",
     publish: "發布",
-    published: "已發布",
-  
-    editTitle: "修改標題",
-    editTitleModalTitle: "修改標題",
+    dirtyHint: "你有未發布的變更。",
+
+    apply: "套用",
+    applied: "已套用",
+
+    addDoc: "新增文件庫",
+
+    title: "標題",
+    titlePh: "標題",
+    createBtn: "新增文件庫",
     save: "儲存",
-    saved: "已儲存",
     cancel: "取消",
-  
+    done: "完成",
+    close: "關閉",
+
+    adjustOrder: "調整順序",
+
+    manage: "管理",
+    withdraw: "撤回",
+    versions: "版本",
+
+    addVersion: "新增版本",
+    newVersion: "新增版本（PDF）",
+    versionNamePh: "版本名稱（可選）",
+    versionNamePh2: "版本名稱",
+
+    uploadByLang: "依語言上傳 PDF",
+    pickPdf: "選擇 PDF",
+    pickedFiles: "已選擇檔案",
+    defaultLang: "預設語言",
+    firstAsDefaultHint: "第一個上傳的檔案會成為預設語言。",
+    addVerHint: "請至少選擇一個 PDF，並填寫已上傳語言的標題。",
+
+    editVersionFiles: "編輯版本檔案",
+    docTitle: "文件標題",
+    filesByLang: "各語言檔案",
+    default: "預設",
+    onlyOneFileHint: "只剩一種語言檔案，無法刪除。你可以改為封存該版本。",
+
+    renameVersion: "重新命名版本",
+    chooseVersion: "選擇版本",
+    selected: "已選",
+    useThis: "使用",
+
+    chooseLang: "選擇語言",
+    choose: "選擇",
+
+    editTitle: "修改標題",
     archive: "封存",
     unarchive: "取消封存",
-    archived: "已封存",
-    unarchived: "已取消封存",
-  
-    copyId: "複製ID",
-    actionFail: "操作失敗",
-  
-    createTitle: "新增版本",
-    titlePh: "標題（可選）",
-    contentPh: "請在此輸入 Markdown 內容...",
-    createBtn: "新增",
-    created: "已新增",
-  
-    importBtn: "匯入檔案",
-    importHint: "支援 .md/.txt，匯入會覆蓋目前語言內容。",
-    importOk: "已匯入",
-    importFail: "匯入失敗",
-    importTooLarge: "檔案過大",
-    importBadExt: "僅支援 .md/.txt",
-  
-    close: "關閉",
-  
-    errNeedContent: "請至少填寫一種語言內容",
-    errNeedTitle: "請輸入標題",
-    errLoadVersionFail: "讀取版本失敗",
+    delete: "刪除",
+    replace: "替換",
+    upload: "上傳",
+    setDefault: "設為預設",
 
-    missingLangInline: "缺少：",
-    missingLangTitle: "語言內容不完整",
-    missingLangMsgPrefix: "以下語言內容為空：",
-    missingLangGoFill: "去補齊",
-    missingLangCreateAnyway: "仍要新增",
+    cantArchiveAppliedDoc: "已發布區正在套用，無法封存。",
+    cantArchiveSelectedVersion: "無法封存目前已發布選用的版本。",
 
-    importFromRoleBtn: "從其他身份導入",
-    importFromRoleTitle: "從其他身份導入版本",
-    importFromRoleSource: "來源身份",
-    importFromRoleHint: "僅顯示目前身份未存在的版本。",
-    importFromRoleEmpty: "沒有可導入的版本",
-    importFromRoleLoadFail: "讀取導入列表失敗",
+    confirmTitle: "確認",
+    confirmDeletePdfPrefix: "刪除",
 
-    refresh: "刷新",
-    import: "導入",
-    imported: "已導入",
-    importConfirmTitle: "導入版本",
-    importConfirmMsgPrefix: "確定導入此版本到目前身份嗎？"
-  }  
+    toastLoadFail: "載入失敗",
+    toastPublished: "已發布",
+    toastPublishFail: "發布失敗",
+    toastNoPdf: "沒有可用的 PDF",
+    toastOpenFail: "開啟失敗",
+    toastNoVersion: "沒有可用版本",
+    toastMissingTitle: "缺少標題",
+    toastMissingPdfOrTitle: "缺少 PDF 或標題",
+    toastFileTooLarge: "檔案過大（>10MB）",
+    toastChooseFail: "選擇失敗",
+    toastCreated: "已新增",
+    toastCreateFail: "新增失敗",
+    toastSaved: "已儲存",
+    toastSaveFail: "儲存失敗",
+    toastUpdated: "已更新",
+    toastDeleted: "已刪除",
+    toastArchived: "已封存",
+    toastUnarchived: "已取消封存",
+    toastOpFail: "操作失敗"
+  }
 };

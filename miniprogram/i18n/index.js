@@ -748,84 +748,108 @@ function buildI18n(namespace) {
     case "adminSafetyRules":
       return {
         topBarTitle: t("adminSafetyRules.topBarTitle"),
-    
-        // ✅ content language tabs
-        contentLangs: getContentLangOptions(),
-    
+
         roleLabel: t("adminSafetyRules.roleLabel"),
         roleLogistics: t("adminSafetyRules.roleLogistics"),
         roleSupplier: t("adminSafetyRules.roleSupplier"),
         roleVisitor: t("adminSafetyRules.roleVisitor"),
-    
-        activeLabel: t("adminSafetyRules.activeLabel"),
+
+        publishLabel: t("adminSafetyRules.publishLabel"),
+        docsLabel: t("adminSafetyRules.docsLabel"),
         versionsLabel: t("adminSafetyRules.versionsLabel"),
+
         loading: t("adminSafetyRules.loading"),
         empty: t("adminSafetyRules.empty"),
-    
-        activeBadge: t("adminSafetyRules.activeBadge"),
-        archivedBadge: t("adminSafetyRules.archivedBadge"),
+        emptyPublish: t("adminSafetyRules.emptyPublish"),
+        emptyDocs: t("adminSafetyRules.emptyDocs"),
+
         showArchived: t("adminSafetyRules.showArchived"),
-    
-        // Actions
+        archived: t("adminSafetyRules.archived"),
+
         preview: t("adminSafetyRules.preview"),
+        reset: t("adminSafetyRules.reset"),
         publish: t("adminSafetyRules.publish"),
-        published: t("adminSafetyRules.published"),
-    
-        editTitle: t("adminSafetyRules.editTitle"),
-        editTitleModalTitle: t("adminSafetyRules.editTitleModalTitle"),
+        dirtyHint: t("adminSafetyRules.dirtyHint"),
+
+        apply: t("adminSafetyRules.apply"),
+        applied: t("adminSafetyRules.applied"),
+
+        addDoc: t("adminSafetyRules.addDoc"),
+
+        title: t("adminSafetyRules.title"),
+        titlePh: t("adminSafetyRules.titlePh"),
+        createBtn: t("adminSafetyRules.createBtn"),
         save: t("adminSafetyRules.save"),
-        saved: t("adminSafetyRules.saved"),
         cancel: t("adminSafetyRules.cancel"),
-    
+        done: t("adminSafetyRules.done"),
+        close: t("adminSafetyRules.close"),
+
+        adjustOrder: t("adminSafetyRules.adjustOrder"),
+
+        manage: t("adminSafetyRules.manage"),
+        withdraw: t("adminSafetyRules.withdraw"),
+        versions: t("adminSafetyRules.versions"),
+
+        addVersion: t("adminSafetyRules.addVersion"),
+        newVersion: t("adminSafetyRules.newVersion"),
+        versionNamePh: t("adminSafetyRules.versionNamePh"),
+        versionNamePh2: t("adminSafetyRules.versionNamePh2"),
+
+        uploadByLang: t("adminSafetyRules.uploadByLang"),
+        pickPdf: t("adminSafetyRules.pickPdf"),
+        pickedFiles: t("adminSafetyRules.pickedFiles"),
+        defaultLang: t("adminSafetyRules.defaultLang"),
+        firstAsDefaultHint: t("adminSafetyRules.firstAsDefaultHint"),
+        addVerHint: t("adminSafetyRules.addVerHint"),
+
+        editVersionFiles: t("adminSafetyRules.editVersionFiles"),
+        docTitle: t("adminSafetyRules.docTitle"),
+        filesByLang: t("adminSafetyRules.filesByLang"),
+        default: t("adminSafetyRules.default"),
+        onlyOneFileHint: t("adminSafetyRules.onlyOneFileHint"),
+
+        renameVersion: t("adminSafetyRules.renameVersion"),
+        chooseVersion: t("adminSafetyRules.chooseVersion"),
+        selected: t("adminSafetyRules.selected"),
+        useThis: t("adminSafetyRules.useThis"),
+
+        chooseLang: t("adminSafetyRules.chooseLang"),
+        choose: t("adminSafetyRules.choose"),
+
+        editTitle: t("adminSafetyRules.editTitle"),
         archive: t("adminSafetyRules.archive"),
         unarchive: t("adminSafetyRules.unarchive"),
-        archived: t("adminSafetyRules.archived"),
-        unarchived: t("adminSafetyRules.unarchived"),
-    
-        copyId: t("adminSafetyRules.copyId"),
-        actionFail: t("adminSafetyRules.actionFail"),
-    
-        // Create
-        createTitle: t("adminSafetyRules.createTitle"),
-        titlePh: t("adminSafetyRules.titlePh"),
-        contentPh: t("adminSafetyRules.contentPh"),
-        createBtn: t("adminSafetyRules.createBtn"),
-        created: t("adminSafetyRules.created"),
-    
-        // Import
-        importBtn: t("adminSafetyRules.importBtn"),
-        importHint: t("adminSafetyRules.importHint"),
-        importOk: t("adminSafetyRules.importOk"),
-        importFail: t("adminSafetyRules.importFail"),
-        importTooLarge: t("adminSafetyRules.importTooLarge"),
-        importBadExt: t("adminSafetyRules.importBadExt"),
-    
-        // Dialog
-        close: t("adminSafetyRules.close"),
-    
-        // Errors
-        errNeedContent: t("adminSafetyRules.errNeedContent"),
-        errNeedTitle: t("adminSafetyRules.errNeedTitle"),
-        errLoadVersionFail: t("adminSafetyRules.errLoadVersionFail"),
+        delete: t("adminSafetyRules.delete"),
+        replace: t("adminSafetyRules.replace"),
+        upload: t("adminSafetyRules.upload"),
+        setDefault: t("adminSafetyRules.setDefault"),
 
-        missingLangInline: t("adminSafetyRules.missingLangInline"),
-        missingLangTitle: t("adminSafetyRules.missingLangTitle"),
-        missingLangMsgPrefix: t("adminSafetyRules.missingLangMsgPrefix"),
-        missingLangGoFill: t("adminSafetyRules.missingLangGoFill"),
-        missingLangCreateAnyway: t("adminSafetyRules.missingLangCreateAnyway"),
+        cantArchiveAppliedDoc: t("adminSafetyRules.cantArchiveAppliedDoc"),
+        cantArchiveSelectedVersion: t("adminSafetyRules.cantArchiveSelectedVersion"),
 
-        importFromRoleBtn: t("adminSafetyRules.importFromRoleBtn"),
-        importFromRoleTitle: t("adminSafetyRules.importFromRoleTitle"),
-        importFromRoleSource: t("adminSafetyRules.importFromRoleSource"),
-        importFromRoleHint: t("adminSafetyRules.importFromRoleHint"),
-        importFromRoleEmpty: t("adminSafetyRules.importFromRoleEmpty"),
-        importFromRoleLoadFail: t("adminSafetyRules.importFromRoleLoadFail"),
+        confirmTitle: t("adminSafetyRules.confirmTitle"),
+        confirmDeletePdfPrefix: t("adminSafetyRules.confirmDeletePdfPrefix"),
 
-        refresh: t("adminSafetyRules.refresh"),
-        import: t("adminSafetyRules.import"),
-        imported: t("adminSafetyRules.imported"),
-        importConfirmTitle: t("adminSafetyRules.importConfirmTitle"),
-        importConfirmMsgPrefix: t("adminSafetyRules.importConfirmMsgPrefix")
+        // toasts
+        toastLoadFail: t("adminSafetyRules.toastLoadFail"),
+        toastPublished: t("adminSafetyRules.toastPublished"),
+        toastPublishFail: t("adminSafetyRules.toastPublishFail"),
+        toastNoPdf: t("adminSafetyRules.toastNoPdf"),
+        toastOpenFail: t("adminSafetyRules.toastOpenFail"),
+        toastNoVersion: t("adminSafetyRules.toastNoVersion"),
+        toastMissingTitle: t("adminSafetyRules.toastMissingTitle"),
+        toastMissingPdfOrTitle: t("adminSafetyRules.toastMissingPdfOrTitle"),
+        toastFileTooLarge: t("adminSafetyRules.toastFileTooLarge"),
+        toastChooseFail: t("adminSafetyRules.toastChooseFail"),
+        toastCreated: t("adminSafetyRules.toastCreated"),
+        toastCreateFail: t("adminSafetyRules.toastCreateFail"),
+        toastSaved: t("adminSafetyRules.toastSaved"),
+        toastSaveFail: t("adminSafetyRules.toastSaveFail"),
+        toastUpdated: t("adminSafetyRules.toastUpdated"),
+        toastDeleted: t("adminSafetyRules.toastDeleted"),
+        toastArchived: t("adminSafetyRules.toastArchived"),
+        toastUnarchived: t("adminSafetyRules.toastUnarchived"),
+        toastOpFail: t("adminSafetyRules.toastOpFail")
       };
 
     default:

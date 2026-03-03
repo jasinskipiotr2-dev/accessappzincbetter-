@@ -16,11 +16,42 @@
 .asr-tip { font-size: 26rpx; opacity: 0.7; padding: 10rpx 0; }
 .asr-hint { font-size: 24rpx; opacity: 0.75; margin-top: 10rpx; display: block; }
 
-.asr-row-between { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
+/* ✅ header row height: give a bit more vertical breathing room so "more" won't touch the divider */
+.asr-row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12rpx;
+  min-height: 64rpx;
+  padding-bottom: 6rpx;
+}
+
 .asr-center-row { display:flex; justify-content:center; align-items:center; }
 
 .asr-arch-toggle { display: flex; align-items: center; gap: 10rpx; }
 .asr-arch-text { font-size: 22rpx; opacity: 0.75; }
+
+.asr-header-right { display: flex; align-items: center; gap: 10rpx; }
+.asr-header-more {
+  font-size: 24rpx;
+  width: 72rpx;
+  padding-left: 0;
+  padding-right: 0;
+  line-height: 1;
+}
+
+/* ✅ Done button: borderless/white background + red text */
+.asr-header-done {
+  font-size: 24rpx;
+  padding-left: 10rpx;
+  padding-right: 10rpx;
+  border-radius: 999rpx;
+  background: transparent;
+  color: #d9534f;
+  border: none;
+  line-height: 1;
+}
+.asr-header-done::after { border: none; }
 
 .asr-role-row { display: flex; gap: 12rpx; }
 .asr-chip {
@@ -67,9 +98,31 @@
 .asr-item-right { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10rpx; align-items: flex-end; }
 .asr-item-right.row { flex-direction: row; align-items: center; gap: 10rpx; }
 
+.asr-row-actions { display: flex; align-items: center; gap: 10rpx; }
+
+/* ✅ reorder actions: ▲▼ horizontally aligned */
+.asr-reorder-actions {
+  display: flex;
+  flex-direction: row;     /* ← key change */
+  gap: 10rpx;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .asr-btn-mini { font-size: 24rpx; padding-left: 14rpx; padding-right: 14rpx; }
 .asr-btn-mini.applied { background: #111; color: #fff; }
+
 .asr-btn-more { font-size: 24rpx; width: 72rpx; padding-left: 0; padding-right: 0; }
+
+/* reorder buttons */
+.asr-btn-move{
+  font-size: 22rpx;
+  width: 62rpx;
+  padding-left: 0;
+  padding-right: 0;
+  background: #f3f4f6;
+}
+.asr-btn-move[disabled] { opacity: 0.35; }
 
 .asr-actions-row { display: flex; gap: 12rpx; justify-content: flex-end; margin-top: 14rpx; }
 .asr-action-btn {
@@ -81,7 +134,7 @@
 }
 .asr-action-btn.primary { background: #111; color: #fff; }
 
-/* ✅ green buttons (same for add version / add doc / create) */
+/* green buttons */
 .asr-action-btn.green,
 .asr-create.green {
   background: #16a34a;
@@ -90,6 +143,11 @@
 .asr-action-btn.green[disabled],
 .asr-create.green[disabled] {
   opacity: 0.35;
+}
+
+/* reset red text */
+.asr-action-btn.danger-text{
+  color: #d9534f;
 }
 
 .asr-input {
@@ -103,7 +161,7 @@
 .asr-create { margin-top: 12rpx; border-radius: 16rpx; }
 .asr-sep { height: 1px; background: #eee; margin: 16rpx 0; }
 
-/* ✅ Doc title inline row */
+/* Doc title inline row */
 .asr-docline{
   display:flex;
   align-items:baseline;

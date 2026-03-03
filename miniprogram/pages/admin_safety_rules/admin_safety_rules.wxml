@@ -13,22 +13,50 @@
 
     <!-- Role -->
     <view class="asr-card">
-      <text class="asr-label">{{i18n.roleLabel || 'Role'}}</text>
+      <text class="asr-label">{{i18n.roleLabel}}</text>
       <view class="asr-role-row">
-        <button class="asr-chip {{role==='logistics'?'on':''}}" data-role="logistics" bindtap="setRole">logistics</button>
-        <button class="asr-chip {{role==='supplier'?'on':''}}" data-role="supplier" bindtap="setRole">supplier</button>
-        <button class="asr-chip {{role==='visitor'?'on':''}}" data-role="visitor" bindtap="setRole">visitor</button>
+        <button class="asr-chip {{role==='logistics'?'on':''}}" data-role="logistics" bindtap="setRole">
+          {{i18n.roleLogistics}}
+        </button>
+        <button class="asr-chip {{role==='supplier'?'on':''}}" data-role="supplier" bindtap="setRole">
+          {{i18n.roleSupplier}}
+        </button>
+        <button class="asr-chip {{role==='visitor'?'on':''}}" data-role="visitor" bindtap="setRole">
+          {{i18n.roleVisitor}}
+        </button>
       </view>
     </view>
 
     <!-- Published -->
     <view class="asr-card">
-      <text class="asr-label">{{i18n.publishLabel || 'Published documents'}}</text>
+      <view class="asr-row-between">
+        <text class="asr-label">{{i18n.publishLabel}}</text>
 
-      <view wx:if="{{loading}}" class="asr-tip">{{i18n.loading || 'Loading...'}}</view>
+        <view class="asr-header-right">
+          <button
+            wx:if="{{reorderPublish}}"
+            class="asr-header-done"
+            size="mini"
+            bindtap="doneReorderPublish"
+          >
+            {{i18n.done}}
+          </button>
+
+          <button
+            wx:else
+            class="asr-header-more"
+            size="mini"
+            bindtap="openPublishHeaderMore"
+          >
+            ···
+          </button>
+        </view>
+      </view>
+
+      <view wx:if="{{loading}}" class="asr-tip">{{i18n.loading}}</view>
 
       <view wx:else>
-        <view wx:if="{{draftPublish.length===0}}" class="asr-tip">{{i18n.emptyPublish || 'Empty'}}</view>
+        <view wx:if="{{draftPublish.length===0}}" class="asr-tip">{{i18n.emptyPublish}}</view>
 
         <view wx:else class="asr-list">
           <view wx:for="{{draftPublish}}" wx:key="docId" class="asr-item">
@@ -45,28 +73,58 @@
             </view>
 
             <view class="asr-item-right row">
-              <button class="asr-btn-mini" size="mini" data-docid="{{item.docId}}" bindtap="previewPublished">
-                {{i18n.preview || 'Preview'}}
-              </button>
+              <!-- normal mode -->
+              <view wx:if="{{!reorderPublish}}" class="asr-row-actions">
+                <button class="asr-btn-mini" size="mini" data-docid="{{item.docId}}" bindtap="previewPublished">
+                  {{i18n.preview}}
+                </button>
 
-              <button class="asr-btn-more" size="mini" data-docid="{{item.docId}}" bindtap="openPublishMore">
-                ···
-              </button>
+                <button class="asr-btn-more" size="mini" data-docid="{{item.docId}}" bindtap="openPublishMore">
+                  ···
+                </button>
+              </view>
+
+              <!-- reorder mode -->
+              <view wx:else class="asr-reorder-actions">
+                <button
+                  class="asr-btn-move"
+                  size="mini"
+                  data-docid="{{item.docId}}"
+                  data-dir="up"
+                  disabled="{{draftPublish.length<=1}}"
+                  bindtap="movePublishItem"
+                >▲</button>
+                <button
+                  class="asr-btn-move"
+                  size="mini"
+                  data-docid="{{item.docId}}"
+                  data-dir="down"
+                  disabled="{{draftPublish.length<=1}}"
+                  bindtap="movePublishItem"
+                >▼</button>
+              </view>
             </view>
           </view>
         </view>
 
         <view class="asr-actions-row">
-          <button class="asr-action-btn" type="default" disabled="{{!dirty}}" bindtap="resetDraft">
-            {{i18n.reset || 'Reset'}}
+          <button class="asr-action-btn danger-text" type="default" disabled="{{!dirty}}" bindtap="resetDraft">
+            {{i18n.reset}}
           </button>
-          <button class="asr-action-btn primary" type="primary" loading="{{publishing}}" disabled="{{publishing || !dirty}}" bindtap="publish">
-            {{i18n.publish || 'Publish'}}
+
+          <button
+            class="asr-action-btn green"
+            type="default"
+            loading="{{publishing}}"
+            disabled="{{publishing || !dirty}}"
+            bindtap="publish"
+          >
+            {{i18n.publish}}
           </button>
         </view>
 
         <text class="asr-hint" wx:if="{{dirty}}">
-          {{i18n.dirtyHint || 'You have unpublished changes.'}}
+          {{i18n.dirtyHint}}
         </text>
       </view>
     </view>
@@ -74,45 +132,88 @@
     <!-- Documents library -->
     <view class="asr-card">
       <view class="asr-row-between">
-        <text class="asr-label">{{i18n.docsLabel || 'Documents library'}}</text>
+        <text class="asr-label">{{i18n.docsLabel}}</text>
 
-        <view class="asr-arch-toggle">
-          <text class="asr-arch-text">{{i18n.showArchived || 'Show archived'}}</text>
-          <switch checked="{{showArchivedDocs}}" bindchange="onToggleArchivedDocs" />
+        <view class="asr-header-right">
+          <view class="asr-arch-toggle">
+            <text class="asr-arch-text">{{i18n.showArchived}}</text>
+            <switch checked="{{showArchivedDocs}}" bindchange="onToggleArchivedDocs" />
+          </view>
+
+          <button
+            wx:if="{{reorderDocs}}"
+            class="asr-header-done"
+            size="mini"
+            bindtap="doneReorderDocs"
+          >
+            {{i18n.done}}
+          </button>
+
+          <button
+            wx:else
+            class="asr-header-more"
+            size="mini"
+            bindtap="openDocsHeaderMore"
+          >
+            ···
+          </button>
         </view>
       </view>
 
-      <view wx:if="{{docs.length===0}}" class="asr-tip">{{i18n.emptyDocs || 'No documents'}}</view>
+      <view wx:if="{{docs.length===0}}" class="asr-tip">{{i18n.emptyDocs}}</view>
 
       <view wx:else class="asr-list">
         <view wx:for="{{docs}}" wx:key="_id" class="asr-item">
           <view class="asr-item-left">
             <text class="asr-title">{{item.adminTitle}}</text>
             <text class="asr-meta">{{item._id}}</text>
-            <text class="asr-meta" wx:if="{{item.isArchived}}">{{i18n.archived || 'Archived'}}</text>
+            <text class="asr-meta" wx:if="{{item.isArchived}}">{{i18n.archived}}</text>
           </view>
 
           <view class="asr-item-right row">
-            <button
-              class="asr-btn-mini {{item.applied ? 'applied' : ''}}"
-              size="mini"
-              data-docid="{{item._id}}"
-              disabled="{{item.isArchived || item.applied}}"
-              bindtap="toggleApply"
-            >
-              {{item.applied ? (i18n.applied || 'Applied') : (i18n.apply || 'Apply')}}
-            </button>
+            <!-- normal mode -->
+            <view wx:if="{{!reorderDocs}}" class="asr-row-actions">
+              <button
+                class="asr-btn-mini {{item.applied ? 'applied' : ''}}"
+                size="mini"
+                data-docid="{{item._id}}"
+                disabled="{{item.isArchived || item.applied}}"
+                bindtap="toggleApply"
+              >
+                {{item.applied ? i18n.applied : i18n.apply}}
+              </button>
 
-            <button class="asr-btn-more" size="mini" data-docid="{{item._id}}" bindtap="openDocMore">
-              ···
-            </button>
+              <button class="asr-btn-more" size="mini" data-docid="{{item._id}}" bindtap="openDocMore">
+                ···
+              </button>
+            </view>
+
+            <!-- reorder mode -->
+            <view wx:else class="asr-reorder-actions">
+              <button
+                class="asr-btn-move"
+                size="mini"
+                data-docid="{{item._id}}"
+                data-dir="up"
+                disabled="{{docs.length<=1}}"
+                bindtap="moveDocItem"
+              >▲</button>
+              <button
+                class="asr-btn-move"
+                size="mini"
+                data-docid="{{item._id}}"
+                data-dir="down"
+                disabled="{{docs.length<=1}}"
+                bindtap="moveDocItem"
+              >▼</button>
+            </view>
           </view>
         </view>
       </view>
 
       <view class="asr-sep"></view>
 
-      <!-- ✅ centered green add button (no extra label text) -->
+      <!-- centered green add button -->
       <view class="asr-center-row" style="margin-top:14rpx;">
         <button
           wx:if="{{!createDocOpen}}"
@@ -120,7 +221,7 @@
           type="default"
           bindtap="toggleCreateDoc"
         >
-          新增文件庫
+          {{i18n.addDoc}}
         </button>
       </view>
 
@@ -128,13 +229,13 @@
         <input
           class="asr-input"
           value="{{newAdminTitle}}"
-          placeholder="Title"
+          placeholder="{{i18n.titlePh}}"
           bindinput="onNewAdminTitle"
         />
 
         <view class="asr-actions-row">
           <button class="asr-action-btn" bindtap="toggleCreateDoc" disabled="{{creatingDoc}}">
-            {{i18n.cancel || 'Cancel'}}
+            {{i18n.cancel}}
           </button>
           <button
             class="asr-action-btn green"
@@ -143,7 +244,7 @@
             disabled="{{creatingDoc || !createDocCanSubmit}}"
             bindtap="createDoc"
           >
-            {{i18n.createBtn || 'Add'}}
+            {{i18n.createBtn}}
           </button>
         </view>
       </view>
@@ -160,32 +261,52 @@
 
           <!-- admin title -->
           <view class="asr-inline-row">
-            <text class="asr-inline-label">{{i18n.title || 'Title'}}</text>
+            <text class="asr-inline-label">{{i18n.title}}</text>
             <view class="asr-inline-right">
-              <input class="asr-inline-input" value="{{editAdminTitle}}" placeholder="{{i18n.titlePh || 'Title'}}" bindinput="onEditAdminTitle" />
-              <button class="asr-inline-save" size="mini" bindtap="saveAdminTitle">{{i18n.save || 'Save'}}</button>
+              <input class="asr-inline-input" value="{{editAdminTitle}}" placeholder="{{i18n.titlePh}}" bindinput="onEditAdminTitle" />
+              <button class="asr-inline-save" size="mini" bindtap="saveAdminTitle">{{i18n.save}}</button>
             </view>
           </view>
 
           <view class="asr-sep"></view>
 
           <view class="asr-row-between">
-            <text class="asr-label2">{{i18n.versionsLabel || 'Versions'}}</text>
+            <text class="asr-label2">{{i18n.versionsLabel}}</text>
 
-            <view class="asr-arch-toggle">
-              <text class="asr-arch-text">{{i18n.showArchived || 'Show archived'}}</text>
-              <switch checked="{{showArchivedVersions}}" bindchange="onToggleArchivedVersions" />
+            <view class="asr-header-right">
+              <view class="asr-arch-toggle">
+                <text class="asr-arch-text">{{i18n.showArchived}}</text>
+                <switch checked="{{showArchivedVersions}}" bindchange="onToggleArchivedVersions" />
+              </view>
+
+              <button
+                wx:if="{{reorderVersions}}"
+                class="asr-header-done"
+                size="mini"
+                bindtap="doneReorderVersions"
+              >
+                {{i18n.done}}
+              </button>
+
+              <button
+                wx:else
+                class="asr-header-more"
+                size="mini"
+                bindtap="openVersionsHeaderMore"
+              >
+                ···
+              </button>
             </view>
           </view>
 
-          <view wx:if="{{manageVersions.length===0}}" class="asr-tip">{{i18n.empty || 'Empty'}}</view>
+          <view wx:if="{{manageVersions.length===0}}" class="asr-tip">{{i18n.empty}}</view>
 
           <view wx:else class="asr-list">
             <view wx:for="{{manageVersions}}" wx:key="_id" class="asr-item">
               <view class="asr-item-left">
                 <view class="asr-meta-row">
                   <text class="asr-title">{{item.versionName || ('Version ' + item._id)}}</text>
-                  <text class="asr-badge" wx:if="{{item.isArchived}}">{{i18n.archived || 'Archived'}}</text>
+                  <text class="asr-badge" wx:if="{{item.isArchived}}">{{i18n.archived}}</text>
                 </view>
 
                 <text class="asr-meta">{{item._id}}</text>
@@ -194,28 +315,51 @@
               </view>
 
               <view class="asr-item-right row">
-                <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" bindtap="previewVersion">
-                  {{i18n.preview || 'Preview'}}
-                </button>
+                <!-- normal mode -->
+                <view wx:if="{{!reorderVersions}}" class="asr-row-actions">
+                  <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" bindtap="previewVersion">
+                    {{i18n.preview}}
+                  </button>
 
-                <button class="asr-btn-more" size="mini" data-vid="{{item._id}}" bindtap="openVersionMore">
-                  ···
-                </button>
+                  <button class="asr-btn-more" size="mini" data-vid="{{item._id}}" bindtap="openVersionMore">
+                    ···
+                  </button>
+                </view>
+
+                <!-- reorder mode -->
+                <view wx:else class="asr-reorder-actions">
+                  <button
+                    class="asr-btn-move"
+                    size="mini"
+                    data-vid="{{item._id}}"
+                    data-dir="up"
+                    disabled="{{manageVersions.length<=1}}"
+                    bindtap="moveVersionItem"
+                  >▲</button>
+                  <button
+                    class="asr-btn-move"
+                    size="mini"
+                    data-vid="{{item._id}}"
+                    data-dir="down"
+                    disabled="{{manageVersions.length<=1}}"
+                    bindtap="moveVersionItem"
+                  >▼</button>
+                </view>
               </view>
             </view>
           </view>
 
           <view class="asr-sep"></view>
 
-          <!-- ✅ green -->
+          <!-- green -->
           <button class="asr-create green" type="default" bindtap="openCreateVersion">
-            {{i18n.addVersion || 'Add version'}}
+            {{i18n.addVersion}}
           </button>
 
         </view>
 
         <view class="asr-modal-actions">
-          <button class="asr-btn-mini" bindtap="closeManage">{{i18n.close || 'Close'}}</button>
+          <button class="asr-btn-mini" bindtap="closeManage">{{i18n.close}}</button>
         </view>
       </view>
     </view>
@@ -224,15 +368,15 @@
     <view wx:if="{{createVerOpen}}" class="asr-mask top" bindtap="closeCreateVersion">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.addVersion || 'Add version'}}</text>
+          <text class="asr-modal-title">{{i18n.addVersion}}</text>
         </view>
 
         <view class="asr-modal-body">
-          <text class="asr-label2">{{i18n.newVersion || 'Create new version (PDF)'}}</text>
-          <input class="asr-input" value="{{newVersionName}}" placeholder="{{i18n.versionNamePh || 'Version name (optional)'}}" bindinput="onNewVersionName" />
+          <text class="asr-label2">{{i18n.newVersion}}</text>
+          <input class="asr-input" value="{{newVersionName}}" placeholder="{{i18n.versionNamePh}}" bindinput="onNewVersionName" />
 
           <view class="asr-lang-box">
-            <text class="asr-tip">{{i18n.uploadByLang || 'Upload PDFs by language'}}</text>
+            <text class="asr-tip">{{i18n.uploadByLang}}</text>
 
             <view class="asr-lang-list">
               <view wx:for="{{contentLangOptions}}" wx:key="code" class="asr-lang-row">
@@ -243,7 +387,7 @@
                   <input
                     class="asr-lang-title-input"
                     value="{{pickedTitlesByLang[item.code] || ''}}"
-                    placeholder="{{i18n.titlePh || 'Title'}}"
+                    placeholder="{{i18n.titlePh}}"
                     data-lang="{{item.code}}"
                     bindinput="onPickedTitleInput"
                   />
@@ -251,14 +395,14 @@
 
                 <view class="asr-lang-right">
                   <button class="asr-btn-mini" size="mini" data-lang="{{item.code}}" bindtap="pickPdfForLang">
-                    {{i18n.pickPdf || 'Choose PDF'}}
+                    {{i18n.pickPdf}}
                   </button>
                 </view>
               </view>
             </view>
 
             <view wx:if="{{pickedLangSummary.length>0}}" class="asr-picked-box">
-              <text class="asr-tip">{{i18n.pickedFiles || 'Selected files'}}</text>
+              <text class="asr-tip">{{i18n.pickedFiles}}</text>
               <view wx:for="{{pickedLangSummary}}" wx:key="lang" class="asr-picked-row">
                 <text class="asr-picked-left">{{item.label}} ({{item.lang}})</text>
                 <text class="asr-picked-right">{{item.fileName}}</text>
@@ -266,7 +410,7 @@
             </view>
 
             <view wx:if="{{pickedLangCount>1}}" class="asr-default-box">
-              <text class="asr-tip">{{i18n.defaultLang || 'Default language'}}</text>
+              <text class="asr-tip">{{i18n.defaultLang}}</text>
               <picker mode="selector" range="{{defaultLangPickerLabels}}" value="{{defaultLangPickerIndex}}" bindchange="onDefaultLangPick">
                 <view class="asr-picker">
                   <text>{{defaultLangPickerLabels[defaultLangPickerIndex] || ''}}</text>
@@ -275,19 +419,19 @@
             </view>
 
             <text class="asr-tip" wx:if="{{pickedLangCount===1}}">
-              {{i18n.firstAsDefaultHint || 'The first uploaded file becomes default language.'}}
+              {{i18n.firstAsDefaultHint}}
             </text>
           </view>
 
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeCreateVersion">{{i18n.close || 'Close'}}</button>
+            <button class="asr-action-btn" bindtap="closeCreateVersion">{{i18n.close}}</button>
             <button class="asr-action-btn green" type="default" loading="{{creatingVer}}" disabled="{{creatingVer || !createVerCanSubmit}}" bindtap="createVersionMultiLang">
-              {{i18n.createBtn || 'Add'}}
+              {{i18n.createBtn}}
             </button>
           </view>
 
           <text class="asr-tip" wx:if="{{!createVerCanSubmit}}">
-            {{i18n.addVerHint || 'Choose at least one PDF and fill the title for uploaded languages.'}}
+            {{i18n.addVerHint}}
           </text>
         </view>
       </view>
@@ -297,22 +441,21 @@
     <view wx:if="{{editVerOpen}}" class="asr-mask" bindtap="closeEditVer">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.editVersionFiles || 'Edit version files'}}</text>
+          <text class="asr-modal-title">{{i18n.editVersionFiles}}</text>
         </view>
 
         <view class="asr-modal-body">
-          <!-- ✅ Doc title (same line, different font) -->
           <view class="asr-docline">
-            <text class="asr-docline-k">{{i18n.docTitle || 'Doc title'}}</text>
+            <text class="asr-docline-k">{{i18n.docTitle}}</text>
             <text class="asr-docline-v">{{editVerTitle}}</text>
           </view>
-          <text class="asr-tip">{{editVerVersionId}}</text>
+          <text class="asr-tip">{{editVerVersionIdText}}</text>
 
           <view class="asr-sep"></view>
 
           <view class="asr-row-between">
-            <text class="asr-label2">{{i18n.filesByLang || 'Files by language'}}</text>
-            <text class="asr-tip">{{i18n.defaultLang || 'Default language'}}: {{editVerDefaultLabel}}</text>
+            <text class="asr-label2">{{i18n.filesByLang}}</text>
+            <text class="asr-tip">{{i18n.defaultLang}}: {{editVerDefaultLabel}}</text>
           </view>
 
           <view class="asr-list">
@@ -320,13 +463,12 @@
               <view class="asr-item-left">
                 <view class="asr-meta-row">
                   <text class="asr-title">{{item.label}} ({{item.lang}})</text>
-                  <text class="asr-badge on" wx:if="{{item.isDefault}}">{{i18n.default || 'Default'}}</text>
-                  <text class="asr-badge" wx:if="{{!item.hasFile}}">{{i18n.empty || 'Empty'}}</text>
+                  <text class="asr-badge on" wx:if="{{item.isDefault}}">{{i18n.default}}</text>
+                  <text class="asr-badge" wx:if="{{!item.hasFile}}">{{i18n.empty}}</text>
                 </view>
 
-                <!-- ✅ Doc title same line -->
                 <view class="asr-docline" wx:if="{{item.title}}">
-                  <text class="asr-docline-k">{{i18n.docTitle || 'Doc title'}}</text>
+                  <text class="asr-docline-k">{{i18n.docTitle}}</text>
                   <text class="asr-docline-v">{{item.title}}</text>
                 </view>
 
@@ -336,7 +478,7 @@
 
               <view class="asr-item-right row">
                 <button class="asr-btn-mini" size="mini" data-lang="{{item.lang}}" bindtap="editVerPreviewLang" disabled="{{!item.hasFile}}">
-                  {{i18n.preview || 'Preview'}}
+                  {{i18n.preview}}
                 </button>
 
                 <button class="asr-btn-more" size="mini" data-lang="{{item.lang}}" bindtap="openEditVerMore">
@@ -347,12 +489,12 @@
           </view>
 
           <text class="asr-tip" wx:if="{{editVerOnlyOneFile}}">
-            {{i18n.onlyOneFileHint || 'Only one language file left. Delete is disabled. You can archive the version instead.'}}
+            {{i18n.onlyOneFileHint}}
           </text>
         </view>
 
         <view class="asr-modal-actions">
-          <button class="asr-btn-mini" bindtap="closeEditVer">{{i18n.close || 'Close'}}</button>
+          <button class="asr-btn-mini" bindtap="closeEditVer">{{i18n.close}}</button>
         </view>
       </view>
     </view>
@@ -360,37 +502,61 @@
     <!-- Publish more -->
     <view wx:if="{{publishMoreOpen}}" class="asr-mask" bindtap="closePublishMore">
       <view class="asr-sheet" catchtap="noop">
-        <button class="asr-sheet-btn" data-act="remove" bindtap="onPublishMoreAct">{{i18n.remove || 'Remove'}}</button>
-        <button class="asr-sheet-btn" data-act="versions" bindtap="onPublishMoreAct">{{i18n.versions || 'Versions'}}</button>
-        <button class="asr-sheet-cancel" bindtap="closePublishMore">{{i18n.cancel || 'Cancel'}}</button>
+        <button class="asr-sheet-btn" data-act="withdraw" bindtap="onPublishMoreAct">{{i18n.withdraw}}</button>
+        <button class="asr-sheet-btn" data-act="versions" bindtap="onPublishMoreAct">{{i18n.versions}}</button>
+        <button class="asr-sheet-cancel" bindtap="closePublishMore">{{i18n.cancel}}</button>
       </view>
     </view>
 
     <!-- Doc more -->
     <view wx:if="{{docMoreOpen}}" class="asr-mask" bindtap="closeDocMore">
       <view class="asr-sheet" catchtap="noop">
-        <button class="asr-sheet-btn" data-act="manage" bindtap="onDocMoreAct">{{i18n.manage || 'Manage'}}</button>
+        <button class="asr-sheet-btn" data-act="manage" bindtap="onDocMoreAct">{{i18n.manage}}</button>
         <button class="asr-sheet-btn danger" data-act="archive" bindtap="onDocMoreAct" disabled="{{docMoreArchiveDisabled}}">
           {{docMoreArchiveText}}
         </button>
 
-        <text class="asr-tip" wx:if="{{docMoreArchiveDisabled}}">{{i18n.cantArchiveAppliedDoc || 'Cannot archive while applied in Published documents.'}}</text>
-        <button class="asr-sheet-cancel" bindtap="closeDocMore">{{i18n.cancel || 'Cancel'}}</button>
+        <text class="asr-tip" wx:if="{{docMoreArchiveDisabled}}">{{i18n.cantArchiveAppliedDoc}}</text>
+        <button class="asr-sheet-cancel" bindtap="closeDocMore">{{i18n.cancel}}</button>
       </view>
     </view>
 
     <!-- Version more -->
     <view wx:if="{{verMoreOpen}}" class="asr-mask" bindtap="closeVerMore">
       <view class="asr-sheet" catchtap="noop">
-        <button class="asr-sheet-btn" data-act="rename" bindtap="onVerMoreAct">{{i18n.renameVersion || 'Rename version'}}</button>
+        <button class="asr-sheet-btn" data-act="rename" bindtap="onVerMoreAct">{{i18n.renameVersion}}</button>
         <button class="asr-sheet-btn" data-act="editFiles" bindtap="onVerMoreAct">
-          {{i18n.editVersionFiles || 'Edit version files'}}
+          {{i18n.editVersionFiles}}
         </button>
         <button class="asr-sheet-btn danger" data-act="archive" bindtap="onVerMoreAct" disabled="{{verMoreArchiveDisabled}}">
-          {{i18n.archive || 'Archive'}}
+          {{i18n.archive}}
         </button>
-        <text class="asr-tip" wx:if="{{verMoreArchiveDisabled}}">{{i18n.cantArchiveSelectedVersion || 'Cannot archive the selected published version.'}}</text>
-        <button class="asr-sheet-cancel" bindtap="closeVerMore">{{i18n.cancel || 'Cancel'}}</button>
+        <text class="asr-tip" wx:if="{{verMoreArchiveDisabled}}">{{i18n.cantArchiveSelectedVersion}}</text>
+        <button class="asr-sheet-cancel" bindtap="closeVerMore">{{i18n.cancel}}</button>
+      </view>
+    </view>
+
+    <!-- ✅ Published header more -->
+    <view wx:if="{{publishHeaderMoreOpen}}" class="asr-mask" bindtap="closePublishHeaderMore">
+      <view class="asr-sheet" catchtap="noop">
+        <button class="asr-sheet-btn" bindtap="startReorderPublish">{{i18n.adjustOrder}}</button>
+        <button class="asr-sheet-cancel" bindtap="closePublishHeaderMore">{{i18n.cancel}}</button>
+      </view>
+    </view>
+
+    <!-- ✅ Docs header more -->
+    <view wx:if="{{docsHeaderMoreOpen}}" class="asr-mask" bindtap="closeDocsHeaderMore">
+      <view class="asr-sheet" catchtap="noop">
+        <button class="asr-sheet-btn" bindtap="startReorderDocs">{{i18n.adjustOrder}}</button>
+        <button class="asr-sheet-cancel" bindtap="closeDocsHeaderMore">{{i18n.cancel}}</button>
+      </view>
+    </view>
+
+    <!-- ✅ Versions header more (manage modal) -->
+    <view wx:if="{{versionsHeaderMoreOpen}}" class="asr-mask top" bindtap="closeVersionsHeaderMore">
+      <view class="asr-sheet" catchtap="noop">
+        <button class="asr-sheet-btn" bindtap="startReorderVersions">{{i18n.adjustOrder}}</button>
+        <button class="asr-sheet-cancel" bindtap="closeVersionsHeaderMore">{{i18n.cancel}}</button>
       </view>
     </view>
 
@@ -398,22 +564,22 @@
     <view wx:if="{{editVerMoreOpen}}" class="asr-mask" bindtap="closeEditVerMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" data-act="replace" bindtap="onEditVerMoreAct">
-          {{editVerMoreHasFile ? (i18n.replace || 'Replace') : (i18n.upload || 'Upload')}}
+          {{editVerMoreHasFile ? i18n.replace : i18n.upload}}
         </button>
 
         <button class="asr-sheet-btn" data-act="setDefault" bindtap="onEditVerMoreAct" disabled="{{!editVerMoreCanSetDefault}}">
-          {{i18n.setDefault || 'Set default'}}
+          {{i18n.setDefault}}
         </button>
 
         <button class="asr-sheet-btn" data-act="editTitle" bindtap="onEditVerMoreAct">
-          {{i18n.editTitle || 'Edit title'}}
+          {{i18n.editTitle}}
         </button>
 
         <button class="asr-sheet-btn danger" data-act="delete" bindtap="onEditVerMoreAct" disabled="{{!editVerMoreCanDelete}}">
-          {{i18n.delete || 'Delete'}}
+          {{i18n.delete}}
         </button>
 
-        <button class="asr-sheet-cancel" bindtap="closeEditVerMore">{{i18n.cancel || 'Cancel'}}</button>
+        <button class="asr-sheet-cancel" bindtap="closeEditVerMore">{{i18n.cancel}}</button>
       </view>
     </view>
 
@@ -421,14 +587,14 @@
     <view wx:if="{{renameOpen}}" class="asr-mask" bindtap="closeRename">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.renameVersion || 'Rename version'}}</text>
+          <text class="asr-modal-title">{{i18n.renameVersion}}</text>
         </view>
         <view class="asr-modal-body">
-          <input class="asr-input" value="{{renameValue}}" placeholder="{{i18n.versionNamePh || 'Version name'}}" bindinput="onRenameInput" />
+          <input class="asr-input" value="{{renameValue}}" placeholder="{{i18n.versionNamePh2}}" bindinput="onRenameInput" />
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeRename">{{i18n.cancel || 'Cancel'}}</button>
+            <button class="asr-action-btn" bindtap="closeRename">{{i18n.cancel}}</button>
             <button class="asr-action-btn primary" type="primary" loading="{{renaming}}" disabled="{{renaming}}" bindtap="confirmRename">
-              {{i18n.save || 'Save'}}
+              {{i18n.save}}
             </button>
           </view>
         </view>
@@ -439,13 +605,13 @@
     <view wx:if="{{chooseVerOpen}}" class="asr-mask" bindtap="closeChooseVer">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.chooseVersion || 'Choose version'}}</text>
+          <text class="asr-modal-title">{{i18n.chooseVersion}}</text>
         </view>
         <view class="asr-modal-body">
           <view class="asr-row-between">
             <text class="asr-tip">{{chooseVerDocTitle}}</text>
             <view class="asr-arch-toggle">
-              <text class="asr-arch-text">{{i18n.showArchived || 'Show archived'}}</text>
+              <text class="asr-arch-text">{{i18n.showArchived}}</text>
               <switch checked="{{chooseVerShowArchived}}" bindchange="onToggleChooseVerArchived" />
             </view>
           </view>
@@ -455,8 +621,8 @@
               <view class="asr-item-left">
                 <view class="asr-meta-row">
                   <text class="asr-title">{{item.versionName || ('Version ' + item._id)}}</text>
-                  <text class="asr-badge" wx:if="{{item.isArchived}}">{{i18n.archived || 'Archived'}}</text>
-                  <text class="asr-badge on" wx:if="{{item._id===chooseVerSelectedId}}">{{i18n.selected || 'Selected'}}</text>
+                  <text class="asr-badge" wx:if="{{item.isArchived}}">{{i18n.archived}}</text>
+                  <text class="asr-badge on" wx:if="{{item._id===chooseVerSelectedId}}">{{i18n.selected}}</text>
                 </view>
                 <text class="asr-meta">{{item._id}}</text>
                 <text class="asr-meta">{{item.createdAtText}}</text>
@@ -464,16 +630,16 @@
               </view>
 
               <view class="asr-item-right row">
-                <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" bindtap="previewChooseVer">{{i18n.preview || 'Preview'}}</button>
+                <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" bindtap="previewChooseVer">{{i18n.preview}}</button>
                 <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" disabled="{{item.isArchived}}" bindtap="selectChooseVer">
-                  {{i18n.useThis || 'Use'}}
+                  {{i18n.useThis}}
                 </button>
               </view>
             </view>
           </view>
 
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeChooseVer">{{i18n.close || 'Close'}}</button>
+            <button class="asr-action-btn" bindtap="closeChooseVer">{{i18n.close}}</button>
           </view>
         </view>
       </view>
@@ -483,7 +649,7 @@
     <view wx:if="{{langPickOpen}}" class="asr-mask top" bindtap="closeLangPick">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.chooseLang || 'Choose language'}}</text>
+          <text class="asr-modal-title">{{i18n.chooseLang}}</text>
         </view>
         <view class="asr-modal-body">
           <view class="asr-list">
@@ -491,22 +657,21 @@
               <view class="asr-item-left">
                 <text class="asr-title">{{item.label}} ({{item.code}})</text>
 
-                <!-- ✅ Doc title same line -->
                 <view class="asr-docline" wx:if="{{item.title}}">
-                  <text class="asr-docline-k">{{i18n.docTitle || 'Doc title'}}</text>
+                  <text class="asr-docline-k">{{i18n.docTitle}}</text>
                   <text class="asr-docline-v">{{item.title}}</text>
                 </view>
               </view>
               <view class="asr-item-right row">
                 <button class="asr-btn-mini" size="mini" data-lang="{{item.code}}" bindtap="confirmLangPick">
-                  {{i18n.choose || 'Choose'}}
+                  {{i18n.choose}}
                 </button>
               </view>
             </view>
           </view>
         </view>
         <view class="asr-modal-actions">
-          <button class="asr-btn-mini" bindtap="closeLangPick">{{i18n.cancel || 'Cancel'}}</button>
+          <button class="asr-btn-mini" bindtap="closeLangPick">{{i18n.cancel}}</button>
         </view>
       </view>
     </view>
@@ -515,15 +680,15 @@
     <view wx:if="{{editLangTitleOpen}}" class="asr-mask top" bindtap="closeEditLangTitle">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">
-          <text class="asr-modal-title">{{i18n.editTitle || 'Edit title'}}</text>
+          <text class="asr-modal-title">{{i18n.editTitle}}</text>
         </view>
         <view class="asr-modal-body">
           <text class="asr-tip">{{editLangTitleLabel}}</text>
-          <input class="asr-input" value="{{editLangTitleValue}}" placeholder="{{i18n.titlePh || 'Title'}}" bindinput="onEditLangTitleInput" />
+          <input class="asr-input" value="{{editLangTitleValue}}" placeholder="{{i18n.titlePh}}" bindinput="onEditLangTitleInput" />
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeEditLangTitle">{{i18n.cancel || 'Cancel'}}</button>
+            <button class="asr-action-btn" bindtap="closeEditLangTitle">{{i18n.cancel}}</button>
             <button class="asr-action-btn primary" type="primary" loading="{{editLangTitleSaving}}" disabled="{{editLangTitleSaving}}" bindtap="saveEditLangTitle">
-              {{i18n.save || 'Save'}}
+              {{i18n.save}}
             </button>
           </view>
         </view>
