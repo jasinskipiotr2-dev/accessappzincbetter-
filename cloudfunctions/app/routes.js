@@ -24,14 +24,21 @@ module.exports = {
   safetySubmit: safety.safetySubmit,
   safetyGet: safety.safetyGet,
 
-  // ✅ Safety (admin)
-  adminSafetyRulesList: safety.adminSafetyRulesList,
-  adminSafetyRulesCreate: safety.adminSafetyRulesCreate,
-  adminSafetyRulesPublish: safety.adminSafetyRulesPublish,
-  adminSafetyRulesGet: safety.adminSafetyRulesGet,
-  adminSafetyRulesRenameTitle: safety.adminSafetyRulesRenameTitle,
-  adminSafetyRulesSetArchived: safety.adminSafetyRulesSetArchived,
-  adminSafetyRulesImportFromRole: safety.adminSafetyRulesImportFromRole,
+  // Safety (admin)
+  adminSafetyDocsList: safety.adminSafetyDocsList,
+  adminSafetyDocCreate: safety.adminSafetyDocCreate,
+  adminSafetyDocRenameTitle: safety.adminSafetyDocRenameTitle,
+  adminSafetyDocSetArchived: safety.adminSafetyDocSetArchived,
+  adminSafetyDocVersionCreate: safety.adminSafetyDocVersionCreate,
+  adminSafetyDocVersionSetArchived: safety.adminSafetyDocVersionSetArchived,
+  adminSafetyDocVersionRename: safety.adminSafetyDocVersionRename,
+  adminSafetyDocVersionRenameName: safety.adminSafetyDocVersionRename,
+  adminSafetyDocVersionUpsertLangFile: safety.adminSafetyDocVersionUpsertLangFile,
+  adminSafetyDocVersionSetDefaultLang: safety.adminSafetyDocVersionSetDefaultLang,
+  adminSafetyDocVersionDeleteLangFile: safety.adminSafetyDocVersionDeleteLangFile,
+  adminSafetyDocVersionSetTitleByLang: safety.adminSafetyDocVersionSetTitleByLang,
+  adminSafetyLangOptionsGet: safety.adminSafetyLangOptionsGet,
+  adminSafetyDocsPublishSet: safety.adminSafetyDocsPublishSet,
 
   // Events (user)
   eventCreate: eventsUser.eventCreate,
