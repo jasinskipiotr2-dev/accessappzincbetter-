@@ -45,7 +45,6 @@ Page({
     const i18n = buildI18n("admin_home");
 
     try {
-      // ✅ Force refresh auth every time entering admin_home
       const auth = await callFunction({ name: "authLogin", data: {} });
       wx.setStorageSync("auth", auth);
       syncAuthToGlobal(auth);
@@ -65,7 +64,6 @@ Page({
         isSeniorPlus: isSeniorPlus(role)
       });
     } catch (e) {
-      // fallback to storage if authLogin fails
       const auth = wx.getStorageSync("auth");
       if (!auth || !auth.isAdmin) {
         wx.redirectTo({ url: "/pages/login/login" });
@@ -106,7 +104,6 @@ Page({
     const key = e.currentTarget.dataset.key;
     const i18n = this.data.i18n || {};
 
-    // ✅ always read latest auth from storage at click time
     const auth = wx.getStorageSync("auth");
     if (!auth || !auth.isAdmin) {
       wx.redirectTo({ url: "/pages/login/login" });
@@ -124,7 +121,8 @@ Page({
 
     const routes = {
       review: "/pages/admin_event_center/admin_event_center",
-      visitor: "/pages/admin_visitor/admin_visitor",
+      // ✅ renamed module
+      visitor: "/pages/admin_visitor_analytics/admin_visitor_analytics",
       docs: "/pages/admin_docs/admin_docs",
       audit: "/pages/admin_audit/admin_audit",
       manage: "/pages/admin_manage/admin_manage"

@@ -1,0 +1,171 @@
+<!-- miniprogram/pages/admin_visitor_analytics/admin_visitor_analytics.wxml -->
+<view class="ava-page" bindtap="onBgTap">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_home/admin_home"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="ava-spacer"></view>
+
+  <view class="ava-content">
+    <!-- Filters -->
+    <view class="card" catchtap="noop">
+      <view class="row filters-hd">
+        <text class="h1">{{i18n.filtersTitle}}</text>
+        <button class="btn ghost btn-reset" bindtap="onReset">{{i18n.reset}}</button>
+      </view>
+
+      <view class="filters">
+        <!-- Range -->
+        <view class="f">
+          <text class="k">{{i18n.range}}</text>
+          <view class="picker picker-dd" bindtap="toggleDd" data-key="range">
+            <text class="picker-t">{{rangeOptions[rangeIdx].label}}</text>
+            <text class="chev {{ddOpen==='range'?'up':''}}">▾</text>
+          </view>
+
+          <view wx:if="{{ddOpen==='range'}}" class="dd" catchtap="noop">
+            <block wx:for="{{rangeOptions}}" wx:key="key">
+              <view class="dd-item {{index===rangeIdx?'on':''}}" bindtap="pickDd" data-key="range" data-idx="{{index}}">
+                {{item.label}}
+              </view>
+            </block>
+          </view>
+        </view>
+
+        <!-- Role -->
+        <view class="f">
+          <text class="k">{{i18n.role}}</text>
+          <view class="picker picker-dd" bindtap="toggleDd" data-key="role">
+            <text class="picker-t">{{roleOptions[roleIdx].label}}</text>
+            <text class="chev {{ddOpen==='role'?'up':''}}">▾</text>
+          </view>
+
+          <view wx:if="{{ddOpen==='role'}}" class="dd" catchtap="noop">
+            <block wx:for="{{roleOptions}}" wx:key="key">
+              <view class="dd-item {{index===roleIdx?'on':''}}" bindtap="pickDd" data-key="role" data-idx="{{index}}">
+                {{item.label}}
+              </view>
+            </block>
+          </view>
+        </view>
+
+        <!-- Status -->
+        <view class="f">
+          <text class="k">{{i18n.status}}</text>
+          <view class="picker picker-dd" bindtap="toggleDd" data-key="status">
+            <text class="picker-t">{{statusOptions[statusIdx].label}}</text>
+            <text class="chev {{ddOpen==='status'?'up':''}}">▾</text>
+          </view>
+
+          <view wx:if="{{ddOpen==='status'}}" class="dd" catchtap="noop">
+            <block wx:for="{{statusOptions}}" wx:key="key">
+              <view class="dd-item {{index===statusIdx?'on':''}}" bindtap="pickDd" data-key="status" data-idx="{{index}}">
+                {{item.label}}
+              </view>
+            </block>
+          </view>
+        </view>
+      </view>
+
+      <view class="search">
+        <image class="sicon" src="/assets/icons/search.png" mode="aspectFit" />
+        <input
+          class="sin"
+          value="{{keyword}}"
+          placeholder="{{i18n.keywordPh}}"
+          placeholder-class="ph"
+          bindinput="onKeywordInput"
+          confirm-type="search"
+          bindconfirm="onSearch"
+        />
+        <button class="btn btn-search" bindtap="onSearch">{{i18n.search}}</button>
+      </view>
+
+      <view class="hint">{{i18n.filtersHint}}</view>
+    </view>
+
+    <!-- KPI -->
+    <view class="kpis">
+      <view class="kpi">
+        <text class="kpi-k">{{i18n.kpiTotal}}</text>
+        <text class="kpi-v">{{kpi.total}}</text>
+      </view>
+      <view class="kpi">
+        <text class="kpi-k">{{i18n.kpiApproved}}</text>
+        <text class="kpi-v">{{kpi.approved}}</text>
+      </view>
+      <view class="kpi">
+        <text class="kpi-k">{{i18n.kpiRejected}}</text>
+        <text class="kpi-v">{{kpi.rejected}}</text>
+      </view>
+      <view class="kpi">
+        <text class="kpi-k">{{i18n.kpiAlerts}}</text>
+        <text class="kpi-v">{{kpi.alerts}}</text>
+      </view>
+    </view>
+
+    <!-- List -->
+    <view class="section">
+      <view class="section-hd">
+        <text class="section-title">{{i18n.listTitle}}</text>
+        <text class="muted">{{i18n.listSub}} {{itemsTotal}}</text>
+      </view>
+
+      <view wx:if="{{loading && items.length===0}}" class="muted">{{i18n.loading}}</view>
+      <view wx:elif="{{!loading && items.length === 0}}" class="muted">{{i18n.empty}}</view>
+
+      <view wx:else>
+        <block wx:for="{{items}}" wx:key="personKey">
+          <view class="card tappable" bindtap="openDetail" data-personkey="{{item.personKey}}">
+            <view class="row space">
+              <view class="title-wrap">
+                <text class="h2">{{item.personName}}</text>
+                <text wx:if="{{item.badge}}" class="pill {{item.badgeClass}}">{{item.badge}}</text>
+              </view>
+              <text class="muted">{{item.lastSeenText}}</text>
+            </view>
+
+            <view class="kv">
+              <text class="k">{{i18n.personKey}}</text>
+              <text class="v mono">{{item.personKey}}</text>
+            </view>
+
+            <view class="kv">
+              <text class="k">{{i18n.plate}}</text>
+              <text class="v">{{item.plateNumber}}</text>
+            </view>
+
+            <view class="row">
+              <view class="mini">
+                <text class="mini-k">{{i18n.count}}</text>
+                <text class="mini-v">{{item.total}}</text>
+              </view>
+              <view class="mini">
+                <text class="mini-k">{{i18n.approvedCount}}</text>
+                <text class="mini-v">{{item.approved}}</text>
+              </view>
+              <view class="mini">
+                <text class="mini-k">{{i18n.rejectedCount}}</text>
+                <text class="mini-v">{{item.rejected}}</text>
+              </view>
+            </view>
+
+            <view wx:if="{{item.listStatus}}" class="hint">
+              {{i18n.listStatus}} {{item.listStatus}}
+              <text wx:if="{{item.listReason}}"> · {{item.listReason}}</text>
+            </view>
+          </view>
+        </block>
+
+        <view class="moreline" wx:if="{{loadingMore}}">{{i18n.loadingMore}}</view>
+        <view class="moreline" wx:elif="{{hasMore}}">{{i18n.loadMore}}</view>
+        <view class="moreline" wx:else>{{i18n.noMore}}</view>
+      </view>
+    </view>
+  </view>
+</view>

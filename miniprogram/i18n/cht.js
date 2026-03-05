@@ -723,5 +723,109 @@ module.exports = {
     toastArchived: "已封存",
     toastUnarchived: "已取消封存",
     toastOpFail: "操作失敗"
+  },
+
+  adminVisitorAnalytics: {
+    topBarTitle: "訪客統計",
+    filtersTitle: "篩選",
+    filtersHint: "可用姓名 車牌 person key 搜尋",
+    reset: "重置",
+
+    range: "區間",
+    rangeToday: "今天",
+    range7d: "近7天",
+    range30d: "近30天",
+    rangeAll: "不限",
+
+    role: "身分",
+    roleVisitor: "訪客",
+    roleSupplier: "供應商",
+    roleLogistics: "物流",
+    roleAll: "全部",
+
+    status: "狀態",
+    statusAll: "全部",
+    statusApproved: "已允許",
+    statusRejected: "已拒絕",
+    statusPending: "待處理",
+
+    keywordPh: "姓名 車牌 key",
+    search: "搜尋",
+
+    kpiTotal: "事件數",
+    kpiApproved: "允許",
+    kpiRejected: "拒絕",
+    kpiAlerts: "警示",
+
+    listTitle: "人員列表",
+    listSub: "數量",
+    loading: "載入中",
+    empty: "沒有資料",
+
+    personKey: "人員鍵",
+    plate: "車牌",
+    count: "次數",
+    approvedCount: "允許",
+    rejectedCount: "拒絕",
+
+    listStatus: "名單",
+    badgeBlack: "黑名單",
+    badgeWhite: "白名單",
+
+    unknownName: "未知",
+    unknownPlate: "無車牌",
+    never: "-",
+    loadFail: "載入失敗",
+    loadMore: "載入更多",
+    loadingMore: "載入中",
+    noMore: "沒有更多"
+  },
+
+  adminVisitorAnalyticsDetail: {
+    topBarTitle: "訪客詳情",
+    loading: "載入中",
+    notFound: "查無資料",
+
+    personKey: "人員鍵",
+    plate: "車牌",
+    lastSeen: "最近出現",
+    listStatus: "名單",
+
+    setWhite: "加入白名單",
+    setBlack: "加入黑名單",
+    clearList: "清除",
+    reasonTitle: "原因",
+    reasonPh: "可選",
+    processing: "處理中",
+    toastSuccess: "完成",
+    toastFail: "失敗",
+
+    badgeBlack: "黑名單",
+    badgeWhite: "白名單",
+
+    role: "身分",
+
+    actionCount: "操作次數",
+    lastAction: "最近操作",
+    showMore: "顯示更多",
+    showLess: "顯示較少",
+  
+    loadingMore: "載入中",
+    loadMore: "載入更多",
+    noMore: "沒有更多",
+
+    historyTitle: "歷史",
+    totalByUser: "按人次數",
+    totalByPlate: "按車牌次數",
+    rejectedCount: "拒絕次數",
+    noAuditTrail: "沒有稽核紀錄",
+
+    eventsTitle: "近期事件",
+    noEvents: "沒有事件",
+    eventId: "事件ID",
+
+    unknownName: "未知",
+    unknownPlate: "無車牌",
+    never: "-"
   }
 };

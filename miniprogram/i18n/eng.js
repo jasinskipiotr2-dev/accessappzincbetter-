@@ -728,5 +728,109 @@ module.exports = {
     toastArchived: "Archived",
     toastUnarchived: "Unarchived",
     toastOpFail: "Operation failed"
+  },
+
+  adminVisitorAnalytics: {
+    topBarTitle: "Visitor analytics",
+    filtersTitle: "Filters",
+    filtersHint: "Search by name / plate / person key.",
+    reset: "Reset",
+
+    range: "Range",
+    rangeToday: "Today",
+    range7d: "Last 7 days",
+    range30d: "Last 30 days",
+    rangeAll: "All",
+
+    role: "Role",
+    roleVisitor: "Visitor",
+    roleSupplier: "Supplier",
+    roleLogistics: "Logistics",
+    roleAll: "All",
+
+    status: "Status",
+    statusAll: "All",
+    statusApproved: "Approved",
+    statusRejected: "Rejected",
+    statusPending: "Pending",
+
+    keywordPh: "Name / plate / key",
+    search: "Search",
+
+    kpiTotal: "Events",
+    kpiApproved: "Approved",
+    kpiRejected: "Rejected",
+    kpiAlerts: "Alerts",
+
+    listTitle: "People",
+    listSub: "Count",
+    loading: "Loading...",
+    empty: "No data",
+
+    personKey: "Person key",
+    plate: "Plate",
+    count: "Total",
+    approvedCount: "Approved",
+    rejectedCount: "Rejected",
+
+    listStatus: "List",
+    badgeBlack: "BLACK",
+    badgeWhite: "WHITE",
+
+    unknownName: "Unknown",
+    unknownPlate: "No plate",
+    never: "-",
+    loadFail: "Load failed",
+    loadMore: "Load more",
+    loadingMore: "Loading...",
+    noMore: "No more"
+  },
+
+  adminVisitorAnalyticsDetail: {
+    topBarTitle: "Visitor detail",
+    loading: "Loading...",
+    notFound: "Not found",
+
+    personKey: "Person key",
+    plate: "Plate",
+    lastSeen: "Last seen",
+    listStatus: "List",
+
+    setWhite: "Whitelist",
+    setBlack: "Blacklist",
+    clearList: "Clear",
+    reasonTitle: "Reason",
+    reasonPh: "Optional",
+    processing: "Processing...",
+    toastSuccess: "Done",
+    toastFail: "Failed",
+
+    badgeBlack: "BLACK",
+    badgeWhite: "WHITE",
+
+    role: "Role",
+
+    actionCount: "Actions",
+    lastAction: "Latest action",
+    showMore: "Show more",
+    showLess: "Show less",
+  
+    loadingMore: "Loading...",
+    loadMore: "Load more",
+    noMore: "No more",
+
+    historyTitle: "History",
+    totalByUser: "Total by person",
+    totalByPlate: "Total by plate",
+    rejectedCount: "Rejected count",
+    noAuditTrail: "No audit trail",
+
+    eventsTitle: "Recent events",
+    noEvents: "No events",
+    eventId: "Event ID",
+
+    unknownName: "Unknown",
+    unknownPlate: "No plate",
+    never: "-"
   }
 };

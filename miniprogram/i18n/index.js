@@ -87,6 +87,8 @@ function buildI18n(namespace) {
     namespace === "admin_manage" ? "adminManage" :
     namespace === "admin_docs" ? "adminDocs" :
     namespace === "admin_safety_rules" ? "adminSafetyRules" :
+    namespace === "admin_visitor_analytics" ? "adminVisitorAnalytics" :
+    namespace === "admin_visitor_analytics_detail" ? "adminVisitorAnalyticsDetail" :
     namespace;
 
   switch (ns) {
@@ -850,6 +852,112 @@ function buildI18n(namespace) {
         toastArchived: t("adminSafetyRules.toastArchived"),
         toastUnarchived: t("adminSafetyRules.toastUnarchived"),
         toastOpFail: t("adminSafetyRules.toastOpFail")
+      };
+
+    case "adminVisitorAnalytics":
+      return {
+        topBarTitle: t("adminVisitorAnalytics.topBarTitle"),
+        filtersTitle: t("adminVisitorAnalytics.filtersTitle"),
+        filtersHint: t("adminVisitorAnalytics.filtersHint"),
+        reset: t("adminVisitorAnalytics.reset"),
+
+        range: t("adminVisitorAnalytics.range"),
+        rangeToday: t("adminVisitorAnalytics.rangeToday"),
+        range7d: t("adminVisitorAnalytics.range7d"),
+        range30d: t("adminVisitorAnalytics.range30d"),
+        rangeAll: t("adminVisitorAnalytics.rangeAll"),
+
+        role: t("adminVisitorAnalytics.role"),
+        roleVisitor: t("adminVisitorAnalytics.roleVisitor"),
+        roleSupplier: t("adminVisitorAnalytics.roleSupplier"),
+        roleLogistics: t("adminVisitorAnalytics.roleLogistics"),
+        roleAll: t("adminVisitorAnalytics.roleAll"),
+
+        status: t("adminVisitorAnalytics.status"),
+        statusAll: t("adminVisitorAnalytics.statusAll"),
+        statusApproved: t("adminVisitorAnalytics.statusApproved"),
+        statusRejected: t("adminVisitorAnalytics.statusRejected"),
+        statusPending: t("adminVisitorAnalytics.statusPending"),
+
+        keywordPh: t("adminVisitorAnalytics.keywordPh"),
+        search: t("adminVisitorAnalytics.search"),
+
+        kpiTotal: t("adminVisitorAnalytics.kpiTotal"),
+        kpiApproved: t("adminVisitorAnalytics.kpiApproved"),
+        kpiRejected: t("adminVisitorAnalytics.kpiRejected"),
+        kpiAlerts: t("adminVisitorAnalytics.kpiAlerts"),
+
+        listTitle: t("adminVisitorAnalytics.listTitle"),
+        listSub: t("adminVisitorAnalytics.listSub"),
+        loading: t("adminVisitorAnalytics.loading"),
+        empty: t("adminVisitorAnalytics.empty"),
+
+        personKey: t("adminVisitorAnalytics.personKey"),
+        plate: t("adminVisitorAnalytics.plate"),
+        count: t("adminVisitorAnalytics.count"),
+        approvedCount: t("adminVisitorAnalytics.approvedCount"),
+        rejectedCount: t("adminVisitorAnalytics.rejectedCount"),
+
+        listStatus: t("adminVisitorAnalytics.listStatus"),
+        badgeBlack: t("adminVisitorAnalytics.badgeBlack"),
+        badgeWhite: t("adminVisitorAnalytics.badgeWhite"),
+
+        unknownName: t("adminVisitorAnalytics.unknownName"),
+        unknownPlate: t("adminVisitorAnalytics.unknownPlate"),
+        never: t("adminVisitorAnalytics.never"),
+        loadFail: t("adminVisitorAnalytics.loadFail"),
+        loadMore: t("adminVisitorAnalytics.loadMore"),
+        loadingMore: t("adminVisitorAnalytics.loadingMore"),
+        noMore: t("adminVisitorAnalytics.noMore")
+      };
+
+    case "adminVisitorAnalyticsDetail":
+      return {
+        topBarTitle: t("adminVisitorAnalyticsDetail.topBarTitle"),
+        loading: t("adminVisitorAnalyticsDetail.loading"),
+        notFound: t("adminVisitorAnalyticsDetail.notFound"),
+
+        personKey: t("adminVisitorAnalyticsDetail.personKey"),
+        plate: t("adminVisitorAnalyticsDetail.plate"),
+        lastSeen: t("adminVisitorAnalyticsDetail.lastSeen"),
+        listStatus: t("adminVisitorAnalyticsDetail.listStatus"),
+
+        setWhite: t("adminVisitorAnalyticsDetail.setWhite"),
+        setBlack: t("adminVisitorAnalyticsDetail.setBlack"),
+        clearList: t("adminVisitorAnalyticsDetail.clearList"),
+        reasonTitle: t("adminVisitorAnalyticsDetail.reasonTitle"),
+        reasonPh: t("adminVisitorAnalyticsDetail.reasonPh"),
+        processing: t("adminVisitorAnalyticsDetail.processing"),
+        toastSuccess: t("adminVisitorAnalyticsDetail.toastSuccess"),
+        toastFail: t("adminVisitorAnalyticsDetail.toastFail"),
+
+        badgeBlack: t("adminVisitorAnalyticsDetail.badgeBlack"),
+        badgeWhite: t("adminVisitorAnalyticsDetail.badgeWhite"),
+
+        role: t("adminVisitorAnalyticsDetail.role"),
+
+        actionCount: t("adminVisitorAnalyticsDetail.actionCount"),
+        lastAction: t("adminVisitorAnalyticsDetail.lastAction"),
+        showMore: t("adminVisitorAnalyticsDetail.showMore"),
+        showLess: t("adminVisitorAnalyticsDetail.showLess"),
+
+        loadingMore: t("adminVisitorAnalyticsDetail.loadingMore"),
+        loadMore: t("adminVisitorAnalyticsDetail.loadMore"),
+        noMore: t("adminVisitorAnalyticsDetail.noMore"),
+
+        historyTitle: t("adminVisitorAnalyticsDetail.historyTitle"),
+        totalByUser: t("adminVisitorAnalyticsDetail.totalByUser"),
+        totalByPlate: t("adminVisitorAnalyticsDetail.totalByPlate"),
+        rejectedCount: t("adminVisitorAnalyticsDetail.rejectedCount"),
+        noAuditTrail: t("adminVisitorAnalyticsDetail.noAuditTrail"),
+
+        eventsTitle: t("adminVisitorAnalyticsDetail.eventsTitle"),
+        noEvents: t("adminVisitorAnalyticsDetail.noEvents"),
+        eventId: t("adminVisitorAnalyticsDetail.eventId"),
+
+        unknownName: t("adminVisitorAnalyticsDetail.unknownName"),
+        unknownPlate: t("adminVisitorAnalyticsDetail.unknownPlate"),
+        never: t("adminVisitorAnalyticsDetail.never")
       };
 
     default:

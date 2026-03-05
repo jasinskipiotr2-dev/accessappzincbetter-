@@ -1,0 +1,147 @@
+<!-- miniprogram/pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail.wxml -->
+<view class="avad-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_visitor_analytics/admin_visitor_analytics"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+  />
+
+  <view class="avad-spacer"></view>
+
+  <view class="avad-content">
+    <view wx:if="{{loading}}" class="muted">{{i18n.loading}}</view>
+    <view wx:elif="{{!loading && !profile}}" class="muted">{{i18n.notFound}}</view>
+
+    <view wx:else>
+      <!-- Profile -->
+      <view class="card">
+        <view class="row space">
+          <text class="h1">{{profile.personName}}</text>
+          <text wx:if="{{profile.badge}}" class="pill {{profile.badgeClass}}">{{profile.badge}}</text>
+        </view>
+
+        <view class="kv">
+          <text class="k">{{i18n.personKey}}</text>
+          <text class="v mono">{{profile.personKey}}</text>
+        </view>
+
+        <view class="kv">
+          <text class="k">{{i18n.plate}}</text>
+          <text class="v">{{profile.plateNumber}}</text>
+        </view>
+
+        <view class="kv">
+          <text class="k">{{i18n.lastSeen}}</text>
+          <text class="v">{{profile.lastSeenText}}</text>
+        </view>
+
+        <view wx:if="{{profile.listStatus}}" class="hint">
+          {{i18n.listStatus}} {{profile.listStatus}}
+          <text wx:if="{{profile.listReason}}"> · {{profile.listReason}}</text>
+        </view>
+
+        <view class="row btns">
+          <button class="btn ok" bindtap="setWhite">{{i18n.setWhite}}</button>
+          <button class="btn warn" bindtap="setBlack">{{i18n.setBlack}}</button>
+          <button class="btn ghost" bindtap="clearList">{{i18n.clearList}}</button>
+        </view>
+      </view>
+
+      <!-- History -->
+      <view class="section">
+        <view class="section-hd">
+          <text class="section-title">{{i18n.historyTitle}}</text>
+        </view>
+
+        <view class="card">
+          <view class="kv">
+            <text class="k">{{i18n.totalByUser}}</text>
+            <text class="v">{{history.totalByUser}}</text>
+          </view>
+          <view class="kv">
+            <text class="k">{{i18n.totalByPlate}}</text>
+            <text class="v">{{history.totalByPlate}}</text>
+          </view>
+          <view class="kv">
+            <text class="k">{{i18n.rejectedCount}}</text>
+            <text class="v">{{history.rejectedCount}}</text>
+          </view>
+
+          <view wx:if="{{!hasAuditTrail}}" class="muted">{{i18n.noAuditTrail}}</view>
+
+          <view wx:else>
+            <view class="kv">
+              <text class="k">{{i18n.actionCount}}</text>
+              <text class="v">{{history.auditTrail.length}}</text>
+            </view>
+
+            <view class="audit latest">
+              <text class="audit-ts">{{history.latestAction.tsText}}</text>
+              <text class="audit-msg">{{history.latestAction.msg}}</text>
+            </view>
+
+            <view wx:if="{{history.auditTrail.length > 1}}">
+              <view wx:if="{{!auditExpanded}}">
+                <button class="btn ghost small" bindtap="toggleAudit">{{i18n.showMore}}</button>
+              </view>
+
+              <view wx:else>
+                <block wx:for="{{history.auditTrail}}" wx:key="ts">
+                  <view class="audit">
+                    <text class="audit-ts">{{item.tsText}}</text>
+                    <text class="audit-msg">{{item.msg}}</text>
+                  </view>
+                </block>
+                <button class="btn ghost small" bindtap="toggleAudit">{{i18n.showLess}}</button>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Recent events -->
+      <view class="section">
+        <view class="section-hd">
+          <text class="section-title">{{i18n.eventsTitle}}</text>
+          <text class="muted">{{eventsTotal}}</text>
+        </view>
+
+        <view wx:if="{{events.length === 0 && !eventsLoadingMore}}" class="muted">{{i18n.noEvents}}</view>
+
+        <view wx:else>
+          <block wx:for="{{events}}" wx:key="_id">
+            <view class="card tappable" bindtap="openEvent" data-id="{{item._id}}">
+              <view class="row space">
+                <text class="h2">{{item.statusText}}</text>
+                <text class="muted">{{item.timeText}}</text>
+              </view>
+
+              <view class="kv">
+                <text class="k">{{i18n.role}}</text>
+                <text class="v">{{item.role}}</text>
+              </view>
+
+              <!-- ✅ NEW: plate in events -->
+              <view class="kv">
+                <text class="k">{{i18n.plate}}</text>
+                <text class="v">{{item.plateNumber}}</text>
+              </view>
+
+              <view class="kv">
+                <text class="k">{{i18n.eventId}}</text>
+                <text class="v mono">{{item._id}}</text>
+              </view>
+            </view>
+          </block>
+
+          <view class="moreline" wx:if="{{eventsLoadingMore}}">{{i18n.loadingMore}}</view>
+          <view class="moreline" wx:elif="{{eventsHasMore}}">{{i18n.loadMore}}</view>
+          <view class="moreline" wx:else>{{i18n.noMore}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

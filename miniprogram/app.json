@@ -9,6 +9,9 @@
     "pages/admin_event_detail/admin_event_detail",
     "pages/admin_docs/admin_docs",
     "pages/admin_safety_rules/admin_safety_rules",
+    "pages/admin_visitor_analytics/admin_visitor_analytics",
+    "pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail",
+
     "pages/user_home/user_home",
     "pages/events/events",
     "pages/onboarding/onboarding",

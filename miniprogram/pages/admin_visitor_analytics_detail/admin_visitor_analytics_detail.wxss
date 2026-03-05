@@ -1,0 +1,43 @@
+/* miniprogram/pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail.wxss */
+.avad-page { min-height: 100vh; background: #fff; }
+.avad-spacer { height: 140rpx; }
+.avad-content { padding: 24rpx 24rpx 80rpx; box-sizing: border-box; }
+
+.card { border: 1rpx solid #eee; border-radius: 18rpx; padding: 22rpx; margin-bottom: 18rpx; }
+.tappable:active { background: #f7f7f7; }
+
+.row { display:flex; align-items:center; gap: 12rpx; }
+.space { justify-content: space-between; }
+
+.h1 { font-size: 36rpx; font-weight: 800; }
+.h2 { font-size: 32rpx; font-weight: 750; }
+
+.muted { font-size: 28rpx; opacity: 0.65; }
+.hint { font-size: 26rpx; opacity: 0.65; margin-top: 10rpx; line-height: 1.35; }
+
+.kv { display:flex; justify-content: space-between; gap: 16rpx; margin-top: 12rpx; }
+.k { font-size: 28rpx; opacity: 0.75; }
+.v { font-size: 28rpx; text-align: right; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+.section { margin-top: 10rpx; }
+.section-hd { display:flex; align-items: baseline; justify-content: space-between; margin: 10rpx 2rpx 12rpx; }
+.section-title { font-size: 32rpx; font-weight: 750; }
+
+.pill { font-size: 24rpx; padding: 6rpx 12rpx; border-radius: 999rpx; border: 1rpx solid transparent; color: #fff; opacity: 1; }
+.pill.black { background: #dc2626; border-color: #dc2626; }
+.pill.white { background: #16a34a; border-color: #16a34a; }
+
+.btns { margin-top: 16rpx; }
+.btn { flex: 1; border-radius: 14rpx; height: 76rpx; font-size: 26rpx; border: 1rpx solid #eee; padding: 0 12rpx; display:flex; align-items:center; justify-content:center; line-height: normal; box-sizing: border-box; }
+.btn.ok { background: #16a34a; border-color: #16a34a; color: #fff; }
+.btn.warn { background: #dc2626; border-color: #dc2626; color: #fff; }
+.btn.ghost { background: transparent; border-color: #eaeaea; color: #111; }
+.btn.small { height: 64rpx; font-size: 26rpx; margin-top: 14rpx; width: 100%; }
+
+.audit { margin-top: 12rpx; padding-top: 12rpx; border-top: 1rpx solid #f0f0f0; }
+.audit.latest { border-top: 0; padding-top: 8rpx; margin-top: 10rpx; }
+.audit-ts { display:block; font-size: 24rpx; opacity: 0.6; }
+.audit-msg { display:block; font-size: 28rpx; line-height: 1.35; margin-top: 4rpx; }
+
+.moreline { text-align: center; font-size: 26rpx; opacity: 0.6; padding: 10rpx 0 0; }

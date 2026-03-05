@@ -10,6 +10,9 @@ import * as EventsUser from "./handlers/events_user";
 import * as Exit from "./handlers/exit";
 import * as Waybill from "./handlers/waybill";
 
+// ✅ NEW
+import * as AdminVisitorAnalytics from "./handlers/admin_visitor_analytics";
+
 export const ROUTES = {
   authLogin: Auth.authLogin,
   devListLoginOpenids: Auth.devListLoginOpenids,
@@ -83,5 +86,12 @@ export const ROUTES = {
   eventExitResubmit: Exit.eventExitResubmit,
   eventExitCancel: Exit.eventExitCancel,
 
-  waybillGenerate: Waybill.waybillGenerate
+  waybillGenerate: Waybill.waybillGenerate,
+
+  // =========================
+  // ✅ NEW: Visitor analytics
+  // =========================
+  adminVisitorAnalyticsOverview: AdminVisitorAnalytics.adminVisitorAnalyticsOverview,
+  adminVisitorAnalyticsGetProfile: AdminVisitorAnalytics.adminVisitorAnalyticsGetProfile,
+  adminVisitorAnalyticsSetListStatus: AdminVisitorAnalytics.adminVisitorAnalyticsSetListStatus
 };
