@@ -349,7 +349,10 @@ function buildI18n(namespace) {
         apply: t("adminEventCenter.apply"),
         clear: t("adminEventCenter.clear"),
         invalidDate: t("adminEventCenter.invalidDate"),
-        filterOn: t("adminEventCenter.filterOn")
+        filterOn: t("adminEventCenter.filterOn"),
+
+        badgeBlack: t("adminEventCenter.badgeBlack"),
+        badgeWhite: t("adminEventCenter.badgeWhite")
       };
 
     // ✅ NEW: admin_event_detail
@@ -464,7 +467,10 @@ function buildI18n(namespace) {
         toastFail: t("adminEventDetail.toastFail"),
 
         confirm: t("adminEventDetail.confirm"),
-        back: t("adminEventDetail.back")
+        back: t("adminEventDetail.back"),
+
+        badgeBlack: t("adminEventDetail.badgeBlack"),
+        badgeWhite: t("adminEventDetail.badgeWhite")
       };
 
     case "entryInfo":

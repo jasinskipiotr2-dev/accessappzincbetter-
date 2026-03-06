@@ -121,7 +121,18 @@
           >
             <view class="aec-row">
               <text class="aec-time">{{ev.createdAtText}}</text>
-              <text class="aec-status {{ev.statusClass}}">{{ev.statusText}}</text>
+
+              <!-- ✅ NEW: 黑白名單標記放在狀態左側（同高度） -->
+              <view class="aec-row-right">
+                <view
+                  wx:if="{{ev.listBadge}}"
+                  class="aec-listbadge {{ev.listBadgeClass}}"
+                >
+                  {{ev.listBadge}}
+                </view>
+
+                <text class="aec-status {{ev.statusClass}}">{{ev.statusText}}</text>
+              </view>
             </view>
 
             <view class="aec-row2">

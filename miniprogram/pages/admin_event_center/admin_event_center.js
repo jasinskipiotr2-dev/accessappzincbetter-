@@ -34,6 +34,15 @@ function roleToText(role, i18n) {
   return t.roleUnknown || "Unknown";
 }
 
+/** ✅ NEW: list badge helper */
+function listBadgeFromStatus(listStatus, i18n) {
+  const st = String(listStatus || "").trim();
+  const t = i18n || {};
+  if (st === "black") return { text: t.badgeBlack || "BLACK", cls: "black" };
+  if (st === "white") return { text: t.badgeWhite || "WHITE", cls: "white" };
+  return { text: "", cls: "" };
+}
+
 function mapEventForUI(ev, i18n, evI18n) {
   const st = String((ev && ev.status) || "entry_pending");
   const meta = statusMetaForAdminTab(st, evI18n);
@@ -43,6 +52,12 @@ function mapEventForUI(ev, i18n, evI18n) {
 
   const nameText = nameRaw || ((i18n && i18n.unknownName) || "Unknown");
   const plateText = plateRaw || ((i18n && i18n.unknownPlate) || "No plate");
+
+  // ✅ NEW: accept list status from API (compatible field names)
+  const listStatus =
+    String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
+
+  const b = listBadgeFromStatus(listStatus, i18n);
 
   return {
     ...ev,
@@ -58,7 +73,12 @@ function mapEventForUI(ev, i18n, evI18n) {
 
     // canonical fields (keep UI bindings consistent)
     personName: nameText,
-    plateNumber: plateText
+    plateNumber: plateText,
+
+    // ✅ NEW: expose list badge for UI
+    listStatus,
+    listBadge: b.text,
+    listBadgeClass: b.cls
   };
 }
 

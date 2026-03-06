@@ -39,6 +39,35 @@
 .v { flex: 1; font-size: 28rpx; color: #111; word-break: break-all; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 26rpx; }
 
+/* ✅ NEW: name row layout (value stays original position, badge at far right) */
+.v-flex{
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.v-main{
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+.aed-listbadge{
+  flex: 0 0 auto;
+  min-height: 40rpx;
+  padding: 0 12rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  opacity: 0.95;
+  font-size: 24rpx;
+  font-weight: 650;
+  line-height: normal;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aed-listbadge.black{ background: #dc2626; }
+.aed-listbadge.white{ background: #16a34a; }
+
 .section { margin-bottom: 10rpx; }
 .section-hd {
   display: flex;
@@ -68,24 +97,19 @@
 /* Review actions */
 .aed-actions { margin-top: 12rpx; display: flex; gap: 14rpx; }
 .aed-btn { flex: 1; height: 92rpx; border-radius: 18rpx;
-  /* ✅ 用 flex 真正置中，解決文字偏下 */
   display: flex; align-items: center; justify-content: center;
-  /* ✅ 字體放大但不過頭 */
   font-size: 34rpx; font-weight: 700; color: #fff;
-  /* ✅ 移除 button 預設 padding/line-height 影響 */
   padding: 0 14rpx; line-height: 1; box-sizing: border-box;
-  /* ✅ 避免英文字太長爆版：超出時省略號 */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-/* ✅ 移除 button 預設外框（有些機型會影響視覺置中感） */
 .aed-btn::after { border: none; }
-.aed-btn-approve { background: #10b981; /* green */ }
-.aed-btn-reject { background: #ef4444; /* red */ }
+.aed-btn-approve { background: #10b981; }
+.aed-btn-reject { background: #ef4444; }
 .aed-actions-muted { margin-top: 8rpx; }
-/* ✅ 小螢幕稍微降字級，避免 eng/cht 文字擠爆 */
 @media (max-width: 360px) {
   .aed-btn { font-size: 30rpx; }
 }
+
 /* ===== Exit note editor ===== */
 .aed-textarea {
   width: 100%;

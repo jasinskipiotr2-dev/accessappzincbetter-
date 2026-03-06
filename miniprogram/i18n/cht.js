@@ -258,7 +258,10 @@ module.exports = {
     apply: "篩選",
     clear: "清除",
     invalidDate: "日期範圍不正確",
-    filterOn: "已啟用篩選"
+    filterOn: "已啟用篩選",
+
+    badgeBlack: "黑名單",
+    badgeWhite: "白名單"
   },
 
   adminEventDetail: {
@@ -367,7 +370,10 @@ module.exports = {
     toastFail: "操作失敗",
 
     confirm: "確認",
-    back: "返回"
+    back: "返回",
+
+    badgeBlack: "黑名單",
+    badgeWhite: "白名單"
   },
 
   entryInfo: {

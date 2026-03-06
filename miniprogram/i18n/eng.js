@@ -259,7 +259,10 @@ module.exports = {
     apply: "Apply",
     clear: "Clear",
     invalidDate: "Invalid date range",
-    filterOn: "Filter enabled"
+    filterOn: "Filter enabled",
+
+    badgeBlack: "Blacklisted",
+    badgeWhite: "Whitelisted"
   },
 
   adminEventDetail: {
@@ -368,7 +371,10 @@ module.exports = {
     toastFail: "Operation failed",
 
     confirm: "Confirm",
-    back: "Back"
+    back: "Back",
+
+    badgeBlack: "Blacklisted",
+    badgeWhite: "Whitelisted"
   },
 
   entryInfo: {

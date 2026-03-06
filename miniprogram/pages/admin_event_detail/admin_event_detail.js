@@ -101,6 +101,15 @@ function isExitNoteRequired(ev) {
   return (role === "supplier" || role === "visitor");
 }
 
+/** ✅ NEW: list badge helper */
+function listBadgeFromStatus(listStatus, i18n) {
+  const st = String(listStatus || "").trim();
+  const t = i18n || {};
+  if (st === "black") return { text: t.badgeBlack || "BLACK", cls: "black" };
+  if (st === "white") return { text: t.badgeWhite || "WHITE", cls: "white" };
+  return { text: "", cls: "" };
+}
+
 // -------------------------
 // PDF helpers (admin)
 // - Support both real(temp url) and fake(localFilePath)
@@ -160,7 +169,6 @@ async function downloadAndOpenPdf(tempUrl, i18n) {
   }
   if (!filePath) throw new Error("Download failed");
 
-  // ✅ Avoid 0 bytes / error page
   const size = await statFileSize(filePath);
   if (size > 0 && size < 500) {
     throw new Error(`Downloaded file is too small (${size} bytes)`);
@@ -231,7 +239,7 @@ Page({
     rejectBtnText: "",
 
     // ✅ Waybill (open only)
-    showWaybillBlock: false,          // only after exit_approved AND logistics
+    showWaybillBlock: false,
     waybillTempFileURL: "",
     waybillCloudPath: "",
     waybillLocalFilePath: "",
@@ -311,6 +319,11 @@ Page({
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
 
+      // ✅ NEW: list status (compatible field names)
+      const listStatus =
+        String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
+      const b = listBadgeFromStatus(listStatus, this.data.i18n);
+
       const eventUI = {
         ...ev,
         status: st,
@@ -320,7 +333,12 @@ Page({
         personName,
         plateNumber,
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
-        updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now())
+        updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now()),
+
+        // ✅ NEW: for UI badge
+        listStatus,
+        listBadge: b.text,
+        listBadgeClass: b.cls
       };
 
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
@@ -370,7 +388,6 @@ Page({
       const exitNoteRequired = isExitNoteRequired(eventUI);
       const exitEditable = (st === "exit_pending");
 
-      // ✅ Waybill: ONLY show after exit approved AND ONLY logistics
       const role = String(ev.role || "");
       const waybill = (ev && ev.waybill) || {};
       const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
@@ -411,7 +428,6 @@ Page({
         approveBtnText,
         rejectBtnText,
 
-        // waybill
         showWaybillBlock,
         waybillTempFileURL,
         waybillCloudPath,
@@ -556,10 +572,6 @@ Page({
     }
   },
 
-  // ✅ Open waybill (admin):
-  // - Only logistics + exit_approved
-  // - Always call waybillGenerate to get latest
-  // - Support fake(localFilePath) and real(tempFileURL)
   async onWaybillOpen() {
     const ev = this.data.event;
     if (!ev) return;
@@ -583,7 +595,6 @@ Page({
     if (this.data.waybillOpening) return;
     this.setData({ waybillOpening: true });
 
-    // retry a bit to avoid "generated but not immediately available"
     const MAX_TRIES = 3;
     let lastErr = null;
 
@@ -603,7 +614,6 @@ Page({
 
           wx.hideLoading();
 
-          // ✅ fake path: localFilePath
           const localPath = String((r && r.localFilePath) || "").trim();
           if (r && r.ok && r.ready && localPath) {
             const size = await statFileSize(localPath);
@@ -618,7 +628,6 @@ Page({
             return;
           }
 
-          // ✅ real path: tempFileURL
           const url = String((r && r.tempFileURL) || "").trim();
           const cloudPath = String((r && r.cloudPath) || "").trim();
 

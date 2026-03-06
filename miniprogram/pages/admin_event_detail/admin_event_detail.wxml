@@ -32,9 +32,19 @@
           <text class="v">{{event.roleText}}</text>
         </view>
 
+        <!-- ✅ FIX: 姓名維持原本位置，但最右側額外顯示黑白名單標記 -->
         <view class="kv">
           <text class="k">{{i18n.name}}</text>
-          <text class="v">{{event.personName}}</text>
+
+          <view class="v v-flex">
+            <text class="v-main">{{event.personName}}</text>
+            <view
+              wx:if="{{event.listBadge}}"
+              class="aed-listbadge {{event.listBadgeClass}}"
+            >
+              {{event.listBadge}}
+            </view>
+          </view>
         </view>
 
         <view class="kv">

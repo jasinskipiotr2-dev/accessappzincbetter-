@@ -230,6 +230,36 @@
 }
 .aec-time{ font-size: 28rpx; opacity: 0.75; }
 
+/* ✅ NEW: right cluster (badge + status) */
+.aec-row-right{
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex: 0 0 auto;
+}
+
+/* ✅ NEW: list badge style (same height feel as status pill) */
+.aec-listbadge{
+  min-height: 40rpx;
+  padding: 0 12rpx;
+  border-radius: 999rpx;
+  color: #fff;
+  opacity: 0.95;
+  font-size: 24rpx;
+  font-weight: 650;
+  line-height: normal;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.aec-listbadge.black{
+  background: #dc2626;
+}
+.aec-listbadge.white{
+  background: #16a34a;
+}
+
 .aec-status{
   font-size: 26rpx;
   padding: 6rpx 14rpx;

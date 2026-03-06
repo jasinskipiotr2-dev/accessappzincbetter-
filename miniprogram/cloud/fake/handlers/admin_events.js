@@ -53,6 +53,58 @@ function matchByQ({ ev, basicForm, q }) {
   return hay.includes(qq);
 }
 
+/* =========================
+ * ✅ NEW: visitor list helpers
+ * ========================= */
+function getLatestBasicFormByOpenid(db) {
+  const map = {};
+  (db.basic_forms || []).forEach((bf) => {
+    if (!bf) return;
+    const oid = safeTrim(bf.openid);
+    if (!oid) return;
+
+    const ts = Number(bf.updated_at || bf.created_at || 0);
+    const prev = map[oid];
+    const prevTs = prev ? Number(prev.updated_at || prev.created_at || 0) : 0;
+
+    if (!prev || ts >= prevTs) map[oid] = bf;
+  });
+  return map;
+}
+
+function getVisitorListMap(db) {
+  const map = {};
+  (db.visitor_lists || []).forEach((r) => {
+    if (!r) return;
+    const pk = safeTrim(r.personKey);
+    if (!pk) return;
+    map[pk] = r;
+  });
+  return map;
+}
+
+function resolvePersonKey(ev, basicForm) {
+  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
+  const phone = safeTrim(f.phone) || safeTrim(f.mobile) || safeTrim(f.tel);
+  return phone || safeTrim(ev.openid) || safeTrim(ev._openid) || "unknown";
+}
+
+function attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap) {
+  if (!ev) return ev;
+
+  const oid = safeTrim(ev.openid);
+  const basicForm = basicByOpenid[oid] || null;
+  const personKey = resolvePersonKey(ev, basicForm);
+  const lr = listMap[personKey] || null;
+
+  return {
+    ...ev,
+    personKey,
+    listStatus: lr ? safeTrim(lr.listType) : "",
+    listReason: lr ? safeTrim(lr.reason) : ""
+  };
+}
+
 export async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
@@ -97,6 +149,11 @@ export async function adminEventsList(ctx) {
       return matchByQ({ ev, basicForm: bf, q });
     });
   }
+
+  // ✅ NEW: 將 visitor list status 掛到每筆 event
+  const basicByOpenid = getLatestBasicFormByOpenid(db);
+  const listMap = getVisitorListMap(db);
+  list = list.map((ev) => attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap));
 
   // 4) 分頁
   const slice = list.slice(cursor, cursor + limit);
@@ -185,9 +242,14 @@ export async function adminEventGetDetail(ctx) {
   // ✅ real: exitNote 直接回傳字串
   const exitNote = String(ev.exitNote || "");
 
+  // ✅ NEW: 單筆 detail 也掛上 visitor list status
+  const basicByOpenid = getLatestBasicFormByOpenid(db);
+  const listMap = getVisitorListMap(db);
+  const event = attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap);
+
   return {
     ok: true,
-    event: ev,
+    event,
     basicForm,
     safetyAgreement,
     exitForm,
