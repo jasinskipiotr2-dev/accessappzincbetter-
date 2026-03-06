@@ -52,6 +52,63 @@ function matchByQ({ ev, basicForm, q }) {
   return hay.includes(qq);
 }
 
+/* =========================
+ * ✅ NEW: visitor list helpers
+ * ========================= */
+function getLatestBasicFormByOpenidFromArray(list) {
+  const map = {};
+  (list || []).forEach((bf) => {
+    if (!bf) return;
+    const oid = safeTrim(bf.openid);
+    if (!oid) return;
+
+    const ts = Number(bf.updated_at || bf.created_at || 0);
+    const prev = map[oid];
+    const prevTs = prev ? Number(prev.updated_at || prev.created_at || 0) : 0;
+
+    if (!prev || ts >= prevTs) map[oid] = bf;
+  });
+  return map;
+}
+
+async function getLatestBasicFormByOpenid(dbRef) {
+  const res = await dbRef.collection("basic_forms").limit(1000).get();
+  return getLatestBasicFormByOpenidFromArray(res.data || []);
+}
+
+async function getVisitorListMap(dbRef) {
+  const res = await dbRef.collection("visitor_lists").limit(1000).get();
+  const map = {};
+  (res.data || []).forEach((r) => {
+    const pk = safeTrim(r && r.personKey);
+    if (!pk) return;
+    map[pk] = r;
+  });
+  return map;
+}
+
+function resolvePersonKey(ev, basicForm) {
+  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
+  const phone = safeTrim(f.phone) || safeTrim(f.mobile) || safeTrim(f.tel);
+  return phone || safeTrim(ev.openid) || safeTrim(ev._openid) || "unknown";
+}
+
+function attachVisitorListStatusToEvent(ev, basicByOpenid, listMap) {
+  if (!ev) return ev;
+
+  const oid = safeTrim(ev.openid);
+  const basicForm = basicByOpenid[oid] || null;
+  const personKey = resolvePersonKey(ev, basicForm);
+  const lr = listMap[personKey] || null;
+
+  return {
+    ...ev,
+    personKey,
+    listStatus: lr ? safeTrim(lr.listType) : "",
+    listReason: lr ? safeTrim(lr.reason) : ""
+  };
+}
+
 async function adminEventsList({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
 
@@ -63,7 +120,6 @@ async function adminEventsList({ openid, data }) {
   const startTime = payload.startTime ? Number(payload.startTime) : null;
   const endTime = payload.endTime ? Number(payload.endTime) : null;
 
-  // ✅ NEW: keyword query
   const q = safeTrim(payload.q || "");
 
   const allowedRoles = getAllowedRolesForAdmin(me);
@@ -76,8 +132,6 @@ async function adminEventsList({ openid, data }) {
   };
   const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
 
-  // ⚠️ 云数据库 where 不支持 in(list) 的通用写法，这里用取回后 filter（limit + 分页用 cursor 做）
-  // 若你未来数据量大，再做“按 status 分多次查询再 merge”的优化。
   const res = await db.collection("events").orderBy("created_at", "desc").limit(500).get();
 
   let list = (res.data || [])
@@ -87,20 +141,15 @@ async function adminEventsList({ openid, data }) {
   if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
   if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
 
-  // 保持穩定排序
   list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
-  // ✅ NEW: q filter (needs basic_forms)
   if (q) {
-    // 只抓本次 list 會用到的 basicFormId，避免掃整張表
     const bfIds = Array.from(
       new Set(list.map((ev) => safeTrim(ev.basicFormId)).filter(Boolean))
     );
 
     const bfById = new Map();
     if (bfIds.length > 0) {
-      // ⚠️ 小程序云数据库 where 的 in 限制：通常一次最多 10/20（跟环境有关）
-      // 所以这里用分批查询，保持兼容性
       const BATCH = 20;
       for (let i = 0; i < bfIds.length; i += BATCH) {
         const chunk = bfIds.slice(i, i + BATCH);
@@ -110,7 +159,6 @@ async function adminEventsList({ openid, data }) {
             if (bf && bf._id) bfById.set(String(bf._id), bf);
           });
         } catch (e) {
-          // 如果 in 不可用（某些环境），退化成逐笔 safeGetOneById
           for (const id of chunk) {
             try {
               const bf = await safeGetOneById("basic_forms", id);
@@ -126,6 +174,11 @@ async function adminEventsList({ openid, data }) {
       return matchByQ({ ev, basicForm: bf, q });
     });
   }
+
+  // ✅ NEW: 將 visitor list status 掛到每筆 event
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
+  list = list.map((ev) => attachVisitorListStatusToEvent(ev, basicByOpenid, listMap));
 
   const slice = list.slice(cursor, cursor + limit);
   const events = slice.map((ev) => ev);
@@ -167,7 +220,6 @@ async function adminEventGetDetail({ openid, data }) {
   const totalByUser = await safeCountEventsBy({ openid: ev.openid });
   const totalByPlate = ev.plateNumber ? await safeCountEventsBy({ plateNumber: ev.plateNumber }) : 0;
 
-  // rejectedCount（简化：取回近 500 笔同 user 再统计）
   let rejectedCount = 0;
   try {
     const r = await db.collection("events").where({ openid: ev.openid }).limit(500).get();
@@ -177,7 +229,6 @@ async function adminEventGetDetail({ openid, data }) {
     rejectedCount = 0;
   }
 
-  // audit trail
   let auditTrail = [];
   try {
     const tr = await db.collection("event_records").where({ event_id: id }).limit(200).get();
@@ -188,7 +239,7 @@ async function adminEventGetDetail({ openid, data }) {
           ts: r.ts || r.created_at || now(),
           msg: r.msg || r.action || "Updated"
         }))
-        .sort((a, b) => (a.ts || 0) - (a.ts || 0));
+        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
     }
   } catch (e) {
     auditTrail = [];
@@ -210,12 +261,16 @@ async function adminEventGetDetail({ openid, data }) {
     auditTrail
   };
 
-  // ✅ NEW: admin exit note (for supplier/visitor mainly)
   const exitNote = String(ev.exitNote || "");
+
+  // ✅ NEW: 單筆 detail 也掛上 visitor list status
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
+  const event = attachVisitorListStatusToEvent(ev, basicByOpenid, listMap);
 
   return {
     ok: true,
-    event: ev,
+    event,
     basicForm,
     safetyAgreement,
     exitForm,
@@ -250,7 +305,6 @@ async function adminEventReview({ openid, data }) {
   const role = String(ev.role || "");
   const isSupplierOrVisitor = role === "supplier" || role === "visitor";
 
-  // ✅ ONLY require note when approving EXIT for supplier/visitor
   if (isExit && act === "approve" && isSupplierOrVisitor) {
     if (!noteInput) throw new Error("Exit note is required before approving this exit request");
   }
@@ -266,21 +320,18 @@ async function adminEventReview({ openid, data }) {
 
   const tnow = now();
 
-  // Build update payload
   const updateData = {
     status: nextStatus,
     updated_at: tnow,
     reviewed_by: openid
   };
 
-  // ✅ save exit note only in exit flow AND when provided
   let writeNoteRecord = false;
   if (isExit && noteInput) {
     updateData.exitNote = noteInput;
     if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
   }
 
-  // ✅ IMPORTANT: write approved timestamps on approve
   if (act === "approve") {
     if (!isExit) {
       if (!ev.entryApprovedAt && !ev.entry_approved_at) {
@@ -298,7 +349,6 @@ async function adminEventReview({ openid, data }) {
 
   await db.collection("events").doc(id).update({ data: updateData });
 
-  // ✅ optional record for note updates
   if (isExit && writeNoteRecord) {
     await db.collection("event_records").add({
       data: {
@@ -312,7 +362,6 @@ async function adminEventReview({ openid, data }) {
     });
   }
 
-  // review record
   await db.collection("event_records").add({
     data: {
       event_id: id,

@@ -10,6 +10,9 @@ const adminInvites = require("./handlers/admin_invites");
 const adminManage = require("./handlers/admin_manage");
 const waybill = require("./handlers/waybill");
 
+// ✅ NEW
+const adminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
+
 // action -> handler
 module.exports = {
   // Auth
@@ -78,5 +81,12 @@ module.exports = {
   adminSearchWechatId: adminManage.adminSearchWechatId,
 
   // Waybill
-  waybillGenerate: waybill.waybillGenerate
+  waybillGenerate: waybill.waybillGenerate,
+
+  // =========================
+  // ✅ NEW: Visitor analytics
+  // =========================
+  adminVisitorAnalyticsOverview: adminVisitorAnalytics.adminVisitorAnalyticsOverview,
+  adminVisitorAnalyticsGetProfile: adminVisitorAnalytics.adminVisitorAnalyticsGetProfile,
+  adminVisitorAnalyticsSetListStatus: adminVisitorAnalytics.adminVisitorAnalyticsSetListStatus
 };

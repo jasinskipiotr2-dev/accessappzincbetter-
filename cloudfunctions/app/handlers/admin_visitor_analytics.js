@@ -1,0 +1,334 @@
+// cloudfunctions/app/handlers/admin_visitor_analytics.js
+const { db, now } = require("../bootstrap");
+const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
+const { findMe } = require("../db");
+
+function safeStr(x) { return String(x || "").trim(); }
+function safeArr(x) { return Array.isArray(x) ? x : []; }
+function lower(s) { return safeStr(s).toLowerCase(); }
+
+function isApproved(st) { return st === "entry_approved" || st === "exit_approved"; }
+function isRejected(st) { return st === "entry_rejected" || st === "exit_rejected"; }
+function isPending(st) { return st === "entry_pending" || st === "exit_pending" || st === "submitted"; }
+
+function matchKeyword(target, kw) {
+  const k = lower(kw);
+  if (!k) return true;
+  return lower(target).includes(k);
+}
+
+function rangeToWindow(rangeKey) {
+  const key = safeStr(rangeKey) || "7d";
+  const day = 24 * 3600 * 1000;
+  const ms = key === "today" ? day : key === "30d" ? 30 * day : 7 * day;
+  const untilTs = now();
+  const sinceTs = untilTs - ms;
+  return { sinceTs, untilTs };
+}
+
+function deriveNamePlate(role, form) {
+  const f = form || {};
+  const name = safeStr(f.name || f.personName);
+  const plate = safeStr(f.plate || f.plateNumberFull || `${safeStr(f.plateProvince)}${safeStr(f.plateNumber)}`);
+  return { name, plate };
+}
+
+function resolvePersonKey(ev, basicForm) {
+  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
+  const phone = safeStr(f.phone) || safeStr(f.mobile) || safeStr(f.tel);
+  return phone || safeStr(ev.openid) || safeStr(ev._openid) || "unknown";
+}
+
+async function getLatestBasicFormByOpenid() {
+  const res = await db.collection("basic_forms").limit(1000).get();
+  const map = {};
+  (res.data || []).forEach((bf) => {
+    const oid = safeStr(bf && bf.openid);
+    if (!oid) return;
+
+    const ts = Number(bf.updated_at || bf.created_at || 0);
+    const prev = map[oid];
+    const prevTs = prev ? Number(prev.updated_at || prev.created_at || 0) : 0;
+    if (!prev || ts >= prevTs) map[oid] = bf;
+  });
+  return map;
+}
+
+async function getVisitorListMap() {
+  const res = await db.collection("visitor_lists").limit(1000).get();
+  const map = {};
+  (res.data || []).forEach((r) => {
+    const pk = safeStr(r && r.personKey);
+    if (!pk) return;
+    map[pk] = r;
+  });
+  return map;
+}
+
+async function upsertVisitorList({ personKey, listType, reason, actor }) {
+  const pk = safeStr(personKey);
+  if (!pk) throw new Error("Missing personKey");
+
+  const t = safeStr(listType);
+
+  const hit = await db.collection("visitor_lists").where({ personKey: pk }).limit(1).get();
+  const current = (hit.data || [])[0] || null;
+
+  if (t === "none") {
+    if (current && current._id) {
+      await db.collection("visitor_lists").doc(current._id).remove();
+    }
+    return;
+  }
+
+  const fixedType = t === "black" ? "black" : "white";
+  const at = now();
+  const payload = {
+    personKey: pk,
+    listType: fixedType,
+    reason: safeStr(reason),
+    updatedBy: safeStr(actor),
+    updatedAt: at
+  };
+
+  if (current && current._id) {
+    await db.collection("visitor_lists").doc(current._id).update({ data: payload });
+  } else {
+    await db.collection("visitor_lists").add({ data: payload });
+  }
+}
+
+async function pushRecord(msg, actor) {
+  await db.collection("event_records").add({
+    data: {
+      event_id: "N/A",
+      ts: now(),
+      created_at: now(),
+      actor: safeStr(actor),
+      action: "visitor_analytics",
+      msg: safeStr(msg)
+    }
+  });
+}
+
+async function adminVisitorAnalyticsOverview({ openid, data }) {
+  const me = requireAdmin(await findMe(openid));
+  const allowedRoles = getAllowedRolesForAdmin(me);
+
+  const rangeKey = safeStr(data && data.range) || "7d";
+  const roleKey = safeStr(data && data.role) || "all";
+  const statusKey = safeStr(data && data.status) || "all";
+  const keyword = safeStr(data && data.keyword);
+
+  const offset = Math.max(0, Number(data && data.offset) || 0);
+  const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
+
+  let total = 0, approved = 0, rejected = 0, alerts = 0;
+
+  const basicByOpenid = await getLatestBasicFormByOpenid();
+  const listMap = await getVisitorListMap();
+
+  const { sinceTs, untilTs } = (rangeKey === "all")
+    ? { sinceTs: 0, untilTs: now() }
+    : rangeToWindow(rangeKey);
+
+  const eventsRes = await db.collection("events").orderBy("updated_at", "desc").limit(1000).get();
+  const events = (eventsRes.data || []).filter((ev) => allowedRoles.includes(ev.role));
+
+  const agg = {};
+
+  events.forEach((ev) => {
+    const ts = Number(ev.updated_at || ev.created_at || 0);
+    if (!ts) return;
+    if (rangeKey !== "all" && (ts < sinceTs || ts > untilTs)) return;
+
+    const role = safeStr(ev.role);
+    if (roleKey !== "all" && role !== roleKey) return;
+
+    const st = safeStr(ev.status);
+    if (statusKey === "approved" && !isApproved(st)) return;
+    if (statusKey === "rejected" && !isRejected(st)) return;
+    if (statusKey === "pending" && !isPending(st)) return;
+
+    total += 1;
+    if (isApproved(st)) approved += 1;
+    if (isRejected(st)) rejected += 1;
+
+    const oid = safeStr(ev.openid);
+    const bf = basicByOpenid[oid] || null;
+
+    const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
+    const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
+    const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
+    const personKey = resolvePersonKey(ev, bf);
+
+    if (keyword) {
+      const ok =
+        matchKeyword(personName, keyword) ||
+        matchKeyword(plateNumber, keyword) ||
+        matchKeyword(personKey, keyword);
+      if (!ok) return;
+    }
+
+    if (!agg[personKey]) {
+      const lr0 = listMap[personKey] || null;
+      const ls0 = lr0 ? safeStr(lr0.listType) : "";
+      const rs0 = lr0 ? safeStr(lr0.reason) : "";
+      if (ls0 === "black") alerts += 1;
+
+      agg[personKey] = {
+        personKey,
+        personName,
+        plateNumber,
+        total: 0,
+        approved: 0,
+        rejected: 0,
+        lastSeenTs: 0,
+        listStatus: ls0,
+        listReason: rs0
+      };
+    }
+
+    const it = agg[personKey];
+    it.total += 1;
+    if (isApproved(st)) it.approved += 1;
+    if (isRejected(st)) it.rejected += 1;
+
+    if (ts > it.lastSeenTs) {
+      it.lastSeenTs = ts;
+      it.personName = personName;
+      it.plateNumber = plateNumber;
+    }
+
+    if (it.rejected >= 3) alerts += 1;
+  });
+
+  const all = Object.values(agg).sort((a, b) => Number(b.lastSeenTs) - Number(a.lastSeenTs));
+  const totalItems = all.length;
+  const page = all.slice(offset, offset + limit);
+  const nextOffset = offset + page.length;
+  const hasMore = nextOffset < totalItems;
+
+  return {
+    ok: true,
+    kpi: { total, approved, rejected, alerts },
+    items: page,
+    itemsTotal: totalItems,
+    itemsHasMore: hasMore
+  };
+}
+
+async function adminVisitorAnalyticsGetProfile({ openid, data }) {
+  const me = requireAdmin(await findMe(openid));
+  const allowedRoles = getAllowedRolesForAdmin(me);
+
+  const personKey = safeStr(data && data.personKey);
+  if (!personKey) throw new Error("Missing personKey");
+
+  const offset = Math.max(0, Number(data && data.offset) || 0);
+  const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
+
+  const basicByOpenid = await getLatestBasicFormByOpenid();
+  const listMap = await getVisitorListMap();
+
+  const eventsRes = await db.collection("events").orderBy("updated_at", "desc").limit(1000).get();
+  const allEvents = (eventsRes.data || []).filter((ev) => allowedRoles.includes(ev.role));
+
+  const related = allEvents.filter((ev) => {
+    const bf = basicByOpenid[safeStr(ev.openid)] || null;
+    const pk = resolvePersonKey(ev, bf);
+    return safeStr(pk) === personKey;
+  });
+
+  let lastSeenTs = 0;
+  let personName = "Unknown";
+  let plateNumber = "No plate";
+
+  related.forEach((ev) => {
+    const ts = Number(ev.updated_at || ev.created_at || ev.ts || 0);
+    if (ts > lastSeenTs) {
+      lastSeenTs = ts;
+
+      const role = safeStr(ev.role);
+      const bf = basicByOpenid[safeStr(ev.openid)] || null;
+      const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
+
+      personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || personName;
+      plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || plateNumber;
+    }
+  });
+
+  const totalByUser = related.length;
+  const totalByPlate = related.filter((x) => safeStr(x.plateNumber || x.denorm_plate)).length;
+  const rejectedCount = related.filter((x) => isRejected(safeStr(x.status))).length;
+
+  const recRes = await db.collection("event_records").orderBy("ts", "desc").limit(500).get();
+  const auditTrail = safeArr(recRes.data)
+    .filter((r) => safeStr(r.msg).includes(personKey))
+    .sort((a, b) => Number(b.ts || b.created_at || 0) - Number(a.ts || a.created_at || 0))
+    .slice(0, 50)
+    .map((r) => ({ ts: Number(r.ts || r.created_at || 0), msg: safeStr(r.msg || r.action) }));
+
+  const lr = listMap[personKey] || null;
+
+  const profile = {
+    personKey,
+    personName,
+    plateNumber,
+    lastSeenTs,
+    listStatus: lr ? safeStr(lr.listType) : "",
+    listReason: lr ? safeStr(lr.reason) : ""
+  };
+
+  const sorted = related
+    .slice()
+    .sort((a, b) => Number(b.updated_at || b.created_at || b.ts || 0) - Number(a.updated_at || a.created_at || a.ts || 0));
+
+  const total = sorted.length;
+  const page = sorted.slice(offset, offset + limit).map((ev) => {
+    const role = safeStr(ev.role);
+    const bf = basicByOpenid[safeStr(ev.openid)] || null;
+    const { plate } = deriveNamePlate(role, (bf && bf.form) || {});
+    const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
+
+    return {
+      _id: safeStr(ev._id),
+      role,
+      plateNumber,
+      status: safeStr(ev.status),
+      statusText: safeStr(ev.status),
+      ts: Number(ev.updated_at || ev.created_at || ev.ts || 0)
+    };
+  });
+
+  const nextOffset = offset + page.length;
+  const hasMore = nextOffset < total;
+
+  return {
+    ok: true,
+    profile,
+    history: { totalByUser, totalByPlate, rejectedCount, auditTrail },
+    events: page,
+    eventsTotal: total,
+    eventsHasMore: hasMore
+  };
+}
+
+async function adminVisitorAnalyticsSetListStatus({ openid, data }) {
+  requireAdmin(await findMe(openid));
+
+  const personKey = safeStr(data && data.personKey);
+  const listType = safeStr(data && data.listType);
+  const reason = safeStr(data && data.reason);
+
+  await upsertVisitorList({ personKey, listType, reason, actor: openid });
+  await pushRecord(`VISITOR_LIST ${personKey} -> ${listType}${reason ? ` (${reason})` : ""}`, openid);
+
+  return { ok: true };
+}
+
+module.exports = {
+  adminVisitorAnalyticsOverview,
+  adminVisitorAnalyticsGetProfile,
+  adminVisitorAnalyticsSetListStatus
+};
