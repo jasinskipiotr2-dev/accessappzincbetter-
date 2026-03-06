@@ -18,8 +18,8 @@
     <view wx:else>
       <!-- Profile -->
       <view class="card">
-        <view class="row space">
-          <text class="h1">{{profile.adminName}}</text>
+        <view class="profile-head">
+          <text class="profile-name">{{profile.adminName}}</text>
           <text class="role-pill">{{profile.roleText}}</text>
         </view>
 
