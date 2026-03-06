@@ -89,6 +89,8 @@ function buildI18n(namespace) {
     namespace === "admin_safety_rules" ? "adminSafetyRules" :
     namespace === "admin_visitor_analytics" ? "adminVisitorAnalytics" :
     namespace === "admin_visitor_analytics_detail" ? "adminVisitorAnalyticsDetail" :
+    namespace === "admin_audit_analytics" ? "adminAuditAnalytics" :
+    namespace === "admin_audit_analytics_detail" ? "adminAuditAnalyticsDetail" :
     namespace;
 
   switch (ns) {
@@ -972,6 +974,141 @@ function buildI18n(namespace) {
         unknownPhone: t("adminVisitorAnalyticsDetail.unknownPhone"),
         unknownPlate: t("adminVisitorAnalyticsDetail.unknownPlate"),
         never: t("adminVisitorAnalyticsDetail.never")
+      };
+
+    case "adminAuditAnalytics":
+      return {
+        topBarTitle: t("adminAuditAnalytics.topBarTitle"),
+        filtersTitle: t("adminAuditAnalytics.filtersTitle"),
+        reset: t("adminAuditAnalytics.reset"),
+
+        range: t("adminAuditAnalytics.range"),
+        rangeAll: t("adminAuditAnalytics.rangeAll"),
+        rangeToday: t("adminAuditAnalytics.rangeToday"),
+        range7d: t("adminAuditAnalytics.range7d"),
+        range30d: t("adminAuditAnalytics.range30d"),
+
+        adminRole: t("adminAuditAnalytics.adminRole"),
+
+        scene: t("adminAuditAnalytics.scene"),
+        sceneEntry: t("adminAuditAnalytics.sceneEntry"),
+        sceneExit: t("adminAuditAnalytics.sceneExit"),
+
+        decision: t("adminAuditAnalytics.decision"),
+        decisionApprove: t("adminAuditAnalytics.decisionApprove"),
+        decisionReject: t("adminAuditAnalytics.decisionReject"),
+
+        filterAll: t("adminAuditAnalytics.filterAll"),
+        search: t("adminAuditAnalytics.search"),
+        keywordPh: t("adminAuditAnalytics.keywordPh"),
+
+        loading: t("adminAuditAnalytics.loading"),
+        loadFailed: t("adminAuditAnalytics.loadFailed"),
+        loadingMore: t("adminAuditAnalytics.loadingMore"),
+        loadMoreHint: t("adminAuditAnalytics.loadMoreHint"),
+        noMore: t("adminAuditAnalytics.noMore"),
+        noData: t("adminAuditAnalytics.noData"),
+
+        listTitle: t("adminAuditAnalytics.listTitle"),
+
+        kpiTotalReviews: t("adminAuditAnalytics.kpiTotalReviews"),
+        kpiActiveAdmins: t("adminAuditAnalytics.kpiActiveAdmins"),
+        kpiEntryApproved: t("adminAuditAnalytics.kpiEntryApproved"),
+        kpiEntryRejected: t("adminAuditAnalytics.kpiEntryRejected"),
+        kpiExitApproved: t("adminAuditAnalytics.kpiExitApproved"),
+        kpiExitRejected: t("adminAuditAnalytics.kpiExitRejected"),
+
+        roleSuper: t("adminAuditAnalytics.roleSuper"),
+        roleSenior: t("adminAuditAnalytics.roleSenior"),
+        roleAdmin: t("adminAuditAnalytics.roleAdmin"),
+
+        roleLogistics: t("adminAuditAnalytics.roleLogistics"),
+        roleSupplier: t("adminAuditAnalytics.roleSupplier"),
+        roleVisitor: t("adminAuditAnalytics.roleVisitor"),
+
+        wechatId: t("adminAuditAnalytics.wechatId"),
+        openid: t("adminAuditAnalytics.openid"),
+        managedRoles: t("adminAuditAnalytics.managedRoles"),
+        allManagedRoles: t("adminAuditAnalytics.allManagedRoles"),
+
+        totalReviews: t("adminAuditAnalytics.totalReviews"),
+        approvedCount: t("adminAuditAnalytics.approvedCount"),
+        rejectedCount: t("adminAuditAnalytics.rejectedCount"),
+
+        entryApprovedShort: t("adminAuditAnalytics.entryApprovedShort"),
+        entryRejectedShort: t("adminAuditAnalytics.entryRejectedShort"),
+        exitApprovedShort: t("adminAuditAnalytics.exitApprovedShort"),
+        exitRejectedShort: t("adminAuditAnalytics.exitRejectedShort"),
+
+        rejectRate: t("adminAuditAnalytics.rejectRate"),
+        detail: t("adminAuditAnalytics.detail")
+      };
+
+    case "adminAuditAnalyticsDetail":
+      return {
+        topBarTitle: t("adminAuditAnalyticsDetail.topBarTitle"),
+
+        loading: t("adminAuditAnalyticsDetail.loading"),
+        loadFailed: t("adminAuditAnalyticsDetail.loadFailed"),
+        notFound: t("adminAuditAnalyticsDetail.notFound"),
+
+        filtersTitle: t("adminAuditAnalyticsDetail.filtersTitle"),
+        reset: t("adminAuditAnalyticsDetail.reset"),
+
+        range: t("adminAuditAnalyticsDetail.range"),
+        rangeAll: t("adminAuditAnalyticsDetail.rangeAll"),
+        rangeToday: t("adminAuditAnalyticsDetail.rangeToday"),
+        range7d: t("adminAuditAnalyticsDetail.range7d"),
+        range30d: t("adminAuditAnalyticsDetail.range30d"),
+
+        scene: t("adminAuditAnalyticsDetail.scene"),
+        sceneEntry: t("adminAuditAnalyticsDetail.sceneEntry"),
+        sceneExit: t("adminAuditAnalyticsDetail.sceneExit"),
+
+        decision: t("adminAuditAnalyticsDetail.decision"),
+        decisionApprove: t("adminAuditAnalyticsDetail.decisionApprove"),
+        decisionReject: t("adminAuditAnalyticsDetail.decisionReject"),
+
+        filterAll: t("adminAuditAnalyticsDetail.filterAll"),
+        search: t("adminAuditAnalyticsDetail.search"),
+        keywordPh: t("adminAuditAnalyticsDetail.keywordPh"),
+
+        noData: t("adminAuditAnalyticsDetail.noData"),
+        noMore: t("adminAuditAnalyticsDetail.noMore"),
+        loadingMore: t("adminAuditAnalyticsDetail.loadingMore"),
+        loadMoreHint: t("adminAuditAnalyticsDetail.loadMoreHint"),
+
+        recordsTitle: t("adminAuditAnalyticsDetail.recordsTitle"),
+
+        kpiTotalReviews: t("adminAuditAnalyticsDetail.kpiTotalReviews"),
+        kpiApproved: t("adminAuditAnalyticsDetail.kpiApproved"),
+        kpiRejected: t("adminAuditAnalyticsDetail.kpiRejected"),
+        kpiEntryApproved: t("adminAuditAnalyticsDetail.kpiEntryApproved"),
+        kpiEntryRejected: t("adminAuditAnalyticsDetail.kpiEntryRejected"),
+        kpiExitApproved: t("adminAuditAnalyticsDetail.kpiExitApproved"),
+        kpiExitRejected: t("adminAuditAnalyticsDetail.kpiExitRejected"),
+
+        roleSuper: t("adminAuditAnalyticsDetail.roleSuper"),
+        roleSenior: t("adminAuditAnalyticsDetail.roleSenior"),
+        roleAdmin: t("adminAuditAnalyticsDetail.roleAdmin"),
+
+        roleLogistics: t("adminAuditAnalyticsDetail.roleLogistics"),
+        roleSupplier: t("adminAuditAnalyticsDetail.roleSupplier"),
+        roleVisitor: t("adminAuditAnalyticsDetail.roleVisitor"),
+
+        allManagedRoles: t("adminAuditAnalyticsDetail.allManagedRoles"),
+
+        wechatId: t("adminAuditAnalyticsDetail.wechatId"),
+        openid: t("adminAuditAnalyticsDetail.openid"),
+        managedRoles: t("adminAuditAnalyticsDetail.managedRoles"),
+        lastAction: t("adminAuditAnalyticsDetail.lastAction"),
+
+        targetRole: t("adminAuditAnalyticsDetail.targetRole"),
+        personName: t("adminAuditAnalyticsDetail.personName"),
+        plate: t("adminAuditAnalyticsDetail.plate"),
+        eventId: t("adminAuditAnalyticsDetail.eventId"),
+
+        unknown: t("adminAuditAnalyticsDetail.unknown")
       };
 
     default:

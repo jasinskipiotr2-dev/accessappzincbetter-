@@ -72,17 +72,18 @@
         </view>
       </view>
 
-      <view class="search">
-        <image class="sicon" src="/assets/icons/search.png" mode="aspectFit" />
-        <input
-          class="sin"
-          value="{{keyword}}"
-          placeholder="{{i18n.keywordPh}}"
-          placeholder-class="ph"
-          bindinput="onKeywordInput"
-          confirm-type="search"
-          bindconfirm="onSearch"
-        />
+      <view class="search-row">
+        <view class="search-input-wrap">
+          <input
+            class="search-input"
+            value="{{keyword}}"
+            placeholder="{{i18n.keywordPh}}"
+            placeholder-class="ph"
+            bindinput="onKeywordInput"
+            confirm-type="search"
+            bindconfirm="onSearch"
+          />
+        </view>
         <button class="btn btn-search" bindtap="onSearch">{{i18n.search}}</button>
       </view>
 

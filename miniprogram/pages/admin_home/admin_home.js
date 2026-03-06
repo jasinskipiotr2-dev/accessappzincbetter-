@@ -121,10 +121,9 @@ Page({
 
     const routes = {
       review: "/pages/admin_event_center/admin_event_center",
-      // ✅ renamed module
       visitor: "/pages/admin_visitor_analytics/admin_visitor_analytics",
       docs: "/pages/admin_docs/admin_docs",
-      audit: "/pages/admin_audit/admin_audit",
+      audit: "/pages/admin_audit_analytics/admin_audit_analytics",
       manage: "/pages/admin_manage/admin_manage"
     };
 

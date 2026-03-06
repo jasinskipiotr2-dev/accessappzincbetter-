@@ -11,6 +11,8 @@
     "pages/admin_safety_rules/admin_safety_rules",
     "pages/admin_visitor_analytics/admin_visitor_analytics",
     "pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail",
+    "pages/admin_audit_analytics/admin_audit_analytics",
+    "pages/admin_audit_analytics_detail/admin_audit_analytics_detail",
 
     "pages/user_home/user_home",
     "pages/events/events",
