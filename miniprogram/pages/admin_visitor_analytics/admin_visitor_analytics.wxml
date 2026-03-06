@@ -131,8 +131,8 @@
             </view>
 
             <view class="kv">
-              <text class="k">{{i18n.personKey}}</text>
-              <text class="v mono">{{item.personKey}}</text>
+              <text class="k">{{i18n.phone}}</text>
+              <text class="v">{{item.phoneNumber}}</text>
             </view>
 
             <view class="kv">

@@ -124,7 +124,16 @@
                 <text class="v">{{item.role}}</text>
               </view>
 
-              <!-- ✅ NEW: plate in events -->
+              <view class="kv">
+                <text class="k">{{i18n.eventName}}</text>
+                <text class="v">{{item.personName}}</text>
+              </view>
+
+              <view class="kv">
+                <text class="k">{{i18n.phone}}</text>
+                <text class="v">{{item.phoneNumber}}</text>
+              </view>
+
               <view class="kv">
                 <text class="k">{{i18n.plate}}</text>
                 <text class="v">{{item.plateNumber}}</text>

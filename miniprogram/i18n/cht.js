@@ -769,6 +769,7 @@ module.exports = {
     empty: "沒有資料",
 
     personKey: "人員鍵",
+    phone: "電話",
     plate: "車牌",
     count: "次數",
     approvedCount: "允許",
@@ -779,6 +780,7 @@ module.exports = {
     badgeWhite: "白名單",
 
     unknownName: "未知",
+    unknownPhone: "-",
     unknownPlate: "無車牌",
     never: "-",
     loadFail: "載入失敗",
@@ -793,6 +795,8 @@ module.exports = {
     notFound: "查無資料",
 
     personKey: "人員鍵",
+    phone: "電話",
+    eventName: "登記姓名",
     plate: "車牌",
     lastSeen: "最近出現",
     listStatus: "名單",
@@ -834,6 +838,7 @@ module.exports = {
     eventId: "事件ID",
 
     unknownName: "未知",
+    unknownPhone: "-",
     unknownPlate: "無車牌",
     never: "-"
   }

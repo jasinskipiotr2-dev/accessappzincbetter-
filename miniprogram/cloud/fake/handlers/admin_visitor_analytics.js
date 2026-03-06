@@ -27,11 +27,19 @@ function rangeToWindow(rangeKey) {
   return { sinceTs, untilTs };
 }
 
-function resolvePersonKey(ev, basicForm) {
-  // ✅ priority: phone -> openid
-  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
-  const phone = safeStr(f.phone) || safeStr(f.mobile) || safeStr(f.tel);
-  return phone || safeStr(ev.openid) || safeStr(ev._openid) || "unknown";
+function resolvePersonKey(ev) {
+  return safeStr(ev.openid) || safeStr(ev._openid) || "unknown";
+}
+
+function pickPhoneFromForm(form) {
+  const f = form || {};
+  return safeStr(f.phone || f.mobile || f.tel);
+}
+
+function getBasicFormById(db, id) {
+  const bid = safeStr(id);
+  if (!bid) return null;
+  return safeArr(db.basic_forms).find((x) => x && safeStr(x._id) === bid) || null;
 }
 
 function getLatestBasicFormByOpenid(db) {
@@ -65,7 +73,6 @@ function upsertVisitorList(db, { personKey, listType, reason, actor }) {
 
   const t = safeStr(listType);
 
-  // delete
   if (t === "none") {
     db.visitor_lists = safeArr(db.visitor_lists).filter((x) => safeStr(x.personKey) !== pk);
     return;
@@ -87,7 +94,6 @@ function upsertVisitorList(db, { personKey, listType, reason, actor }) {
   if (idx >= 0) db.visitor_lists[idx] = { ...db.visitor_lists[idx], ...next };
   else db.visitor_lists.unshift(next);
 
-  // keep small
   db.visitor_lists = db.visitor_lists.slice(0, 500);
 }
 
@@ -130,7 +136,7 @@ export async function adminVisitorAnalyticsOverview(ctx) {
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
-  const agg = {}; // personKey -> item
+  const agg = {};
   const events = safeArr(db.events);
 
   events.forEach((ev) => {
@@ -151,15 +157,21 @@ export async function adminVisitorAnalyticsOverview(ctx) {
     if (isRejected(st)) rejected += 1;
 
     const oid = safeStr(ev.openid);
-    const bf = basicByOpenid[oid] || null;
+    const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[oid] || null;
+    const form = (bf && bf.form) || {};
 
-    const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
+    const { name, plate } = deriveNamePlate(role, form);
+    const phoneNumber = pickPhoneFromForm(form);
     const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
     const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
-    const personKey = resolvePersonKey(ev, bf);
+    const personKey = resolvePersonKey(ev);
 
     if (keyword) {
-      const ok = matchKeyword(personName, keyword) || matchKeyword(plateNumber, keyword) || matchKeyword(personKey, keyword);
+      const ok =
+        matchKeyword(personName, keyword) ||
+        matchKeyword(phoneNumber, keyword) ||
+        matchKeyword(plateNumber, keyword) ||
+        matchKeyword(personKey, keyword);
       if (!ok) return;
     }
 
@@ -172,6 +184,7 @@ export async function adminVisitorAnalyticsOverview(ctx) {
       agg[personKey] = {
         personKey,
         personName,
+        phoneNumber: phoneNumber || "",
         plateNumber,
         total: 0,
         approved: 0,
@@ -187,14 +200,13 @@ export async function adminVisitorAnalyticsOverview(ctx) {
     if (isApproved(st)) it.approved += 1;
     if (isRejected(st)) it.rejected += 1;
 
-    // ✅ only keep latest plate/name by event time
     if (ts > it.lastSeenTs) {
       it.lastSeenTs = ts;
       it.personName = personName;
+      it.phoneNumber = phoneNumber || "";
       it.plateNumber = plateNumber;
     }
 
-    // simple alert: frequent rejected
     if (it.rejected >= 3) alerts += 1;
   });
 
@@ -227,8 +239,7 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   const listMap = getVisitorListMap(db);
 
   const related = safeArr(db.events).filter((ev) => {
-    const bf = basicByOpenid[safeStr(ev.openid)] || null;
-    const pk = resolvePersonKey(ev, bf);
+    const pk = resolvePersonKey(ev);
     return safeStr(pk) === personKey;
   });
 
@@ -242,7 +253,7 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
       lastSeenTs = ts;
 
       const role = safeStr(ev.role);
-      const bf = basicByOpenid[safeStr(ev.openid)] || null;
+      const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
       const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
 
       personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || personName;
@@ -254,7 +265,6 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   const totalByPlate = related.filter((x) => safeStr(x.plateNumber || x.denorm_plate)).length;
   const rejectedCount = related.filter((x) => isRejected(safeStr(x.status))).length;
 
-  // auditTrail: most recent first
   const auditTrail = safeArr(db.event_records)
     .filter((r) => safeStr(r.msg).includes(personKey))
     .sort((a, b) => Number(b.ts || b.created_at || 0) - Number(a.ts || a.created_at || 0))
@@ -272,7 +282,6 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
     listReason: lr ? safeStr(lr.reason) : ""
   };
 
-  // ✅ events paging: sort desc then slice(offset, offset+limit)
   const sorted = related
     .slice()
     .sort((a, b) => Number(b.updated_at || b.created_at || b.ts || 0) - Number(a.updated_at || a.created_at || a.ts || 0));
@@ -280,13 +289,18 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   const total = sorted.length;
   const page = sorted.slice(offset, offset + limit).map((ev) => {
     const role = safeStr(ev.role);
-    const bf = basicByOpenid[safeStr(ev.openid)] || null;
-    const { plate } = deriveNamePlate(role, (bf && bf.form) || {});
+    const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
+    const form = (bf && bf.form) || {};
+    const { name, plate } = deriveNamePlate(role, form);
     const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
-  
+    const phoneNumber = pickPhoneFromForm(form);
+    const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
+
     return {
       _id: safeStr(ev._id),
-      role: role,
+      role,
+      personName,
+      phoneNumber,
       plateNumber,
       status: safeStr(ev.status),
       statusText: safeStr(ev.status),

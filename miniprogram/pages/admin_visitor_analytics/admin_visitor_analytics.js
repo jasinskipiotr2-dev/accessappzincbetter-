@@ -22,7 +22,6 @@ Page({
     loading: false,
     loadingMore: false,
 
-    // ✅ dropdown open key: "range" | "role" | "status" | ""
     ddOpen: "",
 
     rangeOptions: [
@@ -125,10 +124,8 @@ Page({
 
   onLogout() {},
 
-  // ✅ for catchtap="noop"
   noop() {},
 
-  // ✅ click outside to close dropdown
   onBgTap() {
     if (this.data.ddOpen) this.setData({ ddOpen: "" });
   },
@@ -211,6 +208,7 @@ Page({
         return {
           personKey: String(x.personKey || ""),
           personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
+          phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
           plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
           total: Number(x.total || 0),
           approved: Number(x.approved || 0),
@@ -263,6 +261,7 @@ Page({
         return {
           personKey: String(x.personKey || ""),
           personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
+          phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
           plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
           total: Number(x.total || 0),
           approved: Number(x.approved || 0),

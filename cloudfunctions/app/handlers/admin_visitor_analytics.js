@@ -33,10 +33,24 @@ function deriveNamePlate(role, form) {
   return { name, plate };
 }
 
-function resolvePersonKey(ev, basicForm) {
-  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
-  const phone = safeStr(f.phone) || safeStr(f.mobile) || safeStr(f.tel);
-  return phone || safeStr(ev.openid) || safeStr(ev._openid) || "unknown";
+function resolvePersonKey(ev) {
+  return safeStr(ev.openid) || safeStr(ev._openid) || "unknown";
+}
+
+function pickPhoneFromForm(form) {
+  const f = form || {};
+  return safeStr(f.phone || f.mobile || f.tel);
+}
+
+async function getBasicFormById(id) {
+  const bid = safeStr(id);
+  if (!bid) return null;
+  try {
+    const res = await db.collection("basic_forms").where({ _id: bid }).limit(1).get();
+    return (res.data || [])[0] || null;
+  } catch (e) {
+    return null;
+  }
 }
 
 async function getLatestBasicFormByOpenid() {
@@ -137,37 +151,40 @@ async function adminVisitorAnalyticsOverview({ openid, data }) {
 
   const agg = {};
 
-  events.forEach((ev) => {
+  for (const ev of events) {
     const ts = Number(ev.updated_at || ev.created_at || 0);
-    if (!ts) return;
-    if (rangeKey !== "all" && (ts < sinceTs || ts > untilTs)) return;
+    if (!ts) continue;
+    if (rangeKey !== "all" && (ts < sinceTs || ts > untilTs)) continue;
 
     const role = safeStr(ev.role);
-    if (roleKey !== "all" && role !== roleKey) return;
+    if (roleKey !== "all" && role !== roleKey) continue;
 
     const st = safeStr(ev.status);
-    if (statusKey === "approved" && !isApproved(st)) return;
-    if (statusKey === "rejected" && !isRejected(st)) return;
-    if (statusKey === "pending" && !isPending(st)) return;
+    if (statusKey === "approved" && !isApproved(st)) continue;
+    if (statusKey === "rejected" && !isRejected(st)) continue;
+    if (statusKey === "pending" && !isPending(st)) continue;
 
     total += 1;
     if (isApproved(st)) approved += 1;
     if (isRejected(st)) rejected += 1;
 
     const oid = safeStr(ev.openid);
-    const bf = basicByOpenid[oid] || null;
+    const bf = await getBasicFormById(ev.basicFormId) || basicByOpenid[oid] || null;
+    const form = (bf && bf.form) || {};
 
-    const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
+    const { name, plate } = deriveNamePlate(role, form);
+    const phoneNumber = pickPhoneFromForm(form);
     const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
     const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
-    const personKey = resolvePersonKey(ev, bf);
+    const personKey = resolvePersonKey(ev);
 
     if (keyword) {
       const ok =
         matchKeyword(personName, keyword) ||
+        matchKeyword(phoneNumber, keyword) ||
         matchKeyword(plateNumber, keyword) ||
         matchKeyword(personKey, keyword);
-      if (!ok) return;
+      if (!ok) continue;
     }
 
     if (!agg[personKey]) {
@@ -179,6 +196,7 @@ async function adminVisitorAnalyticsOverview({ openid, data }) {
       agg[personKey] = {
         personKey,
         personName,
+        phoneNumber: phoneNumber || "",
         plateNumber,
         total: 0,
         approved: 0,
@@ -197,11 +215,12 @@ async function adminVisitorAnalyticsOverview({ openid, data }) {
     if (ts > it.lastSeenTs) {
       it.lastSeenTs = ts;
       it.personName = personName;
+      it.phoneNumber = phoneNumber || "";
       it.plateNumber = plateNumber;
     }
 
     if (it.rejected >= 3) alerts += 1;
-  });
+  }
 
   const all = Object.values(agg).sort((a, b) => Number(b.lastSeenTs) - Number(a.lastSeenTs));
   const totalItems = all.length;
@@ -235,8 +254,7 @@ async function adminVisitorAnalyticsGetProfile({ openid, data }) {
   const allEvents = (eventsRes.data || []).filter((ev) => allowedRoles.includes(ev.role));
 
   const related = allEvents.filter((ev) => {
-    const bf = basicByOpenid[safeStr(ev.openid)] || null;
-    const pk = resolvePersonKey(ev, bf);
+    const pk = resolvePersonKey(ev);
     return safeStr(pk) === personKey;
   });
 
@@ -244,19 +262,19 @@ async function adminVisitorAnalyticsGetProfile({ openid, data }) {
   let personName = "Unknown";
   let plateNumber = "No plate";
 
-  related.forEach((ev) => {
+  for (const ev of related) {
     const ts = Number(ev.updated_at || ev.created_at || ev.ts || 0);
     if (ts > lastSeenTs) {
       lastSeenTs = ts;
 
       const role = safeStr(ev.role);
-      const bf = basicByOpenid[safeStr(ev.openid)] || null;
+      const bf = await getBasicFormById(ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
       const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
 
       personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || personName;
       plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || plateNumber;
     }
-  });
+  }
 
   const totalByUser = related.length;
   const totalByPlate = related.filter((x) => safeStr(x.plateNumber || x.denorm_plate)).length;
@@ -285,21 +303,28 @@ async function adminVisitorAnalyticsGetProfile({ openid, data }) {
     .sort((a, b) => Number(b.updated_at || b.created_at || b.ts || 0) - Number(a.updated_at || a.created_at || a.ts || 0));
 
   const total = sorted.length;
-  const page = sorted.slice(offset, offset + limit).map((ev) => {
-    const role = safeStr(ev.role);
-    const bf = basicByOpenid[safeStr(ev.openid)] || null;
-    const { plate } = deriveNamePlate(role, (bf && bf.form) || {});
-    const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
+  const page = [];
 
-    return {
+  for (const ev of sorted.slice(offset, offset + limit)) {
+    const role = safeStr(ev.role);
+    const bf = await getBasicFormById(ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
+    const form = (bf && bf.form) || {};
+    const { name, plate } = deriveNamePlate(role, form);
+    const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
+    const phoneNumber = pickPhoneFromForm(form);
+    const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
+
+    page.push({
       _id: safeStr(ev._id),
       role,
+      personName,
+      phoneNumber,
       plateNumber,
       status: safeStr(ev.status),
       statusText: safeStr(ev.status),
       ts: Number(ev.updated_at || ev.created_at || ev.ts || 0)
-    };
-  });
+    });
+  }
 
   const nextOffset = offset + page.length;
   const hasMore = nextOffset < total;

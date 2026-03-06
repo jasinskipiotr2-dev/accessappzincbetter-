@@ -35,7 +35,6 @@ Page({
 
     auditExpanded: false,
 
-    // ✅ events paging
     events: [],
     eventsTotal: 0,
     eventsOffset: 0,
@@ -118,28 +117,18 @@ Page({
     const currentStatus = String((this.data.profile && this.data.profile.listStatus) || "").trim();
     const i18n = this.data.i18n || {};
 
-    // ✅ 避免重複操作
     if (listType === "black" && currentStatus === "black") {
-      wx.showToast({
-        title: i18n.alreadyBlack || "Already in blacklist",
-        icon: "none"
-      });
+      wx.showToast({ title: i18n.alreadyBlack || "Already in blacklist", icon: "none" });
       return;
     }
 
     if (listType === "white" && currentStatus === "white") {
-      wx.showToast({
-        title: i18n.alreadyWhite || "Already in whitelist",
-        icon: "none"
-      });
+      wx.showToast({ title: i18n.alreadyWhite || "Already in whitelist", icon: "none" });
       return;
     }
 
     if (listType === "none" && !currentStatus) {
-      wx.showToast({
-        title: i18n.alreadyClear || "Already cleared",
-        icon: "none"
-      });
+      wx.showToast({ title: i18n.alreadyClear || "Already cleared", icon: "none" });
       return;
     }
 
@@ -225,8 +214,6 @@ Page({
       }));
 
       const latestAction = auditTrail.length > 0 ? auditTrail[0] : { tsText: "-", msg: "-" };
-
-      // ✅ 修正重複：展開時只顯示第 2 筆之後
       const extraAuditTrail = auditTrail.length > 1 ? auditTrail.slice(1) : [];
 
       const history = {
@@ -241,6 +228,8 @@ Page({
       const events = evs.map((x) => ({
         _id: String(x._id || ""),
         role: String(x.role || ""),
+        personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
+        phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
         plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
         status: String(x.status || ""),
         statusText: String(x.statusText || x.status || ""),
@@ -285,6 +274,8 @@ Page({
       const more = evs.map((x) => ({
         _id: String(x._id || ""),
         role: String(x.role || ""),
+        personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
+        phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
         plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
         status: String(x.status || ""),
         statusText: String(x.statusText || x.status || ""),

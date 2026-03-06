@@ -774,6 +774,7 @@ module.exports = {
     empty: "No data",
 
     personKey: "Person key",
+    phone: "Phone",
     plate: "Plate",
     count: "Total",
     approvedCount: "Approved",
@@ -784,6 +785,7 @@ module.exports = {
     badgeWhite: "WHITE",
 
     unknownName: "Unknown",
+    unknownPhone: "-",
     unknownPlate: "No plate",
     never: "-",
     loadFail: "Load failed",
@@ -798,6 +800,8 @@ module.exports = {
     notFound: "Not found",
 
     personKey: "Person key",
+    phone: "Phone",
+    eventName: "Registered name",
     plate: "Plate",
     lastSeen: "Last seen",
     listStatus: "List",
@@ -839,6 +843,7 @@ module.exports = {
     eventId: "Event ID",
 
     unknownName: "Unknown",
+    unknownPhone: "-",
     unknownPlate: "No plate",
     never: "-"
   }
