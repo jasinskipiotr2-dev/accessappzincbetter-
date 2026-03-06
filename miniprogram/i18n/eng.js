@@ -813,6 +813,9 @@ module.exports = {
 
     badgeBlack: "BLACK",
     badgeWhite: "WHITE",
+    alreadyBlack: "Already in blacklist",
+    alreadyWhite: "Already in whitelist",
+    alreadyClear: "Already cleared",
 
     role: "Role",
 

@@ -808,6 +808,9 @@ module.exports = {
 
     badgeBlack: "黑名單",
     badgeWhite: "白名單",
+    alreadyBlack: "已是黑名單",
+    alreadyWhite: "已是白名單",
+    alreadyClear: "已無名單標記",
 
     role: "身分",
 

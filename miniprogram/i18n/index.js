@@ -939,6 +939,9 @@ function buildI18n(namespace) {
 
         badgeBlack: t("adminVisitorAnalyticsDetail.badgeBlack"),
         badgeWhite: t("adminVisitorAnalyticsDetail.badgeWhite"),
+        alreadyBlack: t("adminVisitorAnalyticsDetail.alreadyBlack"),
+        alreadyWhite: t("adminVisitorAnalyticsDetail.alreadyWhite"),
+        alreadyClear: t("adminVisitorAnalyticsDetail.alreadyClear"),
 
         role: t("adminVisitorAnalyticsDetail.role"),
 

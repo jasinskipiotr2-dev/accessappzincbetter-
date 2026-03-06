@@ -89,7 +89,7 @@
               </view>
 
               <view wx:else>
-                <block wx:for="{{history.auditTrail}}" wx:key="ts">
+                <block wx:for="{{history.extraAuditTrail}}" wx:key="ts">
                   <view class="audit">
                     <text class="audit-ts">{{item.tsText}}</text>
                     <text class="audit-msg">{{item.msg}}</text>

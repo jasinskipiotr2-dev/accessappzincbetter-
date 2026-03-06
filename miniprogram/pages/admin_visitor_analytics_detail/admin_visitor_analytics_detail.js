@@ -23,7 +23,14 @@ Page({
     personKey: "",
 
     profile: null,
-    history: { totalByUser: 0, totalByPlate: 0, rejectedCount: 0, auditTrail: [], latestAction: { tsText: "-", msg: "-" } },
+    history: {
+      totalByUser: 0,
+      totalByPlate: 0,
+      rejectedCount: 0,
+      auditTrail: [],
+      extraAuditTrail: [],
+      latestAction: { tsText: "-", msg: "-" }
+    },
     hasAuditTrail: false,
 
     auditExpanded: false,
@@ -45,7 +52,6 @@ Page({
   onShow() {
     this.refreshI18n();
 
-    // ✅ 每次進入都收折 + 重置分頁
     this.setData({
       auditExpanded: false,
       events: [],
@@ -59,7 +65,6 @@ Page({
   },
 
   onReachBottom() {
-    // ✅ 滑到底自動載入下一頁
     if (this.data.eventsHasMore && !this.data.eventsLoadingMore) this.loadMoreEvents();
   },
 
@@ -71,7 +76,6 @@ Page({
   onLangChange() {
     this.refreshI18n();
 
-    // ✅ 語言切換：收折 + 重置分頁並重新載入
     this.setData({
       auditExpanded: false,
       events: [],
@@ -80,6 +84,7 @@ Page({
       eventsHasMore: false,
       eventsLoadingMore: false
     });
+
     if (this.data.personKey) this.loadDetailFirstPage();
   },
 
@@ -110,6 +115,34 @@ Page({
     const personKey = this.data.personKey;
     if (!personKey) return;
 
+    const currentStatus = String((this.data.profile && this.data.profile.listStatus) || "").trim();
+    const i18n = this.data.i18n || {};
+
+    // ✅ 避免重複操作
+    if (listType === "black" && currentStatus === "black") {
+      wx.showToast({
+        title: i18n.alreadyBlack || "Already in blacklist",
+        icon: "none"
+      });
+      return;
+    }
+
+    if (listType === "white" && currentStatus === "white") {
+      wx.showToast({
+        title: i18n.alreadyWhite || "Already in whitelist",
+        icon: "none"
+      });
+      return;
+    }
+
+    if (listType === "none" && !currentStatus) {
+      wx.showToast({
+        title: i18n.alreadyClear || "Already cleared",
+        icon: "none"
+      });
+      return;
+    }
+
     let reason = "";
     if (listType === "white" || listType === "black") {
       const r = await new Promise((resolve) => {
@@ -122,9 +155,7 @@ Page({
         });
       });
 
-      // ✅ 修正：按取消就直接 return，不做任何動作
       if (!r || !r.confirm) return;
-
       reason = String(r.content || "").trim();
     }
 
@@ -137,7 +168,6 @@ Page({
       wx.hideLoading();
       wx.showToast({ title: this.data.i18n.toastSuccess || "Done", icon: "success" });
 
-      // ✅ 更新資料後回到：收折 + 重置分頁
       this.setData({
         auditExpanded: false,
         events: [],
@@ -196,15 +226,18 @@ Page({
 
       const latestAction = auditTrail.length > 0 ? auditTrail[0] : { tsText: "-", msg: "-" };
 
+      // ✅ 修正重複：展開時只顯示第 2 筆之後
+      const extraAuditTrail = auditTrail.length > 1 ? auditTrail.slice(1) : [];
+
       const history = {
         totalByUser: Number(h.totalByUser || 0),
         totalByPlate: Number(h.totalByPlate || 0),
         rejectedCount: Number(h.rejectedCount || 0),
         auditTrail,
+        extraAuditTrail,
         latestAction
       };
 
-      // ✅ 修正：接上後端回傳的 plateNumber
       const events = evs.map((x) => ({
         _id: String(x._id || ""),
         role: String(x.role || ""),
@@ -249,7 +282,6 @@ Page({
       const total = Number(res && res.eventsTotal) || this.data.eventsTotal;
       const hasMore = !!(res && res.eventsHasMore);
 
-      // ✅ 修正：load more 也要接上 plateNumber
       const more = evs.map((x) => ({
         _id: String(x._id || ""),
         role: String(x.role || ""),
