@@ -122,7 +122,7 @@ function matchRecordKeyword(rec, keyword) {
   return hay.includes(kw);
 }
 
-function buildAuditRecord(db, raw, adminMap, profileMap, eventsMap) {
+function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
   const actor = safeStr(raw && raw.actor);
   const eventId = safeStr(raw && raw.event_id);
   const event = eventsMap[eventId] || null;
@@ -174,7 +174,7 @@ function buildFilteredRecords(db, data) {
 
   const records = safeArr(db.event_records)
     .filter((r) => r && isAuditReviewRecord(r))
-    .map((r) => buildAuditRecord(db, r, adminMap, profileMap, eventsMap))
+    .map((r) => buildAuditRecord(r, adminMap, profileMap, eventsMap))
     .filter((r) => !!r.openid)
     .filter((r) => !!r.ts)
     .filter((r) => rangeKey === "all" ? true : (r.ts >= sinceTs && r.ts <= untilTs))
@@ -295,18 +295,18 @@ export async function adminAuditAnalyticsGetDetail(ctx) {
   const me = requireAdmin(db, requesterOpenid);
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
-  const openid = safeStr(data && data.openid);
-  if (!openid) throw new Error("Missing openid");
+  const targetOpenid = safeStr(data && data.openid);
+  if (!targetOpenid) throw new Error("Missing openid");
 
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
   const adminMap = getAdminMap(db);
   const profileMap = getProfileMap(db);
-  const admin = adminMap[openid] || null;
-  const profileRaw = profileMap[openid] || null;
 
-  const allRecords = buildFilteredRecords(db, data).filter((r) => r.openid === openid);
+  const admin = adminMap[targetOpenid] || null;
+  const profileRaw = profileMap[targetOpenid] || null;
+  const allRecords = buildFilteredRecords(db, data).filter((r) => r.openid === targetOpenid);
 
   let entryApproved = 0;
   let entryRejected = 0;
@@ -326,8 +326,8 @@ export async function adminAuditAnalyticsGetDetail(ctx) {
   const recordsHasMore = nextOffset < recordsTotal;
 
   const profile = {
-    openid,
-    adminName: pickAdminName(admin, profileRaw, openid),
+    openid: targetOpenid,
+    adminName: pickAdminName(admin, profileRaw, targetOpenid),
     wechatId: safeStr(admin && admin.wechatId) || safeStr(profileRaw && profileRaw.wechatId) || "",
     role: safeStr(admin && admin.role) || "ADMIN",
     managedRoles: pickManagedRoles(admin),
