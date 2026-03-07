@@ -116,6 +116,117 @@ async function hashFile(localPath) {
   }
 }
 
+/**
+ * real：將 PDF 上傳到微信雲存儲，保存永久 fileId
+ * fake / 本地：localPath 仍會保留在前端資料裡作為 fallback
+ */
+async function uploadPdfToCloud(localPath, docId, lang) {
+  const p = String(localPath || "").trim();
+  if (!p) throw new Error("Missing pdf path");
+
+  const safeDocId = String(docId || "doc").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeLang = String(lang || "eng").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const ts = Date.now();
+  const rand = Math.random().toString(36).slice(2, 8);
+
+  const cloudPath = `admin/safety_rules/${safeDocId}/${ts}_${safeLang}_${rand}.pdf`;
+
+  const res = await wx.cloud.uploadFile({
+    cloudPath,
+    filePath: p
+  });
+
+  const fileId = String((res && res.fileID) || "").trim();
+  if (!fileId) throw new Error("Upload PDF failed");
+
+  return { fileId, cloudPath };
+}
+
+async function getFreshTempFileURL(fileId) {
+  const id = String(fileId || "").trim();
+  if (!id) throw new Error("Missing fileId");
+
+  const res = await wx.cloud.getTempFileURL({
+    fileList: [id]
+  });
+
+  const list = (res && res.fileList) || [];
+  const url = String((list[0] && (list[0].tempFileURL || list[0].tempFileUrl)) || "").trim();
+  if (!url) throw new Error("No temp url for PDF");
+  return url;
+}
+
+async function statFileSize(filePath) {
+  const p = String(filePath || "").trim();
+  if (!p) return 0;
+
+  try {
+    const fs = wx.getFileSystemManager();
+    const st = await new Promise((resolve, reject) => {
+      fs.stat({
+        path: p,
+        success: resolve,
+        fail: reject
+      });
+    });
+
+    return Number((st && (st.size || (st.stats && st.stats.size))) || 0);
+  } catch (_) {
+    return 0;
+  }
+}
+
+async function openPdfByTempUrl(tempUrl) {
+  const url = String(tempUrl || "").trim();
+  if (!url) throw new Error("No PDF url");
+
+  const dl = await new Promise((resolve, reject) => {
+    wx.downloadFile({
+      url,
+      success: resolve,
+      fail: reject
+    });
+  });
+
+  const statusCode = Number(dl && dl.statusCode);
+  const tempFilePath = String((dl && dl.tempFilePath) || "").trim();
+
+  if (statusCode && statusCode !== 200) {
+    throw new Error(`Download failed (${statusCode})`);
+  }
+  if (!tempFilePath) throw new Error("Download failed");
+
+  const size = await statFileSize(tempFilePath);
+  if (size > 0 && size < 500) {
+    throw new Error(`PDF invalid (${size} bytes)`);
+  }
+
+  await new Promise((resolve, reject) => {
+    wx.openDocument({
+      filePath: tempFilePath,
+      fileType: "pdf",
+      showMenu: true,
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
+async function openPdfByLocalPath(localPath) {
+  const p = String(localPath || "").trim();
+  if (!p) throw new Error("Missing path");
+
+  await new Promise((resolve, reject) => {
+    wx.openDocument({
+      filePath: p,
+      fileType: "pdf",
+      showMenu: true,
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
 function buildContentLangOptions() {
   const opts = (getContentLangOptions && getContentLangOptions()) || [];
   const cleaned = opts
@@ -435,12 +546,23 @@ Page({
     this.setData({ dirty: !samePublish(server, draft) });
   },
 
-  openPdfLocalPath(p) {
-    const path = String(p || "").trim();
-    if (!path) throw new Error("Missing path");
-    return new Promise((resolve, reject) => {
-      wx.openDocument({ filePath: path, showMenu: true, success: resolve, fail: reject });
-    });
+  async openPdfFileObj(fileObj) {
+    const f = fileObj || {};
+    const fileId = String(f.fileId || "").trim();
+    const localPath = String(f.localPath || "").trim();
+
+    if (fileId) {
+      const tempUrl = await getFreshTempFileURL(fileId);
+      await openPdfByTempUrl(tempUrl);
+      return;
+    }
+
+    if (localPath) {
+      await openPdfByLocalPath(localPath);
+      return;
+    }
+
+    throw new Error(this.data.i18n.toastNoPdf || "No PDF");
   },
 
   buildLangPickListFromFiles(filesByLang, titleByLang) {
@@ -480,7 +602,7 @@ Page({
         const item = (this.data.draftPublish || []).find((x) => x && x.docId === ctx.docId);
         if (!item) return;
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
-        await this.openPdfLocalPath((picked.file || {}).localPath);
+        await this.openPdfFileObj(picked.file || {});
         return;
       }
 
@@ -488,7 +610,7 @@ Page({
         const item = (this.data.chooseVerList || []).find((x) => x && x._id === ctx.versionId);
         if (!item) return;
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
-        await this.openPdfLocalPath((picked.file || {}).localPath);
+        await this.openPdfFileObj(picked.file || {});
         return;
       }
 
@@ -496,7 +618,7 @@ Page({
         const item = (this.data.manageVersions || []).find((x) => x && x._id === ctx.versionId);
         if (!item) return;
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
-        await this.openPdfLocalPath((picked.file || {}).localPath);
+        await this.openPdfFileObj(picked.file || {});
         return;
       }
     } catch (_) {
@@ -1585,9 +1707,17 @@ Page({
       for (const lang of langs) {
         const temp = String(map[lang].tempPath || "").trim();
         const name = String(map[lang].name || "file.pdf");
+
         const savedPath = await persistPdf(temp, docId);
         const fileHash = await hashFile(savedPath);
-        filesByLang[lang] = { localPath: savedPath, fileName: name, fileHash };
+        const uploaded = await uploadPdfToCloud(savedPath, docId, lang);
+
+        filesByLang[lang] = {
+          localPath: savedPath,
+          fileId: String(uploaded.fileId || ""),
+          fileName: name,
+          fileHash
+        };
       }
 
       const def = String(this.data.defaultLangPick || "").trim() || langs[0];
@@ -1697,7 +1827,7 @@ Page({
     });
   },
 
-  editVerPreviewLang(e) {
+  async editVerPreviewLang(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
     const vid = String(this.data.editVerVersionId || "").trim();
     if (!lang || !vid) return;
@@ -1709,11 +1839,16 @@ Page({
 
     const picked = pickFileForDisplay((ver && ver.filesByLang) || {}, (ver && ver.defaultLang) || "", lang);
     const f = picked.file || {};
-    if (!f || !f.localPath) {
+    if (!f || (!f.fileId && !f.localPath)) {
       wx.showToast({ title: this.data.i18n.toastNoPdf, icon: "none" });
       return;
     }
-    this.openPdfLocalPath(f.localPath).catch(() => wx.showToast({ title: this.data.i18n.toastOpenFail, icon: "none" }));
+
+    try {
+      await this.openPdfFileObj(f);
+    } catch (_) {
+      wx.showToast({ title: this.data.i18n.toastOpenFail, icon: "none" });
+    }
   },
 
   openEditVerMore(e) {
@@ -1798,10 +1933,20 @@ Page({
       const docId = this.data.manageDocId;
       const savedPath = await persistPdf(file.path, docId);
       const fileHash = await hashFile(savedPath);
+      const uploaded = await uploadPdfToCloud(savedPath, docId, lang);
 
       await callFunction({
         name: "adminSafetyDocVersionUpsertLangFile",
-        data: { versionId: vid, lang, file: { localPath: savedPath, fileName: name, fileHash } }
+        data: {
+          versionId: vid,
+          lang,
+          file: {
+            localPath: savedPath,
+            fileId: String(uploaded.fileId || ""),
+            fileName: name,
+            fileHash
+          }
+        }
       });
 
       wx.showToast({ title: this.data.i18n.toastSaved, icon: "success" });

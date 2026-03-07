@@ -57,7 +57,7 @@
       </view>
     </view>
 
-    <view class="sa-section">
+    <view wx:if="{{hasDocs}}" class="sa-section">
       <checkbox-group bindchange="onAgreeChange">
         <label class="sa-agree-row">
           <checkbox

@@ -145,6 +145,7 @@ module.exports = {
   
     agreeText: "I agree to the safety rules above",
     agreeDisabled: "Please scroll to the bottom to enable agreement",
+    noDocsTip: "No safety documents have been published yet. Please proceed with signature.",
   
     signatureTitle: "Signature",
     signaturePlaceholder: "Tap to sign",

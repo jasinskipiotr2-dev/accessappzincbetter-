@@ -49,6 +49,12 @@ async function getFreshTempFileURL(fileID) {
   }
 }
 
+function buildGeneratedWaybillCloudPath(eventId) {
+  const eid = String(eventId || "NO_EVENT").trim();
+  const ts = now();
+  return `generated/waybills/${eid}_${ts}.pdf`;
+}
+
 // -------------------------
 // Waybill (REAL): schema-driven + raw PDF (NO AcroForm/template)
 // -------------------------
@@ -406,8 +412,7 @@ async function waybillGenerate({ openid, data }) {
 
   const buf = await buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm });
 
-  const dir = "generated/waybill";
-  const cloudPath = `${dir}/waybill_${eventId}_${now()}.pdf`;
+  const cloudPath = buildGeneratedWaybillCloudPath(eventId);
 
   const up = await cloud.uploadFile({ cloudPath, fileContent: buf });
   const fileID = up.fileID;

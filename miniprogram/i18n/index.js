@@ -236,6 +236,7 @@ function buildI18n(namespace) {
 
         agreeText: t("safetyAgreement.agreeText"),
         agreeDisabled: t("safetyAgreement.agreeDisabled"),
+        noDocsTip: t("safetyAgreement.noDocsTip"),
 
         signatureTitle: t("safetyAgreement.signatureTitle"),
         signaturePlaceholder: t("safetyAgreement.signaturePlaceholder"),

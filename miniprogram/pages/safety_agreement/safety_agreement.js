@@ -43,8 +43,8 @@ async function persistSignatureFile(tempPath, role, eventId) {
   if (p.indexOf(wx.env.USER_DATA_PATH) === 0) return p;
 
   const fs = wx.getFileSystemManager();
-  const dir = `${wx.env.USER_DATA_PATH}/safety_signatures`;
-  const dst = `${dir}/sig_${role}_${eventId || "NEW"}.png`;
+  const dir = `${wx.env.USER_DATA_PATH}/user/safety_signatures/${role}`;
+  const dst = `${dir}/${eventId || "NEW"}.png`;
 
   try {
     await new Promise((resolve) => {
@@ -67,24 +67,6 @@ async function persistSignatureFile(tempPath, role, eventId) {
   }
 }
 
-async function getPreviewUrlFromFileId(fileId) {
-  const app = getApp();
-  const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
-  if (useFake) return "";
-
-  const fid = String(fileId || "").trim();
-  if (!fid) return "";
-  if (!wx.cloud || !wx.cloud.getTempFileURL) return "";
-  try {
-    const r = await wx.cloud.getTempFileURL({ fileList: [fid] });
-    const list = (r && r.fileList) || [];
-    const u = list[0] && (list[0].tempFileURL || list[0].tempFileUrl);
-    return String(u || "");
-  } catch (_) {
-    return "";
-  }
-}
-
 Page({
   data: {
     role: "logistics",
@@ -98,12 +80,12 @@ Page({
     bundleHash: "",
     readMap: {},
     hasRead: false,
+    hasDocs: false,
 
     // agree + signature
     agreeChecked: false,
     signaturePath: "",
     signatureFileId: "",
-    signaturePreviewUrl: "",
 
     // sign pad
     signPadOpen: false,
@@ -152,30 +134,34 @@ Page({
   /* ================= Docs Load ================= */
 
   async loadRules() {
-    // keep function name for compatibility
     try {
       const raw = await callFunction({
         name: "safetyGetContent",
         data: { role: this.data.role, lang: getLang() }
       });
-  
-      // ✅兼容 wx.cloud.callFunction 標準格式 { result: {...} }
-      // ✅兼容你自訂 callFunction 直接回 {...}
+
       const res = (raw && raw.result) ? raw.result : raw;
-  
+
       const docs = Array.isArray(res && res.docs) ? res.docs : [];
       const bundleHash = String((res && res.bundleHash) || "");
-  
-      const old = this.data.readMap || {};
+      const hasDocs = docs.length > 0;
+
+      const oldReadMap = this.data.readMap || {};
       const nextMap = {};
-      docs.forEach((d) => { nextMap[d.docId] = !!old[d.docId]; });
-  
-      const hasRead = docs.length > 0 && docs.every((d) => !!nextMap[d.docId]);
-  
-      this.setData({ docs, bundleHash, readMap: nextMap, hasRead });
-      this.saveDraft();
-  
-      // ===== debug log to verify what docs were returned (lang + local paths/fileIds)
+      docs.forEach((d) => { nextMap[d.docId] = !!oldReadMap[d.docId]; });
+
+      const hasRead = hasDocs ? docs.every((d) => !!nextMap[d.docId]) : true;
+      const agreeChecked = hasDocs ? !!this.data.agreeChecked : true;
+
+      this.setData({
+        docs,
+        bundleHash,
+        readMap: nextMap,
+        hasDocs,
+        hasRead,
+        agreeChecked
+      }, () => this.saveDraft());
+
       try {
         console.log("[SA] raw=", raw);
         console.log("[SA] parsed=", res);
@@ -190,15 +176,29 @@ Page({
       } catch (_) {}
     } catch (e) {
       try { console.error("[SA] safetyGetContent failed:", e); } catch (_) {}
-      this.recomputeHasRead();
+
+      this.setData({
+        docs: [],
+        bundleHash: "",
+        readMap: {},
+        hasDocs: false,
+        hasRead: true,
+        agreeChecked: true
+      }, () => this.saveDraft());
     }
   },
 
   recomputeHasRead() {
     const docs = this.data.docs || [];
     const readMap = this.data.readMap || {};
-    const hasRead = docs.length > 0 && docs.every((d) => !!readMap[d.docId]);
-    this.setData({ hasRead });
+    const hasDocs = docs.length > 0;
+    const hasRead = hasDocs ? docs.every((d) => !!readMap[d.docId]) : true;
+
+    this.setData({
+      hasDocs,
+      hasRead,
+      agreeChecked: hasDocs ? this.data.agreeChecked : true
+    }, () => this.saveDraft());
   },
 
   async openDoc(e) {
@@ -280,11 +280,11 @@ Page({
 
   onAgreeChange(e) {
     if (this.data.readonly) return;
+    if (!this.data.hasDocs) return;
 
     const arr = (e && e.detail && e.detail.value) || [];
     const checked = Array.isArray(arr) && arr.includes("agree");
-    this.setData({ agreeChecked: checked });
-    this.saveDraft();
+    this.setData({ agreeChecked: checked }, () => this.saveDraft());
   },
 
   /* ================= Draft ================= */
@@ -299,33 +299,33 @@ Page({
     const docs = Array.isArray(d.docs) ? d.docs : [];
     const readMap = d.readMap || {};
     const bundleHash = String(d.bundleHash || "").trim();
-    const hasRead = docs.length > 0 && docs.every((x) => x && x.docId && readMap[x.docId]);
+
+    const hasDocs = docs.length > 0;
+    const hasRead = hasDocs ? docs.every((x) => x && x.docId && readMap[x.docId]) : true;
+    const agreeChecked = hasDocs ? !!d.agreeChecked : true;
 
     this.setData({
       docs,
       readMap,
       bundleHash,
+      hasDocs,
       hasRead,
-
-      agreeChecked: !!d.agreeChecked,
+      agreeChecked,
       signaturePath,
-      signatureFileId,
-      signaturePreviewUrl: ""
+      signatureFileId
     });
-
-    if (!signaturePath && signatureFileId) {
-      const u = await getPreviewUrlFromFileId(signatureFileId);
-      if (u) this.setData({ signaturePreviewUrl: u });
-    }
   },
 
   saveDraft() {
+    const hasDocs = !!this.data.hasDocs;
+
     const d = {
       docs: this.data.docs || [],
       readMap: this.data.readMap || {},
       bundleHash: this.data.bundleHash || "",
+      hasRead: hasDocs ? !!this.data.hasRead : true,
 
-      agreeChecked: this.data.agreeChecked,
+      agreeChecked: hasDocs ? !!this.data.agreeChecked : true,
 
       signaturePath: this.data.signaturePath || "",
       signatureFileId: this.data.signatureFileId || ""
@@ -412,7 +412,6 @@ Page({
           this.setData({
             signaturePath: persisted,
             signatureFileId: "",
-            signaturePreviewUrl: "",
             signPadOpen: false
           });
 
@@ -430,7 +429,7 @@ Page({
   clearSignature() {
     if (this.data.readonly) return;
 
-    this.setData({ signaturePath: "", signatureFileId: "", signaturePreviewUrl: "" });
+    this.setData({ signaturePath: "", signatureFileId: "" });
     this.saveDraft();
   },
 
@@ -445,16 +444,13 @@ Page({
       return;
     }
 
-    if (!this.data.docs || this.data.docs.length === 0) {
-      wx.showToast({ title: i18n.noDocsTip || "No safety documents have been published yet.", icon: "none" });
-      return;
-    }
+    const hasDocs = !!this.data.hasDocs;
 
-    if (!this.data.hasRead) {
+    if (hasDocs && !this.data.hasRead) {
       wx.showToast({ title: i18n.errNeedRead || "Please read all documents", icon: "none" });
       return;
     }
-    if (!this.data.agreeChecked) {
+    if (hasDocs && !this.data.agreeChecked) {
       wx.showToast({ title: i18n.errNeedAgree || "Please agree", icon: "none" });
       return;
     }
@@ -464,7 +460,7 @@ Page({
       return;
     }
 
-    if (!this.data.bundleHash) {
+    if (hasDocs && !this.data.bundleHash) {
       wx.showToast({ title: i18n.noDocsTip || "No safety documents have been published yet.", icon: "none" });
       return;
     }
@@ -488,18 +484,6 @@ Page({
         fileHash: d.fileHash || "",
         lang
       }));
-
-      // If later you want to call real submit:
-      // await callFunction({
-      //   name: "safetySubmit",
-      //   data: {
-      //     role: this.data.role,
-      //     bundleHash: this.data.bundleHash,
-      //     docsSnapshot,
-      //     signatureLocalPath: this.data.signaturePath,
-      //     signatureFileId: this.data.signatureFileId
-      //   }
-      // });
 
       this.saveDraft();
 

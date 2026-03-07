@@ -144,6 +144,7 @@ module.exports = {
   
     agreeText: "我同意以上安全事項",
     agreeDisabled: "請先滑到最底部後才能勾選同意",
+    noDocsTip: "目前沒有發布安全文件，請直接簽名。",
   
     signatureTitle: "簽名",
     signaturePlaceholder: "點擊簽名",

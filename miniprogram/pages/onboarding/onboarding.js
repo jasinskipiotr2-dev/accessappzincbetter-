@@ -156,19 +156,20 @@ function getLocalSafetyDraft(role, eventId) {
   const d = readJsonStorage(keySafetyDraft(role, eventId));
   if (!d || typeof d !== "object") return null;
 
+  const docs = Array.isArray(d.docs) ? d.docs : [];
+  const readMap = d.readMap || {};
+  const computedHasRead = docs.length > 0 && docs.every((x) => x && x.docId && readMap[x.docId]);
+
   return {
-    hasRead: !!d.hasRead,
+    docs,
+    readMap,
+    bundleHash: String(d.bundleHash || "").trim(),
+
+    hasRead: !!d.hasRead || computedHasRead,
     agreeChecked: !!d.agreeChecked,
 
-    // ✅ 重要：必須帶出去，讓 submitSafetyToDB 可用
     signatureFileId: String(d.signatureFileId || "").trim(),
-    signaturePath: String(d.signaturePath || "").trim(),
-
-    safetyRuleVersionId: String(d.safetyRuleVersionId || "").trim(),
-    safetyRuleHash: String(d.safetyRuleHash || "").trim(),
-    rulesFormat: String(d.rulesFormat || "md"),
-    rulesContent: String(d.rulesContent || ""),
-    title: String(d.title || "")
+    signaturePath: String(d.signaturePath || "").trim()
   };
 }
 
@@ -188,6 +189,13 @@ function extFromNameOrPath(nameOrPath) {
   return m ? m[1].toLowerCase() : "";
 }
 
+function safeFileName(name) {
+  return String(name || "file")
+    .replace(/[^\w.\-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
 async function uploadLocalFileToCloud(localPath, cloudPath) {
   const res = await wx.cloud.uploadFile({ cloudPath, filePath: localPath });
   const fileID = res && res.fileID ? String(res.fileID) : "";
@@ -195,18 +203,26 @@ async function uploadLocalFileToCloud(localPath, cloudPath) {
   return fileID;
 }
 
-async function uploadSafetySignature(role, signatureLocalPath) {
+async function uploadSafetySignature(role, eventId, openid, signatureLocalPath) {
   const ts = Date.now();
-  const cloudPath = `uploads/safety_signatures/${role}/sig_${ts}.png`;
+  const r = String(role || "unknown").trim();
+  const eid = String(eventId || "NO_EVENT").trim();
+  const oid = String(openid || "NO_OPENID").trim();
+
+  const cloudPath = `user/safety_signatures/${r}/${eid}/${oid}_${ts}.png`;
   return await uploadLocalFileToCloud(signatureLocalPath, cloudPath);
 }
 
-async function uploadBasicAttachments(role, form) {
+async function uploadBasicAttachments(role, eventId, openid, form) {
   const f = { ...(form || {}) };
 
-  // ✅ 目前 schema 只有 logistics: waybill
+  // 目前 schema 只有 logistics: waybill
   const list = Array.isArray(f.waybill) ? f.waybill.slice() : [];
   if (list.length === 0) return f;
+
+  const r = String(role || "unknown").trim();
+  const eid = String(eventId || "NO_EVENT").trim();
+  const oid = String(openid || "NO_OPENID").trim();
 
   const patched = [];
   for (let i = 0; i < list.length; i++) {
@@ -226,12 +242,17 @@ async function uploadBasicAttachments(role, form) {
       continue;
     }
 
-    const ext = extFromNameOrPath(name) || extFromNameOrPath(url) || "dat";
     const ts = Date.now();
-    const cloudPath = `uploads/basic_attachments/${role}/waybill/${ts}_${i}.${ext}`;
+    const safeName = safeFileName(name) || `file_${ts}_${i}`;
+    const cloudPath = `user/basic_attachments/${r}/${eid}/${oid}_${ts}_${safeName}`;
 
     const fileId = await uploadLocalFileToCloud(url, cloudPath);
-    patched.push({ name, type, fileId, url: "" });
+    patched.push({
+      name,
+      type,
+      fileId,
+      url: ""
+    });
   }
 
   f.waybill = patched;
@@ -241,14 +262,14 @@ async function uploadBasicAttachments(role, form) {
 /* =========================
  * Submit helpers
  * ========================= */
-async function submitBasicToDB(role, eventId) {
+async function submitBasicToDB(role, eventId, openid) {
   const form0 = getLocalBasicDraft(role, eventId);
   if (!form0) throw new Error("Missing basic form draft");
 
   let form = form0;
 
   if (canUseWxCloudUpload()) {
-    form = await uploadBasicAttachments(role, form0);
+    form = await uploadBasicAttachments(role, eventId, openid, form0);
     wx.setStorageSync(keyBasicDraft(role, eventId), JSON.stringify(form));
   }
 
@@ -262,52 +283,29 @@ async function submitBasicToDB(role, eventId) {
   return id;
 }
 
-async function ensureSafetyRuleMeta(role, draft) {
-  const cur = draft || {};
-  const hasMeta = !!(cur.safetyRuleVersionId && cur.safetyRuleHash);
-  if (hasMeta) return cur;
-
-  const r = await callFunction({
-    name: "safetyGetContent",
-    data: { role, lang: String(wx.getStorageSync("lang") || "eng") }
-  });
-
-  const safetyRuleVersionId = String((r && r.safetyRuleVersionId) || "").trim();
-  const safetyRuleHash = String((r && r.safetyRuleHash) || "").trim();
-  if (!safetyRuleVersionId || !safetyRuleHash) throw new Error("Safety rule not published yet");
-
-  return {
-    ...cur,
-    safetyRuleVersionId,
-    safetyRuleHash,
-    rulesFormat: String((r && r.rulesFormat) || cur.rulesFormat || "md"),
-    rulesContent: String((r && r.rulesContent) || cur.rulesContent || ""),
-    title: String((r && r.title) || cur.title || "")
-  };
-}
-
-async function submitSafetyToDB(role, eventId) {
+async function submitSafetyToDB(role, eventId, openid) {
   let d = getLocalSafetyDraft(role, eventId);
   if (!d) throw new Error("Missing safety agreement draft");
   if (!d.hasRead || !d.agreeChecked) throw new Error("Safety agreement not completed");
 
-  // ✅ 支援 signatureFileId（優先），signaturePath（本機路徑）其次
+  const docs = Array.isArray(d.docs) ? d.docs : [];
+  const hasDocs = docs.length > 0;
+  const bundleHash = String(d.bundleHash || "").trim();
+
   const signatureFileIdFromDraft = String(d.signatureFileId || "").trim();
   const signaturePath = String(d.signaturePath || "").trim();
   if (!signatureFileIdFromDraft && !signaturePath) throw new Error("Missing signature");
 
-  d = await ensureSafetyRuleMeta(role, d);
-
   let signatureFileId = signatureFileIdFromDraft;
   let signatureLocalPath = signaturePath;
 
-  // ✅ 若 signaturePath 本身就是 cloud fileID，就當作已上傳
+  // 若 draft 裡其實存的是 cloud fileID，就直接沿用
   if (!signatureFileId && /^cloud:\/\//.test(signatureLocalPath)) {
     signatureFileId = signatureLocalPath;
     signatureLocalPath = "";
   }
 
-  // ✅ REAL：只有當 signatureLocalPath 是本機檔，才 upload
+  // REAL：只有本地檔才需要上傳
   if (canUseWxCloudUpload() && signatureLocalPath) {
     const looksLocal =
       signatureLocalPath.startsWith("wxfile://") ||
@@ -319,10 +317,10 @@ async function submitSafetyToDB(role, eventId) {
       throw new Error("Signature file is not a local file path; please re-sign.");
     }
 
-    signatureFileId = await uploadSafetySignature(role, signatureLocalPath);
+    signatureFileId = await uploadSafetySignature(role, eventId, openid, signatureLocalPath);
     signatureLocalPath = "";
 
-    // ✅ 回寫 draft：避免下次又上傳、也避免 temp file 失效造成 file not found
+    // 回寫 draft：之後若再次提交，就不必重傳
     wx.setStorageSync(keySafetyDraft(role, eventId), JSON.stringify({
       ...d,
       signatureFileId,
@@ -330,19 +328,39 @@ async function submitSafetyToDB(role, eventId) {
     }));
   }
 
+  const lang = String(wx.getStorageSync("lang") || "eng").trim() || "eng";
+
+  // ✅ 沒有安全文件時：只提交簽名，不要求 bundle/docs
+  const payload = {
+    role,
+    signatureFileId,
+    signatureLocalPath
+  };
+
+  if (hasDocs) {
+    if (!bundleHash) throw new Error("Safety rule not published yet");
+
+    const docsSnapshot = docs.map((x) => ({
+      docId: String(x.docId || "").trim(),
+      versionId: String(x.versionId || "").trim(),
+      fileHash: String(x.fileHash || "").trim(),
+      lang
+    })).filter((x) => x.docId && x.versionId);
+
+    if (!docsSnapshot.length) throw new Error("Safety rule not published yet");
+
+    payload.bundleHash = bundleHash;
+    payload.lang = lang;
+    payload.docs = docsSnapshot;
+  } else {
+    payload.bundleHash = "";
+    payload.lang = lang;
+    payload.docs = [];
+  }
+
   const res = await callFunction({
     name: "safetySubmit",
-    data: {
-      role,
-      safetyRuleVersionId: d.safetyRuleVersionId,
-      safetyRuleHash: d.safetyRuleHash,
-      rulesFormat: d.rulesFormat,
-      rulesContent: d.rulesContent,
-      title: d.title,
-
-      signatureFileId,
-      signatureLocalPath
-    }
+    data: payload
   });
 
   const id = res && res.id ? String(res.id) : "";
@@ -642,8 +660,17 @@ Page({
     this.setData({ _submittingFinal: true });
 
     try {
-      const basicFormId = await submitBasicToDB(role, eventId);
-      const safetyAgreementId = await submitSafetyToDB(role, eventId);
+      const app = getApp();
+      const openid =
+        String(
+          (app && app.globalData && (
+            app.globalData.openid ||
+            app.globalData.userOpenid
+          )) || ""
+        ).trim();
+
+      const basicFormId = await submitBasicToDB(role, eventId, openid);
+      const safetyAgreementId = await submitSafetyToDB(role, eventId, openid);
 
       wx.setStorageSync(keyBasicRecordId(role, eventId), basicFormId);
       wx.setStorageSync(keySafetyRecordId(role, eventId), safetyAgreementId);

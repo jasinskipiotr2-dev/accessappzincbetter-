@@ -314,6 +314,16 @@ function pickDefaultLangForCreate(filesByLang, requestedDefault) {
   return "";
 }
 
+function assertCloudFileIdsForLangs(filesByLang, langs) {
+  const files = filesByLang || {};
+  (langs || []).forEach((lang) => {
+    const f = files[lang] || {};
+    if (!String(f.fileId || "").trim()) {
+      throw new Error(`Missing cloud fileId for ${lang}`);
+    }
+  });
+}
+
 /* =========================
  * USER
  * ========================= */
@@ -375,15 +385,17 @@ async function safetySubmit({ openid, data }) {
   const bundleHash = String(payload.bundleHash || "").trim();
   const lang = String(payload.lang || "eng").trim() || "eng";
   const docs = Array.isArray(payload.docs) ? payload.docs : [];
+  const hasDocs = docs.length > 0;
 
-  assert(bundleHash, "Missing bundleHash");
-  assert(docs.length > 0, "Missing docs");
+  // ✅ 有文件時才要求 bundleHash + docs
+  if (hasDocs) {
+    assert(bundleHash, "Missing bundleHash");
 
-  // 這裡不「推測 pages」去做更強校驗，只做最基本 shape 檢查
-  docs.forEach((d) => {
-    assert(String(d.docId || "").trim(), "Bad docs item");
-    assert(String(d.versionId || "").trim(), "Bad docs item");
-  });
+    docs.forEach((d) => {
+      assert(String(d.docId || "").trim(), "Bad docs item");
+      assert(String(d.versionId || "").trim(), "Bad docs item");
+    });
+  }
 
   const t = now();
   const record = {
@@ -392,11 +404,12 @@ async function safetySubmit({ openid, data }) {
     openid,
     role,
     agree: true,
+    hasDocs,
 
-    // bundle snapshot
-    bundleHash,
+    // ✅ 沒有文件時允許空 bundle/docs
+    bundleHash: hasDocs ? bundleHash : "",
     lang,
-    docsSnapshot: docs,
+    docsSnapshot: hasDocs ? docs : [],
 
     signature
   };
@@ -562,6 +575,10 @@ async function adminSafetyDocVersionCreate({ openid, data }) {
 
   const inTitles = normalizeTitleByLangInput(payload.titleByLang || {});
   const uploadedLangs = Object.keys(inFiles).filter((k) => filePresent(inFiles[k]));
+
+  // real 環境必須保存 cloud fileId，預覽時才能重新換 temp url
+  assertCloudFileIdsForLangs(inFiles, uploadedLangs);
+
   for (const lang of uploadedLangs) {
     if (!String(inTitles[lang] || "").trim()) throw new Error(`Missing title for ${lang}`);
   }
@@ -583,12 +600,19 @@ async function adminSafetyDocVersionCreate({ openid, data }) {
   ensureTitleByLangAllKeys(ver);
 
   Object.keys(inFiles).forEach((k) => {
-    ver.filesByLang[k] = { ...ver.filesByLang[k], ...inFiles[k] };
-    // 若沒提供 fileHash，但有 fileId/fileName，就補一個（不推測外部 storage，只做 deterministic hash）
+    ver.filesByLang[k] = {
+      ...ver.filesByLang[k],
+      fileId: String(inFiles[k].fileId || "").trim(),
+      fileName: String(inFiles[k].fileName || "").trim(),
+      fileHash: String(inFiles[k].fileHash || "").trim()
+    };
+
     const f = ver.filesByLang[k] || {};
     if (!String(f.fileHash || "").trim()) {
       const base = `${String(f.fileId || "")}|${String(f.fileName || "")}`;
-      if (String(f.fileId || "").trim() || String(f.fileName || "").trim()) ver.filesByLang[k].fileHash = fnv1a32(base);
+      if (String(f.fileId || "").trim() || String(f.fileName || "").trim()) {
+        ver.filesByLang[k].fileHash = fnv1a32(base);
+      }
     }
   });
 
@@ -684,6 +708,9 @@ async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
   if (!lang || !allowed.has(lang)) throw new Error("Unsupported lang");
   assert(versionId, "Missing versionId");
 
+  const incomingFileId = String(file.fileId || "").trim();
+  if (!incomingFileId) throw new Error(`Missing cloud fileId for ${lang}`);
+
   const ver = await findVersion(versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
@@ -694,12 +721,11 @@ async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
 
   ver.filesByLang[lang] = {
     ...ver.filesByLang[lang],
-    fileId: String(file.fileId || "").trim(),
+    fileId: incomingFileId,
     fileName: String(file.fileName || "").trim(),
     fileHash: String(file.fileHash || "").trim()
   };
 
-  // auto fill fileHash if missing
   if (!String(ver.filesByLang[lang].fileHash || "").trim()) {
     const base = `${String(ver.filesByLang[lang].fileId || "")}|${String(ver.filesByLang[lang].fileName || "")}`;
     if (String(ver.filesByLang[lang].fileId || "").trim() || String(ver.filesByLang[lang].fileName || "").trim()) {
