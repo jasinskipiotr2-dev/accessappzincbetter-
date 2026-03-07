@@ -23,9 +23,19 @@ function getContentLangOptions() {
     const cleaned = opts
       .map((x) => ({ code: String(x.code || "").trim(), label: String(x.label || "").trim() }))
       .filter((x) => x.code);
-    return cleaned.length ? cleaned : [{ code: "eng", label: "English" }];
+    return cleaned.length
+      ? cleaned
+      : [
+          { code: "eng", label: "English" },
+          { code: "chs", label: "简体中文" },
+          { code: "cht", label: "繁體中文" }
+        ];
   } catch (_) {
-    return [{ code: "eng", label: "English" }];
+    return [
+      { code: "eng", label: "English" },
+      { code: "chs", label: "简体中文" },
+      { code: "cht", label: "繁體中文" }
+    ];
   }
 }
 
@@ -38,6 +48,7 @@ function getContentLangCodes() {
 function isSeniorPlus(adminRole) {
   return adminRole === ROLE.SUPER || adminRole === ROLE.SENIOR;
 }
+
 function assertSeniorPlus(me) {
   const r = String((me && me.role) || "");
   if (!isSeniorPlus(r)) throw new Error("Permission denied");
@@ -47,18 +58,16 @@ function ensureDbShape(db) {
   db.safety_agreements = db.safety_agreements || [];
   db.safetyDocs = db.safetyDocs || [];
   db.safetyDocVersions = db.safetyDocVersions || [];
-  db.safetyDocPublishByRole = db.safetyDocPublishByRole || { logistics: [], supplier: [], visitor: [] };
-  ["logistics", "supplier", "visitor"].forEach((r) => {
-    if (!Array.isArray(db.safetyDocPublishByRole[r])) db.safetyDocPublishByRole[r] = [];
-  });
+  db.safetyDocPublishByRole = db.safetyDocPublishByRole || {};
+
   return db;
 }
 
 function getRolePublishList(db, role) {
   ensureDbShape(db);
-  const r = String(role || "");
-  if (!db.safetyDocPublishByRole[r]) db.safetyDocPublishByRole[r] = [];
-  return db.safetyDocPublishByRole[r];
+  const r = String(role || "").trim();
+  const v = db.safetyDocPublishByRole[r];
+  return Array.isArray(v) ? v : [];
 }
 
 function filePresent(f) {
@@ -82,18 +91,30 @@ function versionHasAnyFile(ver) {
 
 function ensureFilesByLangAllKeys(ver) {
   const langs = getContentLangCodes();
-  ver.filesByLang = ver.filesByLang || {};
+  const v = ver || {};
+  v.filesByLang = v.filesByLang || {};
   langs.forEach((c) => {
-    if (!ver.filesByLang[c]) ver.filesByLang[c] = { fileId: "", localKey: "", localPath: "", fileName: "", fileHash: "" };
+    if (!v.filesByLang[c]) {
+      v.filesByLang[c] = {
+        fileId: "",
+        localKey: "",
+        localPath: "",
+        fileName: "",
+        fileHash: ""
+      };
+    }
   });
+  return v;
 }
 
 function ensureTitleByLangAllKeys(ver) {
   const langs = getContentLangCodes();
-  ver.titleByLang = ver.titleByLang || {};
+  const v = ver || {};
+  v.titleByLang = v.titleByLang || {};
   langs.forEach((c) => {
-    if (!Object.prototype.hasOwnProperty.call(ver.titleByLang, c)) ver.titleByLang[c] = "";
+    if (!Object.prototype.hasOwnProperty.call(v.titleByLang, c)) v.titleByLang[c] = "";
   });
+  return v;
 }
 
 function getExistingLangs(ver) {
@@ -162,8 +183,9 @@ function ensurePublishFallback(db) {
   const versions = (db.safetyDocVersions || []).filter((v) => v && !v.isArchived);
 
   roles.forEach((role) => {
-    const cur = getRolePublishList(db, role);
-    if (Array.isArray(cur) && cur.length > 0) return;
+    // ✅ 只有「完全未初始化」才 fallback
+    // 若 role 已存在且是 []，代表 admin 明確撤空，不能補回來
+    if (Array.isArray(db.safetyDocPublishByRole[role])) return;
 
     const publish = [];
     let order = 10;
@@ -181,7 +203,7 @@ function ensurePublishFallback(db) {
       order += 10;
     });
 
-    if (publish.length > 0) db.safetyDocPublishByRole[role] = publish;
+    db.safetyDocPublishByRole[role] = publish;
   });
 }
 
@@ -221,6 +243,8 @@ function listPublishedDocsForRole(db, role) {
       );
       if (!ver) return null;
 
+      ensureFilesByLangAllKeys(ver);
+      ensureTitleByLangAllKeys(ver);
       if (!versionHasAnyFile(ver)) return null;
 
       return { publish: p, doc, ver };
@@ -375,12 +399,28 @@ function seedIfEmpty(db) {
 
     const langs = getContentLangCodes();
     const filesByLang = {};
-    langs.forEach((c) => (filesByLang[c] = { fileId: "", localKey: "", localPath: "", fileName: "", fileHash: "" }));
+    langs.forEach((c) => {
+      filesByLang[c] = {
+        fileId: "",
+        localKey: "",
+        localPath: "",
+        fileName: "",
+        fileHash: ""
+      };
+    });
 
-    filesByLang.eng = { fileId: "", localKey: key, localPath: lp, fileName: name, fileHash: fh };
+    filesByLang.eng = {
+      fileId: "",
+      localKey: key,
+      localPath: lp,
+      fileName: name,
+      fileHash: fh
+    };
 
     const titleByLang = {};
-    langs.forEach((c) => (titleByLang[c] = seedTitleOf(docKey, c)));
+    langs.forEach((c) => {
+      titleByLang[c] = seedTitleOf(docKey, c);
+    });
 
     return {
       _id: genId("sdv"),
@@ -415,6 +455,56 @@ function seedIfEmpty(db) {
   db.safetyDocPublishByRole.visitor = [{ docId: docNda._id, versionId: verNda._id, order: 10 }];
 }
 
+/* ============ input normalize ============ */
+
+function normalizeFilesByLangInput(filesByLang) {
+  const input = filesByLang || {};
+  const out = {};
+  const allowed = new Set(getContentLangCodes());
+
+  Object.keys(input).forEach((k) => {
+    const lang = String(k || "").trim();
+    if (!lang || !allowed.has(lang)) return;
+    const f = input[lang] || {};
+    out[lang] = {
+      fileId: String(f.fileId || "").trim(),
+      localKey: String(f.localKey || "").trim(),
+      localPath: String(f.localPath || "").trim(),
+      fileName: String(f.fileName || "").trim(),
+      fileHash: String(f.fileHash || "").trim()
+    };
+  });
+
+  return out;
+}
+
+function normalizeTitleByLangInput(titleByLang) {
+  const input = titleByLang || {};
+  const out = {};
+  const allowed = new Set(getContentLangCodes());
+
+  Object.keys(input).forEach((k) => {
+    const lang = String(k || "").trim();
+    if (!lang || !allowed.has(lang)) return;
+    out[lang] = String(input[lang] || "").trim();
+  });
+
+  return out;
+}
+
+function pickDefaultLangForCreate(filesByLang, requestedDefault) {
+  const files = filesByLang || {};
+  const want = String(requestedDefault || "").trim();
+  if (want && filePresent(files[want])) return want;
+
+  const exist = Object.keys(files).filter((k) => filePresent(files[k]));
+  const first = pickFirstLangByLexicon(exist);
+  if (first) return first;
+
+  if (filePresent(files.eng)) return "eng";
+  return "";
+}
+
 /* ========================= USER ========================= */
 
 export async function safetyGetContent(ctx) {
@@ -436,7 +526,6 @@ export async function safetyGetContent(ctx) {
     const picked = pickFileSmart(ver, lang);
     const file = picked.file || {};
     const langUsed = picked.langUsed;
-
     const title = pickTitleSmart(doc, ver, lang, langUsed);
 
     return {
@@ -445,11 +534,9 @@ export async function safetyGetContent(ctx) {
       versionName: String(ver.versionName || ""),
       defaultLang: String(ver.defaultLang || ""),
       langUsed: String(langUsed || ""),
-
       title,
       fileName: String(file.fileName || ""),
       fileHash: String(file.fileHash || ""),
-
       fileId: String(file.fileId || ""),
       localPath: String(file.localPath || ""),
       localKey: String(file.localKey || "")
@@ -460,6 +547,79 @@ export async function safetyGetContent(ctx) {
 
   setDb(db);
   return { ok: true, role, lang, docs, bundleHash };
+}
+
+export async function safetySubmit(ctx) {
+  const { db, requesterOpenid, data, setDb } = ctx;
+
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const payload = data || {};
+  const role = ensureAllowedRole(payload.role);
+
+  const signatureLocalPath = String(payload.signatureLocalPath || "").trim();
+  const signatureFileId = String(payload.signatureFileId || "").trim();
+  if (!signatureLocalPath && !signatureFileId) throw new Error("Missing signature");
+
+  const signature = signatureFileId
+    ? { type: "cloudFileID", value: signatureFileId }
+    : { type: "localTempPath", value: signatureLocalPath };
+
+  const bundleHash = String(payload.bundleHash || "").trim();
+  const lang = String(payload.lang || "eng").trim() || "eng";
+  const docs = Array.isArray(payload.docs) ? payload.docs : [];
+  const hasDocs = docs.length > 0;
+
+  if (hasDocs) {
+    if (!bundleHash) throw new Error("Missing bundleHash");
+
+    docs.forEach((d) => {
+      if (!String(d.docId || "").trim()) throw new Error("Bad docs item");
+      if (!String(d.versionId || "").trim()) throw new Error("Bad docs item");
+    });
+  }
+
+  const t = now();
+  const record = {
+    _id: genId("sa"),
+    created_at: t,
+    updated_at: t,
+    openid: requesterOpenid,
+    role,
+    agree: true,
+    hasDocs,
+    bundleHash: hasDocs ? bundleHash : "",
+    lang,
+    docsSnapshot: hasDocs ? docs : [],
+    signature
+  };
+
+  db.safety_agreements.unshift(record);
+
+  const cap = Math.max(DB_CAP.safety_agreements || 300, 300);
+  if (db.safety_agreements.length > cap) db.safety_agreements = db.safety_agreements.slice(0, cap);
+
+  setDb(db);
+  return { ok: true, id: record._id };
+}
+
+export async function safetyGet(ctx) {
+  const { db, requesterOpenid, data, setDb } = ctx;
+
+  ensureDbShape(db);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const id = String((data && data.id) || "").trim();
+  if (!id) throw new Error("Missing id");
+
+  const doc = (db.safety_agreements || []).find((x) => x && String(x._id) === id);
+  if (!doc || String(doc.openid || "") !== String(requesterOpenid || "") || String(doc.role || "") !== role) {
+    throw new Error("Safety agreement not found");
+  }
+
+  setDb(db);
+  return { ok: true, safetyAgreement: doc };
 }
 
 /* ========================= ADMIN ========================= */
@@ -505,10 +665,10 @@ export async function adminSafetyDocsList(ctx) {
   (db.safetyDocVersions || [])
     .filter((v) => (includeArchived ? true : !v.isArchived))
     .forEach((v) => {
-      if (!versionsByDoc[v.docId]) versionsByDoc[v.docId] = [];
       ensureFilesByLangAllKeys(v);
       ensureTitleByLangAllKeys(v);
 
+      if (!versionsByDoc[v.docId]) versionsByDoc[v.docId] = [];
       versionsByDoc[v.docId].push({
         _id: v._id,
         docId: v.docId,
@@ -527,7 +687,9 @@ export async function adminSafetyDocsList(ctx) {
     versionsByDoc[k].sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
   });
 
-  const publish = getRolePublishList(db, role).slice().sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+  const publish = getRolePublishList(db, role)
+    .slice()
+    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
 
   setDb(db);
   return { ok: true, role, docs, versionsByDoc, publish };
@@ -572,10 +734,13 @@ export async function adminSafetyDocRenameTitle(ctx) {
 
   const docId = String((data && data.docId) || "").trim();
   const adminTitle = String((data && data.adminTitle) || "").trim();
+  if (!docId) throw new Error("Missing docId");
+  if (!adminTitle) throw new Error("Missing title");
 
   const doc = findDoc(db, docId);
+  if (doc.isArchived) throw new Error("Doc archived");
+
   doc.adminTitle = adminTitle;
-  if (!doc.adminTitle) throw new Error("Missing title");
   doc.updated_at = now();
 
   setDb(db);
@@ -593,6 +758,7 @@ export async function adminSafetyDocSetArchived(ctx) {
 
   const docId = String((data && data.docId) || "").trim();
   const archived = !!(data && data.archived);
+  if (!docId) throw new Error("Missing docId");
 
   const doc = findDoc(db, docId);
   doc.isArchived = archived;
@@ -601,56 +767,12 @@ export async function adminSafetyDocSetArchived(ctx) {
   if (archived) {
     ["logistics", "supplier", "visitor"].forEach((r) => {
       const cur = getRolePublishList(db, r);
-      db.safetyDocPublishByRole[r] = cur.filter((p) => p.docId !== docId);
+      db.safetyDocPublishByRole[r] = cur.filter((p) => String(p.docId || "") !== docId);
     });
   }
 
   setDb(db);
   return { ok: true };
-}
-
-function normalizeFilesByLangInput(filesByLang) {
-  const input = filesByLang || {};
-  const out = {};
-  const allowed = new Set(getContentLangCodes());
-  Object.keys(input).forEach((k) => {
-    const lang = String(k || "").trim();
-    if (!lang || !allowed.has(lang)) return;
-    const f = input[lang] || {};
-    out[lang] = {
-      fileId: String(f.fileId || "").trim(),
-      localKey: String(f.localKey || "").trim(),
-      localPath: String(f.localPath || "").trim(),
-      fileName: String(f.fileName || "").trim(),
-      fileHash: String(f.fileHash || "").trim()
-    };
-  });
-  return out;
-}
-
-function normalizeTitleByLangInput(titleByLang) {
-  const input = titleByLang || {};
-  const out = {};
-  const allowed = new Set(getContentLangCodes());
-  Object.keys(input).forEach((k) => {
-    const lang = String(k || "").trim();
-    if (!lang || !allowed.has(lang)) return;
-    out[lang] = String(input[lang] || "").trim();
-  });
-  return out;
-}
-
-function pickDefaultLangForCreate(filesByLang, requestedDefault) {
-  const files = filesByLang || {};
-  const want = String(requestedDefault || "").trim();
-  if (want && filePresent(files[want])) return want;
-
-  const exist = Object.keys(files).filter((k) => filePresent(files[k]));
-  const first = pickFirstLangByLexicon(exist);
-  if (first) return first;
-
-  if (filePresent(files.eng)) return "eng";
-  return "";
 }
 
 export async function adminSafetyDocVersionCreate(ctx) {
@@ -667,6 +789,8 @@ export async function adminSafetyDocVersionCreate(ctx) {
   const versionName = String(payload.versionName || "").trim();
   const defaultLangReq = String(payload.defaultLang || "").trim();
 
+  if (!docId) throw new Error("Missing docId");
+
   const doc = findDoc(db, docId);
   if (doc.isArchived) throw new Error("Doc archived");
 
@@ -675,8 +799,8 @@ export async function adminSafetyDocVersionCreate(ctx) {
   if (!hasAny) throw new Error("Missing pdf file");
 
   const inTitles = normalizeTitleByLangInput(payload.titleByLang || {});
-
   const uploadedLangs = Object.keys(inFiles).filter((k) => filePresent(inFiles[k]));
+
   for (const lang of uploadedLangs) {
     if (!String(inTitles[lang] || "").trim()) throw new Error(`Missing title for ${lang}`);
   }
@@ -699,8 +823,33 @@ export async function adminSafetyDocVersionCreate(ctx) {
   ensureTitleByLangAllKeys(ver);
 
   Object.keys(inFiles).forEach((k) => {
-    ver.filesByLang[k] = { ...ver.filesByLang[k], ...inFiles[k] };
+    ver.filesByLang[k] = {
+      ...ver.filesByLang[k],
+      fileId: String(inFiles[k].fileId || "").trim(),
+      localKey: String(inFiles[k].localKey || "").trim(),
+      localPath: String(inFiles[k].localPath || "").trim(),
+      fileName: String(inFiles[k].fileName || "").trim(),
+      fileHash: String(inFiles[k].fileHash || "").trim()
+    };
+
+    const f = ver.filesByLang[k] || {};
+    if (!String(f.fileHash || "").trim()) {
+      const base =
+        `${String(f.fileId || "").trim()}|` +
+        `${String(f.localKey || "").trim()}|` +
+        `${String(f.localPath || "").trim()}|` +
+        `${String(f.fileName || "").trim()}`;
+      if (
+        String(f.fileId || "").trim() ||
+        String(f.localKey || "").trim() ||
+        String(f.localPath || "").trim() ||
+        String(f.fileName || "").trim()
+      ) {
+        ver.filesByLang[k].fileHash = fnv1a32(base);
+      }
+    }
   });
+
   Object.keys(inTitles).forEach((k) => {
     ver.titleByLang[k] = String(inTitles[k] || "").trim();
   });
@@ -730,8 +879,12 @@ export async function adminSafetyDocVersionRename(ctx) {
 
   const versionId = String((data && data.versionId) || "").trim();
   const name = String((data && data.versionName) || "").trim();
+  if (!versionId) throw new Error("Missing versionId");
+  if (!name) throw new Error("Missing versionName");
 
   const ver = findVersion(db, versionId);
+  if (ver.isArchived) throw new Error("Version archived");
+
   ver.versionName = name;
   ver.updated_at = now();
 
@@ -750,6 +903,7 @@ export async function adminSafetyDocVersionSetArchived(ctx) {
 
   const versionId = String((data && data.versionId) || "").trim();
   const archived = !!(data && data.archived);
+  if (!versionId) throw new Error("Missing versionId");
 
   const ver = findVersion(db, versionId);
   ver.isArchived = archived;
@@ -758,7 +912,7 @@ export async function adminSafetyDocVersionSetArchived(ctx) {
   if (archived) {
     ["logistics", "supplier", "visitor"].forEach((r) => {
       const cur = getRolePublishList(db, r);
-      db.safetyDocPublishByRole[r] = cur.filter((p) => p.versionId !== versionId);
+      db.safetyDocPublishByRole[r] = cur.filter((p) => String(p.versionId || "") !== versionId);
     });
   }
 
@@ -781,6 +935,8 @@ export async function adminSafetyDocVersionSetTitleByLang(ctx) {
   if (!Object.keys(inTitles).length) throw new Error("Missing titleByLang");
 
   const ver = findVersion(db, versionId);
+  if (ver.isArchived) throw new Error("Version archived");
+
   ensureTitleByLangAllKeys(ver);
 
   Object.keys(inTitles).forEach((k) => {
@@ -808,8 +964,11 @@ export async function adminSafetyDocVersionUpsertLangFile(ctx) {
 
   const allowed = new Set(getContentLangCodes());
   if (!lang || !allowed.has(lang)) throw new Error("Unsupported lang");
+  if (!versionId) throw new Error("Missing versionId");
 
   const ver = findVersion(db, versionId);
+  if (ver.isArchived) throw new Error("Version archived");
+
   ensureFilesByLangAllKeys(ver);
   ensureTitleByLangAllKeys(ver);
 
@@ -823,6 +982,23 @@ export async function adminSafetyDocVersionUpsertLangFile(ctx) {
     fileName: String(file.fileName || "").trim(),
     fileHash: String(file.fileHash || "").trim()
   };
+
+  if (!String(ver.filesByLang[lang].fileHash || "").trim()) {
+    const f = ver.filesByLang[lang] || {};
+    const base =
+      `${String(f.fileId || "").trim()}|` +
+      `${String(f.localKey || "").trim()}|` +
+      `${String(f.localPath || "").trim()}|` +
+      `${String(f.fileName || "").trim()}`;
+    if (
+      String(f.fileId || "").trim() ||
+      String(f.localKey || "").trim() ||
+      String(f.localPath || "").trim() ||
+      String(f.fileName || "").trim()
+    ) {
+      ver.filesByLang[lang].fileHash = fnv1a32(base);
+    }
+  }
 
   if (title) ver.titleByLang[lang] = title;
 
@@ -847,11 +1023,13 @@ export async function adminSafetyDocVersionSetDefaultLang(ctx) {
 
   const versionId = String((data && data.versionId) || "").trim();
   const lang = String((data && data.defaultLang) || "").trim();
+  if (!versionId) throw new Error("Missing versionId");
+  if (!lang) throw new Error("Missing defaultLang");
 
   const ver = findVersion(db, versionId);
-  ensureFilesByLangAllKeys(ver);
+  if (ver.isArchived) throw new Error("Version archived");
 
-  if (!lang) throw new Error("Missing defaultLang");
+  ensureFilesByLangAllKeys(ver);
   if (!filePresent(ver.filesByLang[lang])) throw new Error("Default lang file not found");
 
   ver.defaultLang = lang;
@@ -872,17 +1050,27 @@ export async function adminSafetyDocVersionDeleteLangFile(ctx) {
 
   const versionId = String((data && data.versionId) || "").trim();
   const lang = String((data && data.lang) || "").trim();
+  if (!versionId) throw new Error("Missing versionId");
+  if (!lang) throw new Error("Missing lang");
 
   const ver = findVersion(db, versionId);
+  if (ver.isArchived) throw new Error("Version archived");
+
   ensureFilesByLangAllKeys(ver);
   ensureTitleByLangAllKeys(ver);
 
   const exist = getExistingLangs(ver);
   if (exist.length <= 1) throw new Error("Only one language file. Archive the version instead.");
-  if (!lang) throw new Error("Missing lang");
   if (!filePresent(ver.filesByLang[lang])) throw new Error("Lang file not found");
 
-  ver.filesByLang[lang] = { ...ver.filesByLang[lang], fileId: "", localKey: "", localPath: "", fileName: "", fileHash: "" };
+  ver.filesByLang[lang] = {
+    ...ver.filesByLang[lang],
+    fileId: "",
+    localKey: "",
+    localPath: "",
+    fileName: "",
+    fileHash: ""
+  };
   ver.titleByLang[lang] = "";
 
   const remain = getExistingLangs(ver);
@@ -920,7 +1108,10 @@ export async function adminSafetyDocsPublishSet(ctx) {
 
     const ver = findVersion(db, versionId);
     if (ver.isArchived) throw new Error("Version archived");
-    if (ver.docId !== docId) throw new Error("Version-doc mismatch");
+    if (String(ver.docId || "") !== docId) throw new Error("Version-doc mismatch");
+
+    ensureFilesByLangAllKeys(ver);
+    if (!getExistingLangs(ver).length) throw new Error("Missing pdf file");
 
     return { docId, versionId, order };
   });
@@ -935,13 +1126,5 @@ export async function adminSafetyDocsPublishSet(ctx) {
 
   db.safetyDocPublishByRole[role] = dedup;
   setDb(db);
-  return { ok: true };
-}
-
-/* ========= safetySubmit/safetyGet are omitted here (keep your existing ones) ========= */
-export async function safetySubmit(ctx) {
-  return { ok: true };
-}
-export async function safetyGet(ctx) {
   return { ok: true };
 }

@@ -4,7 +4,7 @@
 // - Generates a minimal PDF via raw PDF syntax (Helvetica).
 // - Uses exit_form schema for fields + ordering.
 // - Layout: fixed (no overlap).
-// - ✅ Align REAL text normalization (NFKC + remove zero-width/control chars).
+// - Align REAL output fields as much as possible.
 
 function now() {
   return Date.now();
@@ -18,7 +18,6 @@ function safeStr(v) {
   return String(v == null ? "" : v).trim();
 }
 
-// ✅ Align REAL: normalize text for stability
 function normalizeText(s) {
   return String(s ?? "")
     .normalize("NFKC")
@@ -38,7 +37,6 @@ async function updateEvent(db, eventId, patch) {
   return true;
 }
 
-// --- admin permission (fake) ---
 function isAdminAllowed(db, requesterOpenid, eventRole) {
   const oid = String(requesterOpenid || "");
   if (!oid) return false;
@@ -85,7 +83,7 @@ function pdfEscape(s) {
 
 function estimateWidth(text, fontSize) {
   const s = String(text || "");
-  return s.length * fontSize * 0.52; // ASCII-ish
+  return s.length * fontSize * 0.52;
 }
 
 function wrapText(text, maxWidth, fontSize) {
@@ -188,7 +186,7 @@ function buildSectionsFromSchema(schema, exitForm) {
     const g = groupKey(key);
     const raw = form[key];
 
-    if (Array.isArray(raw)) return; // attachments handled separately
+    if (Array.isArray(raw)) return;
 
     groups[g].push({
       key,
@@ -257,7 +255,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     y = PAGE_H - M;
 
     drawText(M, y, FONT_BODY, `Waybill (FAKE)    Event: ${eventId}    Generated: ${new Date().toISOString()}`);
-    y -= (FONT_BODY + 8);
+    y -= FONT_BODY + 8;
     drawLine(M, y, PAGE_W - M, y, 1);
     y -= 14;
   };
@@ -288,7 +286,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
       let vy = cy;
       lines.forEach((ln) => {
         drawText(M + BOX_PAD_LEFT + labelW, vy, font, ln);
-        vy -= (font + LINE_GAP);
+        vy -= font + LINE_GAP;
       });
 
       const rowH = lines.length * (font + LINE_GAP) + rowGap;
@@ -300,7 +298,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     if (!pairs || pairs.length === 0) return;
 
     const labelW = 160;
-    const valueW = CONTENT_W - (BOX_PAD_LEFT * 2) - labelW;
+    const valueW = CONTENT_W - BOX_PAD_LEFT * 2 - labelW;
     const font = FONT_BODY;
     const rowGap = 6;
 
@@ -309,11 +307,10 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     ensureSpace(need);
 
     drawText(M, y, FONT_H2, title);
-    y -= (FONT_H2 + TITLE_GAP_BELOW);
+    y -= FONT_H2 + TITLE_GAP_BELOW;
 
     const boxTopY = y;
     drawRect(M, boxTopY, CONTENT_W, boxH, 0.9);
-
     renderKVInBox(pairs, boxTopY, labelW, valueW, font, rowGap);
 
     y = boxTopY - boxH - SECTION_GAP_AFTER;
@@ -324,7 +321,7 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
 
   ensureSpace(60);
   drawText(M, y, FONT_TITLE, "WAYBILL");
-  y -= (FONT_TITLE + 6);
+  y -= FONT_TITLE + 6;
   drawText(M, y, FONT_BODY, "Development-only document (FAKE). Generated from exit_form data.");
   y -= 16;
 
@@ -365,7 +362,6 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   drawText(M, y, FONT_BODY, "Sender signature: ____________________________");
   y -= 18;
   drawText(M, y, FONT_BODY, "Receiver signature: __________________________");
-  y -= 18;
 
   if (pageStream) streams.push(pageStream);
 
@@ -433,9 +429,16 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   return utf8(pdf);
 }
 
+function buildGeneratedWaybillCloudPath(eventId) {
+  const eid = String(eventId || "NO_EVENT").trim();
+  const ts = now();
+  return `generated/waybills/${eid}_${ts}.pdf`;
+}
+
 // -------------------------
 // APIs
 // -------------------------
+
 export async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data } = ctx || {};
   const payload = data || {};
@@ -487,6 +490,7 @@ export async function waybillGenerate(ctx) {
 
   const stamp = now();
   const fileID = `FAKE_LOCAL_WAYBILL_${eventId}_${stamp}`;
+  const cloudPath = buildGeneratedWaybillCloudPath(eventId);
   const localFilePath = `${dir}/waybill_${eventId}_${stamp}.pdf`;
 
   const ab = bytesU8.buffer.slice(bytesU8.byteOffset, bytesU8.byteOffset + bytesU8.byteLength);
@@ -505,7 +509,7 @@ export async function waybillGenerate(ctx) {
   const waybill = {
     fileID,
     tempFileURL: "",
-    cloudPath: "",
+    cloudPath,
     localFilePath,
     generated_at: stamp
   };
