@@ -36,14 +36,73 @@ function roleToText(role, i18n) {
   return t.roleUnknown || "Unknown";
 }
 
-function labelFromSchemaField(f, langCode) {
-  const lb = f && f.label;
-  if (!lb) return f && f.key ? f.key : "";
+function labelFromSchemaField(f, langCode, dict) {
+  const field = f || {};
+  const t = dict || {};
+
+  if (field.labelKey && t[field.labelKey]) {
+    return t[field.labelKey];
+  }
+
+  const lb = field.label;
   if (typeof lb === "string") return lb;
   if (lb && typeof lb === "object") {
-    return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || f.key || "";
+    return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || field.key || "";
   }
-  return f.key || "";
+
+  return field.key || "";
+}
+
+function labelFromSchemaOption(opt, langCode, dict) {
+  const item = opt || {};
+  const t = dict || {};
+
+  if (item.labelKey && t[item.labelKey]) {
+    return t[item.labelKey];
+  }
+
+  const lb = item.label;
+  if (typeof lb === "string") return lb;
+  if (lb && typeof lb === "object") {
+    return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || String(item.value || item.key || "").trim();
+  }
+
+  return String(item.value || item.key || "").trim();
+}
+
+function displayValueFromSchemaField(f, rawValue, langCode, dict) {
+  if (rawValue === null || rawValue === undefined) return "-";
+
+  const field = f || {};
+  const t = dict || {};
+  const options = Array.isArray(field.options)
+    ? field.options
+    : Array.isArray(field.items)
+    ? field.items
+    : [];
+
+  // 沒有 options，直接回傳原值
+  if (!options.length) {
+    return normalizeValue(rawValue);
+  }
+
+  const values = Array.isArray(rawValue) ? rawValue : [rawValue];
+
+  const mapped = values
+    .map((v) => String(v == null ? "" : v).trim())
+    .filter(Boolean)
+    .map((v) => {
+      const hit = options.find((opt) => {
+        const ov = String(
+          (opt && (opt.value ?? opt.key ?? opt.id ?? "")) || ""
+        ).trim();
+        return ov === v;
+      });
+
+      return hit ? labelFromSchemaOption(hit, langCode, t) : v;
+    });
+
+  return mapped.length ? mapped.join(", ") : "-";
 }
 
 function normalizeValue(v) {
@@ -183,6 +242,7 @@ Page({
     common: buildI18n("common"),
     evI18n: buildI18n("events"),
     aecI18n: buildI18n("adminEventCenter"),
+    basicI18n: buildI18n("basicForm"),
     exitI18n: buildI18n("exitForm"),
 
     loading: false,
@@ -272,6 +332,7 @@ Page({
       common: buildI18n("common"),
       evI18n: buildI18n("events"),
       aecI18n: buildI18n("adminEventCenter"),
+      basicI18n: buildI18n("basicForm"),
       exitI18n: buildI18n("exitForm")
     });
   },
@@ -672,23 +733,27 @@ Page({
     const items = [];
     const attachments = [];
 
-    if (!basicForm || !basicForm.form) return { basicItems: items, basicAttachments: attachments };
+    if (!basicForm || !basicForm.form) {
+      return { basicItems: items, basicAttachments: attachments };
+    }
 
     const form = basicForm.form || {};
     const schema = getSchema(role) || {};
-    const langCode = (wx.getStorageSync("lang") || "eng");
+    const langCode = wx.getStorageSync("lang") || "eng";
+    const basicI18n = this.data.basicI18n || {};
 
     (schema.fields || []).forEach((f) => {
-      const key = f.key;
+      const key = f && f.key;
       if (!key) return;
 
-      const label = labelFromSchemaField(f, langCode) || key;
-      const val = form[key];
+      const label = labelFromSchemaField(f, langCode, basicI18n) || key;
+      const rawVal = form[key];
+      const value = displayValueFromSchemaField(f, rawVal, langCode, basicI18n);
 
       items.push({
         key,
         label,
-        value: normalizeValue(val)
+        value
       });
     });
 
