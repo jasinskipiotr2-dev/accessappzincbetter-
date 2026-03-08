@@ -1,105 +1,71 @@
 /* miniprogram/pages/admin_invite/admin_invite.wxss */
 
-.ai-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.ai-page { min-height: 100vh; background: #f7f7f7; }
 
-.ai-content {
-  padding: 160rpx 28rpx 60rpx;
-  box-sizing: border-box;
-}
+.ai-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
 
 .ai-card {
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
-  padding: 22rpx 22rpx;
-  margin-bottom: 18rpx;
-  background: #fff;
+  margin-bottom: 18rpx; padding: 18rpx 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.ai-card:active {
-  background: #f7f7f7;
-}
+.ai-card:active { background: #f7f7f7; }
 
 .ai-label {
-  display: block;
-  font-size: 28rpx;
-  opacity: 0.75;
-  margin-bottom: 12rpx;
+  display: block; margin-bottom: 12rpx;
+  font-size: 30rpx; font-weight: 700; color: #111;
 }
 
 .ai-picker {
   padding: 18rpx 18rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid #eee;
-  background: #fafafa;
-  font-size: 30rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
+  font-size: 30rpx; color: #111;
 }
 
 /* checks */
 .ai-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx 22rpx;
+  display: flex; flex-wrap: wrap; gap: 14rpx 18rpx;
   padding-top: 6rpx;
 }
 
 .ai-check {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
+  display: flex; align-items: center; gap: 10rpx;
   padding: 10rpx 12rpx;
-  border: 1rpx solid #eee;
-  border-radius: 999rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid #eee; border-radius: 999rpx;
 }
 
-.ai-check-text {
-  font-size: 28rpx;
-}
+.ai-check-text { font-size: 28rpx; color: #111; }
 
 /* invite result */
 .ai-invite-box {
-  margin-top: 18rpx;
-  padding-top: 18rpx;
-  border-top: 1rpx dashed #eee;
+  margin-top: 18rpx; padding-top: 18rpx;
+  border-top: 1rpx solid #f0f0f0;
 }
 
 .ai-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
-  margin-bottom: 14rpx;
+  display: flex; flex-direction: column; gap: 8rpx;
+  margin-bottom: 14rpx; padding: 14rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
 }
 
-.ai-label2 {
-  font-size: 26rpx;
-  opacity: 0.7;
-}
+.ai-label2 { font-size: 24rpx; color: #666; }
 
 .ai-mono {
-  font-size: 30rpx;
-  font-weight: 650;
+  font-size: 30rpx; font-weight: 700; color: #111;
   word-break: break-all;
 }
 
 .ai-link {
-  font-size: 28rpx;
-  opacity: 0.85;
+  font-size: 28rpx; color: #111;
   word-break: break-all;
 }
 
 .ai-ops {
-  display: flex;
-  justify-content: flex-end;
-  gap: 14rpx;
-  margin-top: 6rpx;
+  display: flex; justify-content: flex-end; gap: 14rpx;
+  margin-top: 10rpx;
 }
 
 .ai-hint {
-  display: block;
-  margin-top: 12rpx;
-  font-size: 26rpx;
-  opacity: 0.7;
+  display: block; margin-top: 12rpx;
+  font-size: 26rpx; line-height: 1.45; color: #888;
 }

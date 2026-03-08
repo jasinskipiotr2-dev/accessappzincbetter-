@@ -1,231 +1,149 @@
 /* miniprogram/pages/basic_form/basic_form.wxss */
 
-.bf-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.bf-page { min-height: 100vh; background: #f7f7f7; }
 
 /* fixed top-bar space + margins */
-.bf-content {
-  padding: 160rpx 34rpx 40rpx;
-  box-sizing: border-box;
-}
+.bf-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .bf-field {
-  margin-bottom: 20rpx;
+  margin-bottom: 18rpx; padding: 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
 .bf-label {
-  display: block;
-  font-size: 40rpx;
-  margin-bottom: 12rpx;
-  opacity: 0.92;
-  line-height: 1.25;
+  display: block; margin-bottom: 12rpx;
+  font-size: 34rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 .bf-req {
-  color: #d9534f;
   margin-left: 8rpx;
-  font-size: 40rpx;
+  font-size: 34rpx; font-weight: 800; line-height: 1; color: #d9534f;
 }
 
 .bf-ph {
-  font-size: 34rpx;
-  line-height: 1.35;
-  opacity: 0.55;
+  font-size: 30rpx;
+  line-height: 1.45; color: #999;
 }
 
 .bf-input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  height: 96rpx;
-  padding: 0 22rpx;
-  font-size: 44rpx;
-  background: #fff;
-  line-height: normal;
+  width: 100%; height: 92rpx; padding: 0 18rpx; box-sizing: border-box;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
+  font-size: 34rpx; line-height: normal; color: #111;
 }
 
 .bf-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  min-height: 220rpx;
-  padding: 22rpx 22rpx;
-  font-size: 44rpx;
-  background: #fff;
-  line-height: 1.35;
+  width: 100%; min-height: 220rpx; padding: 18rpx; box-sizing: border-box;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
+  font-size: 34rpx; line-height: 1.6; color: #111;
 }
 
-.bf-radio-row {
-  display: flex;
-  gap: 20rpx;
-  padding: 8rpx 0 2rpx;
-}
+.bf-radio-row { display: flex; gap: 14rpx; padding-top: 4rpx; }
 
 .bf-radio-item {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  padding: 18rpx 18rpx;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
+  display: flex; align-items: center; gap: 12rpx; flex: 1;
+  padding: 16rpx 16rpx; box-sizing: border-box;
+  background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
 }
 
 .bf-radio-text {
-  font-size: 44rpx;
-  line-height: 1.2;
+  font-size: 32rpx;
+  line-height: 1.25; color: #111;
 }
 
 .bf-upload-row {
-  display: flex;
-  gap: 16rpx;
+  display: flex; align-items: stretch; gap: 14rpx;
   flex-wrap: nowrap;
-  align-items: stretch;
 }
 
 .bf-upload-btn {
-  flex: 1;
-  border-radius: 18rpx;
-
-  height: 88rpx;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  font-size: 40rpx;
-  font-weight: 600;
-
-  padding: 0 16rpx;
-  line-height: 1;
-  box-sizing: border-box;
-
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
+  overflow: hidden; border-radius: 18rpx;
+  font-size: 34rpx; font-weight: 700; line-height: 1;
+  text-align: center; white-space: nowrap; text-overflow: ellipsis;
 }
-
 .bf-upload-btn::after { border: none; }
 
 .bf-file-list {
-  margin-top: 14rpx;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  overflow: hidden;
+  margin-top: 14rpx; overflow: hidden;
+  background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
 }
 
 .bf-file-item {
-  display: flex;
-  align-items: center;
-  padding: 16rpx 18rpx;
-  border-top: 1rpx solid #e6e6e6;
+  display: flex; align-items: center;
+  padding: 14rpx 16rpx; border-top: 1rpx solid #f0f0f0;
 }
-
-.bf-file-item:first-child {
-  border-top: 0;
-}
+.bf-file-item:first-child { border-top: 0; }
 
 .bf-file-name {
-  flex: 1;
-  font-size: 36rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 30rpx; color: #111;
 }
 
 .bf-file-type {
-  font-size: 30rpx;
-  opacity: 0.55;
-  margin-left: 12rpx;
-  flex: 0 0 auto;
+  flex: 0 0 auto; margin-left: 12rpx;
+  font-size: 24rpx; color: #666;
 }
 
 .bf-file-del {
-  font-size: 44rpx;
-  line-height: 44rpx;
-  padding: 0 12rpx;
-  margin-left: 12rpx;
-  color: #d9534f;
+  margin-left: 12rpx; padding: 0 12rpx;
+  font-size: 40rpx; line-height: 1; color: #d9534f;
 }
 
 .bf-submit {
-  margin-top: 22rpx;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 96rpx; margin-top: 22rpx; padding: 0 16rpx;
   border-radius: 18rpx;
-  height: 108rpx;
-  font-size: 46rpx;
+  font-size: 36rpx; font-weight: 700; line-height: 1;
 }
+.bf-submit::after { border-radius: 18rpx; }
 
 /* ✅ Reset button */
 .bf-reset {
-  margin-top: 18rpx;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 88rpx; margin-top: 14rpx; padding: 0 16rpx;
   border-radius: 18rpx;
-  height: 96rpx;
-  font-size: 40rpx;
+  font-size: 34rpx; font-weight: 700; line-height: 1;
 }
+.bf-reset::after { border-radius: 18rpx; }
 
 /* ✅ invalid red border */
-.bf-input-invalid {
-  border-color: #d9534f !important;
-}
+.bf-input-invalid { border-color: #d9534f !important; }
 
 /* ✅ disabled look (input/plate pill) */
-.bf-disabled {
-  opacity: 0.75;
-}
+.bf-disabled { opacity: 0.75; }
 
 /* ✅ phone warning text */
 .bf-warn {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 30rpx;
-  color: #d9534f;
+  display: block; margin-top: 10rpx;
+  font-size: 26rpx; color: #d9534f;
 }
 
 /* ✅ plate UI */
 .bf-plate-row {
-  display: flex;
-  gap: 16rpx;
-  align-items: center;
-
-  /* ✅ allow wrap so suffix can go to next line */
+  display: flex; align-items: center; gap: 14rpx;
   flex-wrap: wrap;
 }
 
 /* picker 不變 */
-.bf-plate-picker {
-  flex: 0 0 auto;
-}
+.bf-plate-picker { flex: 0 0 auto; }
 
 .bf-plate-pill {
-  min-width: 160rpx;
-  padding: 0 18rpx;
-  height: 96rpx;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40rpx;
-  background: #fff;
-  box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  min-width: 148rpx; height: 92rpx; padding: 0 18rpx; box-sizing: border-box;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
+  font-size: 34rpx; color: #111;
 }
 
 /* ✅ suffix forced to next line and full width */
 .bf-plate-suffix {
-  flex: 0 0 100%;
-  width: 100%;
+  flex: 0 0 100%; width: 100%;
   box-sizing: border-box;
 }
 
 /* hint 不變 */
 .bf-plate-hint {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 30rpx;
-  opacity: 0.6;
+  display: block; margin-top: 10rpx;
+  font-size: 26rpx; color: #888;
 }

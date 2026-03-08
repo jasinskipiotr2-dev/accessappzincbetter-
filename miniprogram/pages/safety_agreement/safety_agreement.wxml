@@ -28,8 +28,7 @@
       <view wx:else class="sa-doc-list">
         <view wx:for="{{docs}}" wx:key="docId" class="sa-doc-item">
           <view class="sa-doc-left">
-            <text class="sa-doc-title">{{item.title || item.fileName || item.docId}}</text>
-            <text class="sa-doc-meta">{{item.versionId}}</text>
+            <text class="{{item._titleClass}}">{{item._titleText}}</text>
           </view>
 
           <view class="sa-doc-right">

@@ -45,7 +45,7 @@
       </view>
 
       <!-- KPI -->
-      <view class="kpis">
+      <view class="kpis kpis-top">
         <view class="kpi">
           <text class="kpi-k">{{i18n.kpiTotalReviews}}</text>
           <text class="kpi-v">{{kpi.totalReviews}}</text>
@@ -58,6 +58,9 @@
           <text class="kpi-k">{{i18n.kpiRejected}}</text>
           <text class="kpi-v">{{kpi.rejectedCount}}</text>
         </view>
+      </view>
+
+      <view class="kpis">
         <view class="kpi">
           <text class="kpi-k">{{i18n.kpiEntryApproved}}</text>
           <text class="kpi-v">{{kpi.entryApproved}}</text>

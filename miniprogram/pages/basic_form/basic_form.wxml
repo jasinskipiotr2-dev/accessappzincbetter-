@@ -70,7 +70,7 @@
           bindinput="onInput"
           placeholder="{{item.placeholder}}"
           placeholder-class="bf-ph"
-          maxlength="{{item.maxLen || 140}}"
+          maxlength="{{item.type === 'phone' ? 11 : (item.maxLen || 140)}}"
           disabled="{{readOnly}}"
         />
 

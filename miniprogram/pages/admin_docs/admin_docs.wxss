@@ -1,73 +1,42 @@
 /* miniprogram/pages/admin_docs/admin_docs.wxss */
 
-.ad-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.ad-page { min-height: 100vh; background: #f7f7f7; }
 
-/* ✅ 跟 admin_home 一樣：避開 fixed top-bar */
-.ad-content {
-  padding: 160rpx 28rpx 60rpx;
-  box-sizing: border-box;
-}
+/* 跟 admin_home 一樣：避開 fixed top-bar */
+.ad-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
 
 /* 卡片風格跟 ah-card 對齊 */
 .ad-card {
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
-  padding: 22rpx 22rpx;
-  display: flex;
-  align-items: center;
-  gap: 18rpx;
-  margin-bottom: 18rpx;
+  display: flex; align-items: center; gap: 22rpx;
+  margin-bottom: 20rpx; padding: 24rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.ad-card:active {
-  background: #f7f7f7;
-}
+.ad-card:active { background: #f7f7f7; }
 
 .ad-left {
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 18rpx;
-  background: #fafafa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 88rpx; height: 88rpx;
+  background: #fafafa; border-radius: 20rpx;
 }
 
-.ad-icon {
-  width: 44rpx;
-  height: 44rpx;
-}
+.ad-icon { width: 50rpx; height: 50rpx; }
 
 .ad-mid {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8rpx;
+  display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx;
 }
 
 .ad-title {
-  font-size: 38rpx;
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 .ad-desc {
-  font-size: 30rpx;
-  opacity: 0.75;
-  line-height: 1.35;
+  font-size: 32rpx; line-height: 1.45; color: #777;
 }
 
 .ad-right {
+  display: flex; align-items: center; justify-content: center;
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
 }
 
-.ad-arrow {
-  font-size: 44rpx;
-  opacity: 0.35;
-}
+.ad-arrow { font-size: 44rpx; line-height: 1; color: #999; }

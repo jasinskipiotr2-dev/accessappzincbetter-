@@ -142,7 +142,15 @@ Page({
 
       const res = (raw && raw.result) ? raw.result : raw;
 
-      const docs = Array.isArray(res && res.docs) ? res.docs : [];
+      const docs = (Array.isArray(res && res.docs) ? res.docs : []).map((d) => {
+        const title = String((d && (d.title || d.fileName || d.docId)) || "");
+        let titleClass = "sa-doc-title";
+      
+        if (title.length >= 28) titleClass = "sa-doc-title sa-doc-title-sm";
+        else if (title.length >= 18) titleClass = "sa-doc-title sa-doc-title-md";
+      
+        return { ...d, _titleText: title, _titleClass: titleClass };
+      });
       const bundleHash = String((res && res.bundleHash) || "");
       const hasDocs = docs.length > 0;
 

@@ -97,16 +97,16 @@
         <text class="kpi-v">{{kpi.total}}</text>
       </view>
       <view class="kpi">
+        <text class="kpi-k">{{i18n.kpiAlerts}}</text>
+        <text class="kpi-v">{{kpi.alerts}}</text>
+      </view>
+      <view class="kpi">
         <text class="kpi-k">{{i18n.kpiApproved}}</text>
         <text class="kpi-v">{{kpi.approved}}</text>
       </view>
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiRejected}}</text>
         <text class="kpi-v">{{kpi.rejected}}</text>
-      </view>
-      <view class="kpi">
-        <text class="kpi-k">{{i18n.kpiAlerts}}</text>
-        <text class="kpi-v">{{kpi.alerts}}</text>
       </view>
     </view>
 

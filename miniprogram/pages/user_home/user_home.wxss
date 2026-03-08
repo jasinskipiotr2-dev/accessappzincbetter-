@@ -1,101 +1,65 @@
 /* miniprogram/pages/user_home/user_home.wxss */
 
-.role-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.role-page { min-height: 100vh; background: #f7f7f7; }
 
-/* 給 fixed top-bar 留空間：用較大的 expanded 高度 */
-.role-content {
-  padding: 160rpx 22rpx 40rpx;
-  box-sizing: border-box;
-}
+/* 給 fixed top-bar 留空間 */
+.role-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .role-cards {
+  display: flex; flex-direction: column; gap: 20rpx;
   margin-top: 16rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22rpx;
 }
 
 .role-card {
-  width: 92%;
-  max-width: 680rpx;
-  padding: 26rpx 24rpx;
-  border-radius: 18rpx;
-  border: 1rpx solid #eee;
-  background: #fff;
-
-  display: flex;
-  align-items: center;
-  gap: 22rpx;
+  display: flex; align-items: center; gap: 22rpx;
+  width: 100%; box-sizing: border-box;
+  padding: 24rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.role-card:active {
-  background: #f7f7f7;
-}
+.role-card:active { background: #f7f7f7; }
 
 .role-card-img {
-  width: 86rpx;
-  height: 86rpx;
+  flex: 0 0 auto;
+  width: 92rpx; height: 92rpx;
 }
 
 .role-card-text {
-  font-size: 36rpx;
-  font-weight: 550;
+  flex: 1; min-width: 0;
+  font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 /* ✅ Emergency Contact card */
 .ec-card {
-  width: 92%;
-  max-width: 680rpx;
-  margin: 28rpx auto 0;
-
-  padding: 24rpx 24rpx;
-  border-radius: 18rpx;
-  border: 1rpx solid #eee;
-  background: #fff;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18rpx;
+  display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
+  width: 100%; box-sizing: border-box;
+  margin: 28rpx 0 0; padding: 22rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.ec-card:active {
-  background: #f7f7f7;
-}
+.ec-card:active { background: #f7f7f7; }
 
 .ec-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6rpx;
+  display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx;
 }
 
 .ec-title {
-  font-size: 30rpx;
-  font-weight: 600;
+  font-size: 32rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 .ec-sub {
-  font-size: 24rpx;
-  color: #666;
+  font-size: 26rpx; line-height: 1.45; color: #777;
 }
 
 .ec-right {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
+  display: flex; align-items: center; gap: 10rpx;
+  flex: 0 0 auto;
 }
 
 .ec-phone {
-  font-size: 28rpx;
-  font-weight: 600;
+  font-size: 30rpx; font-weight: 650; color: #111;
 }
 
 .ec-arrow {
-  font-size: 34rpx;
-  color: #999;
-  line-height: 1;
+  font-size: 36rpx; line-height: 1; color: #999;
 }

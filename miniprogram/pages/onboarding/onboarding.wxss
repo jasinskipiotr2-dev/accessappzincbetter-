@@ -1,130 +1,89 @@
 /* pages/onboarding/onboarding.wxss */
 
-.ob-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.ob-page { min-height: 100vh; background: #f7f7f7; }
 
 /* leave room for fixed top-bar */
-.ob-content {
-  padding: 160rpx 34rpx 48rpx;
-  box-sizing: border-box;
-}
+.ob-content { padding: 160rpx 22rpx 48rpx; box-sizing: border-box; }
 
 .ob-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  padding: 26rpx 22rpx;
-  border-radius: 18rpx;
-  border: 1rpx solid #eee;
-  background: #fff;
-
-  margin-bottom: 22rpx;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 18rpx; margin-bottom: 20rpx; padding: 24rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.ob-card:active {
-  background: #f7f7f7;
-}
+.ob-card:active { background: #f7f7f7; }
 
 .ob-card-left {
-  flex: 1;
-  padding-right: 18rpx;
+  flex: 1; min-width: 0;
+  padding-right: 12rpx;
 }
 
 .ob-card-title {
   display: block;
-  font-size: 40rpx;
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 .ob-card-desc {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 30rpx;
-  opacity: 0.65;
-  line-height: 1.3;
+  display: block; margin-top: 10rpx;
+  font-size: 32rpx; line-height: 1.4; color: #777;
 }
 
 .ob-card-right {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
+  display: flex; align-items: center; gap: 14rpx;
+  flex: 0 0 auto;
 }
 
 .ob-badge {
   padding: 10rpx 16rpx;
-  border-radius: 999rpx;
-  font-size: 28rpx;
-  font-weight: 600;
+  border: 1rpx solid transparent; border-radius: 999rpx;
+  font-size: 28rpx; font-weight: 650;
 }
 
 .ob-badge.todo {
   background: #fff0f0;
   color: #d9534f;
-  border: 1rpx solid #f2b3b3;
+  border-color: #f2b3b3;
 }
 
 .ob-badge.ok {
   background: #effaf2;
   color: #1e8e3e;
-  border: 1rpx solid #a8e5b7;
+  border-color: #a8e5b7;
 }
 
 .ob-arrow {
-  font-size: 48rpx;
-  line-height: 48rpx;
-  opacity: 0.35;
+  font-size: 44rpx; line-height: 1; color: #999;
 }
 
-/* ✅ 對齊 admin_event_detail 的按鈕設計：真正置中 + 不換行 + ellipsis */
+/* button */
 .ob-btn {
-  height: 96rpx;                 /* default (cancel) */
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; height: 96rpx; padding: 0 22rpx;
   border-radius: 18rpx;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  font-weight: 700;
-  color: #fff;
-
-  padding: 0 22rpx;
-  line-height: 1;
-  box-sizing: border-box;
-
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 700; line-height: 1; color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-.ob-btn::after {
-  border: none;
-}
+.ob-btn::after { border: none; }
 
 /* Submit */
 .ob-submit {
-  margin-top: 26rpx;
-  height: 108rpx;                /* submit taller */
+  height: 108rpx; margin-top: 26rpx;
+  font-size: 40rpx;
 }
 
 /* Hint */
 .ob-hint {
   margin-top: 16rpx;
   text-align: center;
-  font-size: 30rpx;
-  opacity: 0.6;
-  line-height: 1.35;
+  font-size: 30rpx; line-height: 1.4; color: #888;
 }
 
 /* Cancel Entry */
 .ob-cancel {
   margin-top: 22rpx;
-
-  /* plain button */
-  border-color: rgba(180, 35, 24, 0.45);
-  color: #b42318;                /* overwrite text color for plain button */
   background: transparent;
+  border-color: rgba(180, 35, 24, 0.45);
+  color: #b42318;
+  font-size: 36rpx;
 }

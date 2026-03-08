@@ -2,92 +2,56 @@
 
 .ev-page {
   min-height: 100vh;
-  background: #fff;
-
-  /* ✅ 防止任何水平溢出造成卡片超出螢幕 */
   width: 100%;
   overflow-x: hidden;
   box-sizing: border-box;
+  background: #f7f7f7;
 }
 
 .ev-content {
-  /* ✅ scroll-view 有 padding 時，務必 box-sizing */
   width: 100%;
   box-sizing: border-box;
-
-  padding: 166rpx 28rpx 140rpx; /* 底部留空避免 FAB 擋住 */
+  padding: 166rpx 28rpx 140rpx;
 }
 
-.ev-tip {
-  text-align: center;
-  opacity: 0.7;
-  font-size: 30rpx;
-  padding: 40rpx 0;
-}
+.ev-tip { padding: 40rpx 0; text-align: center; font-size: 30rpx; opacity: 0.7; }
 
-.ev-empty {
-  padding: 60rpx 0;
-  text-align: center;
-}
-
-.ev-empty-title {
-  display: block;
-  font-size: 38rpx;
-  font-weight: 650;
-  margin-bottom: 10rpx;
-}
-
-.ev-empty-desc {
-  display: block;
-  font-size: 30rpx;
-  opacity: 0.7;
-}
+.ev-empty { padding: 60rpx 0; text-align: center; }
+.ev-empty-title { display: block; margin-bottom: 10rpx; font-size: 38rpx; font-weight: 650; }
+.ev-empty-desc { display: block; font-size: 30rpx; opacity: 0.7; }
 
 .ev-list {
   display: flex;
   flex-direction: column;
   gap: 18rpx;
-
-  /* ✅ 避免子元素 width 計算出界 */
   width: 100%;
   box-sizing: border-box;
 }
 
 .ev-item {
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
+  width: 100%; box-sizing: border-box;
   padding: 22rpx 22rpx;
-
-  /* ✅ 關鍵：卡片不允許比容器寬 */
-  width: 100%;
-  box-sizing: border-box;
+  border: 1rpx solid #eee; border-radius: 18rpx;
+  background: #fff;
 }
 
-.ev-item:active {
-  background: #f7f7f7;
-}
+.ev-item:active { background: #f7f7f7; }
 
-/* ✅ 第一行：只放右上角狀態 */
+/* 第一行：只放右上角狀態 */
 .ev-row {
   display: flex;
   justify-content: flex-end;
   align-items: center;
 }
 
-/* ✅ badge：用 inline-flex 垂直置中，避免文字飄 */
+/* badge：用 inline-flex 垂直置中，避免文字飄 */
 .ev-status {
-  font-size: 26rpx;
-  padding: 6rpx 14rpx;
-  border-radius: 999rpx;
-  border: 1rpx solid #eee;
-  opacity: 0.9;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center;
   box-sizing: border-box;
+  padding: 6rpx 14rpx;
+  border: 1rpx solid #eee; border-radius: 999rpx;
+  font-size: 26rpx; line-height: 1.2;
+  opacity: 0.9;
 }
 
 .ev-status.ok {
@@ -95,93 +59,65 @@
   border-color: rgba(26, 127, 55, 0.25);
   background: rgba(26, 127, 55, 0.06);
 }
-
 .ev-status.pending {
   color: #b26a00;
   border-color: rgba(178, 106, 0, 0.25);
   background: rgba(178, 106, 0, 0.06);
 }
-
 .ev-status.reject {
   color: #b42318;
   border-color: rgba(180, 35, 24, 0.25);
   background: rgba(180, 35, 24, 0.06);
 }
-
 .ev-status.cancel {
   color: #667085;
   border-color: rgba(102, 112, 133, 0.25);
   background: rgba(102, 112, 133, 0.06);
 }
 
-/* ✅ 第二行：時間 + 箭頭 */
+/* 第二行：時間 + 箭頭 */
 .ev-row2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; box-sizing: border-box;
   margin-top: 12rpx;
-
-  width: 100%;
-  box-sizing: border-box;
 }
 
 .ev-time-main {
-  font-size: 38rpx;
-  font-weight: 650;
-
-  /* ✅ 避免右邊箭頭/狀態擠壓造成溢出 */
-  flex: 1;
-  min-width: 0;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 38rpx; font-weight: 650;
 }
 
 .ev-arrow {
-  font-size: 44rpx;
-  opacity: 0.35;
-  margin-left: 12rpx;
   flex: 0 0 auto;
+  margin-left: 12rpx;
+  font-size: 44rpx; opacity: 0.35;
 }
 
 .ev-meta {
-  margin-top: 10rpx;
   width: 100%;
   box-sizing: border-box;
+  margin-top: 10rpx;
 }
 
 .ev-meta-text {
-  font-size: 30rpx;
-  opacity: 0.75;
   display: block;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 30rpx; opacity: 0.75;
 }
 
 /* Floating button */
 .ev-fab {
   position: fixed;
-  right: 72rpx;
-  bottom: 72rpx;
-  width: 112rpx;
-  height: 112rpx;
+  right: 72rpx; bottom: 72rpx;
+  z-index: 50;
+  width: 112rpx; height: 112rpx;
   border-radius: 56rpx;
   background: #07c160;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.18);
-  z-index: 50;
 }
 
-.ev-fab:active {
-  transform: scale(0.98);
-}
+.ev-fab:active { transform: scale(0.98); }
 
-.ev-fab-icon {
-  width: 56rpx;
-  height: 56rpx;
-}
+.ev-fab-icon { width: 56rpx; height: 56rpx; }

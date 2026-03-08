@@ -1,148 +1,132 @@
 /* miniprogram/pages/safety_agreement/safety_agreement.wxss */
 
-.sa-page { min-height: 100vh; background: #fff; }
+.sa-page { min-height: 100vh; background: #f7f7f7; }
 
-.sa-content {
-  padding: 160rpx 34rpx 40rpx;
-  box-sizing: border-box;
+.sa-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
+
+.sa-section {
+  margin-bottom: 18rpx; padding: 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.sa-section { margin-bottom: 26rpx; }
-
 .sa-section-title {
-  display: block;
-  font-size: 40rpx;
-  font-weight: 650;
-  margin-bottom: 12rpx;
-  line-height: 1.2;
+  display: block; margin-bottom: 12rpx;
+  font-size: 34rpx; font-weight: 700; line-height: 1.2; color: #111;
 }
 
 /* Empty tip */
 .sa-empty {
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  padding: 18rpx;
+  padding: 22rpx 0;
+  text-align: center; color: #666;
 }
-.sa-empty-text { font-size: 32rpx; opacity: 0.7; }
+.sa-empty-text { font-size: 30rpx; opacity: 0.85; }
 
 /* Docs list */
 .sa-doc-list {
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
   overflow: hidden;
-  background: #fff;
+  background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
 }
 .sa-doc-item {
-  padding: 18rpx 18rpx;
-  border-top: 1px solid #eee;
-  display: flex;
-  justify-content: space-between;
-  gap: 16rpx;
+  display: flex; justify-content: space-between; gap: 16rpx;
+  padding: 16rpx 18rpx; border-top: 1rpx solid #f0f0f0;
 }
 .sa-doc-item:first-child { border-top: none; }
 
 .sa-doc-left { flex: 1; min-width: 0; }
 .sa-doc-title {
   display: block;
-  font-size: 34rpx;
-  font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 40rpx; font-weight: 700; color: #111;
 }
-.sa-doc-meta { display: block; font-size: 24rpx; opacity: 0.6; margin-top: 6rpx; }
+.sa-doc-title-md { font-size: 30rpx; }
+.sa-doc-title-sm { font-size: 26rpx; }
 
 .sa-doc-right {
   flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8rpx;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8rpx;
 }
-.sa-doc-btn { font-size: 26rpx; }
-.sa-doc-read { font-size: 24rpx; opacity: 0.7; }
-.sa-doc-read.ok { opacity: 0.95; }
+.sa-doc-btn {
+  min-width: 132rpx; height: 64rpx; padding: 0 20rpx;
+  border-radius: 999rpx; line-height: 64rpx;
+  font-size: 24rpx;
+}
+.sa-doc-btn::after { border-radius: 999rpx; }
 
+.sa-doc-read { font-size: 24rpx; color: #777; }
+.sa-doc-read.ok { color: #111; opacity: 0.95; }
+
+/* Read hint */
 .sa-read-hint {
+  display: flex; align-items: center; gap: 10rpx;
   margin-top: 14rpx;
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
 }
 .sa-read-dot {
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 999rpx;
+  flex: 0 0 auto;
+  width: 14rpx; height: 14rpx; border-radius: 999rpx;
   background: #d9534f;
 }
 .sa-read-hint.ok .sa-read-dot { background: #1e8e3e; }
-.sa-read-text { font-size: 30rpx; opacity: 0.7; }
+.sa-read-text { flex: 1; min-width: 0; font-size: 28rpx; color: #777; }
 
+/* Agree */
 .sa-agree-row { display: flex; align-items: flex-start; gap: 14rpx; }
-.sa-agree-text { font-size: 34rpx; line-height: 1.35; }
+.sa-agree-text { flex: 1; min-width: 0; font-size: 32rpx; line-height: 1.45; color: #111; }
 
+/* Signature */
 .sa-sign-box {
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  height: 240rpx;
-  background: #fff;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; min-height: 240rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
 }
-.sa-sign-image { width: 100%; height: 100%; }
-.sa-sign-placeholder-text { font-size: 34rpx; opacity: 0.55; }
+.sa-sign-image { display: block; width: 100%; height: 240rpx; }
+.sa-sign-placeholder-text { font-size: 32rpx; color: #999; }
 
-.sa-sign-actions { display: flex; gap: 16rpx; margin-top: 14rpx; }
+.sa-sign-actions { display: flex; gap: 14rpx; margin-top: 14rpx; }
 
 .sa-btn {
-  flex: 1;
-  border-radius: 18rpx;
-  height: 88rpx;
-  line-height: 88rpx;
-  font-size: 38rpx;
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
+  overflow: hidden; border-radius: 18rpx;
+  font-size: 34rpx; font-weight: 700; line-height: 1;
+  white-space: nowrap; text-overflow: ellipsis;
 }
+.sa-btn::after { border-radius: 18rpx; }
 .sa-btn.danger { color: #d9534f; }
 
+/* Submit */
 .sa-submit {
-  margin-top: 22rpx;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 96rpx; margin-top: 4rpx; padding: 0 16rpx;
   border-radius: 18rpx;
-  height: 108rpx;
-  font-size: 46rpx;
+  font-size: 36rpx; font-weight: 700; line-height: 1;
 }
+.sa-submit::after { border-radius: 18rpx; }
 
 /* sign pad */
 .sa-mask {
   position: fixed;
   left: 0; top: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.35);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   z-index: 9999;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0,0,0,0.35);
 }
 .sa-pad {
   width: 100%;
-  background: #fff;
-  border-top-left-radius: 22rpx;
-  border-top-right-radius: 22rpx;
-  padding: 18rpx 22rpx 26rpx;
-  box-sizing: border-box;
+  padding: 18rpx 22rpx 26rpx; box-sizing: border-box;
+  background: #fff; border-top-left-radius: 22rpx; border-top-right-radius: 22rpx;
 }
-.sa-pad-title { font-size: 36rpx; font-weight: 650; }
+.sa-pad-title { font-size: 34rpx; font-weight: 700; color: #111; }
+
 .sa-canvas {
-  width: 100%;
-  height: 420rpx;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  margin-top: 14rpx;
+  width: 100%; height: 420rpx; margin-top: 14rpx;
+  background: #fff; border: 1rpx solid #eee; border-radius: 18rpx;
 }
+
 .sa-pad-actions { display: flex; gap: 14rpx; margin-top: 14rpx; }
 .sa-pad-btn {
-  flex: 1;
-  height: 88rpx;
-  line-height: 88rpx;
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
   border-radius: 18rpx;
-  font-size: 36rpx;
+  font-size: 34rpx; line-height: 1;
 }
+.sa-pad-btn::after { border-radius: 18rpx; }

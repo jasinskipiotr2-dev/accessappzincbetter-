@@ -1,96 +1,66 @@
 /* miniprogram/pages/admin_manage/admin_manage.wxss */
 
-.am-page {
-  min-height: 100vh;
-  background: #fff;
-}
+.am-page { min-height: 100vh; background: #f7f7f7; }
 
 /* ✅ 避開 fixed top-bar（比照 admin_home） */
-.am-content {
-  padding: 160rpx 28rpx 60rpx;
-  box-sizing: border-box;
-}
+.am-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
 
 /* actions: card-like row */
 .am-actions-card {
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
-  padding: 18rpx 18rpx;
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin-bottom: 16rpx;
-  background: #fff;
+  display: flex; align-items: center; gap: 16rpx;
+  margin-bottom: 18rpx; padding: 18rpx 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.am-btn {
-  flex: 0 0 auto;
-}
+.am-btn { flex: 0 0 auto; }
 
 /* hint */
 .am-hint {
-  font-size: 28rpx;
-  opacity: 0.75;
   margin-bottom: 18rpx;
+  font-size: 28rpx; line-height: 1.45; color: #777;
 }
 
 /* empty */
 .am-empty {
   padding: 40rpx 0;
   text-align: center;
-  opacity: 0.6;
-  font-size: 30rpx;
+  font-size: 30rpx; color: #888;
 }
 
-/* list card (align with admin_home card style) */
+/* list card */
 .am-card {
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
-  padding: 22rpx 22rpx;
-  margin-bottom: 18rpx;
-  background: #fff;
+  margin-bottom: 18rpx; padding: 18rpx 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.am-card:active {
-  background: #f7f7f7;
-}
+.am-card:active { background: #f7f7f7; }
 
 .am-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18rpx;
-  margin-bottom: 12rpx;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 18rpx; margin-bottom: 16rpx; padding: 0;
 }
+.am-row:first-child { padding-top: 0; }
 
 .am-label {
-  width: 160rpx;
-  flex: 0 0 auto;
-  font-size: 28rpx;
-  opacity: 0.7;
+  flex: 0 0 auto; width: 160rpx;
+  font-size: 28rpx; color: #666;
 }
 
 .am-value {
-  flex: 1;
-  font-size: 28rpx;
-  text-align: right;
+  flex: 1; min-width: 0;
+  font-size: 28rpx; text-align: right; color: #111;
   word-break: break-all;
 }
 
 .am-ops {
-  display: flex;
-  justify-content: flex-end;
-  gap: 14rpx;
-  margin-top: 10rpx;
+  display: flex; justify-content: flex-end; gap: 14rpx;
+  margin-top: 14rpx;
 }
 
 /* mask + modal (ensure above top-bar and menus) */
 .am-mask {
   position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; top: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.35);
   z-index: 1200;
 }
@@ -98,66 +68,46 @@
 /* bottom sheet modal */
 .am-modal {
   position: fixed;
-  left: 24rpx;
-  right: 24rpx;
-  bottom: 24rpx;
-  background: #fff;
-  border-radius: 20rpx;
-  padding: 22rpx 22rpx;
+  left: 24rpx; right: 24rpx; bottom: 24rpx;
+  padding: 20rpx 20rpx;
+  background: #fff; border-radius: 20rpx;
   box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.18);
   z-index: 1300;
 }
 
 .am-modal-title {
-  font-size: 34rpx;
-  font-weight: 650;
   margin-bottom: 14rpx;
+  font-size: 32rpx; font-weight: 700; color: #111;
 }
 
-.am-modal-row {
-  margin-bottom: 18rpx;
-}
+.am-modal-row { margin-bottom: 18rpx; }
 
 .am-modal-label {
-  display: block;
-  font-size: 28rpx;
-  opacity: 0.75;
-  margin-bottom: 10rpx;
+  display: block; margin-bottom: 10rpx;
+  font-size: 28rpx; color: #666;
 }
 
 .am-picker {
   padding: 18rpx 18rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid #eee;
-  background: #fafafa;
-  font-size: 30rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
+  font-size: 30rpx; color: #111;
 }
 
 /* checks */
 .am-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx 22rpx;
+  display: flex; flex-wrap: wrap; gap: 14rpx 18rpx;
   padding-top: 6rpx;
 }
 
 .am-check {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
+  display: flex; align-items: center; gap: 10rpx;
   padding: 10rpx 12rpx;
-  border: 1rpx solid #eee;
-  border-radius: 999rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid #eee; border-radius: 999rpx;
 }
 
-.am-check-text {
-  font-size: 28rpx;
-}
+.am-check-text { font-size: 28rpx; color: #111; }
 
 .am-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 14rpx;
-  margin-top: 6rpx;
+  display: flex; justify-content: flex-end; gap: 14rpx;
+  margin-top: 10rpx;
 }

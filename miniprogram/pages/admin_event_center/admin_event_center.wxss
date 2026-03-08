@@ -1,327 +1,244 @@
-/* pages/admin_event_detail/admin_event_center.wxss */
+/* miniprogram/pages/admin_event_center/admin_event_center.wxss */
 
 /* Page base */
-.aec-page{
+.aec-page {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: #f7f7f7;
 }
 
-/* topbar spacer (keep your original) */
-.aec-topbar-spacer{ height: 140rpx; }
+/* topbar spacer */
+.aec-topbar-spacer { height: 140rpx; }
 
-/* ✅ sticky block includes tabs + filter */
-.aec-sticky{
+/* sticky block includes tabs + filter */
+.aec-sticky {
   position: sticky;
   top: 140rpx;
   z-index: 40;
-  background: #fff;
+  background: #f7f7f7;
   border-bottom: 1rpx solid #f0f0f0;
 }
 
-/* ✅ Tabs row becomes a positioning container */
-.aec-tabs-row{
+/* Tabs row becomes a positioning container */
+.aec-tabs-row {
   position: relative;
   padding: 16rpx 18rpx 10rpx;
 }
 
-/* ✅ scroll area reserves space for the icon so tabs won't be covered */
-.aec-tabs-scroll{
+/* scroll area reserves space for the icon so tabs won't be covered */
+.aec-tabs-scroll {
   width: 100%;
-  padding-right: 86rpx; /* = icon(72) + breathing space */
+  padding-right: 86rpx;
   box-sizing: border-box;
 }
 
-/* ✅ inner tabs layout stays the same */
-.aec-tabs-inner{
-  display: flex;
-  gap: 12rpx;
-}
+.aec-tabs-inner { display: flex; gap: 12rpx; }
 
 /* Tabs */
-.aec-tab{
+.aec-tab {
   padding: 14rpx 18rpx;
-  border: 1rpx solid rgba(0,0,0,0.12);
-  border-radius: 999rpx;
+  border: 1rpx solid rgba(0,0,0,0.12); border-radius: 999rpx;
   background: #fff;
   opacity: 0.9;
 }
-.aec-tab.active{
+.aec-tab.active {
   border-color: rgba(0,0,0,0.18);
   background: #f7f7f7;
   opacity: 1;
 }
-.aec-tab-text{ font-size: 30rpx; font-weight: 650; }
+.aec-tab-text { font-size: 30rpx; font-weight: 650; }
 
-/* ✅ icon overlay: fixed at right inside row, not part of flex */
-.aec-search-btn{
+/* icon overlay: fixed at right inside row, not part of flex */
+.aec-search-btn {
   position: absolute;
   right: 18rpx;
   top: 50%;
   transform: translateY(-50%);
-  width: 72rpx;
-  height: 72rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 2;
+  width: 72rpx; height: 72rpx;
+  display: flex; align-items: center; justify-content: center;
 }
-.aec-search-btn:active{ opacity: 0.7; }
+.aec-search-btn:active { opacity: 0.7; }
 
-.aec-search-icon{
-  width: 44rpx;
-  height: 44rpx;
-}
+.aec-search-icon { width: 44rpx; height: 44rpx; }
 
 /* red dot when filtersOn but panel closed */
-.aec-dot{
+.aec-dot {
   position: absolute;
-  top: 10rpx;
-  right: 10rpx;
-  width: 14rpx;
-  height: 14rpx;
+  top: 10rpx; right: 10rpx;
+  width: 14rpx; height: 14rpx;
   border-radius: 999rpx;
   background: #ff3b30;
 }
 
-/* ✅ Filter (collapsible) */
-.aec-filter{
+/* Filter (collapsible) */
+.aec-filter {
   padding: 0 18rpx;
-  background: #fff;
-
+  background: #f7f7f7;
   max-height: 0;
   overflow: hidden;
   transition: max-height 220ms ease, padding 220ms ease;
 }
-.aec-filter.open{
+.aec-filter.open {
   padding: 12rpx 18rpx 16rpx;
-  max-height: 520rpx; /* enough for whole panel */
+  max-height: 520rpx;
 }
 
-.aec-search{
-  width: 100%;
-  box-sizing: border-box;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  height: 84rpx;
-  padding: 0 22rpx;
-  font-size: 34rpx;
+.aec-search {
+  width: 100%; height: 84rpx; padding: 0 22rpx; box-sizing: border-box;
+  border: 1rpx solid #e6e6e6; border-radius: 18rpx;
   background: #fff;
+  font-size: 34rpx;
 }
-.aec-ph{ font-size: 32rpx; opacity: 0.55; }
+.aec-ph { font-size: 32rpx; opacity: 0.55; }
 
-.aec-date-row{
+.aec-date-row {
+  display: flex; align-items: center; gap: 12rpx;
   margin-top: 12rpx;
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
 }
 
-.aec-date-pill{
-  min-width: 220rpx;
-  height: 72rpx;
-  padding: 0 16rpx;
-  border: 1rpx solid #e6e6e6;
-  border-radius: 18rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.aec-date-pill {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 220rpx; height: 72rpx; padding: 0 16rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #e6e6e6; border-radius: 18rpx;
+  background: #fff;
   font-size: 30rpx;
-  box-sizing: border-box;
 }
-.aec-date-empty{ opacity: 0.55; }
+.aec-date-empty { opacity: 0.55; }
 
-.aec-date-to{
-  font-size: 28rpx;
-  opacity: 0.55;
+.aec-date-to {
   flex: 0 0 auto;
+  font-size: 28rpx; opacity: 0.55;
 }
 
-.aec-filter-actions{
-  margin-top: 12rpx;
+.aec-filter-actions {
   display: flex;
   gap: 12rpx;
+  margin-top: 12rpx;
 }
 
-.aec-btn{
-  flex: 1;
-  height: 78rpx;
+.aec-btn {
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  height: 78rpx; box-sizing: border-box;
   border-radius: 18rpx;
-  font-size: 32rpx;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
+  font-size: 32rpx; font-weight: 650;
 }
-.aec-btn::after{ border: none; }
+.aec-btn::after { border: none; }
 
-.aec-btn-primary{
-  background: #111;
-  color: #fff;
-}
+.aec-btn-primary { background: #111; color: #fff; }
 
-.aec-filter-on{
-  margin-top: 10rpx;
-  font-size: 26rpx;
-  opacity: 0.65;
-}
+.aec-filter-on { margin-top: 10rpx; font-size: 26rpx; opacity: 0.65; }
 
-/* ✅ KEY FIX:
- * swiper should NOT use calc heights.
- * Make it fill the remaining space of .aec-page flex layout.
- */
-.aec-swiper{
+/* swiper should NOT use calc heights */
+.aec-swiper {
   flex: 1;
-  min-height: 0; /* critical for scroll inside flex */
+  min-height: 0;
 }
 
-/* ✅ Make per-tab content scrollable */
-.aec-content{
+/* Make per-tab content scrollable */
+.aec-content {
   height: 100%;
+  overflow: auto;
   box-sizing: border-box;
   padding: 22rpx 22rpx 160rpx;
-  overflow: auto;
 }
 
 /* Tips / Empty */
-.aec-tip{
-  text-align: center;
-  opacity: 0.7;
-  font-size: 30rpx;
-  padding: 40rpx 0;
-}
+.aec-tip { padding: 40rpx 0; text-align: center; font-size: 30rpx; opacity: 0.7; }
 
-.aec-empty{
-  padding: 60rpx 0;
-  text-align: center;
-}
-.aec-empty-title{
-  display: block;
-  font-size: 38rpx;
-  font-weight: 650;
-  margin-bottom: 10rpx;
-}
-.aec-empty-desc{
-  display: block;
-  font-size: 30rpx;
-  opacity: 0.7;
-}
+.aec-empty { padding: 60rpx 0; text-align: center; }
+.aec-empty-title { display: block; margin-bottom: 10rpx; font-size: 38rpx; font-weight: 650; }
+.aec-empty-desc { display: block; font-size: 30rpx; opacity: 0.7; }
 
 /* List */
-.aec-list{
-  display: flex;
-  flex-direction: column;
-  gap: 18rpx;
-}
+.aec-list { display: flex; flex-direction: column; gap: 18rpx; }
 
-.aec-item{
-  border: 1rpx solid #eee;
-  border-radius: 18rpx;
+.aec-item {
   padding: 22rpx 22rpx;
+  border: 1rpx solid #eee; border-radius: 18rpx;
+  background: #fff;
 }
-.aec-item:active{ background: #f7f7f7; }
+.aec-item:active { background: #f7f7f7; }
 
-.aec-row{
+.aec-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
-.aec-time{ font-size: 28rpx; opacity: 0.75; }
+.aec-time { font-size: 28rpx; opacity: 0.75; }
 
-/* ✅ NEW: right cluster (badge + status) */
-.aec-row-right{
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
+/* right cluster (badge + status) */
+.aec-row-right {
+  display: flex; align-items: center; gap: 10rpx;
   flex: 0 0 auto;
 }
 
-/* ✅ NEW: list badge style (same height feel as status pill) */
-.aec-listbadge{
-  min-height: 40rpx;
-  padding: 0 12rpx;
-  border-radius: 999rpx;
-  color: #fff;
-  opacity: 0.95;
-  font-size: 24rpx;
-  font-weight: 650;
-  line-height: normal;
+.aec-listbadge {
+  display: flex; align-items: center; justify-content: center;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.aec-listbadge.black{
-  background: #dc2626;
-}
-.aec-listbadge.white{
-  background: #16a34a;
-}
-
-.aec-status{
-  font-size: 26rpx;
-  padding: 6rpx 14rpx;
+  min-height: 40rpx; padding: 0 12rpx;
   border-radius: 999rpx;
-  border: 1rpx solid #eee;
+  font-size: 24rpx; font-weight: 650; line-height: normal; color: #fff;
+  opacity: 0.95;
+}
+.aec-listbadge.black { background: #dc2626; }
+.aec-listbadge.white { background: #16a34a; }
+
+.aec-status {
+  padding: 6rpx 14rpx;
+  border: 1rpx solid #eee; border-radius: 999rpx;
+  font-size: 26rpx;
   opacity: 0.9;
 }
-.aec-status.ok{
+.aec-status.ok {
   color: #1a7f37;
   border-color: rgba(26, 127, 55, 0.25);
   background: rgba(26, 127, 55, 0.06);
 }
-.aec-status.pending{
+.aec-status.pending {
   color: #b26a00;
   border-color: rgba(178, 106, 0, 0.25);
   background: rgba(178, 106, 0, 0.06);
 }
-.aec-status.reject{
+.aec-status.reject {
   color: #b42318;
   border-color: rgba(180, 35, 24, 0.25);
   background: rgba(180, 35, 24, 0.06);
 }
-.aec-status.cancel{
+.aec-status.cancel {
   color: #667085;
   border-color: rgba(102, 112, 133, 0.25);
   background: rgba(102, 112, 133, 0.06);
 }
 
-.aec-row2{
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.aec-row2 {
+  display: flex; align-items: center; justify-content: space-between;
   margin-top: 12rpx;
 }
-.aec-title{
-  font-size: 34rpx;
-  font-weight: 650;
+.aec-title {
   max-width: 600rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 34rpx; font-weight: 650;
 }
-.aec-arrow{ font-size: 44rpx; opacity: 0.35; }
+.aec-arrow { font-size: 44rpx; opacity: 0.35; }
 
-.aec-end{
-  text-align: center;
-  opacity: 0.6;
-  font-size: 28rpx;
+.aec-end {
   padding: 26rpx 0 8rpx;
+  text-align: center;
+  font-size: 28rpx; opacity: 0.6;
 }
 
 /* Top floating button */
-.aec-topbtn{
+.aec-topbtn {
   position: fixed;
-  right: 48rpx;
-  bottom: 72rpx;
+  right: 48rpx; bottom: 72rpx;
+  z-index: 80;
   padding: 16rpx 20rpx;
-  border-radius: 999rpx;
-  border: 1rpx solid rgba(0,0,0,0.12);
+  border: 1rpx solid rgba(0,0,0,0.12); border-radius: 999rpx;
   background: #fff;
   box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.12);
-  z-index: 80;
   font-size: 28rpx;
 }
-.aec-topbtn:active{ transform: scale(0.98); }
+.aec-topbtn:active { transform: scale(0.98); }
