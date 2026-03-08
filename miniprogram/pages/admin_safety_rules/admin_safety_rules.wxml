@@ -33,14 +33,22 @@
         <text class="asr-label">{{i18n.publishLabel}}</text>
 
         <view class="asr-header-right">
-          <button
-            wx:if="{{reorderPublish}}"
-            class="asr-header-done"
-            size="mini"
-            bindtap="doneReorderPublish"
-          >
-            {{i18n.done}}
-          </button>
+          <block wx:if="{{reorderPublish}}">
+            <button
+              class="asr-header-cancel"
+              size="mini"
+              bindtap="cancelReorderPublish"
+            >
+              {{i18n.cancel}}
+            </button>
+            <button
+              class="asr-header-done"
+              size="mini"
+              bindtap="doneReorderPublish"
+            >
+              {{i18n.done}}
+            </button>
+          </block>
 
           <button
             wx:else
@@ -140,14 +148,22 @@
             <switch checked="{{showArchivedDocs}}" bindchange="onToggleArchivedDocs" />
           </view>
 
-          <button
-            wx:if="{{reorderDocs}}"
-            class="asr-header-done"
-            size="mini"
-            bindtap="doneReorderDocs"
-          >
-            {{i18n.done}}
-          </button>
+          <block wx:if="{{reorderDocs}}">
+            <button
+              class="asr-header-cancel"
+              size="mini"
+              bindtap="cancelReorderDocs"
+            >
+              {{i18n.cancel}}
+            </button>
+            <button
+              class="asr-header-done"
+              size="mini"
+              bindtap="doneReorderDocs"
+            >
+              {{i18n.done}}
+            </button>
+          </block>
 
           <button
             wx:else

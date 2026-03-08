@@ -385,9 +385,33 @@ function seedIfEmpty(db) {
   const paths = (wrote && wrote.paths) || { intro: "", safety: "", nda: "" };
   const keys = (wrote && wrote.localKeys) || { intro: "seed:intro", safety: "seed:safety", nda: "seed:nda" };
 
-  const docIntro = { _id: genId("sd"), created_at: t, updated_at: t, created_by: "seed", isArchived: false, adminTitle: "入廠須知" };
-  const docSafety = { _id: genId("sd"), created_at: t, updated_at: t, created_by: "seed", isArchived: false, adminTitle: "安全規則" };
-  const docNda = { _id: genId("sd"), created_at: t, updated_at: t, created_by: "seed", isArchived: false, adminTitle: "保密協議" };
+  const docIntro = {
+    _id: genId("sd"),
+    created_at: t,
+    updated_at: t,
+    created_by: "seed",
+    isArchived: false,
+    adminTitle: "入廠須知",
+    order: 10
+  };
+  const docSafety = {
+    _id: genId("sd"),
+    created_at: t,
+    updated_at: t,
+    created_by: "seed",
+    isArchived: false,
+    adminTitle: "安全規則",
+    order: 20
+  };
+  const docNda = {
+    _id: genId("sd"),
+    created_at: t,
+    updated_at: t,
+    created_by: "seed",
+    isArchived: false,
+    adminTitle: "保密協議",
+    order: 30
+  };
 
   db.safetyDocs.push(docIntro, docSafety, docNda);
 
@@ -651,15 +675,28 @@ export async function adminSafetyDocsList(ctx) {
 
   const docs = (db.safetyDocs || [])
     .filter((d) => (includeArchived ? true : !d.isArchived))
-    .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
-    .map((d) => ({
+    .map((d, i) => ({
       _id: d._id,
       created_at: d.created_at || 0,
       updated_at: d.updated_at || 0,
       created_by: d.created_by || "",
       isArchived: !!d.isArchived,
-      adminTitle: String(d.adminTitle || "")
-    }));
+      adminTitle: String(d.adminTitle || ""),
+      order: Number(d.order || 0),
+      _fallbackIdx: i
+    }))
+    .sort((a, b) => {
+      const ao = Number(a.order || 0);
+      const bo = Number(b.order || 0);
+      const aHas = ao > 0;
+      const bHas = bo > 0;
+
+      if (aHas && bHas) return (ao - bo) || (a._id > b._id ? 1 : -1);
+      if (aHas) return -1;
+      if (bHas) return 1;
+      return a._fallbackIdx - b._fallbackIdx;
+    })
+    .map(({ _fallbackIdx, ...rest }) => rest);
 
   const versionsByDoc = {};
   (db.safetyDocVersions || [])
@@ -708,6 +745,9 @@ export async function adminSafetyDocCreate(ctx) {
   const adminTitle = String(payload.adminTitle || "").trim();
   if (!adminTitle) throw new Error("Missing title");
 
+  const existing = (db.safetyDocs || []).map((d) => Number((d && d.order) || 0)).filter((n) => n > 0);
+  const maxOrder = existing.length ? Math.max(...existing) : 0;
+
   const t = now();
   const doc = {
     _id: genId("sd"),
@@ -715,7 +755,8 @@ export async function adminSafetyDocCreate(ctx) {
     updated_at: t,
     created_by: requesterOpenid,
     isArchived: false,
-    adminTitle
+    adminTitle,
+    order: maxOrder + 10
   };
 
   db.safetyDocs.unshift(doc);
@@ -770,6 +811,53 @@ export async function adminSafetyDocSetArchived(ctx) {
       db.safetyDocPublishByRole[r] = cur.filter((p) => String(p.docId || "") !== docId);
     });
   }
+
+  setDb(db);
+  return { ok: true };
+}
+
+export async function adminSafetyDocsReorder(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+
+  ensureDbShape(db);
+  seedIfEmpty(db);
+
+  const me = requireAdmin(db, requesterOpenid);
+  assertSeniorPlus(me);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const orders = Array.isArray(data && data.orders) ? data.orders : [];
+  if (!role) throw new Error("Missing role");
+
+  const seen = new Set();
+  const normalized = orders.map((x, idx) => {
+    const docId = String((x && x.docId) || "").trim();
+    const order = Number((x && x.order) || ((idx + 1) * 10));
+
+    if (!docId) throw new Error("Missing docId");
+    if (seen.has(docId)) throw new Error("Duplicate docId");
+    seen.add(docId);
+
+    const doc = findDoc(db, docId);
+    return {
+      docId,
+      order,
+      createdAt: Number(doc.created_at || 0)
+    };
+  });
+
+  normalized.sort((a, b) => {
+    const ao = Number(a.order || 0);
+    const bo = Number(b.order || 0);
+    if (ao !== bo) return ao - bo;
+    return a.docId > b.docId ? 1 : -1;
+  });
+
+  normalized.forEach((item, idx) => {
+    const doc = findDoc(db, item.docId);
+    doc.order = (idx + 1) * 10;
+    doc.updated_at = now();
+  });
 
   setDb(db);
   return { ok: true };

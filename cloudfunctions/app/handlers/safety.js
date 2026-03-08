@@ -449,15 +449,28 @@ async function adminSafetyDocsList({ openid, data }) {
   let docs = (docsRes && docsRes.data) ? docsRes.data : [];
   docs = docs
     .filter((d) => (includeArchived ? true : !d.isArchived))
-    .sort((a, b) => (Number(b.created_at || 0) - Number(a.created_at || 0)))
-    .map((d) => ({
+    .map((d, i) => ({
       _id: d._id,
       created_at: d.created_at || 0,
       updated_at: d.updated_at || 0,
       created_by: d.created_by || "",
       isArchived: !!d.isArchived,
-      adminTitle: String(d.adminTitle || "")
-    }));
+      adminTitle: String(d.adminTitle || ""),
+      order: Number(d.order || 0),
+      _fallbackIdx: i
+    }))
+    .sort((a, b) => {
+      const ao = Number(a.order || 0);
+      const bo = Number(b.order || 0);
+      const aHas = ao > 0;
+      const bHas = bo > 0;
+
+      if (aHas && bHas) return (ao - bo) || (a._id > b._id ? 1 : -1);
+      if (aHas) return -1;
+      if (bHas) return 1;
+      return a._fallbackIdx - b._fallbackIdx;
+    })
+    .map(({ _fallbackIdx, ...rest }) => rest);
 
   // versions
   const verRes = await db.collection(COL_VERSIONS).get();
@@ -500,13 +513,19 @@ async function adminSafetyDocCreate({ openid, data }) {
   const adminTitle = String(payload.adminTitle || "").trim();
   if (!adminTitle) throw new Error("Missing title");
 
+  const docsRes = await db.collection(COL_DOCS).get();
+  const docs = (docsRes && docsRes.data) ? docsRes.data : [];
+  const existing = docs.map((d) => Number((d && d.order) || 0)).filter((n) => n > 0);
+  const maxOrder = existing.length ? Math.max(...existing) : 0;
+
   const t = now();
   const record = {
     created_at: t,
     updated_at: t,
     created_by: openid,
     isArchived: false,
-    adminTitle
+    adminTitle,
+    order: maxOrder + 10
   };
 
   const r = await db.collection(COL_DOCS).add({ data: record });
@@ -551,6 +570,53 @@ async function adminSafetyDocSetArchived({ openid, data }) {
       const next = cur.filter((p) => String(p.docId || "") !== docId);
       if (next.length !== cur.length) await setRolePublishList(r, next);
     }
+  }
+
+  return { ok: true };
+}
+
+async function adminSafetyDocsReorder({ openid, data }) {
+  await assertSeniorPlus(openid);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const orders = Array.isArray(data && data.orders) ? data.orders : [];
+  if (!role) throw new Error("Missing role");
+
+  const seen = new Set();
+  const normalized = [];
+
+  for (let i = 0; i < orders.length; i++) {
+    const item = orders[i] || {};
+    const docId = String(item.docId || "").trim();
+    const order = Number(item.order || ((i + 1) * 10));
+
+    if (!docId) throw new Error("Missing docId");
+    if (seen.has(docId)) throw new Error("Duplicate docId");
+    seen.add(docId);
+
+    const doc = await findDoc(docId);
+    normalized.push({
+      docId,
+      order,
+      createdAt: Number(doc.created_at || 0)
+    });
+  }
+
+  normalized.sort((a, b) => {
+    const ao = Number(a.order || 0);
+    const bo = Number(b.order || 0);
+    if (ao !== bo) return ao - bo;
+    return a.docId > b.docId ? 1 : -1;
+  });
+
+  for (let i = 0; i < normalized.length; i++) {
+    const item = normalized[i];
+    await db.collection(COL_DOCS).doc(item.docId).update({
+      data: {
+        order: (i + 1) * 10,
+        updated_at: now()
+      }
+    });
   }
 
   return { ok: true };
@@ -867,6 +933,7 @@ module.exports = {
   adminSafetyDocCreate,
   adminSafetyDocRenameTitle,
   adminSafetyDocSetArchived,
+  adminSafetyDocsReorder,
 
   adminSafetyDocVersionCreate,
   adminSafetyDocVersionSetArchived,

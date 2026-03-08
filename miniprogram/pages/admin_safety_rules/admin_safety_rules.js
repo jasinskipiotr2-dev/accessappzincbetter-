@@ -2,7 +2,6 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions, getLang: getUiLang } = require("../../i18n/index");
 
-const DOCS_ORDER_KEY = "ASR_DOCS_ORDER_V2";
 const VERSIONS_ORDER_KEY_PREFIX = "ASR_VERSIONS_ORDER_V1_"; // + docId
 
 function fmtTime(ts) {
@@ -290,6 +289,10 @@ Page({
     reorderDocs: false,
     reorderVersions: false,
 
+    // reorder backups
+    reorderPublishBackup: [],
+    reorderDocsBackup: [],
+
     // ✅ header more sheets
     publishHeaderMoreOpen: false,
     docsHeaderMoreOpen: false,
@@ -436,11 +439,6 @@ Page({
     await this.load();
   },
 
-  storageKeyDocsOrder() {
-    // per role
-    return `${DOCS_ORDER_KEY}_${this.data.role}`;
-  },
-
   storageKeyVersionsOrder(docId) {
     return `${VERSIONS_ORDER_KEY_PREFIX}${String(docId || "")}`;
   },
@@ -522,22 +520,32 @@ Page({
 
   buildDocsLibrary(docsRaw, draftPublish) {
     const appliedSet = new Set((draftPublish || []).map((x) => String(x.docId)));
-
-    const stored = safeGetStorage(this.storageKeyDocsOrder(), []);
-    const orderIndex = new Map();
-    (Array.isArray(stored) ? stored : []).forEach((id, i) => orderIndex.set(String(id), i));
-
-    const arr = docsRaw.map((d) => ({
-      _id: d._id,
-      adminTitle: String(d.adminTitle || ""),
-      isArchived: !!d.isArchived,
-      applied: appliedSet.has(String(d._id)),
-      _idx: orderIndex.has(String(d._id)) ? orderIndex.get(String(d._id)) : 1e9
+  
+    const arr = (Array.isArray(docsRaw) ? docsRaw : []).map((d, i) => ({
+      _id: String(d && d._id || ""),
+      adminTitle: String(d && d.adminTitle || ""),
+      isArchived: !!(d && d.isArchived),
+      applied: appliedSet.has(String(d && d._id || "")),
+      order: Number(d && d.order || 0),
+      _fallbackIdx: i
     }));
-
-    arr.sort((a, b) => (a._idx - b._idx) || (a._id > b._id ? 1 : -1));
-
-    return arr.map(({ _idx, ...rest }) => rest);
+  
+    arr.sort((a, b) => {
+      const ao = Number(a.order || 0);
+      const bo = Number(b.order || 0);
+  
+      // 已有 server order 的排前面
+      const aHas = ao > 0;
+      const bHas = bo > 0;
+      if (aHas && bHas) return (ao - bo) || (a._id > b._id ? 1 : -1);
+      if (aHas) return -1;
+      if (bHas) return 1;
+  
+      // 舊資料尚未有 order 時，退回原始順序，避免排序跳動
+      return a._fallbackIdx - b._fallbackIdx;
+    });
+  
+    return arr.map(({ _fallbackIdx, ...rest }) => rest);
   },
 
   recomputeDirty(nextDraft) {
@@ -638,13 +646,26 @@ Page({
     this.closePublishHeaderMore();
     this.setData({
       reorderPublish: true,
+      reorderPublishBackup: JSON.parse(JSON.stringify(this.data.draftPublish || [])),
       // avoid other modal sheets
       publishMoreOpen: false,
       docMoreOpen: false
     });
   },
   doneReorderPublish() {
-    this.setData({ reorderPublish: false });
+    this.setData({
+      reorderPublish: false,
+      reorderPublishBackup: []
+    });
+  },
+  cancelReorderPublish() {
+    const backup = JSON.parse(JSON.stringify(this.data.reorderPublishBackup || []));
+    this.setData({
+      draftPublish: backup,
+      reorderPublish: false,
+      reorderPublishBackup: []
+    });
+    this.recomputeDirty(backup);
   },
 
   renumberPublishOrders(list) {
@@ -724,15 +745,46 @@ Page({
     this.closeDocsHeaderMore();
     this.setData({
       reorderDocs: true,
+      reorderDocsBackup: JSON.parse(JSON.stringify(this.data.docs || [])),
       publishMoreOpen: false,
       docMoreOpen: false
     });
   },
-  doneReorderDocs() {
-    // persist local order
-    const ids = (this.data.docs || []).map((d) => String(d._id));
-    safeSetStorage(this.storageKeyDocsOrder(), ids);
+  async doneReorderDocs() {
+    const ids = (this.data.docs || []).map((d) => String(d._id)).filter(Boolean);
+
     this.setData({ reorderDocs: false });
+
+    try {
+      await callFunction({
+        name: "adminSafetyDocsReorder",
+        data: {
+          role: this.data.role,
+          orders: ids.map((docId, idx) => ({
+            docId,
+            order: (idx + 1) * 10
+          }))
+        }
+      });
+
+      this.setData({ reorderDocsBackup: [] });
+      await this.load();
+    } catch (e) {
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastSaveFail,
+        icon: "none"
+      });
+      this.setData({ reorderDocsBackup: [] });
+      await this.load();
+    }
+  },
+  cancelReorderDocs() {
+    const backup = JSON.parse(JSON.stringify(this.data.reorderDocsBackup || []));
+    this.setData({
+      docs: backup,
+      reorderDocs: false,
+      reorderDocsBackup: []
+    });
   },
 
   moveDocItem(e) {

@@ -31,6 +31,7 @@ module.exports = {
   adminSafetyDocCreate: safety.adminSafetyDocCreate,
   adminSafetyDocRenameTitle: safety.adminSafetyDocRenameTitle,
   adminSafetyDocSetArchived: safety.adminSafetyDocSetArchived,
+  adminSafetyDocsReorder: safety.adminSafetyDocsReorder,
   adminSafetyDocVersionCreate: safety.adminSafetyDocVersionCreate,
   adminSafetyDocVersionSetArchived: safety.adminSafetyDocVersionSetArchived,
   adminSafetyDocVersionRename: safety.adminSafetyDocVersionRename,

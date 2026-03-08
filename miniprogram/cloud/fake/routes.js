@@ -50,6 +50,7 @@ export const ROUTES = {
   adminSafetyDocRenameTitle: Safety.adminSafetyDocRenameTitle,
   adminSafetyDocSetSubtitle: Safety.adminSafetyDocSetSubtitle,
   adminSafetyDocSetArchived: Safety.adminSafetyDocSetArchived,
+  adminSafetyDocsReorder: Safety.adminSafetyDocsReorder,
 
   // ===== Safety admin: versions =====
   adminSafetyDocVersionCreate: Safety.adminSafetyDocVersionCreate,

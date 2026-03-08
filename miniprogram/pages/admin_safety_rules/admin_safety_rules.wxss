@@ -40,6 +40,18 @@
   line-height: 1;
 }
 
+.asr-header-cancel {
+  font-size: 24rpx;
+  padding-left: 10rpx;
+  padding-right: 10rpx;
+  border-radius: 999rpx;
+  background: transparent;
+  color: #666;
+  border: none;
+  line-height: 1;
+}
+.asr-header-cancel::after { border: none; }
+
 /* ✅ Done button: borderless/white background + red text */
 .asr-header-done {
   font-size: 24rpx;
