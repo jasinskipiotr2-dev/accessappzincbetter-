@@ -322,6 +322,7 @@ module.exports = {
     // ✅ 货运单（管理员）
     waybillTitle: "货运单",
     openWaybill: "打开货运单",
+    openFile: "打开文件",
     opening: "打开中...",
     waybillHint: "打开已生成的货运单 PDF。",
     waybillCloudPath: "云端路径",

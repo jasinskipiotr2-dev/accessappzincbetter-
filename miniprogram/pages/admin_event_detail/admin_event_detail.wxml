@@ -32,7 +32,6 @@
           <text class="v">{{event.roleText}}</text>
         </view>
 
-        <!-- ✅ FIX: 姓名維持原本位置，但最右側額外顯示黑白名單標記 -->
         <view class="kv">
           <text class="k">{{i18n.name}}</text>
 
@@ -68,7 +67,7 @@
         </view>
       </view>
 
-      <!-- ✅ Exit Review (only show in exit flow; default open) -->
+      <!-- Exit Review -->
       <view class="section" wx:if="{{showExitSection}}">
         <view class="section-hd" bindtap="toggleSec" data-k="exitOpen">
           <text class="section-title">{{i18n.exitReviewTitle}}</text>
@@ -76,7 +75,6 @@
         </view>
 
         <view wx:if="{{exitOpen}}" class="card">
-          <!-- logistics: show exit_form -->
           <view wx:if="{{event.role === 'logistics'}}">
             <view wx:if="{{!exitForm}}">
               <text class="muted">{{i18n.exitNoForm}}</text>
@@ -90,7 +88,6 @@
                 </view>
               </block>
 
-              <!-- ✅ schema-driven attachment blocks -->
               <view wx:if="{{exitAttachmentBlocks && exitAttachmentBlocks.length}}" class="subblock">
                 <block wx:for="{{exitAttachmentBlocks}}" wx:key="key">
                   <text class="subttl">{{item.label}}</text>
@@ -117,12 +114,10 @@
             </view>
           </view>
 
-          <!-- supplier/visitor: admin notes hint -->
           <view wx:else>
             <text class="muted">{{i18n.exitAdminFillHint}}</text>
           </view>
 
-          <!-- ✅ Admin exit note (no Save button; saved on Approve Exit) -->
           <view class="subblock">
             <view class="subttl-row">
               <text class="subttl">{{i18n.exitNoteTitle}}</text>
@@ -143,7 +138,6 @@
             <text wx:else class="hint">{{i18n.exitNoteHint}}</text>
           </view>
 
-          <!-- ✅ Waybill: ONLY show after exit approved (AND ONLY logistics) -->
           <view class="subblock" wx:if="{{showWaybillBlock}}">
             <text class="subttl">{{i18n.waybillTitle || 'Waybill'}}</text>
 
@@ -167,7 +161,7 @@
         </view>
       </view>
 
-      <!-- ✅ Basic Form -->
+      <!-- Basic Form -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="basicOpen">
           <text class="section-title">{{i18n.basicTitle}}</text>
@@ -217,7 +211,7 @@
         </view>
       </view>
 
-      <!-- ✅ Safety Agreement -->
+      <!-- Safety Agreement -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="safetyOpen">
           <text class="section-title">{{i18n.safetyTitle}}</text>
@@ -242,12 +236,46 @@
 
             <view class="subblock">
               <text class="subttl">{{i18n.rulesText}}</text>
-              <text class="para">{{safetyAgreement.rulesText}}</text>
+
+              <view wx:if="{{hasSafetyDocs}}">
+                <block wx:for="{{safetyDocs || []}}" wx:key="docId">
+                  <view class="att">
+                    <view class="att-main">
+                      <text class="att-name">{{item.title || item.fileName || item.docId}}</text>
+                      <text class="att-type">{{item.langLabel || item.lang || ''}}</text>
+                    </view>
+
+                    <button
+                      class="att-open-btn"
+                      size="mini"
+                      data-idx="{{index}}"
+                      bindtap="onOpenSafetyDoc"
+                    >
+                      {{i18n.openFile || 'Open'}}
+                    </button>
+                  </view>
+                </block>
+              </view>
+
+              <view wx:else>
+                <text class="muted">-</text>
+              </view>
             </view>
 
-            <view wx:if="{{safetyAgreement.signature && safetyAgreement.signature.value}}" class="subblock">
+            <view wx:if="{{hasSafetySignature}}" class="subblock">
               <text class="subttl">{{i18n.signature}}</text>
-              <text class="hint">{{i18n.signatureHint}}</text>
+
+              <view class="aed-sign-box" bindtap="onPreviewSafetySignature">
+                <image
+                  wx:if="{{safetySignaturePreviewUrl || safetySignatureLocalPath}}"
+                  class="aed-sign-image"
+                  src="{{safetySignaturePreviewUrl || safetySignatureLocalPath}}"
+                  mode="aspectFit"
+                />
+                <view wx:else class="aed-sign-loading">
+                  <text class="hint">{{i18n.signatureLoading || 'Loading...'}}</text>
+                </view>
+              </view>
             </view>
           </view>
         </view>

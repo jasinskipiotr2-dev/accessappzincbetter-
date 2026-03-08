@@ -54,7 +54,7 @@ function matchByQ({ ev, basicForm, q }) {
 }
 
 /* =========================
- * ✅ NEW: visitor list helpers
+ * ✅ visitor list helpers
  * ========================= */
 function getLatestBasicFormByOpenid(db) {
   const map = {};
@@ -105,6 +105,96 @@ function attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap) {
   };
 }
 
+/* =========================
+ * ✅ safety agreement helpers
+ * ========================= */
+
+function filePresent(f) {
+  const ff = f || {};
+  return !!safeTrim(ff.fileId || ff.fileID || ff.localPath || ff.localFilePath);
+}
+
+function pickFirstLex(langs) {
+  const arr = (langs || []).map((x) => safeTrim(x)).filter(Boolean);
+  arr.sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
+  return arr[0] || "";
+}
+
+function pickSafetyFile(ver, lang) {
+  const files = (ver && ver.filesByLang) || {};
+  const want = safeTrim(lang);
+  const def = safeTrim(ver && ver.defaultLang);
+
+  if (want && filePresent(files[want])) return { langUsed: want, file: files[want] };
+  if (def && filePresent(files[def])) return { langUsed: def, file: files[def] };
+  if (filePresent(files.eng)) return { langUsed: "eng", file: files.eng };
+
+  const exist = Object.keys(files).filter((k) => filePresent(files[k]));
+  const first = pickFirstLex(exist);
+  if (first && filePresent(files[first])) return { langUsed: first, file: files[first] };
+
+  return { langUsed: want || def || "eng", file: {} };
+}
+
+function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
+  const t = (ver && ver.titleByLang) || {};
+  const want = safeTrim(requestedLang);
+  const used = safeTrim(langUsed);
+
+  const a = safeTrim(want && t[want]);
+  if (a) return a;
+
+  const b = safeTrim(used && t[used]);
+  if (b) return b;
+
+  const c = safeTrim(t.eng);
+  if (c) return c;
+
+  return safeTrim(doc && doc.adminTitle);
+}
+
+function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
+  const list = Array.isArray(snapshot) ? snapshot : [];
+  if (!list.length) return [];
+
+  const verMap = new Map();
+  (db.safety_doc_versions || []).forEach((v) => {
+    if (v && v._id) verMap.set(String(v._id), v);
+  });
+
+  const docMap = new Map();
+  (db.safety_docs || []).forEach((d) => {
+    if (d && d._id) docMap.set(String(d._id), d);
+  });
+
+  const wantLang = safeTrim(requestedLang);
+
+  return list.map((item) => {
+    const docId = safeTrim(item && item.docId);
+    const versionId = safeTrim(item && item.versionId);
+
+    const doc = docMap.get(docId) || null;
+    const ver = verMap.get(versionId) || null;
+
+    const picked = pickSafetyFile(ver, wantLang);
+    const file = picked.file || {};
+    const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
+    const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
+
+    return {
+      docId,
+      versionId,
+      lang: langUsed,
+      langUsed,
+      title: title || "",
+      fileId: safeTrim(file.fileId || file.fileID),
+      fileName: safeTrim(file.fileName),
+      fileHash: safeTrim(file.fileHash),
+      localPath: safeTrim(file.localPath || file.localFilePath || "")
+    };
+  }).filter((x) => x.docId && x.versionId);
+}
+
 export async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
@@ -115,17 +205,13 @@ export async function adminEventsList(ctx) {
   const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
   const cursor = Math.max(0, Number(payload.cursor || 0));
 
-  // ✅ 日期範圍（你前端送的是 startTime/endTime；是「日」的 00:00~23:59:59.999 轉成 ms）
   const startTime = payload.startTime ? Number(payload.startTime) : null;
   const endTime = payload.endTime ? Number(payload.endTime) : null;
-
-  // ✅ 關鍵字（name/phone/plate/eventId）
   const q = safeTrim(payload.q || "");
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
   const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
 
-  // 1) 先用 role/status/date 篩選（這些不用 basic_forms 就能做）
   let list = (db.events || [])
     .filter((ev) => ev && allowedRoles.includes(ev.role))
     .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
@@ -133,11 +219,8 @@ export async function adminEventsList(ctx) {
   if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
   if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
 
-  // 2) 排序（維持你原本：新到舊）
   list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
-  // 3) q 過濾（需要 basic_forms）
-  //    ✅ 這裡刻意放在排序後、分頁前，確保 cursor/hasMore 對「過濾後」結果一致
   if (q) {
     const bfById = new Map();
     (db.basic_forms || []).forEach((bf) => {
@@ -150,12 +233,10 @@ export async function adminEventsList(ctx) {
     });
   }
 
-  // ✅ NEW: 將 visitor list status 掛到每筆 event
   const basicByOpenid = getLatestBasicFormByOpenid(db);
   const listMap = getVisitorListMap(db);
   list = list.map((ev) => attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap));
 
-  // 4) 分頁
   const slice = list.slice(cursor, cursor + limit);
   const events = slice.map((ev) => ev);
 
@@ -170,10 +251,9 @@ export async function adminEventsList(ctx) {
 
 export async function adminEventGetDetail(ctx) {
   const { db, data, requesterOpenid } = ctx;
-
   const me = requireAdmin(db, requesterOpenid);
-
   const id = String((data && data.id) || "").trim();
+  const requestedLang = safeTrim(data && data.lang) || "eng";
   if (!id) throw new Error("Missing id");
 
   const allowedRoles = resolveAllowedRolesForAdmin(me);
@@ -184,10 +264,21 @@ export async function adminEventGetDetail(ctx) {
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
   const basicForm = (db.basic_forms || []).find((x) => x && x._id === ev.basicFormId) || null;
-  const safetyAgreement =
+
+  let safetyAgreement =
     (db.safety_agreements || []).find((x) => x && x._id === ev.safetyAgreementId) || null;
 
-  // ✅ real: exitForm 不限 role（只要有 exitFormId 就抓）
+  if (safetyAgreement) {
+    safetyAgreement = {
+      ...safetyAgreement,
+      resolvedDocs: resolveSafetyDocsSnapshot(
+        db,
+        safetyAgreement.docsSnapshot || [],
+        requestedLang
+      )
+    };
+  }
+
   const exitForm = ev.exitFormId
     ? (db.exit_forms || []).find((x) => x && x._id === ev.exitFormId) || null
     : null;
@@ -212,7 +303,6 @@ export async function adminEventGetDetail(ctx) {
 
   const rejectedCount = sameUser.filter((x) => String(x.status || "").includes("rejected")).length;
 
-  // ✅ real: auditTrail 取 event_records 並依 ts 升冪排序；沒有就 fallback
   const rawTrail = (db.event_records || []).filter((r) => r && r.event_id === id);
   let auditTrail = [];
 
@@ -239,10 +329,8 @@ export async function adminEventGetDetail(ctx) {
     auditTrail
   };
 
-  // ✅ real: exitNote 直接回傳字串
   const exitNote = String(ev.exitNote || "");
 
-  // ✅ NEW: 單筆 detail 也掛上 visitor list status
   const basicByOpenid = getLatestBasicFormByOpenid(db);
   const listMap = getVisitorListMap(db);
   const event = attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap);
@@ -286,7 +374,6 @@ export async function adminEventReview(ctx) {
   const role = String(ev.role || "");
   const isSupplierOrVisitor = role === "supplier" || role === "visitor";
 
-  // ✅ real: ONLY require note when approving EXIT for supplier/visitor
   if (isExit && act === "approve" && isSupplierOrVisitor) {
     if (!noteInput) throw new Error("Exit note is required before approving this exit request");
   }
@@ -302,14 +389,12 @@ export async function adminEventReview(ctx) {
 
   const tnow = now();
 
-  // ✅ real: update payload
   let writeNoteRecord = false;
   if (isExit && noteInput) {
     if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
     ev.exitNote = noteInput;
   }
 
-  // ✅ real: approved timestamps only on approve AND only if missing
   if (act === "approve" && !isExit) {
     if (!ev.entryApprovedAt && !ev.entry_approved_at) {
       ev.entryApprovedAt = tnow;
@@ -331,7 +416,6 @@ export async function adminEventReview(ctx) {
 
   db.event_records = db.event_records || [];
 
-  // ✅ real: optional record for note updates
   if (isExit && writeNoteRecord) {
     db.event_records.unshift({
       _id: genId("er"),
@@ -344,7 +428,6 @@ export async function adminEventReview(ctx) {
     });
   }
 
-  // review record
   db.event_records.unshift({
     _id: genId("er"),
     event_id: id,

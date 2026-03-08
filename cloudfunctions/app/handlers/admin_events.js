@@ -11,21 +11,17 @@ function normLower(v) {
   return safeTrim(v).toLowerCase();
 }
 
-// ✅ basic_form plate 相容：新 schema 用 plate；舊 schema 用 plateProvince + plateNumber
 function pickPlateFromBasicForm(form) {
   const f = form || {};
 
-  // new: single field
   const p = safeTrim(f.plate);
   if (p) return p;
 
-  // legacy: split fields
   const p1 = safeTrim(f.plateProvince);
   const p2 = safeTrim(f.plateNumber);
   const joined = safeTrim(`${p1}${p2}`);
   if (joined) return joined;
 
-  // legacy fallback keys (if any)
   const p3 = safeTrim(f.plateNumberFull);
   if (p3) return p3;
 
@@ -53,7 +49,7 @@ function matchByQ({ ev, basicForm, q }) {
 }
 
 /* =========================
- * ✅ NEW: visitor list helpers
+ * visitor list helpers
  * ========================= */
 function getLatestBasicFormByOpenidFromArray(list) {
   const map = {};
@@ -109,6 +105,109 @@ function attachVisitorListStatusToEvent(ev, basicByOpenid, listMap) {
   };
 }
 
+/* =========================
+ * safety helpers
+ * ========================= */
+function filePresent(f) {
+  const ff = f || {};
+  return !!safeTrim(ff.fileId || ff.fileID || ff.localPath || ff.localFilePath);
+}
+
+function pickFirstLex(langs) {
+  const arr = (langs || []).map((x) => safeTrim(x)).filter(Boolean);
+  arr.sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
+  return arr[0] || "";
+}
+
+function pickSafetyFile(ver, lang) {
+  const files = (ver && ver.filesByLang) || {};
+  const want = safeTrim(lang);
+  const def = safeTrim(ver && ver.defaultLang);
+
+  if (want && filePresent(files[want])) return { langUsed: want, file: files[want] };
+  if (def && filePresent(files[def])) return { langUsed: def, file: files[def] };
+  if (filePresent(files.eng)) return { langUsed: "eng", file: files.eng };
+
+  const exist = Object.keys(files).filter((k) => filePresent(files[k]));
+  const first = pickFirstLex(exist);
+  if (first && filePresent(files[first])) return { langUsed: first, file: files[first] };
+
+  return { langUsed: want || def || "eng", file: {} };
+}
+
+function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
+  const t = (ver && ver.titleByLang) || {};
+  const want = safeTrim(requestedLang);
+  const used = safeTrim(langUsed);
+
+  const a = safeTrim(want && t[want]);
+  if (a) return a;
+
+  const b = safeTrim(used && t[used]);
+  if (b) return b;
+
+  const c = safeTrim(t.eng);
+  if (c) return c;
+
+  return safeTrim(doc && doc.adminTitle);
+}
+
+async function resolveSafetyDocsSnapshot(snapshot, requestedLang) {
+  const list = Array.isArray(snapshot) ? snapshot : [];
+  if (!list.length) return [];
+
+  const docIds = Array.from(new Set(list.map((x) => safeTrim(x && x.docId)).filter(Boolean)));
+  const verIds = Array.from(new Set(list.map((x) => safeTrim(x && x.versionId)).filter(Boolean)));
+
+  const docMap = new Map();
+  const verMap = new Map();
+
+  if (docIds.length) {
+    try {
+      const r = await db.collection("safety_docs").where({ _id: db.command.in(docIds) }).get();
+      (r.data || []).forEach((d) => {
+        if (d && d._id) docMap.set(String(d._id), d);
+      });
+    } catch (e) {}
+  }
+
+  if (verIds.length) {
+    try {
+      const r = await db.collection("safety_doc_versions").where({ _id: db.command.in(verIds) }).get();
+      (r.data || []).forEach((v) => {
+        if (v && v._id) verMap.set(String(v._id), v);
+      });
+    } catch (e) {}
+  }
+
+  const wantLang = safeTrim(requestedLang);
+
+  return list.map((item) => {
+    const docId = safeTrim(item && item.docId);
+    const versionId = safeTrim(item && item.versionId);
+
+    const doc = docMap.get(docId) || null;
+    const ver = verMap.get(versionId) || null;
+
+    const picked = pickSafetyFile(ver, wantLang);
+    const file = picked.file || {};
+    const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
+    const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
+
+    return {
+      docId,
+      versionId,
+      lang: langUsed,
+      langUsed,
+      title: title || "",
+      fileId: safeTrim(file.fileId || file.fileID),
+      fileName: safeTrim(file.fileName),
+      fileHash: safeTrim(file.fileHash),
+      localPath: safeTrim(file.localPath || file.localFilePath || "")
+    };
+  }).filter((x) => x.docId && x.versionId);
+}
+
 async function adminEventsList({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
 
@@ -119,7 +218,6 @@ async function adminEventsList({ openid, data }) {
 
   const startTime = payload.startTime ? Number(payload.startTime) : null;
   const endTime = payload.endTime ? Number(payload.endTime) : null;
-
   const q = safeTrim(payload.q || "");
 
   const allowedRoles = getAllowedRolesForAdmin(me);
@@ -175,7 +273,6 @@ async function adminEventsList({ openid, data }) {
     });
   }
 
-  // ✅ NEW: 將 visitor list status 掛到每筆 event
   const basicByOpenid = await getLatestBasicFormByOpenid(db);
   const listMap = await getVisitorListMap(db);
   list = list.map((ev) => attachVisitorListStatusToEvent(ev, basicByOpenid, listMap));
@@ -195,6 +292,7 @@ async function adminEventsList({ openid, data }) {
 async function adminEventGetDetail({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   const id = String((data && data.id) || "").trim();
+  const requestedLang = safeTrim(data && data.lang) || "eng";
   if (!id) throw new Error("Missing id");
 
   const allowedRoles = getAllowedRolesForAdmin(me);
@@ -205,9 +303,21 @@ async function adminEventGetDetail({ openid, data }) {
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
   const basicForm = ev.basicFormId ? await safeGetOneById("basic_forms", ev.basicFormId) : null;
-  const safetyAgreement = ev.safetyAgreementId
+
+  let safetyAgreement = ev.safetyAgreementId
     ? await safeGetOneById("safety_agreements", ev.safetyAgreementId)
     : null;
+
+  if (safetyAgreement) {
+    safetyAgreement = {
+      ...safetyAgreement,
+      resolvedDocs: await resolveSafetyDocsSnapshot(
+        safetyAgreement.docsSnapshot || [],
+        requestedLang
+      )
+    };
+  }
+
   const exitForm = ev.exitFormId ? await safeGetOneById("exit_forms", ev.exitFormId) : null;
 
   const adminMeta = {
@@ -263,7 +373,6 @@ async function adminEventGetDetail({ openid, data }) {
 
   const exitNote = String(ev.exitNote || "");
 
-  // ✅ NEW: 單筆 detail 也掛上 visitor list status
   const basicByOpenid = await getLatestBasicFormByOpenid(db);
   const listMap = await getVisitorListMap(db);
   const event = attachVisitorListStatusToEvent(ev, basicByOpenid, listMap);

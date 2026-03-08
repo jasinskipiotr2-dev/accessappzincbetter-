@@ -419,6 +419,7 @@ function buildI18n(namespace) {
         // ✅ waybill (admin only, logistics + exit_approved)
         waybillTitle: t("adminEventDetail.waybillTitle"),
         openWaybill: t("adminEventDetail.openWaybill"),
+        openFile: t("adminEventDetail.openFile"),
         opening: t("adminEventDetail.opening"),
         waybillHint: t("adminEventDetail.waybillHint"),
         waybillCloudPath: t("adminEventDetail.waybillCloudPath"),

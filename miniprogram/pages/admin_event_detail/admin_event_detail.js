@@ -1,6 +1,6 @@
 // miniprogram/pages/admin_event_detail/admin_event_detail.js
 import { callFunction } from "../../cloud/index";
-const { buildI18n } = require("../../i18n/index");
+const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { getSchema } = require("../basic_form/schema");
 const { getExitSchema } = require("../exit_form/schema");
 
@@ -167,9 +167,6 @@ function listBadgeFromStatus(listStatus, i18n) {
   return { text: "", cls: "" };
 }
 
-// -------------------------
-// File helpers
-// -------------------------
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function statFileSize(filePath) {
@@ -203,9 +200,9 @@ function isImageExt(ext) {
   return ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(String(ext || "").toLowerCase());
 }
 
-async function openPdfFile(filePath) {
+async function openDocumentFile(filePath) {
   const p = String(filePath || "").trim();
-  if (!p) throw new Error("PDF is not ready yet.");
+  if (!p) throw new Error("File is not ready yet.");
 
   await new Promise((resolve, reject) => {
     wx.openDocument({
@@ -277,6 +274,19 @@ async function openImageUrl(url, currentUrlList) {
   });
 }
 
+async function openLocalAttachment(localPath, nameOrUrl) {
+  const p = String(localPath || "").trim();
+  if (!p) throw new Error("File is not ready yet.");
+
+  const ext = inferFileExt(nameOrUrl || p);
+  if (isImageExt(ext)) {
+    await openImageUrl(p, [p]);
+    return;
+  }
+
+  await openDocumentFile(p);
+}
+
 async function openCloudAttachmentRobust(att, i18n) {
   const MAX_TRIES = 3;
   let lastErr = null;
@@ -288,7 +298,7 @@ async function openCloudAttachmentRobust(att, i18n) {
   const ext = inferFileExt(fileName || cachedTempUrl || localPath);
 
   if (localPath) {
-    await openPdfFile(localPath);
+    await openLocalAttachment(localPath, fileName || localPath);
     return;
   }
 
@@ -312,7 +322,7 @@ async function openCloudAttachmentRobust(att, i18n) {
       }
 
       const tempPath = await downloadToTempFile(freshUrl);
-      await openPdfFile(tempPath);
+      await openDocumentFile(tempPath);
       return;
     } catch (e) {
       lastErr = e;
@@ -324,6 +334,13 @@ async function openCloudAttachmentRobust(att, i18n) {
   }
 
   throw lastErr || new Error((i18n && i18n.attachmentOpenFail) || "Open failed");
+}
+
+function langLabelOf(code) {
+  const c = String(code || "").trim();
+  const opts = (getContentLangOptions && getContentLangOptions()) || [];
+  const hit = opts.find((x) => String(x.code || "").trim() === c);
+  return hit ? String(hit.label || c) : c;
 }
 
 Page({
@@ -352,6 +369,13 @@ Page({
 
     basicItems: [],
     basicAttachments: [],
+
+    safetyDocs: [],
+    hasSafetyDocs: false,
+    safetySignatureFileId: "",
+    safetySignatureLocalPath: "",
+    safetySignaturePreviewUrl: "",
+    hasSafetySignature: false,
 
     hasBasicAttachments: false,
     hasAuditTrail: false,
@@ -388,7 +412,9 @@ Page({
     waybillTempFileURL: "",
     waybillCloudPath: "",
     waybillLocalFilePath: "",
-    waybillOpening: false
+    waybillOpening: false,
+
+    openFileLabel: "Open"
   },
 
   onLoad(options) {
@@ -412,13 +438,15 @@ Page({
   },
 
   refreshI18n() {
+    const i18n = buildI18n("adminEventDetail");
     this.setData({
-      i18n: buildI18n("adminEventDetail"),
+      i18n,
       common: buildI18n("common"),
       evI18n: buildI18n("events"),
       aecI18n: buildI18n("adminEventCenter"),
       basicI18n: buildI18n("basicForm"),
-      exitI18n: buildI18n("exitForm")
+      exitI18n: buildI18n("exitForm"),
+      openFileLabel: i18n.openFile || "Open"
     });
   },
 
@@ -453,41 +481,137 @@ Page({
     }
   },
 
-  async loadDetail() {
-    this.setData({ loading: true });
+  async onOpenSafetyDoc(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    const list = this.data.safetyDocs || [];
+    const item = list[idx];
+    if (!item) return;
 
     try {
+      wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+      await openCloudAttachmentRobust(item, this.data.i18n);
+      wx.hideLoading();
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({
+        title: (err && err.message) || (this.data.i18n.openFail || "Open failed"),
+        icon: "none"
+      });
+    }
+  },
+
+  async onPreviewSafetySignature() {
+    const url = String(this.data.safetySignaturePreviewUrl || "").trim();
+    const localPath = String(this.data.safetySignatureLocalPath || "").trim();
+    const src = url || localPath;
+    if (!src) return;
+
+    try {
+      await openImageUrl(src, [src]);
+    } catch (err) {
+      wx.showToast({
+        title: (err && err.message) || (this.data.i18n.openFail || "Open failed"),
+        icon: "none"
+      });
+    }
+  },
+
+  async resolveSafetySignature(agreement) {
+    const sig = (agreement && agreement.signature) || {};
+    const type = String(sig.type || "").trim();
+    const value = String(sig.value || "").trim();
+
+    let fileId = "";
+    let localPath = "";
+    let previewUrl = "";
+
+    if (type === "cloudFileID") {
+      fileId = value;
+      previewUrl = await getFreshTempFileURL(fileId);
+    } else if (type === "localTempPath") {
+      localPath = value;
+    } else {
+      const fallbackFileId = String(
+        agreement?.signatureFileId ||
+        agreement?.signature_file_id ||
+        sig.fileId ||
+        sig.fileID ||
+        ""
+      ).trim();
+
+      if (fallbackFileId) {
+        fileId = fallbackFileId;
+        previewUrl = await getFreshTempFileURL(fileId);
+      }
+    }
+
+    return {
+      fileId,
+      localPath,
+      previewUrl,
+      hasSafetySignature: !!(fileId || localPath || previewUrl)
+    };
+  },
+
+  buildSafetyDocs(agreement) {
+    const resolved = Array.isArray(agreement?.resolvedDocs) ? agreement.resolvedDocs : [];
+    if (resolved.length > 0) {
+      return resolved.map((x) => ({
+        ...x,
+        name: String(x.fileName || x.title || "file"),
+        type: inferFileExt(x.fileName || "") || "pdf",
+        fileId: String(x.fileId || "").trim(),
+        fileID: String(x.fileId || "").trim(),
+        localPath: String(x.localPath || "").trim(),
+        localFilePath: String(x.localPath || "").trim(),
+        langLabel: langLabelOf(x.lang || x.langUsed || x.defaultLang || ""),
+        title: String(x.title || "").trim()
+      }));
+    }
+
+    return [];
+  },
+
+  async loadDetail() {
+    this.setData({ loading: true });
+  
+    try {
+      const currentLang = String(wx.getStorageSync("lang") || "eng").trim() || "eng";
+  
       const res = await callFunction({
         name: "adminEventGetDetail",
-        data: { id: this.data.id }
+        data: {
+          id: this.data.id,
+          lang: currentLang
+        }
       });
-
+  
       const ev = res && res.event;
       if (!ev) {
         this._resetEmpty();
         return;
       }
-
+  
       const basicForm = res.basicForm || null;
       const safetyAgreement = res.safetyAgreement || null;
       const exitForm = res.exitForm || null;
-
+  
       const exitNoteRaw =
         (res && res.exitNote != null) ? String(res.exitNote) :
         (ev && ev.exitNote != null) ? String(ev.exitNote) :
         "";
       const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
-
+  
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
-
+  
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
-
+  
       const listStatus =
         String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
       const b = listBadgeFromStatus(listStatus, this.data.i18n);
-
+  
       const eventUI = {
         ...ev,
         status: st,
@@ -502,18 +626,22 @@ Page({
         listBadge: b.text,
         listBadgeClass: b.cls
       };
-
+  
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
       const basicItems = safeArr(bi);
       const basicAttachments = safeArr(ba);
-
+  
+      const safetyDocs = this.buildSafetyDocs(safetyAgreement || {});
+      const hasSafetyDocs = safetyDocs.length > 0;
+      const sigMeta = await this.resolveSafetySignature(safetyAgreement || {});
+  
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
         reviewNote: normalizeValue(res.adminMeta && res.adminMeta.reviewNote),
         violationCount: Number((res.adminMeta && res.adminMeta.violationCount) || 0),
         hasRecord: !!(res.adminMeta && res.adminMeta.hasRecord)
       };
-
+  
       const history = this.buildHistory(res.history || {}, this.data.i18n);
       const auditTrail = safeArr(history && history.auditTrail);
       const historySafe = {
@@ -522,74 +650,81 @@ Page({
         rejectedCount: Number((history && history.rejectedCount) || 0),
         auditTrail
       };
-
+  
       const exitI18n = this.data.exitI18n || {};
       const exitRender = this.buildExitRender(exitForm, exitI18n, String(ev.role || ""));
       const exitItems = safeArr(exitRender.exitItems);
       const exitAttachmentBlocks = safeArr(exitRender.exitAttachmentBlocks);
-
-      const hasExitAttachments = exitAttachmentBlocks.some((b) => Array.isArray(b.files) && b.files.length > 0);
+  
+      const hasExitAttachments = exitAttachmentBlocks.some((b2) => Array.isArray(b2.files) && b2.files.length > 0);
       const hasBasicAttachments = basicAttachments.length > 0;
       const hasAuditTrail = auditTrail.length > 0;
-
+  
       const mode = reviewModeFromStatus(st);
       const showExitSection = (mode === "exit");
       const exitOpen = (mode === "exit");
       const canReview = isReviewableStatus(st);
-
+  
       const approveBtnText =
         mode === "exit"
           ? (this.data.i18n.approveExit || "Approve exit")
           : (this.data.i18n.approveEntry || "Approve entry");
-
+  
       const rejectBtnText =
         mode === "exit"
           ? (this.data.i18n.rejectExit || "Reject exit")
           : (this.data.i18n.rejectEntry || "Reject entry");
-
+  
       const exitNoteRequired = isExitNoteRequired(eventUI);
       const exitEditable = (st === "exit_pending");
-
+  
       const role = String(ev.role || "");
       const waybill = (ev && ev.waybill) || {};
       const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
       const waybillCloudPath = String(waybill.cloudPath || "").trim();
       const waybillLocalFilePath = String(waybill.localFilePath || "").trim();
       const showWaybillBlock = (st === "exit_approved" && role === "logistics");
-
+  
       this.setData({
         event: eventUI,
-
+  
         basicForm,
         safetyAgreement,
         basicItems,
         basicAttachments,
-
+  
+        safetyDocs,
+        hasSafetyDocs,
+        safetySignatureFileId: sigMeta.fileId,
+        safetySignatureLocalPath: sigMeta.localPath,
+        safetySignaturePreviewUrl: sigMeta.previewUrl,
+        hasSafetySignature: sigMeta.hasSafetySignature,
+  
         exitForm,
         exitItems,
         exitAttachmentBlocks,
         hasExitAttachments,
-
+  
         exitNote,
         exitEditable,
-
+  
         hasBasicAttachments,
         hasAuditTrail,
-
+  
         exitNoteRequired,
-
+  
         adminMeta,
         history: historySafe,
-
+  
         showExitSection,
         exitOpen,
         basicOpen: true,
         safetyOpen: true,
-
+  
         canReview,
         approveBtnText,
         rejectBtnText,
-
+  
         showWaybillBlock,
         waybillTempFileURL,
         waybillCloudPath,
@@ -620,6 +755,13 @@ Page({
 
       basicItems: [],
       basicAttachments: [],
+
+      safetyDocs: [],
+      hasSafetyDocs: false,
+      safetySignatureFileId: "",
+      safetySignatureLocalPath: "",
+      safetySignaturePreviewUrl: "",
+      hasSafetySignature: false,
 
       hasBasicAttachments: false,
       hasAuditTrail: false,
@@ -780,7 +922,7 @@ Page({
           if (r && r.ok && r.ready && localPath) {
             const size = await statFileSize(localPath);
             if (size > 0 && size < 500) throw new Error(`Downloaded file is too small (${size} bytes)`);
-            await openPdfFile(localPath);
+            await openDocumentFile(localPath);
 
             this.setData({
               waybillLocalFilePath: localPath,
@@ -802,7 +944,7 @@ Page({
           if (r && r.ok && r.ready && url) {
             wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
             const tempPath = await downloadToTempFile(url);
-            await openPdfFile(tempPath);
+            await openDocumentFile(tempPath);
             wx.hideLoading();
             return;
           }

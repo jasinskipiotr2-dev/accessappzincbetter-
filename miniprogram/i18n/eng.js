@@ -323,6 +323,7 @@ module.exports = {
     // ✅ Waybill (admin)
     waybillTitle: "Waybill",
     openWaybill: "Open waybill",
+    openFile: "Open",
     opening: "Opening...",
     waybillHint: "Open the generated waybill PDF.",
     waybillCloudPath: "Cloud path",
