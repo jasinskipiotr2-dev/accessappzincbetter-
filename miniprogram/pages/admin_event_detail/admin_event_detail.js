@@ -81,7 +81,6 @@ function displayValueFromSchemaField(f, rawValue, langCode, dict) {
     ? field.items
     : [];
 
-  // 沒有 options，直接回傳原值
   if (!options.length) {
     return normalizeValue(rawValue);
   }
@@ -160,7 +159,6 @@ function isExitNoteRequired(ev) {
   return (role === "supplier" || role === "visitor");
 }
 
-/** ✅ NEW: list badge helper */
 function listBadgeFromStatus(listStatus, i18n) {
   const st = String(listStatus || "").trim();
   const t = i18n || {};
@@ -170,8 +168,7 @@ function listBadgeFromStatus(listStatus, i18n) {
 }
 
 // -------------------------
-// PDF helpers (admin)
-// - Support both real(temp url) and fake(localFilePath)
+// File helpers
 // -------------------------
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
@@ -194,6 +191,18 @@ async function statFileSize(filePath) {
   }
 }
 
+function inferFileExt(nameOrUrl) {
+  const s = String(nameOrUrl || "").trim().toLowerCase();
+  if (!s) return "";
+  const clean = s.split("?")[0].split("#")[0];
+  const idx = clean.lastIndexOf(".");
+  return idx >= 0 ? clean.slice(idx + 1) : "";
+}
+
+function isImageExt(ext) {
+  return ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(String(ext || "").toLowerCase());
+}
+
 async function openPdfFile(filePath) {
   const p = String(filePath || "").trim();
   if (!p) throw new Error("PDF is not ready yet.");
@@ -208,9 +217,9 @@ async function openPdfFile(filePath) {
   });
 }
 
-async function downloadAndOpenPdf(tempUrl, i18n) {
+async function downloadToTempFile(tempUrl) {
   const url = String(tempUrl || "").trim();
-  if (!url) throw new Error((i18n && i18n.waybillNotReady) || "PDF is not ready yet.");
+  if (!url) throw new Error("File is not ready yet.");
 
   const dl = await new Promise((resolve, reject) => {
     wx.downloadFile({
@@ -233,7 +242,88 @@ async function downloadAndOpenPdf(tempUrl, i18n) {
     throw new Error(`Downloaded file is too small (${size} bytes)`);
   }
 
-  await openPdfFile(filePath);
+  return filePath;
+}
+
+async function getFreshTempFileURL(fileId) {
+  const id = String(fileId || "").trim();
+  if (!id) return "";
+
+  try {
+    const res = await wx.cloud.getTempFileURL({
+      fileList: [id]
+    });
+    const list = (res && res.fileList) || [];
+    const url = String((list[0] && (list[0].tempFileURL || list[0].tempFileUrl)) || "").trim();
+    return url;
+  } catch (e) {
+    return "";
+  }
+}
+
+async function openImageUrl(url, currentUrlList) {
+  const cur = String(url || "").trim();
+  if (!cur) throw new Error("Image is not ready yet.");
+
+  const urls = Array.isArray(currentUrlList) && currentUrlList.length ? currentUrlList : [cur];
+
+  await new Promise((resolve, reject) => {
+    wx.previewImage({
+      current: cur,
+      urls,
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
+async function openCloudAttachmentRobust(att, i18n) {
+  const MAX_TRIES = 3;
+  let lastErr = null;
+
+  const fileId = String(att.fileID || att.fileId || "").trim();
+  const cachedTempUrl = String(att.tempFileURL || att.tempFileUrl || att.url || "").trim();
+  const localPath = String(att.localFilePath || att.localPath || "").trim();
+  const fileName = String(att.name || "").trim();
+  const ext = inferFileExt(fileName || cachedTempUrl || localPath);
+
+  if (localPath) {
+    await openPdfFile(localPath);
+    return;
+  }
+
+  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+    try {
+      let freshUrl = "";
+
+      if (fileId) {
+        freshUrl = await getFreshTempFileURL(fileId);
+      }
+      if (!freshUrl) {
+        freshUrl = cachedTempUrl;
+      }
+      if (!freshUrl) {
+        throw new Error((i18n && i18n.attachmentOpenFail) || "File is not ready yet.");
+      }
+
+      if (isImageExt(ext)) {
+        await openImageUrl(freshUrl, [freshUrl]);
+        return;
+      }
+
+      const tempPath = await downloadToTempFile(freshUrl);
+      await openPdfFile(tempPath);
+      return;
+    } catch (e) {
+      lastErr = e;
+      if (attempt < MAX_TRIES) {
+        await sleep(400 * attempt);
+        continue;
+      }
+    }
+  }
+
+  throw lastErr || new Error((i18n && i18n.attachmentOpenFail) || "Open failed");
 }
 
 Page({
@@ -252,7 +342,6 @@ Page({
     basicForm: null,
     safetyAgreement: null,
 
-    // exit
     exitForm: null,
     exitItems: [],
     exitAttachmentBlocks: [],
@@ -261,11 +350,9 @@ Page({
     exitNote: "",
     exitEditable: false,
 
-    // UI lists
     basicItems: [],
     basicAttachments: [],
 
-    // flags
     hasBasicAttachments: false,
     hasAuditTrail: false,
 
@@ -285,7 +372,6 @@ Page({
       auditTrail: []
     },
 
-    // UI opens
     exitOpen: true,
     basicOpen: true,
     safetyOpen: true,
@@ -298,7 +384,6 @@ Page({
     approveBtnText: "",
     rejectBtnText: "",
 
-    // ✅ Waybill (open only)
     showWaybillBlock: false,
     waybillTempFileURL: "",
     waybillCloudPath: "",
@@ -349,6 +434,25 @@ Page({
     this.setData({ exitNote: e.detail.value });
   },
 
+  async onOpenBasicAttachment(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    const list = this.data.basicAttachments || [];
+    const item = list[idx];
+    if (!item) return;
+
+    try {
+      wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+      await openCloudAttachmentRobust(item, this.data.i18n);
+      wx.hideLoading();
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({
+        title: (err && err.message) || (this.data.i18n.openFail || "Open failed"),
+        icon: "none"
+      });
+    }
+  },
+
   async loadDetail() {
     this.setData({ loading: true });
 
@@ -380,7 +484,6 @@ Page({
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
 
-      // ✅ NEW: list status (compatible field names)
       const listStatus =
         String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
       const b = listBadgeFromStatus(listStatus, this.data.i18n);
@@ -395,8 +498,6 @@ Page({
         plateNumber,
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now()),
-
-        // ✅ NEW: for UI badge
         listStatus,
         listBadge: b.text,
         listBadgeClass: b.cls
@@ -700,7 +801,8 @@ Page({
 
           if (r && r.ok && r.ready && url) {
             wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
-            await downloadAndOpenPdf(url, this.data.i18n);
+            const tempPath = await downloadToTempFile(url);
+            await openPdfFile(tempPath);
             wx.hideLoading();
             return;
           }
@@ -726,9 +828,6 @@ Page({
     }
   },
 
-  // -------------------------
-  // Builders
-  // -------------------------
   buildBasicItems(role, basicForm) {
     const items = [];
     const attachments = [];
@@ -759,12 +858,17 @@ Page({
 
     const waybill = form.waybill;
     if (Array.isArray(waybill) && waybill.length > 0) {
-      waybill.forEach((x) => {
+      waybill.forEach((x, idx) => {
         if (!x) return;
         attachments.push({
+          idx,
           name: x.name || "file",
-          type: x.type || "file",
-          url: x.url || ""
+          type: x.type || inferFileExt(x.name || x.url || "") || "file",
+          url: x.url || "",
+          fileID: x.fileID || x.fileId || "",
+          tempFileURL: x.tempFileURL || x.tempFileUrl || "",
+          cloudPath: x.cloudPath || "",
+          localFilePath: x.localFilePath || x.localPath || ""
         });
       });
     }

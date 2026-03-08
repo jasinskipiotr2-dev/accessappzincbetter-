@@ -190,14 +190,23 @@
             <view wx:if="{{hasBasicAttachments}}" class="subblock">
               <text class="subttl">{{i18n.attachments}}</text>
 
-              <block wx:for="{{basicAttachments || []}}" wx:key="name">
+              <block wx:for="{{basicAttachments || []}}" wx:key="idx">
                 <view class="att">
-                  <text class="att-name">{{item.name}}</text>
-                  <text class="att-type">{{item.type}}</text>
+                  <view class="att-main">
+                    <text class="att-name">{{item.name}}</text>
+                    <text class="att-type">{{item.type}}</text>
+                  </view>
+
+                  <button
+                    class="att-open-btn"
+                    size="mini"
+                    data-idx="{{index}}"
+                    bindtap="onOpenBasicAttachment"
+                  >
+                    {{i18n.openWaybill || 'Open'}}
+                  </button>
                 </view>
               </block>
-
-              <text class="hint">{{i18n.attachmentHint}}</text>
             </view>
 
             <view class="kv">

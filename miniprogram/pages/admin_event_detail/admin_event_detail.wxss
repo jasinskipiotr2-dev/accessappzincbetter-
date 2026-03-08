@@ -86,9 +86,12 @@
 .para { font-size: 28rpx; color: #111; line-height: 1.6; white-space: pre-wrap; }
 .hint { font-size: 24rpx; color: #888; display: block; margin-top: 8rpx; }
 
-.att { display: flex; justify-content: space-between; padding: 10rpx 0; border-top: 1rpx dashed #eee; }
-.att-name { font-size: 28rpx; color: #111; max-width: 520rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.att { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; padding: 10rpx 0; border-top: 1rpx dashed #eee; }
+.att-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.att-name { font-size: 28rpx; color: #111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att-type { font-size: 24rpx; color: #666; }
+.att-open-btn { flex: 0 0 auto; min-width: 120rpx; height: 64rpx; line-height: 64rpx; font-size: 24rpx; border-radius: 999rpx; padding: 0 20rpx; }
+.att-open-btn::after { border-radius: 999rpx; }
 
 .audit { padding: 12rpx 0; border-top: 1rpx solid #f0f0f0; }
 .audit-ts { font-size: 24rpx; color: #666; display: block; margin-bottom: 4rpx; }
