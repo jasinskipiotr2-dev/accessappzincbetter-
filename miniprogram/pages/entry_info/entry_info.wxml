@@ -48,6 +48,7 @@
         class="ei-btn ei-primary"
         type="primary"
         bindtap="goOffboarding"
+        style="font-size: {{applyExitBtnFontSize}}rpx;"
       >
         {{i18n.applyExit}}
       </button>

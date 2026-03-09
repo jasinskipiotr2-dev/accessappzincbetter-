@@ -40,6 +40,7 @@
           type="primary"
           disabled="{{!canSubmit}}"
           bindtap="finalSubmit"
+          style="font-size: {{submitBtnFontSize}}rpx;"
         >
           {{submitText}}
         </button>
@@ -60,6 +61,7 @@
         class="of-cancel of-btn"
         plain="true"
         bindtap="cancelExit"
+        style="font-size: {{cancelExitBtnFontSize}}rpx;"
       >
         {{i18n.cancelExit}}
       </button>

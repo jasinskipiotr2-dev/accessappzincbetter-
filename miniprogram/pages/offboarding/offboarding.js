@@ -25,6 +25,37 @@ function backToEventsOrFallback(role) {
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
+function pickFontSizeByLen(text, rules, fallback) {
+  const s = String(text || "");
+  const n = s.length;
+  for (const r of rules) {
+    if (n <= r.max) return r.size;
+  }
+  return fallback;
+}
+
+function computeBtnState(i18n, status) {
+  const submitText = (status === "exit_rejected")
+    ? ((i18n && i18n.resubmit) || "Modify and resubmit")
+    : ((i18n && i18n.submit) || "Submit for review");
+
+  const cancelText = ((i18n && i18n.cancelExit) || "Cancel exit");
+
+  const submitBtnFontSize = pickFontSizeByLen(
+    submitText,
+    [{ max: 6, size: 46 }, { max: 10, size: 40 }, { max: 14, size: 34 }, { max: 99, size: 30 }],
+    30
+  );
+
+  const cancelExitBtnFontSize = pickFontSizeByLen(
+    cancelText,
+    [{ max: 6, size: 40 }, { max: 10, size: 36 }, { max: 14, size: 32 }, { max: 99, size: 30 }],
+    30
+  );
+
+  return { submitText, submitBtnFontSize, cancelExitBtnFontSize };
+}
+
 Page({
   data: {
     role: "logistics",
@@ -48,29 +79,41 @@ Page({
     submitText: "",
     submitHint: "",
     showPendingHint: false,
-    canCancelExit: false
+    canCancelExit: false,
+
+    submitBtnFontSize: 46,
+    cancelExitBtnFontSize: 40
   },
 
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
-
+    const i18n = buildI18n("offboarding");
+    const common = buildI18n("common");
+    const btnState = computeBtnState(i18n, "");
     this.setData({
       role,
       eventId,
-      i18n: buildI18n("offboarding"),
-      common: buildI18n("common")
+      i18n,
+      common,
+      submitText: btnState.submitText,
+      submitBtnFontSize: btnState.submitBtnFontSize,
+      cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
     });
-
     this.computeStepTexts();
   },
 
   onShow() {
+    const i18n = buildI18n("offboarding");
+    const common = buildI18n("common");
+    const btnState = computeBtnState(i18n, this.data.eventStatus || "");
     this.setData({
-      i18n: buildI18n("offboarding"),
-      common: buildI18n("common")
+      i18n,
+      common,
+      submitText: btnState.submitText,
+      submitBtnFontSize: btnState.submitBtnFontSize,
+      cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
     });
-
     this.computeStepTexts();
     this.refresh();
   },
@@ -81,7 +124,16 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("offboarding"), common: buildI18n("common") });
+    const i18n = buildI18n("offboarding");
+    const common = buildI18n("common");
+    const btnState = computeBtnState(i18n, this.data.eventStatus || "");
+    this.setData({
+      i18n,
+      common,
+      submitText: btnState.submitText,
+      submitBtnFontSize: btnState.submitBtnFontSize,
+      cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
+    });
     this.computeStepTexts();
     this.refresh();
   },
@@ -138,9 +190,7 @@ Page({
       const canShowSubmit = canEdit;
       const canSubmit = canEdit && exitDone;
 
-      const submitText = (st === "exit_rejected")
-        ? (this.data.i18n.resubmit || "Modify and resubmit")
-        : (this.data.i18n.submit || "Submit for review");
+      const btnState = computeBtnState(this.data.i18n, st);
 
       const submitHint = (this.data.role === "logistics")
         ? (this.data.i18n.submitHintNeedExitForm || "Please complete the waybill form first.")
@@ -156,7 +206,9 @@ Page({
 
         canShowSubmit,
         canSubmit,
-        submitText,
+        submitText: btnState.submitText,
+        submitBtnFontSize: btnState.submitBtnFontSize,
+        cancelExitBtnFontSize: btnState.cancelExitBtnFontSize,
         submitHint,
 
         showPendingHint: isPending,

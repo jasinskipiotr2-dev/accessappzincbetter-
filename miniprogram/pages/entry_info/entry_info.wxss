@@ -38,10 +38,15 @@
 .ei-map { width: 100%; border-radius: 14rpx; overflow: hidden; }
 
 .ei-btn {
-  height: 108rpx; margin-top: 12rpx;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  height: 108rpx; margin-top: 12rpx; padding: 0 22rpx;
   border-radius: 18rpx;
-  font-size: 46rpx; font-weight: 700;
+  font-size: 46rpx; font-weight: 700; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+.ei-btn::after { border: none; }
 
 .ei-hint {
   margin-top: 16rpx;

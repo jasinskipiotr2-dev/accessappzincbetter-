@@ -26,6 +26,24 @@ function statusMeta(status, i18n) {
   return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
 }
 
+function pickFontSizeByLen(text, rules, fallback) {
+  const s = String(text || "");
+  const n = s.length;
+  for (const r of rules) {
+    if (n <= r.max) return r.size;
+  }
+  return fallback;
+}
+
+function computeApplyExitBtnFontSize(i18n) {
+  const text = (i18n && i18n.applyExit) || "Apply Exit";
+  return pickFontSizeByLen(
+    text,
+    [{ max: 6, size: 46 }, { max: 10, size: 40 }, { max: 14, size: 34 }, { max: 99, size: 30 }],
+    30
+  );
+}
+
 Page({
   data: {
     role: "logistics",
@@ -37,24 +55,32 @@ Page({
     event: null,
 
     canApplyExit: false,
-    showExitPendingHint: false
+    showExitPendingHint: false,
+
+    applyExitBtnFontSize: 46
   },
 
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
+    const i18n = buildI18n("entryInfo");
+    const eventsI18n = buildI18n("events");
     this.setData({
       role,
       eventId,
-      i18n: buildI18n("entryInfo"),
-      eventsI18n: buildI18n("events")
+      i18n,
+      eventsI18n,
+      applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
   },
 
   onShow() {
+    const i18n = buildI18n("entryInfo");
+    const eventsI18n = buildI18n("events");
     this.setData({
-      i18n: buildI18n("entryInfo"),
-      eventsI18n: buildI18n("events")
+      i18n,
+      eventsI18n,
+      applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
     this.loadEvent();
   },
@@ -65,9 +91,12 @@ Page({
   },
 
   onLangChange() {
+    const i18n = buildI18n("entryInfo");
+    const eventsI18n = buildI18n("events");
     this.setData({
-      i18n: buildI18n("entryInfo"),
-      eventsI18n: buildI18n("events")
+      i18n,
+      eventsI18n,
+      applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
     this.loadEvent();
   },
