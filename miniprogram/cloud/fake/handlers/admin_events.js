@@ -109,7 +109,14 @@ function attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap) {
 
 function filePresent(f) {
   const ff = f || {};
-  return !!safeTrim(ff.fileId || ff.fileID || ff.localPath || ff.localFilePath);
+  return !!safeTrim(
+    ff.fileId ||
+    ff.fileID ||
+    ff.localKey ||
+    ff.cloudPath ||
+    ff.localPath ||
+    ff.localFilePath
+  );
 }
 
 function pickFirstLex(langs) {
@@ -151,17 +158,151 @@ function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
   return safeTrim(doc && doc.adminTitle);
 }
 
+function hasWxFs() {
+  try {
+    return typeof wx !== "undefined" && !!wx.getFileSystemManager;
+  } catch (_) {
+    return false;
+  }
+}
+
+function escapePdfText(s) {
+  return String(s || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function buildMinimalPdfBytes(lines) {
+  const textLines = (Array.isArray(lines) ? lines : [String(lines || "")]).filter(Boolean);
+  const y0 = 760;
+
+  const ops = [];
+  ops.push("BT");
+  ops.push("/F1 16 Tf");
+  let y = y0;
+  textLines.forEach((ln) => {
+    ops.push(`1 0 0 1 72 ${y} Tm`);
+    ops.push(`(${escapePdfText(ln)}) Tj`);
+    y -= 22;
+  });
+  ops.push("ET");
+
+  const contentStream = ops.join("\n") + "\n";
+  const contentLen = contentStream.length;
+
+  const objs = [];
+  objs.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  objs.push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  objs.push(
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " +
+      "/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n"
+  );
+  objs.push(`4 0 obj\n<< /Length ${contentLen} >>\nstream\n${contentStream}endstream\nendobj\n`);
+  objs.push("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (let i = 0; i < objs.length; i++) {
+    offsets.push(pdf.length);
+    pdf += objs[i];
+  }
+
+  const xrefPos = pdf.length;
+  pdf += "xref\n";
+  pdf += `0 ${objs.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i < offsets.length; i++) {
+    const off = String(offsets[i]).padStart(10, "0");
+    pdf += `${off} 00000 n \n`;
+  }
+  pdf += "trailer\n";
+  pdf += `<< /Size ${objs.length + 1} /Root 1 0 R >>\n`;
+  pdf += "startxref\n";
+  pdf += `${xrefPos}\n`;
+  pdf += "%%EOF\n";
+
+  const buf = new ArrayBuffer(pdf.length);
+  const u8 = new Uint8Array(buf);
+  for (let i = 0; i < pdf.length; i++) u8[i] = pdf.charCodeAt(i) & 0xff;
+  return u8;
+}
+
+function ensureSeedPdfFilesWrittenForAdminEvents() {
+  const fallback = {
+    ok: false,
+    paths: { intro: "", safety: "", nda: "" },
+    localKeys: { intro: "seed:intro", safety: "seed:safety", nda: "seed:nda" }
+  };
+
+  if (!hasWxFs()) return fallback;
+
+  const fs = wx.getFileSystemManager();
+  const dir = `${wx.env.USER_DATA_PATH}/seed_safety_pdfs`;
+
+  try {
+    fs.mkdirSync(dir, true);
+  } catch (_) {}
+
+  const makeIfMissing = (name, lines) => {
+    const filePath = `${dir}/${name}.pdf`;
+    try {
+      fs.accessSync(filePath);
+      return filePath;
+    } catch (_) {
+      const bytes = buildMinimalPdfBytes(lines);
+      fs.writeFileSync(filePath, bytes.buffer, "binary");
+      return filePath;
+    }
+  };
+
+  const intro = makeIfMissing("intro", ["Site Entry Notice", "Please follow staff instructions."]);
+  const safety = makeIfMissing("safety", ["Safety Rules", "Wear PPE in restricted areas."]);
+  const nda = makeIfMissing("nda", ["Confidentiality", "No photos without permission."]);
+
+  return {
+    ok: true,
+    paths: { intro, safety, nda },
+    localKeys: { intro: "seed:intro", safety: "seed:safety", nda: "seed:nda" }
+  };
+}
+
+function repairFakeLocalPath(file) {
+  const f = file || {};
+  const localPathRaw = safeTrim(f.localPath || f.localFilePath);
+  const localKey = safeTrim(f.localKey || f.cloudPath);
+
+  // ✅ 有正常 localPath 先直接用
+  if (localPathRaw) return localPathRaw;
+
+  // ✅ 若是 fake seed key，重新補出目前可用的本地檔案路徑
+  if (
+    localKey === "seed:intro" ||
+    localKey === "seed:safety" ||
+    localKey === "seed:nda"
+  ) {
+    const seeded = ensureSeedPdfFilesWrittenForAdminEvents();
+    if (seeded && seeded.ok) {
+      if (localKey === "seed:intro") return safeTrim(seeded.paths.intro);
+      if (localKey === "seed:safety") return safeTrim(seeded.paths.safety);
+      if (localKey === "seed:nda") return safeTrim(seeded.paths.nda);
+    }
+  }
+
+  return "";
+}
+
 function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
   const list = Array.isArray(snapshot) ? snapshot : [];
   if (!list.length) return [];
 
   const verMap = new Map();
-  (db.safety_doc_versions || []).forEach((v) => {
+  (db.safety_doc_versions || db.safetyDocVersions || []).forEach((v) => {
     if (v && v._id) verMap.set(String(v._id), v);
   });
 
   const docMap = new Map();
-  (db.safety_docs || []).forEach((d) => {
+  (db.safety_docs || db.safetyDocs || []).forEach((d) => {
     if (d && d._id) docMap.set(String(d._id), d);
   });
 
@@ -179,16 +320,22 @@ function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
     const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
     const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
 
+    const fileId = safeTrim(file.fileId || file.fileID);
+    const localKey = safeTrim(file.localKey || file.cloudPath || "");
+    const localPath = repairFakeLocalPath(file);
+
     return {
       docId,
       versionId,
       lang: langUsed,
       langUsed,
       title: title || "",
-      fileId: safeTrim(file.fileId || file.fileID),
+      fileId,
       fileName: safeTrim(file.fileName),
       fileHash: safeTrim(file.fileHash),
-      localPath: safeTrim(file.localPath || file.localFilePath || "")
+      localKey,
+      cloudPath: localKey,
+      localPath
     };
   }).filter((x) => x.docId && x.versionId);
 }
