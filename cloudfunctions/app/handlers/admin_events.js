@@ -84,9 +84,7 @@ async function getVisitorListMap(dbRef) {
 }
 
 function resolvePersonKey(ev, basicForm) {
-  const f = (basicForm && (basicForm.form || basicForm.data || basicForm)) || {};
-  const phone = safeTrim(f.phone) || safeTrim(f.mobile) || safeTrim(f.tel);
-  return phone || safeTrim(ev.openid) || safeTrim(ev._openid) || "unknown";
+  return safeTrim(ev && ev.openid) || safeTrim(ev && ev._openid) || "unknown";
 }
 
 function attachVisitorListStatusToEvent(ev, basicByOpenid, listMap) {
