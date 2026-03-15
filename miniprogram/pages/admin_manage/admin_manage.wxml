@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/admin_home/admin_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="am-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="am-content">
     <view class="am-actions-card">

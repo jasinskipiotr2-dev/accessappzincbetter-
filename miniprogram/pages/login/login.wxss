@@ -1,25 +1,26 @@
 /* miniprogram/pages/login/login.wxss */
 
-.page {
+.lg-page {
   min-height: 100vh;
 }
 
 /* ✅ topbar 永遠靠右，避免 dev 消失時 lang 跑到左邊 */
-.topbar {
+.lg-topbar {
   position: relative;
   display: flex;
   justify-content: flex-end;   /* <- 原本 space-between 改這個 */
   align-items: flex-start;
-  padding: 16rpx 20rpx;
+  padding: 32rpx 22rpx 0;
   gap: 16rpx;                  /* <- 讓 dev 與 lang 有間距 */
+  box-sizing: border-box;
 }
 
 /* DEV area */
-.dev {
+.lg-dev {
   position: relative;
 }
 
-.dev-label {
+.lg-dev-label {
   font-size: 28rpx;
   padding: 8rpx 12rpx;
   border-radius: 12rpx;
@@ -27,7 +28,7 @@
 }
 
 /* ✅ dev-menu 建議靠右對齊（避免寬度 520rpx 往右溢出） */
-.dev-menu {
+.lg-dev-menu {
   position: absolute;
   top: 64rpx;
   right: 0;          /* <- 原本 left:0 改成 right:0 */
@@ -43,23 +44,23 @@
   display: none;
 }
 
-.dev-menu.open {
+.lg-dev-menu.open {
   display: block;
 }
 
 /* One row: openid left, delete icon right */
-.dev-row {
+.lg-dev-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 14rpx 18rpx;
 }
 
-.dev-row:active {
+.lg-dev-row:active {
   background: #f7f7f7;
 }
 
-.dev-openid {
+.lg-dev-openid {
   flex: 1;
   font-size: 28rpx;
   line-height: 32rpx;
@@ -67,38 +68,38 @@
   padding-right: 14rpx;
 }
 
-.dev-del-icon {
+.lg-dev-del-icon {
   width: 28rpx;
   height: 28rpx;
   flex: 0 0 28rpx;
   opacity: 0.85;
 }
 
-.dev-del-icon:active {
+.lg-dev-del-icon:active {
   opacity: 0.6;
 }
 
-.dev-item {
+.lg-dev-item {
   padding: 14rpx 18rpx;
   font-size: 28rpx;
 }
 
-.dev-item:active {
+.lg-dev-item:active {
   background: #f7f7f7;
 }
 
 /* Language area */
-.lang {
+.lg-lang {
   position: relative;
 }
 
-.lang-icon {
+.lg-lang-icon {
   width: 36rpx;
   height: 36rpx;
 }
 
 /* ✅ lang-menu 本來就 right:0，配合 topbar 靠右後就永遠不會出螢幕 */
-.lang-menu {
+.lg-lang-menu {
   position: absolute;
   top: 48rpx;
   right: 0;
@@ -111,25 +112,28 @@
   display: none;
 }
 
-.lang-menu.open {
+.lg-lang-menu.open {
   display: block;
 }
 
-.lang-item {
+.lg-lang-item {
   padding: 14rpx 18rpx;
   font-size: 28rpx;
 }
 
-.lang-item:active {
+.lg-lang-item:active {
   background: #f7f7f7;
 }
 
-.container {
-  padding: 40px;
+.lg-container {
+  position: fixed;
+  left: 40rpx;
+  right: 40rpx;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
 }
 
 button {
@@ -137,7 +141,7 @@ button {
   font-size: 18px;
 }
 
-.mask {
+.lg-mask {
   position: fixed;
   left: 0;
   top: 0;

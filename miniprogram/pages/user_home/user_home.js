@@ -1,5 +1,6 @@
 // miniprogram/pages/user_home/user_home.js
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function clearDraftByRole(role) {
   // onboarding flags
@@ -15,6 +16,7 @@ function clearDraftByRole(role) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("user_home"),
     common: buildI18n("common"),
     emergencyPhone: ""
@@ -32,6 +34,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

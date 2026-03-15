@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/role/role"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="xi-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="xi-content {{compact ? 'xi-content--compact' : 'xi-content--expanded'}}">
     <view wx:if="{{loading}}" class="xi-tip">{{i18n.loading}}</view>

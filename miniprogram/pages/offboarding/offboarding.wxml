@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/events/events?role={{role}}"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="of-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="of-content">
     <view wx:if="{{loading}}" class="of-tip">{{i18n.loading}}</view>

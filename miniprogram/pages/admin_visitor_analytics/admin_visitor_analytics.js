@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_visitor_analytics/admin_visitor_analytics.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
@@ -16,6 +17,7 @@ function badgeFromStatus(listStatus, i18n) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_visitor_analytics"),
     common: buildI18n("common"),
 
@@ -71,6 +73,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

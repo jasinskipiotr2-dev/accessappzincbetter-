@@ -1,6 +1,7 @@
 // miniprogram/pages/offboarding/offboarding.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
@@ -58,6 +59,8 @@ function computeBtnState(i18n, status) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
 
@@ -121,6 +124,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

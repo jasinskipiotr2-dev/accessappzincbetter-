@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_home/admin_invite_accept.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function decodeScene(scene) {
   try {
@@ -60,6 +61,7 @@ function isAdminFromAuth(auth) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_invite_accept"),
     status: "loading", // loading | ready | invalid
     acting: false,
@@ -88,6 +90,10 @@ Page({
 
     this.setData({ invite_code: ic, status: "loading" });
     await this.loadInvite(ic);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   // ✅ triggered by top-bar

@@ -1,9 +1,9 @@
 /* miniprogram/pages/basic_form/basic_form.wxss */
 
 .bf-page { min-height: 100vh; background: #f7f7f7; }
-
+.bf-spacer { height: 98px; }
 /* fixed top-bar space + margins */
-.bf-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
+.bf-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .bf-field {
   margin-bottom: 18rpx; padding: 18rpx;

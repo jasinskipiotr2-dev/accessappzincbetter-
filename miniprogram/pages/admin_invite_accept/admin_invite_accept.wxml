@@ -7,7 +7,10 @@
     homeUrl="/pages/admin_home/admin_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="aia-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aia-content">
     <view wx:if="{{status==='invalid'}}" class="aia-empty-card">

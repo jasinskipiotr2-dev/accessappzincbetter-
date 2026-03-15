@@ -1,9 +1,10 @@
 /* miniprogram/pages/admin_manage/admin_manage.wxss */
 
 .am-page { min-height: 100vh; background: #f7f7f7; }
+.m-spacer { height: 98px; }
 
 /* ✅ 避開 fixed top-bar（比照 admin_home） */
-.am-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.am-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 /* actions: card-like row */
 .am-actions-card {

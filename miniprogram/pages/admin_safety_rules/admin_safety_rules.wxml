@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/admin_docs/admin_docs"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="asr-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="asr-content">
 

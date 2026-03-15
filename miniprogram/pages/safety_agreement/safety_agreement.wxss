@@ -1,8 +1,8 @@
 /* miniprogram/pages/safety_agreement/safety_agreement.wxss */
 
 .sa-page { min-height: 100vh; background: #f7f7f7; }
-
-.sa-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
+.sa-spacer { height: 98px; }
+.sa-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .sa-section {
   margin-bottom: 18rpx; padding: 18rpx;

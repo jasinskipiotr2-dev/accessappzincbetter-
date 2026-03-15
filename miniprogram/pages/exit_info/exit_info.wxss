@@ -4,9 +4,10 @@
   min-height: 100vh;
   background: #f7f7f7;
 }
+.xi-spacer { height: 98px; }
 
 .xi-content {
-  padding-left: 22rpx;
+  padding-left: 120rpx;
   padding-right: 22rpx;
   padding-bottom: 24rpx;
   box-sizing: border-box;

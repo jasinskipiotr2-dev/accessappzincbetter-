@@ -1,6 +1,9 @@
 /* miniprogram/pages/admin_safety_rules/admin_safety_rules.wxss */
 
-.asr-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.asr-page { min-height: 100vh; background: #f7f7f7; }
+.asr-spacer { height: 98px; }
+
+.asr-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 .asr-card {
   margin-bottom: 18rpx; padding: 18rpx;

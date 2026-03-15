@@ -7,9 +7,10 @@
     backFallbackUrl="/pages/admin_event_center/admin_event_center"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="aed-spacer"></view>
+  <view class="aed-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aed-content">
     <view wx:if="{{loading}}" class="aed-tip">{{i18n.loading}}</view>

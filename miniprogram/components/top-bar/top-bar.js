@@ -3,19 +3,17 @@ const { buildI18n, getLang, setLang, getLangOptions, langToLabel } = require("..
 
 function clearOnboardingProgressAllRoles() {
   const roles = ["logistics", "supplier", "visitor"];
-
   const keys = [];
+
   for (const r of roles) {
     keys.push(`OB_BASIC_DONE_V1_${r}`);
     keys.push(`OB_SAFETY_DONE_V1_${r}`);
     keys.push(`OB_BASIC_RECORD_ID_V1_${r}`);
     keys.push(`OB_SAFETY_RECORD_ID_V1_${r}`);
-
     keys.push(`BF_DRAFT_V1_${r}`);
     keys.push(`SA_DRAFT_V1_${r}`);
   }
 
-  // 逐一清除（避免 wx.clearStorageSync 誤傷 lang）
   for (const k of keys) {
     try { wx.removeStorageSync(k); } catch (e) {}
   }
@@ -41,25 +39,76 @@ Component({
     lang: "eng",
     langLabel: "English",
     langOptions: [],
-    i18n: buildI18n("common")
+    i18n: buildI18n("common"),
+
+    statusBarHeightPx: 20,
+    contentHeightPx: 78,
+    topbarHeightPx: 98
   },
 
   lifetimes: {
     attached() {
+      this.computeTopbarLayout();
       this.syncLangUI();
+
+      setTimeout(() => {
+        this.emitLayoutChange();
+      }, 0);
     }
   },
 
   methods: {
-    // called by page: this.selectComponent('#topbar').onPageScroll(scrollTop)
+    computeTopbarLayout() {
+      let statusBarHeight = 20;
+      let windowWidth = 375;
+      let menuRect = null;
+
+      try {
+        const sys = wx.getSystemInfoSync ? wx.getSystemInfoSync() : {};
+        statusBarHeight = Number(sys.statusBarHeight || 20);
+        windowWidth = Number(sys.windowWidth || 375);
+      } catch (e) {}
+
+      try {
+        if (wx.getMenuButtonBoundingClientRect) {
+          menuRect = wx.getMenuButtonBoundingClientRect();
+        }
+      } catch (e) {}
+
+      const pxPerRpx = windowWidth / 750;
+      const baseContentHeightPx = Math.round(76 * pxPerRpx);
+      const capsuleBottom = Number((menuRect && menuRect.bottom) || (statusBarHeight + 32));
+      const extraBottomPx = Math.round(10 * pxPerRpx);
+
+      const topbarHeightPx = Math.max(
+        statusBarHeight + baseContentHeightPx,
+        capsuleBottom + extraBottomPx
+      );
+
+      this.setData({
+        statusBarHeightPx: statusBarHeight,
+        contentHeightPx: topbarHeightPx - statusBarHeight,
+        topbarHeightPx
+      });
+    },
+
+    emitLayoutChange() {
+      this.triggerEvent("layoutchange", {
+        topbarHeightPx: this.data.topbarHeightPx
+      });
+    },
+
     onPageScroll(scrollTop) {
       const compact = scrollTop > 24;
-      if (compact !== this.data.compact) this.setData({ compact });
+      if (compact !== this.data.compact) {
+        this.setData({ compact });
+      }
     },
 
     syncLangUI() {
       const lang = getLang() || "eng";
       const options = getLangOptions();
+
       this.setData({
         lang,
         langLabel: langToLabel(lang),
@@ -88,8 +137,6 @@ Component({
 
       setLang(lang);
       this.syncLangUI();
-
-      // notify page to re-render its own i18n
       this.triggerEvent("langchange", { lang });
     },
 
@@ -106,31 +153,30 @@ Component({
 
     onBack() {
       this.closeMenus();
-    
+
       const pages = getCurrentPages();
       if (pages && pages.length > 1) {
         const currentRoute = pages[pages.length - 1].route;
-    
-        // ✅ 往回找第一個「route 不同」的頁面，避免回到同一頁
+
         let idx = pages.length - 2;
         while (idx >= 0 && pages[idx].route === currentRoute) idx--;
-    
+
         if (idx >= 0) {
           const delta = (pages.length - 1) - idx;
           wx.navigateBack({ delta });
           return;
         }
-    
-        // 找不到不同頁（理論上很少），退 1 層
+
         wx.navigateBack({ delta: 1 });
         return;
       }
-    
+
       wx.redirectTo({ url: this.data.backFallbackUrl });
-    },    
+    },
 
     logout() {
       const i18n = this.data.i18n || {};
+
       wx.showModal({
         title: i18n.logoutTitle || "Logout",
         content: i18n.logoutConfirm || "Are you sure you want to log out?",
@@ -139,18 +185,10 @@ Component({
         success: (res) => {
           if (!res.confirm) return;
 
-          // ✅ 清除已提交紀錄 + 草稿（onboarding/basic_form/safety_agreement）
           clearOnboardingProgressAllRoles();
-
-          // ✅ 清除登入態（保留 lang）
           wx.removeStorageSync("auth");
-
           this.closeMenus();
-
-          // ✅ 回 login
           wx.redirectTo({ url: "/pages/login/login" });
-
-          // 仍保留事件（若頁面想額外處理）
           this.triggerEvent("logout");
         }
       });

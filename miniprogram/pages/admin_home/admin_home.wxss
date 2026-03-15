@@ -1,9 +1,9 @@
 /* miniprogram/pages/admin_home/admin_home.wxss */
 
 .ah-page { min-height: 100vh; background: #f7f7f7; }
-
+.ah-spacer { height: 98px; }
 /* 跟 events/role 一樣：避開 fixed top-bar */
-.ah-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.ah-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 /* 權限提示 */
 .ah-level {

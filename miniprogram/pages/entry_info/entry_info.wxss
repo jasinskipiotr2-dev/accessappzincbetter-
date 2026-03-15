@@ -1,8 +1,8 @@
 /* miniprogram/pages/entry_info/entry_info.wxss */
 
 .ei-page { min-height: 100vh; background: #f7f7f7; }
-
-.ei-content { padding: 160rpx 34rpx 48rpx; box-sizing: border-box; }
+.ei-spacer { height: 98px; }
+.ei-content { padding: 120rpx 34rpx 48rpx; box-sizing: border-box; }
 
 .ei-tip { padding: 40rpx 0; text-align: center; font-size: 30rpx; opacity: 0.7; }
 

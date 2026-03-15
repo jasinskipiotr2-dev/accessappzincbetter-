@@ -1,8 +1,8 @@
 /* miniprogram/pages/offboarding/offboarding.wxss */
 
 .of-page { min-height: 100vh; background: #f7f7f7; }
-
-.of-content { padding: 160rpx 22rpx 48rpx; box-sizing: border-box; }
+.of-spacer { height: 98px; }
+.of-content { padding: 120rpx 22rpx 48rpx; box-sizing: border-box; }
 
 .of-tip {
   padding: 40rpx 0;
@@ -22,7 +22,7 @@
 
 .of-card {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 18rpx; margin-bottom: 20rpx; padding: 24rpx 22rpx;
+  gap: 18rpx; margin-bottom: 20rpx; padding: 48rpx 22rpx;
   background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 

@@ -1,21 +1,21 @@
 <!-- miniprogram/pages/login/login.wxml -->
-<view class="page">
-  <view class="topbar">
+<view class="lg-page">
+  <view class="lg-topbar">
 
     <!-- DEV OpenID Switch (FAKE ONLY) -->
-    <view wx:if="{{isFake}}" class="dev">
-      <text class="dev-label" bindtap="toggleDevMenu">{{devOpenidLabel}}</text>
+    <view wx:if="{{isFake}}" class="lg-dev">
+      <text class="lg-dev-label" bindtap="toggleDevMenu">{{devOpenidLabel}}</text>
 
-      <view class="dev-menu {{devMenuOpen ? 'open' : ''}}">
+      <view class="lg-dev-menu {{devMenuOpen ? 'open' : ''}}">
         <!-- Presets + dynamic admin openids + fake users -->
         <view
           wx:for="{{devOpenidItems}}"
           wx:key="openid"
-          class="dev-row"
+          class="lg-dev-row"
         >
           <!-- click openid to switch -->
           <view
-            class="dev-openid"
+            class="lg-dev-openid"
             data-openid="{{item.openid}}"
             bindtap="selectDevOpenid"
           >
@@ -25,7 +25,7 @@
           <!-- delete only for fake-user-* -->
           <image
             wx:if="{{item.canDelete}}"
-            class="dev-del-icon"
+            class="lg-dev-del-icon"
             src="/assets/icons/delete.png"
             mode="aspectFit"
             data-openid="{{item.openid}}"
@@ -34,20 +34,20 @@
         </view>
 
         <!-- Generate a new user openid -->
-        <view class="dev-item" data-openid="__NEW_USER__" bindtap="selectDevOpenid">
+        <view class="lg-dev-item" data-openid="__NEW_USER__" bindtap="selectDevOpenid">
           Generate New User OpenID
         </view>
       </view>
     </view>
 
     <!-- Language switch -->
-    <view class="lang">
-      <image class="lang-icon" src="/assets/icons/language.png" mode="aspectFit" bindtap="toggleLangMenu" />
-      <view class="lang-menu {{langMenuOpen ? 'open' : ''}}">
+    <view class="lg-lang">
+      <image class="lg-lang-icon" src="/assets/icons/language.png" mode="aspectFit" bindtap="toggleLangMenu" />
+      <view class="lg-lang-menu {{langMenuOpen ? 'open' : ''}}">
         <view
           wx:for="{{langOptions}}"
           wx:key="code"
-          class="lang-item"
+          class="lg-lang-item"
           data-lang="{{item.code}}"
           bindtap="selectLang"
         >
@@ -57,11 +57,11 @@
     </view>
   </view>
 
-  <view class="container">
+  <view class="lg-container">
     <button type="primary" loading="{{loading}}" disabled="{{loading}}" bindtap="handleLogin">
       {{i18n.loginButton}}
     </button>
   </view>
 
-  <view wx:if="{{langMenuOpen || devMenuOpen}}" class="mask" bindtap="closeAllMenus"></view>
+  <view wx:if="{{langMenuOpen || devMenuOpen}}" class="lg-mask" bindtap="closeAllMenus"></view>
 </view>

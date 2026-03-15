@@ -1,9 +1,11 @@
 // miniprogram/pages/admin_docs/admin_docs.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_docs"),
     common: buildI18n("common")
   },
@@ -22,6 +24,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

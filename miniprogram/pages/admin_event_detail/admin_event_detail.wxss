@@ -1,8 +1,8 @@
 /* pages/admin_event_detail/admin_event_detail.wxss */
 
 .aed-page { min-height: 100vh; background: #f7f7f7; }
-.aed-spacer { height: 160rpx; }
-.aed-content { padding: 22rpx; }
+.aed-spacer { height: 98rpx; }
+.aed-content { padding: 120rpx 22rpx 22rpx; box-sizing: border-box; }
 
 .aed-tip { padding: 28rpx; text-align: center; color: #666; }
 .aed-empty { padding: 40rpx 20rpx; text-align: center; color: #666; }

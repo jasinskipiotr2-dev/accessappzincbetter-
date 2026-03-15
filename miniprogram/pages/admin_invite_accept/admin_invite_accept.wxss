@@ -1,8 +1,9 @@
 /* miniprogram/pages/admin_invite_accept/admin_invite_accept.wxss */
 
 .aia-page { min-height: 100vh; background: #f7f7f7; }
+.aia-spacer { height: 98px; }
 
-.aia-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.aia-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 .aia-empty-card {
   padding: 22rpx 18rpx;

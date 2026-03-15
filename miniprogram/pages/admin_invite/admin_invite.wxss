@@ -1,8 +1,9 @@
 /* miniprogram/pages/admin_invite/admin_invite.wxss */
 
 .ai-page { min-height: 100vh; background: #f7f7f7; }
+.ai-spacer { height: 98px; }
 
-.ai-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.ai-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 .ai-card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;

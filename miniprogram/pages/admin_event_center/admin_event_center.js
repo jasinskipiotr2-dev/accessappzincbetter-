@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_event_detail/admin_event_center.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
@@ -100,6 +101,7 @@ function dateToEndMs(dateStr) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("adminEventCenter"),
     evI18n: buildI18n("events"),
 
@@ -148,6 +150,10 @@ Page({
 
     const show = (e && e.scrollTop > 500);
     if (show !== this.data.showTopBtn) this.setData({ showTopBtn: show });
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

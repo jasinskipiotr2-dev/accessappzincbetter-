@@ -1,5 +1,6 @@
 // miniprogram/pages/basic_form/basic_form.js
 const { buildI18n, getLang } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("./schema");
 const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_prefixes");
 
@@ -114,6 +115,8 @@ function buildPlateHint(i18n, provinceCode, letter) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
     eventStatus: "",
@@ -226,6 +229,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

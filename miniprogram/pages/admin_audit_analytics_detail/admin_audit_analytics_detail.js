@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_audit_analytics_detail/admin_audit_analytics_detail.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
@@ -39,6 +40,7 @@ function decisionText(decision, i18n) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_audit_analytics_detail"),
     common: buildI18n("common"),
 
@@ -102,6 +104,10 @@ Page({
   },
 
   noop() {},
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
+  },
 
   onLangChange() {
     setTimeout(() => {

@@ -1,7 +1,8 @@
 /* miniprogram/pages/exit_form/exit_form.wxss */
 
 .xf-page { min-height: 100vh; background: #f7f7f7; }
-.xf-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
+.xf-spacer { height: 98px; }
+.xf-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .xf-empty {
   padding: 40rpx 20rpx;

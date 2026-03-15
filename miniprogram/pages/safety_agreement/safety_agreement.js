@@ -1,6 +1,7 @@
 // miniprogram/pages/safety_agreement/safety_agreement.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 /* =========================
  * Keys (match onboarding.js)
@@ -69,6 +70,8 @@ async function persistSignatureFile(tempPath, role, eventId) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
     readonly: false,
@@ -124,6 +127,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

@@ -1,13 +1,13 @@
 /* pages/onboarding/onboarding.wxss */
 
 .ob-page { min-height: 100vh; background: #f7f7f7; }
-
+.ob-spacer { height: 98px; }
 /* leave room for fixed top-bar */
-.ob-content { padding: 160rpx 22rpx 48rpx; box-sizing: border-box; }
+.ob-content { padding: 120rpx 22rpx 48rpx; box-sizing: border-box; }
 
 .ob-card {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 18rpx; margin-bottom: 20rpx; padding: 24rpx 22rpx;
+  gap: 18rpx; margin-bottom: 20rpx; padding: 48rpx 22rpx;
   background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 

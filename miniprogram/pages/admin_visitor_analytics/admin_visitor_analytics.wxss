@@ -1,8 +1,8 @@
 /* miniprogram/pages/admin_visitor_analytics/admin_visitor_analytics.wxss */
 
 .ava-page { min-height: 100vh; background: #f7f7f7; }
-.ava-spacer { height: 140rpx; }
-.ava-content { padding: 22rpx 22rpx 80rpx; box-sizing: border-box; }
+.ava-spacer { height: 98rpx; }
+.ava-content { padding: 120rpx 22rpx 80rpx; box-sizing: border-box; }
 
 .card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;

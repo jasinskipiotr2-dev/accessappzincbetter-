@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_safety_rules/admin_safety_rules.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions, getLang: getUiLang } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const VERSIONS_ORDER_KEY_PREFIX = "ASR_VERSIONS_ORDER_V1_"; // + docId
 
@@ -266,6 +267,7 @@ function moveInArray(arr, from, to) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_safety_rules"),
     common: buildI18n("common"),
     contentLangOptions: buildContentLangOptions(),
@@ -392,6 +394,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

@@ -1,6 +1,7 @@
 // miniprogram/pages/events/events.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const PAGE_SIZE = 10;
 
@@ -40,6 +41,8 @@ function statusMeta(status, i18n) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     i18n: buildI18n("events"),
     common: buildI18n("common"),
@@ -72,6 +75,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

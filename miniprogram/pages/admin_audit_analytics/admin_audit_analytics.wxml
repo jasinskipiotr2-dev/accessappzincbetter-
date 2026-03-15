@@ -7,9 +7,10 @@
     backFallbackUrl="/pages/admin_home/admin_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="aaa-spacer"></view>
+  <view class="aaa-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aaa-content">
     <!-- Filters -->

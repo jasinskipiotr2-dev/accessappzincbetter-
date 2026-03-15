@@ -1,65 +1,41 @@
 /* miniprogram/pages/user_home/user_home.wxss */
 
-.role-page { min-height: 100vh; background: #f7f7f7; }
-
+.uh-page { min-height: 100vh; background: #f7f7f7; }
+.uh-spacer { height: 98px; }
 /* 給 fixed top-bar 留空間 */
-.role-content { padding: 160rpx 22rpx 40rpx; box-sizing: border-box; }
+.uh-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
 
-.role-cards {
+.uh-cards {
   display: flex; flex-direction: column; gap: 20rpx;
   margin-top: 16rpx;
 }
-
-.role-card {
+.uh-card {
   display: flex; align-items: center; gap: 22rpx;
   width: 100%; box-sizing: border-box;
-  padding: 24rpx 22rpx;
+  padding: 48rpx 22rpx;
   background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
+.uh-card:active { background: #f7f7f7; }
 
-.role-card:active { background: #f7f7f7; }
+.uh-card-img { flex: 0 0 auto; width: 92rpx; height: 92rpx; }
 
-.role-card-img {
-  flex: 0 0 auto;
-  width: 92rpx; height: 92rpx;
-}
-
-.role-card-text {
+.uh-card-text {
   flex: 1; min-width: 0;
   font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
 /* ✅ Emergency Contact card */
-.ec-card {
+.uh-emergency-card {
   display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
   width: 100%; box-sizing: border-box;
   margin: 28rpx 0 0; padding: 22rpx 22rpx;
   background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.ec-card:active { background: #f7f7f7; }
-
-.ec-left {
-  display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx;
-}
-
-.ec-title {
-  font-size: 32rpx; font-weight: 700; line-height: 1.25; color: #111;
-}
-
-.ec-sub {
-  font-size: 26rpx; line-height: 1.45; color: #777;
-}
-
-.ec-right {
-  display: flex; align-items: center; gap: 10rpx;
-  flex: 0 0 auto;
-}
-
-.ec-phone {
-  font-size: 30rpx; font-weight: 650; color: #111;
-}
-
-.ec-arrow {
-  font-size: 36rpx; line-height: 1; color: #999;
-}
+.uh-emergency-card:active { background: #f7f7f7; }
+.uh-emergency-left { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx; }
+.uh-emergency-title { font-size: 32rpx; font-weight: 700; line-height: 1.25; color: #111; }
+.uh-emergency-sub { font-size: 26rpx; line-height: 1.45; color: #777; }
+.uh-emergency-right { display: flex; align-items: center; gap: 10rpx; flex: 0 0 auto; }
+.uh-emergency-phone { font-size: 30rpx; font-weight: 650; color: #111; }
+.uh-emergency-arrow { font-size: 36rpx; line-height: 1; color: #999; }

@@ -1,5 +1,5 @@
 <!-- miniprogram/pages/user_home/user_home.wxml -->
-<view class="role-page">
+<view class="uh-page">
   <top-bar
     id="topbar"
     title="{{i18n.topBarTitle}}"
@@ -7,36 +7,39 @@
     homeUrl="/pages/user_home/user_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="role-content">
-    <view class="role-cards">
-      <view class="role-card" bindtap="goLogistics">
-        <image class="role-card-img" src="/images/logistics.png" mode="aspectFit" />
-        <text class="role-card-text">{{i18n.logistics}}</text>
+  <view class="uh-spacer" style="height: {{topbarHeightPx}}px;"></view>
+
+  <view class="uh-content">
+    <view class="uh-cards">
+      <view class="uh-card" bindtap="goLogistics">
+        <image class="uh-card-img" src="/images/logistics.png" mode="aspectFit" />
+        <text class="uh-card-text">{{i18n.logistics}}</text>
       </view>
 
-      <view class="role-card" bindtap="goSupplier">
-        <image class="role-card-img" src="/images/supplier.png" mode="aspectFit" />
-        <text class="role-card-text">{{i18n.supplier}}</text>
+      <view class="uh-card" bindtap="goSupplier">
+        <image class="uh-card-img" src="/images/supplier.png" mode="aspectFit" />
+        <text class="uh-card-text">{{i18n.supplier}}</text>
       </view>
 
-      <view class="role-card" bindtap="goVisitor">
-        <image class="role-card-img" src="/images/visitor.png" mode="aspectFit" />
-        <text class="role-card-text">{{i18n.visitor}}</text>
+      <view class="uh-card" bindtap="goVisitor">
+        <image class="uh-card-img" src="/images/visitor.png" mode="aspectFit" />
+        <text class="uh-card-text">{{i18n.visitor}}</text>
       </view>
     </view>
 
     <!-- ✅ Emergency Contact -->
-    <view class="ec-card" bindtap="callEmergency">
-      <view class="ec-left">
-        <text class="ec-title">{{i18n.emergencyTitle}}</text>
-        <text class="ec-sub">{{i18n.emergencyDesc}}</text>
+    <view class="uh-emergency-card" bindtap="callEmergency">
+      <view class="uh-emergency-left">
+        <text class="uh-emergency-title">{{i18n.emergencyTitle}}</text>
+        <text class="uh-emergency-sub">{{i18n.emergencyDesc}}</text>
       </view>
 
-      <view class="ec-right">
-        <text class="ec-phone">{{emergencyPhone}}</text>
-        <text class="ec-arrow">›</text>
+      <view class="uh-emergency-right">
+        <text class="uh-emergency-phone">{{emergencyPhone}}</text>
+        <text class="uh-emergency-arrow">›</text>
       </view>
     </view>
   </view>

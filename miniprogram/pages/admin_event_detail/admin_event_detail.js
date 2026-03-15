@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_event_detail/admin_event_detail.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("../basic_form/schema");
 const { getExitSchema } = require("../exit_form/schema");
 
@@ -345,6 +346,7 @@ function langLabelOf(code) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("adminEventDetail"),
     common: buildI18n("common"),
     evI18n: buildI18n("events"),
@@ -430,6 +432,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

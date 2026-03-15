@@ -1,6 +1,7 @@
 // miniprogram/pages/exit_info/exit_info.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
@@ -157,6 +158,8 @@ async function downloadWaybillPdfRobust(page) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
     i18n: buildI18n("exitInfo"),
@@ -220,6 +223,10 @@ Page({
 
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(st);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

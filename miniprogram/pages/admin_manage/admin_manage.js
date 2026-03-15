@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_home/admin_manage.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const ROLE_KEYS = ["logistics", "supplier", "visitor"];
 
@@ -22,6 +23,7 @@ function hasOverlap(a, b) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_manage"),
 
     admins: [],
@@ -54,6 +56,10 @@ Page({
 
     this.initRoleOptions();
     await this.reloadAdmins();
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

@@ -1,7 +1,10 @@
 <!-- components/top-bar/top-bar.wxml -->
-<view class="tb-root {{compact ? 'tb-compact' : 'tb-expanded'}}">
-  <view class="tb-inner">
     <!-- Left -->
+<view
+  class="tb-root {{compact ? 'tb-compact' : 'tb-expanded'}}"
+  style="height: {{topbarHeightPx}}px; padding-top: {{statusBarHeightPx}}px;"
+>
+  <view class="tb-inner" style="height: {{contentHeightPx}}px;">
     <view class="tb-left">
       <view wx:if="{{showHome}}" class="tb-icon-wrap" bindtap="onHome">
         <image class="tb-icon" src="/assets/icons/home.png" mode="aspectFit" />

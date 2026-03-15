@@ -1,8 +1,8 @@
 /* miniprogram/pages/admin_audit_analytics/admin_audit_analytics.wxss */
 
 .aaa-page { min-height: 100vh; background: #f7f7f7; }
-.aaa-spacer { height: 140rpx; }
-.aaa-content { padding: 22rpx 22rpx 80rpx; box-sizing: border-box; }
+.aaa-spacer { height: 98rpx; }
+.aaa-content { padding: 120rpx 22rpx 80rpx; box-sizing: border-box; }
 
 .card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;

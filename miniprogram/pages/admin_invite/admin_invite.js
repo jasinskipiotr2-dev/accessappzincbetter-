@@ -1,11 +1,13 @@
 // miniprogram/pages/admin_home/admin_invite.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const ROLE_KEYS = ["logistics", "supplier", "visitor"];
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_invite"),
 
     meRole: "ADMIN",
@@ -48,6 +50,10 @@ Page({
     });
 
     this.initOptions();
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

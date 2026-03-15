@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/admin_manage/admin_manage"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="ai-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="ai-content">
     <view class="ai-card">

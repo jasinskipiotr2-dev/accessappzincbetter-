@@ -1,9 +1,9 @@
 /* miniprogram/pages/admin_docs/admin_docs.wxss */
 
 .ad-page { min-height: 100vh; background: #f7f7f7; }
-
+.ad-spacer { height: 98px; }
 /* 跟 admin_home 一樣：避開 fixed top-bar */
-.ad-content { padding: 160rpx 22rpx 60rpx; box-sizing: border-box; }
+.ad-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 /* 卡片風格跟 ah-card 對齊 */
 .ad-card {

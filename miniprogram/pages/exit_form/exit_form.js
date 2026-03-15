@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("./schema");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
@@ -83,6 +84,8 @@ function validateByExitSchema(schema, form, i18n) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
     i18n: buildI18n("exitForm"),
@@ -142,6 +145,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

@@ -7,12 +7,13 @@
     backFallbackUrl="/pages/admin_home/admin_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="aec-topbar-spacer"></view>
+  <view class="aec-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <!-- ✅ sticky header: tabs + collapsible filter -->
-  <view class="aec-sticky">
+  <view class="aec-sticky" style="top: {{topbarHeightPx}}px;">
     <!-- ✅ Tabs row + search icon (icon is absolute, won't be pushed out) -->
     <view class="aec-tabs-row">
       <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">

@@ -7,9 +7,10 @@
     backFallbackUrl="/pages/admin_audit_analytics/admin_audit_analytics"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="aaad-spacer"></view>
+  <view class="aaad-spacer"  style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aaad-content">
     <view wx:if="{{loading}}" class="muted">{{i18n.loading}}</view>

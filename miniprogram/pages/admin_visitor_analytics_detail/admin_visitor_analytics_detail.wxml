@@ -7,9 +7,10 @@
     backFallbackUrl="/pages/admin_visitor_analytics/admin_visitor_analytics"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="avad-spacer"></view>
+  <view class="avad-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="avad-content">
     <view wx:if="{{loading}}" class="muted">{{i18n.loading}}</view>

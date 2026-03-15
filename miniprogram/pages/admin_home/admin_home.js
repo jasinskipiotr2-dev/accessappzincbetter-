@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_home/admin_home.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function isSeniorPlus(role) {
   return role === "SUPER_ADMIN" || role === "SENIOR_ADMIN";
@@ -30,6 +31,7 @@ function syncAuthToGlobal(auth) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
     i18n: buildI18n("admin_home"),
     common: buildI18n("common"),
 
@@ -85,6 +87,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {

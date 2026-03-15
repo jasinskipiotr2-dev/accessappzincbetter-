@@ -7,7 +7,10 @@
     backFallbackUrl="/pages/onboarding/onboarding?role={{role}}&eventId={{eventId}}"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <view class="sa-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="sa-content">
 

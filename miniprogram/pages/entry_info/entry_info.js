@@ -1,6 +1,7 @@
 // miniprogram/pages/entry_info/entry_info.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function fmtTime(ts) {
   const d = new Date(ts);
@@ -46,6 +47,8 @@ function computeApplyExitBtnFontSize(i18n) {
 
 Page({
   data: {
+    topbarHeightPx: 98,
+
     role: "logistics",
     eventId: "",
     i18n: buildI18n("entryInfo"),
@@ -88,6 +91,10 @@ Page({
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onTopbarLayoutChange(e) {
+    applyTopbarLayout(this, e);
   },
 
   onLangChange() {
