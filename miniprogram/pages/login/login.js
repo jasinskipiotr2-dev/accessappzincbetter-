@@ -53,8 +53,24 @@ function isDeletableUserOpenid(openid) {
   return s.startsWith("fake-user-");
 }
 
+function getLoginTopSafeInsetPx() {
+  try {
+    const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
+    if (menu && menu.bottom) {
+      // 放到膠囊按鈕下方，再留一點間距
+      return Math.max(0, Math.ceil(menu.bottom + 8));
+    }
+  } catch (e) {}
+
+  // fallback
+  return 44;
+}
+
 Page({
   data: {
+    topbarHeightPx: 98,
+    topSafeInsetPx: 44,
+
     loading: false,
     i18n: {},
 
@@ -69,6 +85,12 @@ Page({
     devMenuOpen: false,
     devOpenidLabel: "",
     devOpenidItems: [] // [{openid, canDelete}]
+  },
+
+  onLoad() {
+    this.setData({
+      topSafeInsetPx: getLoginTopSafeInsetPx()
+    });
   },
 
   async onShow() {
@@ -87,6 +109,8 @@ Page({
     const devOpenidItems = await this.reloadDevOpenidItems(isFake);
 
     this.setData({
+      topSafeInsetPx: getLoginTopSafeInsetPx(),
+
       lang,
       langLabel: langToLabel(lang),
       langOptions: options,
@@ -197,15 +221,15 @@ Page({
 
   async deleteDevUserOpenid(e) {
     if (!this.data.isFake) return;
-  
+
     const openid = String(e.currentTarget.dataset.openid || "").trim();
     if (!openid) return;
-  
+
     if (!isDeletableUserOpenid(openid)) {
       wx.showToast({ title: "Only fake users can be deleted here", icon: "none" });
       return;
     }
-  
+
     wx.showModal({
       title: "Confirm Delete",
       content: `Delete user OpenID:\n${openid}\n\nThis will also purge fake DB data.`,
@@ -213,37 +237,37 @@ Page({
       cancelText: "Cancel",
       success: async (res) => {
         if (!res.confirm) return;
-  
+
         try {
           // ✅ 1) delete in fake DB (must succeed)
           const r = await callFunction({ name: "devDeleteUserOpenid", data: { openid } });
-  
+
           // ✅ 2) remove from local list too
           const users = loadLocalDevUsers().filter((u) => String(u) !== openid);
           saveLocalDevUsers(users);
-  
+
           // ✅ 3) if current dev openid is deleted, fallback to super admin
           const current = wx.getStorageSync(DEV_OPENID_KEY);
           if (String(current) === openid) {
             wx.setStorageSync(DEV_OPENID_KEY, DEFAULT_OPENIDS[0]);
           }
-  
+
           // ✅ 4) reload FROM SERVER to ensure menu is accurate
           const devOpenidItems = await this.reloadDevOpenidItems(true);
-  
+
           // ✅ 5) additionally "sync local fake-user cache" to server result (avoid ghost ids)
           const serverOpenids = devOpenidItems.map(x => x.openid);
           const nextLocal = loadLocalDevUsers().filter(x => serverOpenids.includes(String(x)));
           saveLocalDevUsers(nextLocal);
-  
+
           this.setData({
             devOpenidItems,
             devOpenidLabel: getDevOpenidLabel(),
             devMenuOpen: false
           });
-  
+
           wx.showToast({ title: "Deleted", icon: "success" });
-  
+
           // optional: for debugging
           // console.log("[devDeleteUserOpenid] removed:", r && r.removed);
         } catch (err) {

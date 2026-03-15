@@ -1,7 +1,8 @@
 <!-- miniprogram/pages/login/login.wxml -->
 <view class="lg-page">
-  <view class="lg-topbar">
+  <view class="lg-spacer" style="height: {{topbarHeightPx + topSafeInsetPx}}px;"></view>
 
+  <view class="lg-topbar" style="top: {{topSafeInsetPx}}px;">
     <!-- DEV OpenID Switch (FAKE ONLY) -->
     <view wx:if="{{isFake}}" class="lg-dev">
       <text class="lg-dev-label" bindtap="toggleDevMenu">{{devOpenidLabel}}</text>

@@ -2,17 +2,29 @@
 
 .lg-page {
   min-height: 100vh;
+  background: #f7f7f7;
 }
 
-/* ✅ topbar 永遠靠右，避免 dev 消失時 lang 跑到左邊 */
+.lg-spacer {
+  height: 98px;
+}
+
+/* ✅ login 不使用 top-bar 元件，但仍對齊 custom navigation 頁面的上方安全區 */
 .lg-topbar {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+
   display: flex;
   justify-content: flex-end;   /* <- 原本 space-between 改這個 */
   align-items: flex-start;
+
   padding: 32rpx 22rpx 0;
   gap: 16rpx;                  /* <- 讓 dev 與 lang 有間距 */
   box-sizing: border-box;
+  background: transparent;
 }
 
 /* DEV area */
