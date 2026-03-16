@@ -15,7 +15,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: 60; /* ✅ 要高於 mask，否則 menu 會被 mask 擋住 */
 
   display: flex;
   justify-content: flex-end;   /* <- 原本 space-between 改這個 */
@@ -52,7 +52,7 @@
   border: 1rpx solid #e5e5e5;
   border-radius: 14rpx;
   padding: 8rpx 0;
-  z-index: 50;
+  z-index: 70;
   display: none;
 }
 
@@ -120,7 +120,7 @@
   border: 1rpx solid #e5e5e5;
   border-radius: 14rpx;
   padding: 8rpx 0;
-  z-index: 60;
+  z-index: 80;
   display: none;
 }
 
@@ -159,5 +159,5 @@ button {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
+  z-index: 50; /* ✅ 低於 topbar / menu，但高於頁面內容 */
 }
