@@ -493,6 +493,19 @@ function buildI18n(namespace) {
         applyExit: t("entryInfo.applyExit"),
         exitPendingHint: t("entryInfo.exitPendingHint"),
 
+        approvedHeroText: t("entryInfo.approvedHeroText"),
+        approvedTitle: t("entryInfo.approvedTitle"),
+        approvedDesc: t("entryInfo.approvedDesc"),
+        approvedPendingDesc: t("entryInfo.approvedPendingDesc"),
+
+        statusLabel: t("entryInfo.statusLabel"),
+        approvalTimeLabel: t("entryInfo.approvalTimeLabel"),
+        scrollForEntryInfo: t("entryInfo.scrollForEntryInfo"),
+        entryGuideTitle: t("entryInfo.entryGuideTitle"),
+
+        liveClockHint: t("entryInfo.liveClockHint"),
+        fileLinkCopied: t("entryInfo.fileLinkCopied"),
+
         // reuse events status text if you want, but entry_info.js uses eventsI18n for statusMeta
       };
 
@@ -624,38 +637,47 @@ function buildI18n(namespace) {
         topBarTitle: t("exitInfo.topBarTitle"),
         loading: t("exitInfo.loading"),
         loadFail: t("exitInfo.loadFail"),
-    
+
         summaryTitle: t("exitInfo.summaryTitle"),
         eventId: t("exitInfo.eventId"),
         entryApprovedAt: t("exitInfo.entryApprovedAt"),
         exitApprovedAt: t("exitInfo.exitApprovedAt"),
         visitReasonLabel: t("exitInfo.visitReasonLabel"),
         adminRecord: t("exitInfo.adminRecord"),
-    
+
         exitFormTitle: t("exitInfo.exitFormTitle"),
         exitFormLoading: t("exitInfo.exitFormLoading"),
         waybillNo: t("exitInfo.waybillNo"),
         cargoOutInfo: t("exitInfo.cargoOutInfo"),
-    
+
         waybillTitle: t("exitInfo.waybillTitle"),
         downloadPdf: t("exitInfo.downloadPdf"),
-    
+
         exportTitle: t("exitInfo.exportTitle"),
         exportPdf: t("exitInfo.exportPdf"),
         pdfNotReadyHint: t("exitInfo.pdfNotReadyHint"),
-    
+
         openFail: t("exitInfo.openFail"),
         demoPdfTodo: t("exitInfo.demoPdfTodo"),
         generating: t("exitInfo.generating"),
+        retrying: t("exitInfo.retrying"),
+        callFail: t("exitInfo.callFail"),
 
-        trackingNumber: t("exitForm.trackingNumber"),
-        receiverName: t("exitForm.receiverName"),
-        receiverPhone: t("exitForm.receiverPhone"),
-        receiverAddress: t("exitForm.receiverAddress"),
-        cargoDesc: t("exitForm.cargoDesc"),
-        cargoQty: t("exitForm.cargoQty"),
-        cargoWeight: t("exitForm.cargoWeight"),
-        specialMarks: t("exitForm.specialMarks"),
+        exitPermitBadge: t("exitInfo.exitPermitBadge"),
+        exitPendingBadge: t("exitInfo.exitPendingBadge"),
+        exitPermitTitle: t("exitInfo.exitPermitTitle"),
+        exitPendingTitle: t("exitInfo.exitPendingTitle"),
+        exitPermitDesc: t("exitInfo.exitPermitDesc"),
+        exitPendingDesc: t("exitInfo.exitPendingDesc"),
+
+        trackingNumber: t("exitInfo.trackingNumber"),
+        receiverName: t("exitInfo.receiverName"),
+        receiverPhone: t("exitInfo.receiverPhone"),
+        receiverAddress: t("exitInfo.receiverAddress"),
+        cargoDesc: t("exitInfo.cargoDesc"),
+        cargoQty: t("exitInfo.cargoQty"),
+        cargoWeight: t("exitInfo.cargoWeight"),
+        specialMarks: t("exitInfo.specialMarks"),
       };
     
     // ✅ NEW: admin_invite

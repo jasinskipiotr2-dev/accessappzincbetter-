@@ -82,6 +82,155 @@ function genDemoExitFormBySchema(role) {
 }
 
 /**
+ * ✅ demo entry blocks（給 entry_info 顯示用）
+ * 未來 admin 編輯頁也可沿用同樣結構：
+ * - text   : title + contents[]
+ * - images : title + items[]
+ * - files  : title + items[]
+ */
+function genDemoEntryBlocks(role) {
+  if (role === "logistics") {
+    return [
+      {
+        type: "text",
+        title: "入場說明 / Entry Instruction",
+        contents: [
+          "請由物流車道入口進場，向警衛出示本頁核准畫面。",
+          "Please enter through the logistics gate and show this approval page to the guard.",
+          "如有貨單，請先備妥以利查驗。"
+        ]
+      },
+      {
+        type: "text",
+        title: "裝卸提醒 / Loading Reminder",
+        contents: [
+          "請依現場人員指示停靠指定月台。",
+          "裝貨或卸貨期間請勿離開車輛太久，並保持通訊順暢。"
+        ]
+      },
+      {
+        type: "images",
+        title: "路線圖 / Route Map",
+        items: [
+          {
+            url: "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map",
+            name: "Logistics Entry Map",
+            desc: "示意用路線圖"
+          },
+          {
+            url: "https://dummyimage.com/1200x720/f1f8e9/33691e&text=Loading+Dock+Guide",
+            name: "Loading Dock Guide",
+            desc: "示意用月台圖"
+          }
+        ]
+      },
+      {
+        type: "files",
+        title: "隨附文件 / Documents",
+        items: [
+          {
+            url: "https://example.com/demo/logistics-entry-sop.pdf",
+            name: "Logistics Entry SOP.pdf",
+            desc: "進場前可先閱讀作業說明"
+          },
+          {
+            url: "https://example.com/demo/loading-safety-notice.pdf",
+            name: "Loading Safety Notice.pdf",
+            desc: "裝卸貨安全提醒"
+          }
+        ]
+      }
+    ];
+  }
+
+  if (role === "supplier") {
+    return [
+      {
+        type: "text",
+        title: "入場說明 / Entry Instruction",
+        contents: [
+          "請由供應商入口進場，並向警衛說明來訪單位與受訪人。",
+          "Please use the supplier entrance and inform the guard of your host.",
+          "如攜帶樣品或零件，請於櫃台完成登記。"
+        ]
+      },
+      {
+        type: "text",
+        title: "報到提醒 / Check-in Reminder",
+        contents: [
+          "完成入場後，請前往倉庫接待點或依邀請人指示移動。",
+          "若需等候，請勿阻塞車道或裝卸區域。"
+        ]
+      },
+      {
+        type: "images",
+        title: "位置示意 / Location Guide",
+        items: [
+          {
+            url: "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide",
+            name: "Supplier Entrance Guide",
+            desc: "供應商入口示意"
+          }
+        ]
+      },
+      {
+        type: "files",
+        title: "隨附文件 / Documents",
+        items: [
+          {
+            url: "https://example.com/demo/supplier-arrival-guide.pdf",
+            name: "Supplier Arrival Guide.pdf",
+            desc: "供應商進場說明"
+          }
+        ]
+      }
+    ];
+  }
+
+  return [
+    {
+      type: "text",
+      title: "入場說明 / Entry Instruction",
+      contents: [
+        "請由訪客入口進場，出示本頁核准畫面並完成報到。",
+        "Please enter through the visitor gate and show this approval page at check-in.",
+        "若攜帶筆電或設備，請依現場規定登記。"
+      ]
+    },
+    {
+      type: "text",
+      title: "來訪提醒 / Visitor Reminder",
+      contents: [
+        "請等候受訪人或由接待人員帶領進入。",
+        "未經允許請勿進入管制區域。"
+      ]
+    },
+    {
+      type: "images",
+      title: "訪客動線 / Visitor Route",
+      items: [
+        {
+          url: "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map",
+          name: "Visitor Route Map",
+          desc: "訪客路線示意"
+        }
+      ]
+    },
+    {
+      type: "files",
+      title: "隨附文件 / Documents",
+      items: [
+        {
+          url: "https://example.com/demo/visitor-guide.pdf",
+          name: "Visitor Guide.pdf",
+          desc: "訪客入場指引"
+        }
+      ]
+    }
+  ];
+}
+
+/**
  * ✅ 一次性 demo seed：建立 demo events
  */
 function ensureDemoEvents(db) {
@@ -340,6 +489,8 @@ function ensureDemoEvents(db) {
       db.safety_agreements.unshift(saA);
 
       const npA = deriveNamePlate(role, formApproved);
+      const entryBlocks = genDemoEntryBlocks(role);
+
       const evApproved = {
         _id: genId("ev"),
         created_at: baseTs - 1000 * 60 * 2,
@@ -352,7 +503,24 @@ function ensureDemoEvents(db) {
         personName: npA.name,
         plateNumber: npA.plate,
         summary: String(formApproved.visitPurpose || formApproved.cargoInfo || "").slice(0, 40),
-        reviewed_by: reviewer
+        reviewed_by: reviewer,
+
+        // ✅ 給 entry_info 的可編輯進場說明範例
+        entry_blocks: entryBlocks,
+
+        // ✅ 保留舊欄位，讓舊頁面或 fallback 仍可運作
+        entry_gate: role === "logistics" ? "Gate A / Logistics Lane" : role === "supplier" ? "Gate B / Supplier Entry" : "Gate C / Visitor Entry",
+        entry_note: role === "logistics"
+          ? "Show approval page to the guard and proceed to the assigned loading dock."
+          : role === "supplier"
+          ? "Check in at supplier reception and wait for your host."
+          : "Check in at visitor reception and wait for the invited contact.",
+        entry_map_url:
+          role === "logistics"
+            ? "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"
+            : role === "supplier"
+            ? "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide"
+            : "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map"
       };
       db.events.unshift(evApproved);
 
@@ -397,7 +565,24 @@ function ensureDemoEvents(db) {
         exitFormId: exitFormId || undefined,
         personName: npA.name,
         plateNumber: npA.plate,
-        summary: "Exit submitted (demo)"
+        summary: "Exit submitted (demo)",
+
+        // ✅ exit_pending 也沿用同一份進場資訊，方便頁面測試
+        entry_blocks: entryBlocks,
+
+        // ✅ 保留舊欄位，讓舊頁面或 fallback 仍可運作
+        entry_gate: role === "logistics" ? "Gate A / Logistics Lane" : role === "supplier" ? "Gate B / Supplier Entry" : "Gate C / Visitor Entry",
+        entry_note: role === "logistics"
+          ? "Show approval page to the guard and proceed to the assigned loading dock."
+          : role === "supplier"
+          ? "Check in at supplier reception and wait for your host."
+          : "Check in at visitor reception and wait for the invited contact.",
+        entry_map_url:
+          role === "logistics"
+            ? "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"
+            : role === "supplier"
+            ? "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide"
+            : "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map"
       };
       db.events.unshift(evExitPending);
 

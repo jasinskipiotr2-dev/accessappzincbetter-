@@ -3,14 +3,34 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
 function fmtTime(ts) {
   const d = new Date(ts);
   const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
+  const m = pad2(d.getMonth() + 1);
+  const day = pad2(d.getDate());
+  const hh = pad2(d.getHours());
+  const mm = pad2(d.getMinutes());
   return `${y}-${m}-${day} ${hh}:${mm}`;
+}
+
+function fmtLiveClock(ts) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = pad2(d.getMonth() + 1);
+  const day = pad2(d.getDate());
+  const hh = pad2(d.getHours());
+  const mm = pad2(d.getMinutes());
+  const ss = pad2(d.getSeconds());
+
+  return {
+    dateText: `${y}-${m}-${day}`,
+    timeText: `${hh}:${mm}:${ss}`,
+    subText: "Live time refreshes every second"
+  };
 }
 
 function statusMeta(status, i18n) {
@@ -45,6 +65,117 @@ function computeApplyExitBtnFontSize(i18n) {
   );
 }
 
+function safeStr(x) {
+  return String(x || "").trim();
+}
+
+function safeArr(x) {
+  return Array.isArray(x) ? x : [];
+}
+
+function normalizeContents(contents) {
+  if (Array.isArray(contents)) {
+    return contents.map((x) => safeStr(x)).filter(Boolean);
+  }
+  const s = safeStr(contents);
+  return s ? [s] : [];
+}
+
+function normalizeImageItems(items) {
+  return safeArr(items)
+    .map((it) => {
+      if (typeof it === "string") return { url: safeStr(it) };
+      return {
+        url: safeStr(it && it.url),
+        name: safeStr(it && it.name),
+        desc: safeStr(it && it.desc)
+      };
+    })
+    .filter((it) => it.url);
+}
+
+function normalizeFileItems(items) {
+  return safeArr(items)
+    .map((it) => {
+      if (typeof it === "string") return { url: safeStr(it), name: safeStr(it) };
+      return {
+        url: safeStr(it && it.url),
+        name: safeStr(it && it.name),
+        desc: safeStr(it && it.desc)
+      };
+    })
+    .filter((it) => it.url);
+}
+
+function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
+  const src = safeArr(rawBlocks);
+  const out = [];
+
+  src.forEach((b) => {
+    const type = safeStr(b && b.type).toLowerCase();
+    const title = safeStr(b && b.title);
+
+    if (type === "text") {
+      const contents = normalizeContents(b && b.contents);
+      if (title || contents.length) out.push({ type: "text", title, contents });
+      return;
+    }
+
+    if (type === "images" || type === "image") {
+      const items = normalizeImageItems((b && b.items) || (b && b.images));
+      if (title || items.length) out.push({ type: "images", title, items });
+      return;
+    }
+
+    if (type === "files" || type === "file") {
+      const items = normalizeFileItems((b && b.items) || (b && b.files));
+      if (title || items.length) out.push({ type: "files", title, items });
+    }
+  });
+
+  return out.length ? out : fallbackBlocks;
+}
+
+function buildFallbackBlocks(ev, i18n) {
+  const blocks = [];
+
+  if (safeStr(ev.entryGateText)) {
+    blocks.push({
+      type: "text",
+      title: i18n.gateTitle || "Entry Gate",
+      contents: [ev.entryGateText]
+    });
+  }
+
+  if (safeStr(ev.entryNoteText)) {
+    blocks.push({
+      type: "text",
+      title: i18n.noteTitle || "Notes",
+      contents: [ev.entryNoteText]
+    });
+  }
+
+  if (safeStr(ev.entryMapUrl)) {
+    blocks.push({
+      type: "images",
+      title: i18n.mapTitle || "Map",
+      items: [{ url: ev.entryMapUrl, name: i18n.mapTitle || "Map" }]
+    });
+  }
+
+  if (!blocks.length) {
+    blocks.push({
+      type: "text",
+      title: i18n.entryGuideTitle || "Entry Guide",
+      contents: [
+        i18n.noteFallback || "Please follow on-site instructions and show this page at the gate."
+      ]
+    });
+  }
+
+  return blocks;
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -56,18 +187,26 @@ Page({
 
     loading: false,
     event: null,
+    entryBlocks: [],
 
     canApplyExit: false,
     showExitPendingHint: false,
 
-    applyExitBtnFontSize: 46
+    applyExitBtnFontSize: 46,
+
+    clockDateText: "",
+    clockTimeText: "",
+    clockSubText: "Live time refreshes every second"
   },
+
+  _clockTimer: null,
 
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+
     this.setData({
       role,
       eventId,
@@ -75,17 +214,30 @@ Page({
       eventsI18n,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
+
+    this.updateClock();
   },
 
   onShow() {
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+
     this.setData({
       i18n,
       eventsI18n,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
+
+    this.startClock();
     this.loadEvent();
+  },
+
+  onHide() {
+    this.stopClock();
+  },
+
+  onUnload() {
+    this.stopClock();
   },
 
   onPageScroll(e) {
@@ -100,20 +252,54 @@ Page({
   onLangChange() {
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+
     this.setData({
       i18n,
       eventsI18n,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
+
+    this.updateClock();
     this.loadEvent();
   },
 
   onLogout() {},
 
+  startClock() {
+    this.stopClock();
+    this.updateClock();
+    this._clockTimer = setInterval(() => {
+      this.updateClock();
+    }, 1000);
+  },
+
+  stopClock() {
+    if (this._clockTimer) {
+      clearInterval(this._clockTimer);
+      this._clockTimer = null;
+    }
+  },
+
+  updateClock() {
+    const lang = wx.getStorageSync("lang") || "eng";
+    const i18n = this.data.i18n || {};
+    const live = fmtLiveClock(Date.now());
+
+    let subText = i18n.liveClockHint || "Live time refreshes every second";
+    if (lang === "chs") subText = i18n.liveClockHint || "当前时间每秒实时更新";
+    else if (lang === "cht") subText = i18n.liveClockHint || "目前時間每秒即時更新";
+
+    this.setData({
+      clockDateText: live.dateText,
+      clockTimeText: live.timeText,
+      clockSubText: subText
+    });
+  },
+
   async loadEvent() {
     const { role, eventId } = this.data;
     if (!eventId) {
-      this.setData({ event: null });
+      this.setData({ event: null, entryBlocks: [] });
       return;
     }
 
@@ -121,8 +307,14 @@ Page({
     try {
       const res = await callFunction({ name: "eventGet", data: { role, eventId } });
       const ev = res && res.event;
+
       if (!ev) {
-        this.setData({ event: null, canApplyExit: false, showExitPendingHint: false });
+        this.setData({
+          event: null,
+          entryBlocks: [],
+          canApplyExit: false,
+          showExitPendingHint: false
+        });
         return;
       }
 
@@ -145,25 +337,51 @@ Page({
         status: st,
         statusText: meta.text,
         statusClass: meta.class,
+        isApproved: (st === "entry_approved"),
         createdAtText: fmtTime(ev.created_at || Date.now()),
 
-        entryGateText: String(gateText || "").trim(),
-        entryNoteText: String(noteText || "").trim(),
-        entryMapUrl: String(ev.entry_map_url || "").trim()
+        entryGateText: safeStr(gateText),
+        entryNoteText: safeStr(noteText),
+        entryMapUrl: safeStr(ev.entry_map_url)
       };
+
+      const fallbackBlocks = buildFallbackBlocks(mapped, this.data.i18n);
+      const entryBlocks = normalizeEntryBlocks(ev.entry_blocks, fallbackBlocks);
 
       this.setData({
         event: mapped,
+        entryBlocks,
         canApplyExit: (st === "entry_approved"),
         showExitPendingHint: (st === "exit_pending")
       });
 
     } catch (e) {
       wx.showToast({ title: e.message || "Load failed", icon: "none" });
-      this.setData({ event: null, canApplyExit: false, showExitPendingHint: false });
+      this.setData({
+        event: null,
+        entryBlocks: [],
+        canApplyExit: false,
+        showExitPendingHint: false
+      });
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  onTapFile(e) {
+    const url = safeStr(e.currentTarget.dataset.url);
+    if (!url) return;
+
+    wx.setClipboardData({
+      data: url,
+      success: () => {
+        const i18n = this.data.i18n || {};
+        wx.showToast({
+          title: i18n.fileLinkCopied || "Link copied",
+          icon: "none"
+        });
+      }
+    });
   },
 
   goOffboarding() {

@@ -21,28 +21,98 @@
     </view>
 
     <view wx:else>
-      <!-- Status -->
-      <view class="ei-status-row">
-        <text class="ei-status {{event.statusClass}}">{{event.statusText}}</text>
-        <text class="ei-time">{{event.createdAtText}}</text>
+      <!-- Approval Hero -->
+      <view class="ei-hero">
+        <view class="ei-hero-badge-wrap">
+          <view class="ei-hero-badge {{event.statusClass}}">
+            <text class="ei-hero-badge-mark">✓</text>
+            <text class="ei-hero-badge-text">
+              {{event.isApproved ? (i18n.approvedHeroText || 'APPROVED') : event.statusText}}
+            </text>
+          </view>
+        </view>
+
+        <text class="ei-hero-title">
+          {{event.isApproved ? (i18n.approvedTitle || 'Entry Approved') : event.statusText}}
+        </text>
+
+        <text class="ei-hero-sub">
+          {{event.isApproved
+            ? (i18n.approvedDesc || 'Please show this page at the gate. The live time below updates every second.')
+            : (i18n.approvedPendingDesc || 'Please follow the latest status shown on this page.')}}
+        </text>
+
+        <view class="ei-live-clock">
+          <text class="ei-live-clock-date">{{clockDateText}}</text>
+          <text class="ei-live-clock-time">{{clockTimeText}}</text>
+          <text class="ei-live-clock-sub">{{clockSubText}}</text>
+        </view>
+
+        <view class="ei-hero-meta">
+          <view class="ei-hero-meta-item">
+            <text class="ei-hero-meta-label">{{i18n.statusLabel || 'Status'}}</text>
+            <text class="ei-hero-meta-value">{{event.statusText}}</text>
+          </view>
+
+          <view class="ei-hero-meta-item">
+            <text class="ei-hero-meta-label">{{i18n.approvalTimeLabel || 'Submitted'}}</text>
+            <text class="ei-hero-meta-value">{{event.createdAtText}}</text>
+          </view>
+        </view>
+
+        <view class="ei-scroll-hint">
+          <text class="ei-scroll-hint-text">{{i18n.scrollForEntryInfo || 'Scroll down for entry instructions'}}</text>
+        </view>
       </view>
 
-      <!-- Gate -->
-      <view class="ei-card">
-        <text class="ei-card-title">{{i18n.gateTitle}}</text>
-        <text class="ei-card-desc">{{event.entryGateText || i18n.gateFallback}}</text>
-      </view>
+      <!-- Entry Blocks -->
+      <view class="ei-section">
+        <text class="ei-section-title">{{i18n.entryGuideTitle || 'Entry Guide'}}</text>
 
-      <!-- Map -->
-      <view class="ei-card" wx:if="{{event.entryMapUrl}}">
-        <text class="ei-card-title">{{i18n.mapTitle}}</text>
-        <image class="ei-map" src="{{event.entryMapUrl}}" mode="widthFix" />
-      </view>
+        <block wx:for="{{entryBlocks}}" wx:key="__idx">
+          <!-- Text Block -->
+          <view wx:if="{{item.type === 'text'}}" class="ei-card">
+            <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
 
-      <!-- Notes -->
-      <view class="ei-card">
-        <text class="ei-card-title">{{i18n.noteTitle}}</text>
-        <text class="ei-card-desc">{{event.entryNoteText || i18n.noteFallback}}</text>
+            <block wx:for="{{item.contents}}" wx:key="__idx">
+              <text class="ei-card-desc ei-card-paragraph">{{item}}</text>
+            </block>
+          </view>
+
+          <!-- Image Block -->
+          <view wx:elif="{{item.type === 'images'}}" class="ei-card">
+            <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
+
+            <view class="ei-image-list">
+              <image
+                wx:for="{{item.items}}"
+                wx:key="url"
+                class="ei-image-item"
+                src="{{item.url}}"
+                mode="widthFix"
+              />
+            </view>
+          </view>
+
+          <!-- File Block -->
+          <view wx:elif="{{item.type === 'files'}}" class="ei-card">
+            <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
+
+            <view
+              wx:for="{{item.items}}"
+              wx:key="url"
+              class="ei-file-item"
+              data-url="{{item.url}}"
+              bindtap="onTapFile"
+            >
+              <view class="ei-file-icon">📄</view>
+              <view class="ei-file-main">
+                <text class="ei-file-name">{{item.name || item.url}}</text>
+                <text wx:if="{{item.desc}}" class="ei-file-desc">{{item.desc}}</text>
+              </view>
+            </view>
+          </view>
+        </block>
       </view>
 
       <!-- Actions -->

@@ -384,13 +384,28 @@ module.exports = {
     loading: "Loading...",
     notFoundTitle: "Not found",
     notFoundDesc: "This event does not exist or you have no access.",
+
     gateTitle: "Assigned gate",
     gateFallback: "To be announced by admin.",
     mapTitle: "Map",
     noteTitle: "Notes",
     noteFallback: "No additional notes.",
+
     applyExit: "Request exit",
-    exitPendingHint: "Exit request submitted. Waiting for review."
+    exitPendingHint: "Exit request submitted. Waiting for review.",
+
+    approvedHeroText: "APPROVED",
+    approvedTitle: "Entry Approved",
+    approvedDesc: "Please show this page at the gate. The live time below updates every second.",
+    approvedPendingDesc: "Please follow the latest status shown on this page.",
+
+    statusLabel: "Status",
+    approvalTimeLabel: "Submitted",
+    scrollForEntryInfo: "Scroll down for entry instructions",
+    entryGuideTitle: "Entry Guide",
+
+    liveClockHint: "Live time refreshes every second",
+    fileLinkCopied: "Link copied"
   },
   
   offboarding: {
@@ -508,29 +523,38 @@ module.exports = {
     topBarTitle: "Exit information",
     loading: "Loading...",
     loadFail: "Load failed.",
-  
+
     summaryTitle: "Summary",
     eventId: "Event ID",
     entryApprovedAt: "Entry approved at",
     exitApprovedAt: "Exit approved at",
     visitReasonLabel: "Visit details",
     adminRecord: "Admin record",
-  
+
     exitFormTitle: "Exit form",
     exitFormLoading: "Loading exit form...",
     waybillNo: "Waybill No",
     cargoOutInfo: "Cargo out info",
-  
+
     waybillTitle: "Waybill",
     downloadPdf: "Download PDF",
-  
+
     exportTitle: "Export",
     exportPdf: "Download PDF",
     pdfNotReadyHint: "PDF is not ready yet.",
-  
+
     openFail: "Open failed",
     demoPdfTodo: "PDF download (todo)",
     generating: "Generating...",
+    retrying: "Retrying...",
+    callFail: "Call failed",
+
+    exitPermitBadge: "EXIT PERMIT",
+    exitPendingBadge: "EXIT STATUS",
+    exitPermitTitle: "Exit Approved",
+    exitPendingTitle: "Exit Under Review",
+    exitPermitDesc: "You may leave the site according to on-site instructions.",
+    exitPendingDesc: "Please wait for approval before leaving the site.",
 
     trackingNumber: "Tracking No.",
     receiverName: "Receiver Name",

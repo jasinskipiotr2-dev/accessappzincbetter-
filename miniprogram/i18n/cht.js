@@ -383,13 +383,28 @@ module.exports = {
     loading: "載入中…",
     notFoundTitle: "找不到",
     notFoundDesc: "此事件不存在或你沒有權限查看。",
+
     gateTitle: "指定門禁",
     gateFallback: "管理員尚未發布。",
     mapTitle: "地圖",
     noteTitle: "說明",
     noteFallback: "暫無說明。",
+
     applyExit: "申請出廠",
-    exitPendingHint: "已提交出廠申請，等待審核。"
+    exitPendingHint: "已提交出廠申請，等待審核。",
+
+    approvedHeroText: "已核准",
+    approvedTitle: "入廠已核准",
+    approvedDesc: "請在門口出示此頁面，下方時間會每秒即時更新。",
+    approvedPendingDesc: "請以此頁面顯示的最新狀態為準。",
+
+    statusLabel: "狀態",
+    approvalTimeLabel: "提交時間",
+    scrollForEntryInfo: "向下滑動查看入廠指引",
+    entryGuideTitle: "入廠指引",
+
+    liveClockHint: "目前時間每秒即時更新",
+    fileLinkCopied: "連結已複製"
   },
 
   offboarding: {
@@ -503,29 +518,38 @@ module.exports = {
     topBarTitle: "出廠資訊",
     loading: "載入中…",
     loadFail: "載入失敗。",
-  
+
     summaryTitle: "摘要",
     eventId: "事件編號",
     entryApprovedAt: "入廠核准時間",
     exitApprovedAt: "出廠核准時間",
     visitReasonLabel: "訪問事由",
     adminRecord: "管理員紀錄",
-  
+
     exitFormTitle: "出廠表單",
     exitFormLoading: "正在載入出廠表單…",
     waybillNo: "物流單號",
     cargoOutInfo: "出廠貨物資訊",
-  
+
     waybillTitle: "貨運單",
     downloadPdf: "下載 PDF",
-  
+
     exportTitle: "匯出",
     exportPdf: "下載 PDF",
     pdfNotReadyHint: "PDF 尚未產生。",
-  
+
     openFail: "開啟失敗",
     demoPdfTodo: "PDF 下載（待完成）",
     generating: "產生中…",
+    retrying: "重試中…",
+    callFail: "撥號失敗",
+
+    exitPermitBadge: "出廠許可",
+    exitPendingBadge: "出廠狀態",
+    exitPermitTitle: "出廠已核准",
+    exitPendingTitle: "出廠審核中",
+    exitPermitDesc: "你可以依現場指示離場。",
+    exitPendingDesc: "請先等待核准後再離場。",
 
     trackingNumber: "物流單號",
     receiverName: "收件人姓名",

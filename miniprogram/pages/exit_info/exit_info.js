@@ -184,7 +184,10 @@ Page({
       cargoWeight: "-",
       specialMarks: "-",
       cargoOutInfo: "-"
-    },    
+    },
+
+    // ✅ top permit state
+    isExitApproved: false,
 
     // ✅ show waybill button when exit_approved
     showWaybill: false,
@@ -246,6 +249,7 @@ Page({
       keyInfoText: "-",
       adminRecordText: "-",
 
+      isExitApproved: false,
       showWaybill: false,
       openingWaybill: false,
 
@@ -290,6 +294,7 @@ Page({
         exitApprovedAtText: fmtTime(exitApprovedAt),
         keyInfoText,
         adminRecordText,
+        isExitApproved,
         showWaybill: (role === "logistics" && isExitApproved),
         pdfReady,
         pdfRef

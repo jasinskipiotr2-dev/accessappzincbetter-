@@ -378,61 +378,33 @@ module.exports = {
     badgeWhite: "白名单"
   },
 
-  exitInfo: {
-    topBarTitle: "出厂信息",
-    loading: "加载中…",
-    loadFail: "加载失败。",
-  
-    summaryTitle: "摘要",
-    eventId: "事件编号",
-  
-    entryApprovedAt: "入厂核准时间",
-    exitApprovedAt: "出厂核准时间",
-  
-    // ✅ unified label
-    visitReasonLabel: "访问事由",
-  
-    // ✅ admin note title
-    adminRecord: "管理员记录",
-  
-    // Logistics exit form
-    exitFormTitle: "出厂表单",
-    exitFormLoading: "正在加载出厂表单…",
-    waybillNo: "物流单号",
-    cargoOutInfo: "出厂货物信息",
-    attachments: "附件",
-    noAttachments: "暂无附件",
-  
-    // PDF
-    exportTitle: "导出",
-    exportPdf: "下载 PDF",
-    pdfNotReadyHint: "PDF 尚未生成。",
-  
-    // misc
-    openFail: "打开失败",
-    demoNoPreview: "演示文件无法预览",
-    notSupportedPreview: "不支持预览",
-    demoPdfTodo: "PDF 下载（待完成）",
-  
-    // legacy / compatibility (optional)
-    status: "状态",
-    statusExitApproved: "出厂核准",
-    notExitApproved: "该事件尚未出厂核准。",
-    updatedAt: "更新时间"
-  },
-
   entryInfo: {
     topBarTitle: "入场信息",
     loading: "加载中…",
     notFoundTitle: "未找到",
     notFoundDesc: "该事件不存在或无权限查看。",
+
     gateTitle: "指定门禁",
     gateFallback: "管理员尚未发布。",
     mapTitle: "地图",
     noteTitle: "说明",
     noteFallback: "暂无说明。",
+
     applyExit: "申请出厂",
-    exitPendingHint: "已提交出厂申请，等待审核。"
+    exitPendingHint: "已提交出厂申请，等待审核。",
+
+    approvedHeroText: "已核准",
+    approvedTitle: "入场已核准",
+    approvedDesc: "请在门口出示此页面，下方时间会每秒实时更新。",
+    approvedPendingDesc: "请以此页面显示的最新状态为准。",
+
+    statusLabel: "状态",
+    approvalTimeLabel: "提交时间",
+    scrollForEntryInfo: "向下滑动查看入场指引",
+    entryGuideTitle: "入场指引",
+
+    liveClockHint: "当前时间每秒实时更新",
+    fileLinkCopied: "链接已复制"
   },
 
   offboarding: {
@@ -546,29 +518,38 @@ module.exports = {
     topBarTitle: "出厂信息",
     loading: "加载中…",
     loadFail: "加载失败。",
-  
+
     summaryTitle: "摘要",
     eventId: "事件编号",
     entryApprovedAt: "入厂核准时间",
     exitApprovedAt: "出厂核准时间",
     visitReasonLabel: "访问事由",
     adminRecord: "管理员记录",
-  
+
     exitFormTitle: "出厂表单",
     exitFormLoading: "正在加载出厂表单…",
     waybillNo: "物流单号",
     cargoOutInfo: "出厂货物信息",
-  
+
     waybillTitle: "货运单",
     downloadPdf: "下载 PDF",
-  
+
     exportTitle: "导出",
     exportPdf: "下载 PDF",
     pdfNotReadyHint: "PDF 尚未生成。",
-  
+
     openFail: "打开失败",
     demoPdfTodo: "PDF 下载（待完成）",
     generating: "生成中…",
+    retrying: "重试中…",
+    callFail: "拨号失败",
+
+    exitPermitBadge: "出厂许可",
+    exitPendingBadge: "出厂状态",
+    exitPermitTitle: "出厂已核准",
+    exitPendingTitle: "出厂审核中",
+    exitPermitDesc: "你可以依现场指示离场。",
+    exitPendingDesc: "请先等待核准后再离场。",
 
     trackingNumber: "物流单号",
     receiverName: "收件人姓名",

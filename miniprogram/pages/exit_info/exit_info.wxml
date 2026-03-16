@@ -1,3 +1,4 @@
+<!-- miniprogram/pages/exit_info/exit_info.wxml -->
 <view class="xi-page">
   <top-bar
     id="topbar"
@@ -17,6 +18,43 @@
     <view wx:elif="{{loadFail}}" class="xi-tip xi-fail">{{i18n.loadFail}}</view>
 
     <view wx:else>
+      <!-- Exit Permit Banner -->
+      <view class="xi-permit {{isExitApproved ? 'ok' : 'pending'}}">
+        <view class="xi-permit-main">
+          <view class="xi-permit-icon-wrap">
+            <view class="xi-permit-icon">{{isExitApproved ? '✓' : '…'}}</view>
+          </view>
+
+          <view class="xi-permit-body">
+            <text class="xi-permit-badge">
+              {{isExitApproved ? (i18n.exitPermitBadge || 'EXIT PERMIT') : (i18n.exitPendingBadge || 'EXIT STATUS')}}
+            </text>
+
+            <text class="xi-permit-title">
+              {{isExitApproved ? (i18n.exitPermitTitle || 'Exit Approved') : (i18n.exitPendingTitle || 'Exit Under Review')}}
+            </text>
+
+            <text class="xi-permit-desc">
+              {{isExitApproved
+                ? (i18n.exitPermitDesc || 'You may leave the site according to on-site instructions.')
+                : (i18n.exitPendingDesc || 'Please wait for approval before leaving the site.')}}
+            </text>
+          </view>
+        </view>
+
+        <view class="xi-permit-meta">
+          <view class="xi-permit-meta-item">
+            <text class="xi-permit-meta-label">{{i18n.entryApprovedAt}}</text>
+            <text class="xi-permit-meta-value">{{entryApprovedAtText}}</text>
+          </view>
+
+          <view class="xi-permit-meta-item">
+            <text class="xi-permit-meta-label">{{i18n.exitApprovedAt}}</text>
+            <text class="xi-permit-meta-value">{{exitApprovedAtText}}</text>
+          </view>
+        </view>
+      </view>
+
       <!-- Summary -->
       <view class="xi-card">
         <view class="xi-card-title">{{i18n.summaryTitle}}</view>
@@ -24,16 +62,6 @@
         <view class="xi-row">
           <text class="xi-label">{{i18n.eventId}}</text>
           <text class="xi-value">{{eventId}}</text>
-        </view>
-
-        <view class="xi-row">
-          <text class="xi-label">{{i18n.entryApprovedAt}}</text>
-          <text class="xi-value">{{entryApprovedAtText}}</text>
-        </view>
-
-        <view class="xi-row">
-          <text class="xi-label">{{i18n.exitApprovedAt}}</text>
-          <text class="xi-value">{{exitApprovedAtText}}</text>
         </view>
 
         <view class="xi-row xi-row-multiline">
