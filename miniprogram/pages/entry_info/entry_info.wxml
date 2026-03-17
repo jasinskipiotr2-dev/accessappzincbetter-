@@ -65,52 +65,41 @@
         </view>
       </view>
 
-      <!-- Entry Blocks -->
-      <view class="ei-section">
+            <!-- Entry Blocks -->
+            <view class="ei-section">
         <text class="ei-section-title">{{i18n.entryGuideTitle || 'Entry Guide'}}</text>
 
-        <block wx:for="{{entryBlocks}}" wx:key="__idx">
-          <!-- Text Block -->
-          <view wx:if="{{item.type === 'text'}}" class="ei-card">
+        <block wx:for="{{entryBlocks}}" wx:key="_id">
+          <view class="ei-card">
             <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
 
-            <block wx:for="{{item.contents}}" wx:key="__idx">
-              <text class="ei-card-desc ei-card-paragraph">{{item}}</text>
-            </block>
-          </view>
+            <block wx:for="{{item.items}}" wx:key="_id">
+              <!-- text item -->
+              <text wx:if="{{item.type === 'text'}}" class="ei-card-desc ei-card-paragraph">
+                {{item.text}}
+              </text>
 
-          <!-- Image Block -->
-          <view wx:elif="{{item.type === 'images'}}" class="ei-card">
-            <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
-
-            <view class="ei-image-list">
+              <!-- image item -->
               <image
-                wx:for="{{item.items}}"
-                wx:key="url"
+                wx:elif="{{item.type === 'image'}}"
                 class="ei-image-item"
                 src="{{item.url}}"
                 mode="widthFix"
               />
-            </view>
-          </view>
 
-          <!-- File Block -->
-          <view wx:elif="{{item.type === 'files'}}" class="ei-card">
-            <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
-
-            <view
-              wx:for="{{item.items}}"
-              wx:key="url"
-              class="ei-file-item"
-              data-url="{{item.url}}"
-              bindtap="onTapFile"
-            >
-              <view class="ei-file-icon">📄</view>
-              <view class="ei-file-main">
-                <text class="ei-file-name">{{item.name || item.url}}</text>
-                <text wx:if="{{item.desc}}" class="ei-file-desc">{{item.desc}}</text>
+              <!-- file item -->
+              <view
+                wx:elif="{{item.type === 'file'}}"
+                class="ei-file-item"
+                data-url="{{item.url}}"
+                bindtap="onTapFile"
+              >
+                <view class="ei-file-icon">📄</view>
+                <view class="ei-file-main">
+                  <text class="ei-file-name">{{item.name || item.url}}</text>
+                </view>
               </view>
-            </view>
+            </block>
           </view>
         </block>
       </view>

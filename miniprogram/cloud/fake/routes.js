@@ -6,6 +6,7 @@ import * as AdminManage from "./handlers/admin_manage";
 import * as AdminInvites from "./handlers/admin_invites";
 import * as Basic from "./handlers/basic";
 import * as Safety from "./handlers/safety";
+import * as EntryGuide from "./handlers/entry_guide";
 import * as EventsUser from "./handlers/events_user";
 import * as Exit from "./handlers/exit";
 import * as Waybill from "./handlers/waybill";
@@ -73,6 +74,12 @@ export const ROUTES = {
 
   // publish
   adminSafetyDocsPublishSet: Safety.adminSafetyDocsPublishSet,
+
+  // ===== Entry guide =====
+  entryGuideGet: EntryGuide.entryGuideGet,
+  adminEntryGuideGet: EntryGuide.adminEntryGuideGet,
+  adminEntryGuideSave: EntryGuide.adminEntryGuideSave,
+  adminEntryGuideResetDemo: EntryGuide.adminEntryGuideResetDemo,
 
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,

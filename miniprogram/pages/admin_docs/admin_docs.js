@@ -38,5 +38,9 @@ Page({
 
   openSafetyRules() {
     wx.navigateTo({ url: "/pages/admin_safety_rules/admin_safety_rules" });
+  },
+
+  openEntryGuide() {
+    wx.navigateTo({ url: "/pages/admin_entry_guide/admin_entry_guide?role=logistics" });
   }
 });

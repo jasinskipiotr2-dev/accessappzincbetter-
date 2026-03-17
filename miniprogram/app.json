@@ -13,6 +13,7 @@
     "pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail",
     "pages/admin_audit_analytics/admin_audit_analytics",
     "pages/admin_audit_analytics_detail/admin_audit_analytics_detail",
+    "pages/admin_entry_guide/admin_entry_guide",
 
     "pages/user_home/user_home",
     "pages/events/events",

@@ -654,7 +654,59 @@ module.exports = {
     topBarTitle: "Docs",
     safetyRulesTitle: "Safety Rules",
     safetyRulesDesc: "Create versions, publish, and manage safety rules for each role.",
-    toastComingSoon: "Coming soon"
+    entryGuideTitle: "Entry Guide",
+    entryGuideDesc: "Manage the blocks shown on the entry information page."
+  },
+
+  adminEntryGuide: {
+    topBarTitle: "Entry Guide",
+    loading: "Loading...",
+    loadFail: "Load failed.",
+
+    roleLabel: "Role",
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+
+    langChecklistTitle: "Language checklist",
+    defaultShort: "Default",
+    statusEdited: "Modified",
+    statusNotEdited: "Not modified",
+    langMoreTitle: "Language settings",
+    setAsDefault: "Set as default",
+
+    blockLabel: "Block",
+    blockTitle: "Block title",
+    blockTitlePh: "Enter block title",
+
+    itemText: "Text",
+    itemImage: "Image",
+    itemFile: "File",
+
+    moveUp: "Up",
+    moveDown: "Down",
+    remove: "Remove",
+
+    addItem: "Add item",
+    uploadImage: "Upload image",
+    uploadFile: "Upload file",
+    reuploadImage: "Re-upload image",
+    reuploadFile: "Re-upload file",
+    fileName: "File name",
+    fileNamePh: "Enter file name",
+    textItemPh: "Enter text content",
+
+    addBlock: "Add block",
+    cancel: "Cancel",
+    save: "Save",
+    reset: "Reset",
+    publish: "Publish",
+    published: "Published",
+    saved: "Saved",
+
+    pickImageFail: "Image upload failed",
+    pickFileFail: "File upload failed",
+    openFileFail: "Open file failed"
   },
 
   adminSafetyRules: {

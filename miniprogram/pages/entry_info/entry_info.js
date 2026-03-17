@@ -136,39 +136,124 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
   return out.length ? out : fallbackBlocks;
 }
 
+function pickLangTextMap(mapObj, lang, defaultLang) {
+  const map = mapObj || {};
+  const want = safeStr(lang) || "eng";
+  const def = safeStr(defaultLang) || "eng";
+
+  return safeStr(
+    map[want] ||
+    map[def] ||
+    map.eng ||
+    map.cht ||
+    map.chs ||
+    ""
+  );
+}
+
+function pickLangArrayMap(mapObj, lang, defaultLang) {
+  const map = mapObj || {};
+  const want = safeStr(lang) || "eng";
+  const def = safeStr(defaultLang) || "eng";
+
+  const arr =
+    map[want] ||
+    map[def] ||
+    map.eng ||
+    map.cht ||
+    map.chs ||
+    [];
+
+  return Array.isArray(arr) ? arr.map((x) => safeStr(x)).filter(Boolean) : [];
+}
+
+function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
+  const g = guide || {};
+  const defaultLang = safeStr(g.defaultLang) || "eng";
+  const blocks = safeArr(g.blocks);
+  const out = [];
+
+  blocks.forEach((b) => {
+    const title = pickLangTextMap(b && b.titleByLang, lang, defaultLang);
+    const items = [];
+
+    safeArr(b && b.items).forEach((it) => {
+      const type = safeStr(it && it.type).toLowerCase();
+
+      if (type === "text") {
+        const text = pickLangTextMap(it && it.textByLang, lang, defaultLang);
+        if (text) items.push({ _id: safeStr(it && it._id), type: "text", text });
+        return;
+      }
+
+      if (type === "image") {
+        const url = safeStr(it && it.url);
+        if (url) items.push({ _id: safeStr(it && it._id), type: "image", url });
+        return;
+      }
+
+      if (type === "file") {
+        const url = safeStr(it && it.url);
+        const name = safeStr(it && it.name);
+        if (url) items.push({ _id: safeStr(it && it._id), type: "file", url, name });
+      }
+    });
+
+    if (title || items.length) {
+      out.push({
+        _id: safeStr(b && b._id),
+        title,
+        items
+      });
+    }
+  });
+
+  return out.length ? out : fallbackBlocks;
+}
+
 function buildFallbackBlocks(ev, i18n) {
   const blocks = [];
 
   if (safeStr(ev.entryGateText)) {
     blocks.push({
-      type: "text",
+      _id: `fb_${Date.now()}_1`,
       title: i18n.gateTitle || "Entry Gate",
-      contents: [ev.entryGateText]
+      items: [
+        { _id: `fbi_${Date.now()}_1`, type: "text", text: ev.entryGateText }
+      ]
     });
   }
 
   if (safeStr(ev.entryNoteText)) {
     blocks.push({
-      type: "text",
+      _id: `fb_${Date.now()}_2`,
       title: i18n.noteTitle || "Notes",
-      contents: [ev.entryNoteText]
+      items: [
+        { _id: `fbi_${Date.now()}_2`, type: "text", text: ev.entryNoteText }
+      ]
     });
   }
 
   if (safeStr(ev.entryMapUrl)) {
     blocks.push({
-      type: "images",
+      _id: `fb_${Date.now()}_3`,
       title: i18n.mapTitle || "Map",
-      items: [{ url: ev.entryMapUrl, name: i18n.mapTitle || "Map" }]
+      items: [
+        { _id: `fbi_${Date.now()}_3`, type: "image", url: ev.entryMapUrl }
+      ]
     });
   }
 
   if (!blocks.length) {
     blocks.push({
-      type: "text",
+      _id: `fb_${Date.now()}_4`,
       title: i18n.entryGuideTitle || "Entry Guide",
-      contents: [
-        i18n.noteFallback || "Please follow on-site instructions and show this page at the gate."
+      items: [
+        {
+          _id: `fbi_${Date.now()}_4`,
+          type: "text",
+          text: i18n.noteFallback || "Please follow on-site instructions and show this page at the gate."
+        }
       ]
     });
   }
@@ -346,7 +431,20 @@ Page({
       };
 
       const fallbackBlocks = buildFallbackBlocks(mapped, this.data.i18n);
-      const entryBlocks = normalizeEntryBlocks(ev.entry_blocks, fallbackBlocks);
+
+      // ✅ 優先讀取 guide；若沒有再 fallback 到 event.entry_blocks / 舊欄位
+      let entryBlocks = [];
+      try {
+        const guideRes = await callFunction({ name: "entryGuideGet", data: { role } });
+        const guide = guideRes && guideRes.guide;
+        if (guide) {
+          entryBlocks = normalizeGuideBlocksForView(guide, lang, fallbackBlocks);
+        } else {
+          entryBlocks = normalizeEntryBlocks(ev.entry_blocks, fallbackBlocks);
+        }
+      } catch (_) {
+        entryBlocks = normalizeEntryBlocks(ev.entry_blocks, fallbackBlocks);
+      }
 
       this.setData({
         event: mapped,
@@ -371,6 +469,31 @@ Page({
   onTapFile(e) {
     const url = safeStr(e.currentTarget.dataset.url);
     if (!url) return;
+
+    if (
+      url.indexOf("http://") === 0 ||
+      url.indexOf("https://") === 0 ||
+      url.indexOf(wx.env.USER_DATA_PATH) === 0 ||
+      url.indexOf("wxfile://") === 0
+    ) {
+      wx.openDocument({
+        filePath: url,
+        showMenu: true,
+        fail: () => {
+          wx.setClipboardData({
+            data: url,
+            success: () => {
+              const i18n = this.data.i18n || {};
+              wx.showToast({
+                title: i18n.fileLinkCopied || "Link copied",
+                icon: "none"
+              });
+            }
+          });
+        }
+      });
+      return;
+    }
 
     wx.setClipboardData({
       data: url,

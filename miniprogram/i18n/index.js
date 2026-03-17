@@ -91,6 +91,7 @@ function buildI18n(namespace) {
     namespace === "admin_visitor_analytics_detail" ? "adminVisitorAnalyticsDetail" :
     namespace === "admin_audit_analytics" ? "adminAuditAnalytics" :
     namespace === "admin_audit_analytics_detail" ? "adminAuditAnalyticsDetail" :
+    namespace === "admin_entry_guide" ? "adminEntryGuide" :
     namespace;
 
   switch (ns) {
@@ -772,11 +773,62 @@ function buildI18n(namespace) {
     case "adminDocs":
       return {
         topBarTitle: t("adminDocs.topBarTitle"),
-
         safetyRulesTitle: t("adminDocs.safetyRulesTitle"),
         safetyRulesDesc: t("adminDocs.safetyRulesDesc"),
+        entryGuideTitle: t("adminDocs.entryGuideTitle"),
+        entryGuideDesc: t("adminDocs.entryGuideDesc")
+      };
 
-        toastComingSoon: t("adminDocs.toastComingSoon")
+    case "adminEntryGuide":
+      return {
+        topBarTitle: t("adminEntryGuide.topBarTitle"),
+        loading: t("adminEntryGuide.loading"),
+        loadFail: t("adminEntryGuide.loadFail"),
+
+        roleLabel: t("adminEntryGuide.roleLabel"),
+        roleLogistics: t("adminEntryGuide.roleLogistics"),
+        roleSupplier: t("adminEntryGuide.roleSupplier"),
+        roleVisitor: t("adminEntryGuide.roleVisitor"),
+
+        langChecklistTitle: t("adminEntryGuide.langChecklistTitle"),
+        defaultShort: t("adminEntryGuide.defaultShort"),
+        statusEdited: t("adminEntryGuide.statusEdited"),
+        statusNotEdited: t("adminEntryGuide.statusNotEdited"),
+        langMoreTitle: t("adminEntryGuide.langMoreTitle"),
+        setAsDefault: t("adminEntryGuide.setAsDefault"),
+
+        blockLabel: t("adminEntryGuide.blockLabel"),
+        blockTitle: t("adminEntryGuide.blockTitle"),
+        blockTitlePh: t("adminEntryGuide.blockTitlePh"),
+
+        itemText: t("adminEntryGuide.itemText"),
+        itemImage: t("adminEntryGuide.itemImage"),
+        itemFile: t("adminEntryGuide.itemFile"),
+
+        moveUp: t("adminEntryGuide.moveUp"),
+        moveDown: t("adminEntryGuide.moveDown"),
+        remove: t("adminEntryGuide.remove"),
+
+        addItem: t("adminEntryGuide.addItem"),
+        uploadImage: t("adminEntryGuide.uploadImage"),
+        uploadFile: t("adminEntryGuide.uploadFile"),
+        reuploadImage: t("adminEntryGuide.reuploadImage"),
+        reuploadFile: t("adminEntryGuide.reuploadFile"),
+        fileName: t("adminEntryGuide.fileName"),
+        fileNamePh: t("adminEntryGuide.fileNamePh"),
+        textItemPh: t("adminEntryGuide.textItemPh"),
+
+        addBlock: t("adminEntryGuide.addBlock"),
+        cancel: t("adminEntryGuide.cancel"),
+        save: t("adminEntryGuide.save"),
+        reset: t("adminEntryGuide.reset"),
+        publish: t("adminEntryGuide.publish"),
+        published: t("adminEntryGuide.published"),
+        saved: t("adminEntryGuide.saved"),
+
+        pickImageFail: t("adminEntryGuide.pickImageFail"),
+        pickFileFail: t("adminEntryGuide.pickFileFail"),
+        openFileFail: t("adminEntryGuide.openFileFail")
       };
 
     case "adminSafetyRules":

@@ -25,6 +25,9 @@ function load() {
     events: [],
     exit_forms: [],
 
+    // ✅ 新增：entry guide（admin 可編輯）
+    entry_guides: [],
+
     // ✅ 新增：seed 記錄，避免 demo 重複建立
     __seed: {},
     // 測試環境openid與wechatid對應表

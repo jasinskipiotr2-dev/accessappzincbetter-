@@ -1,0 +1,313 @@
+<!-- miniprogram/pages/admin_entry_guide/admin_entry_guide.wxml -->
+<view class="aeg-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_docs/admin_docs"
+    bind:langchange="onLangChange"
+    bind:logout="onLogout"
+    bind:layoutchange="onTopbarLayoutChange"
+  />
+
+  <view class="aeg-spacer" style="height: {{topbarHeightPx}}px;"></view>
+
+  <view class="aeg-content">
+    <view wx:if="{{loading}}" class="aeg-tip">{{i18n.loading}}</view>
+    <view wx:elif="{{loadFail}}" class="aeg-tip aeg-fail">{{i18n.loadFail}}</view>
+
+    <view wx:else>
+      <!-- Role -->
+      <view class="aeg-card">
+        <text class="aeg-label">{{i18n.roleLabel}}</text>
+        <view class="aeg-role-row">
+          <button class="aeg-chip {{role==='logistics'?'on':''}}" data-role="logistics" bindtap="setRole">
+            {{i18n.roleLogistics}}
+          </button>
+          <button class="aeg-chip {{role==='supplier'?'on':''}}" data-role="supplier" bindtap="setRole">
+            {{i18n.roleSupplier}}
+          </button>
+          <button class="aeg-chip {{role==='visitor'?'on':''}}" data-role="visitor" bindtap="setRole">
+            {{i18n.roleVisitor}}
+          </button>
+        </view>
+      </view>
+
+      <!-- Language checklist -->
+      <view class="aeg-card">
+        <text class="aeg-label">{{i18n.langChecklistTitle}}</text>
+
+        <view class="aeg-lang-list">
+          <view
+            wx:for="{{langRows}}"
+            wx:key="code"
+            class="aeg-lang-row {{editLang===item.code ? 'active' : ''}}"
+            data-lang="{{item.code}}"
+            bindtap="setEditLang"
+          >
+            <view class="aeg-lang-main">
+              <view class="aeg-lang-title-row">
+                <text class="aeg-lang-name">{{item.label}}</text>
+
+                <view wx:if="{{item.isDefault}}" class="aeg-badge dark">
+                  <text class="aeg-badge-text">{{i18n.defaultShort}}</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="aeg-lang-right">
+              <view wx:if="{{item.isModified}}" class="aeg-badge ok">
+                <text class="aeg-badge-text">{{i18n.statusEdited}}</text>
+              </view>
+
+              <view wx:else class="aeg-badge">
+                <text class="aeg-badge-text">{{i18n.statusNotEdited}}</text>
+              </view>
+
+              <view
+                class="aeg-more-btn"
+                data-lang="{{item.code}}"
+                catchtap="openLangMore"
+              >
+                ···
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Blocks -->
+      <block wx:for="{{blocks}}" wx:key="_id" wx:for-item="block" wx:for-index="blockIndex">
+        <view class="aeg-card">
+          <view class="aeg-row-between">
+            <text class="aeg-block-title">{{i18n.blockLabel}} {{blockIndex + 1}}</text>
+
+            <view class="aeg-inline-actions">
+              <text class="aeg-link" data-index="{{blockIndex}}" bindtap="moveBlockUp">{{i18n.moveUp}}</text>
+              <text class="aeg-link" data-index="{{blockIndex}}" bindtap="moveBlockDown">{{i18n.moveDown}}</text>
+              <text class="aeg-link danger" data-index="{{blockIndex}}" bindtap="removeBlock">{{i18n.remove}}</text>
+            </view>
+          </view>
+
+          <view class="aeg-field">
+            <text class="aeg-label2">{{i18n.blockTitle}} ({{editLangLabel}})</text>
+            <input
+              class="aeg-input"
+              value="{{block.titleByLang[editLang] || ''}}"
+              data-index="{{blockIndex}}"
+              bindinput="onInputBlockTitle"
+              placeholder="{{i18n.blockTitlePh}}"
+            />
+          </view>
+
+          <!-- block items -->
+          <block wx:for="{{block.items}}" wx:key="_id" wx:for-item="subItem" wx:for-index="itemIndex">
+            <view class="aeg-subcard">
+              <view class="aeg-row-between">
+                <text class="aeg-item-type">
+                  {{subItem.type === 'text' ? i18n.itemText : (subItem.type === 'image' ? i18n.itemImage : i18n.itemFile)}}
+                </text>
+
+                <view class="aeg-inline-actions">
+                  <text
+                    class="aeg-link"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="moveItemUp"
+                  >
+                    {{i18n.moveUp}}
+                  </text>
+                  <text
+                    class="aeg-link"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="moveItemDown"
+                  >
+                    {{i18n.moveDown}}
+                  </text>
+                  <text
+                    class="aeg-link danger"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="removeItem"
+                  >
+                    {{i18n.remove}}
+                  </text>
+                </view>
+              </view>
+
+              <!-- text item -->
+              <view wx:if="{{subItem.type === 'text'}}" class="aeg-field">
+                <textarea
+                  class="aeg-textarea"
+                  value="{{subItem.textByLang[editLang] || ''}}"
+                  data-block-index="{{blockIndex}}"
+                  data-item-index="{{itemIndex}}"
+                  bindinput="onInputTextItem"
+                  placeholder="{{i18n.textItemPh}}"
+                />
+              </view>
+
+              <!-- image item -->
+              <view wx:elif="{{subItem.type === 'image'}}">
+                <view wx:if="{{!subItem.url}}" class="aeg-upload-row">
+                  <button
+                    class="aeg-btn-mini"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="pickImageForItem"
+                  >
+                    {{i18n.uploadImage}}
+                  </button>
+                </view>
+
+                <image
+                  wx:if="{{subItem.url}}"
+                  class="aeg-preview-image"
+                  src="{{subItem.url}}"
+                  mode="widthFix"
+                  data-url="{{subItem.url}}"
+                  bindtap="previewDraftImage"
+                />
+
+                <view wx:if="{{subItem.url}}" class="aeg-upload-row aeg-upload-row-after-preview">
+                  <button
+                    class="aeg-btn-mini"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="pickImageForItem"
+                  >
+                    {{i18n.reuploadImage || 'Re-upload image'}}
+                  </button>
+                </view>
+              </view>
+
+              <!-- file item -->
+              <view wx:elif="{{subItem.type === 'file'}}">
+                <view wx:if="{{!subItem.url}}" class="aeg-upload-row">
+                  <button
+                    class="aeg-btn-mini"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="pickFileForItem"
+                  >
+                    {{i18n.uploadFile}}
+                  </button>
+                </view>
+
+                <view class="aeg-field">
+                  <text class="aeg-label2">{{i18n.fileName}}</text>
+                  <input
+                    class="aeg-input"
+                    value="{{subItem.name || ''}}"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindinput="onInputFileName"
+                    placeholder="{{i18n.fileNamePh}}"
+                  />
+                </view>
+
+                <view wx:if="{{subItem.url}}" class="aeg-file-preview">
+                  <text
+                    class="aeg-file-link"
+                    data-url="{{subItem.url}}"
+                    data-name="{{subItem.name}}"
+                    bindtap="openDraftFile"
+                  >
+                    {{subItem.name || subItem.url}}
+                  </text>
+                </view>
+
+                <view wx:if="{{subItem.url}}" class="aeg-upload-row aeg-upload-row-after-preview">
+                  <button
+                    class="aeg-btn-mini"
+                    data-block-index="{{blockIndex}}"
+                    data-item-index="{{itemIndex}}"
+                    bindtap="pickFileForItem"
+                  >
+                    {{i18n.reuploadFile || 'Re-upload file'}}
+                  </button>
+                </view>
+              </view>
+            </view>
+          </block>
+
+          <view class="aeg-block-bottom-row">
+            <button class="aeg-action-btn" data-index="{{blockIndex}}" bindtap="openAddItemMenu">
+              {{i18n.addItem}}
+            </button>
+          </view>
+
+          <view class="aeg-save-row">
+            <button
+              class="aeg-save-btn reset"
+              disabled="{{!block.dirty}}"
+              data-index="{{blockIndex}}"
+              bindtap="cancelBlockEdit"
+            >
+              {{i18n.cancel}}
+            </button>
+
+            <button
+              class="aeg-save-btn green"
+              type="default"
+              disabled="{{!block.dirty}}"
+              data-index="{{blockIndex}}"
+              bindtap="saveBlockEdit"
+            >
+              {{i18n.save}}
+            </button>
+          </view>
+        </view>
+      </block>
+
+      <!-- page bottom actions -->
+      <view class="aeg-page-actions">
+        <button class="aeg-action-btn" bindtap="addBlock">{{i18n.addBlock}}</button>
+      </view>
+
+      <!-- fixed bottom space -->
+      <view class="aeg-bottom-safe-space"></view>
+    </view>
+  </view>
+
+  <!-- fixed bottom bar -->
+  <view class="aeg-fixed-bottom">
+    <view class="aeg-fixed-bottom-inner">
+      <button class="aeg-save-btn reset" disabled="{{!dirty}}" bindtap="resetDraft">{{i18n.reset}}</button>
+      <button class="aeg-save-btn green" type="default" disabled="{{!dirty || publishing}}" loading="{{publishing}}" bindtap="publishGuide">
+        {{i18n.publish}}
+      </button>
+    </view>
+  </view>
+
+  <!-- language more modal -->
+  <view wx:if="{{langMoreOpen}}" class="aeg-mask" bindtap="closeLangMore">
+    <view class="aeg-modal small" catchtap="noop">
+      <view class="aeg-modal-head">
+        <text class="aeg-modal-title">{{i18n.langMoreTitle}}</text>
+      </view>
+
+      <view class="aeg-modal-body">
+        <button class="aeg-sheet-btn" bindtap="setLangMoreAsDefault">{{i18n.setAsDefault}}</button>
+        <button class="aeg-sheet-cancel" bindtap="closeLangMore">{{i18n.cancel}}</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- add item modal -->
+  <view wx:if="{{addItemMenuOpen}}" class="aeg-mask" bindtap="closeAddItemMenu">
+    <view class="aeg-modal small" catchtap="noop">
+      <view class="aeg-modal-head">
+        <text class="aeg-modal-title">{{i18n.addItem}}</text>
+      </view>
+
+      <view class="aeg-modal-body">
+        <button class="aeg-sheet-btn" data-type="text" bindtap="chooseAddItemType">{{i18n.itemText}}</button>
+        <button class="aeg-sheet-btn" data-type="image" bindtap="chooseAddItemType">{{i18n.itemImage}}</button>
+        <button class="aeg-sheet-btn" data-type="file" bindtap="chooseAddItemType">{{i18n.itemFile}}</button>
+        <button class="aeg-sheet-cancel" bindtap="closeAddItemMenu">{{i18n.cancel}}</button>
+      </view>
+    </view>
+  </view>
+</view>

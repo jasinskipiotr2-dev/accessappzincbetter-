@@ -649,7 +649,59 @@ module.exports = {
     topBarTitle: "文档管理",
     safetyRulesTitle: "安全规范",
     safetyRulesDesc: "为不同身份建立版本、发布并管理安全规范内容。",
-    toastComingSoon: "即将上线"
+    entryGuideTitle: "入场指引",
+    entryGuideDesc: "管理 entry_info 页面显示的区块内容。"
+  },
+
+  adminEntryGuide: {
+    topBarTitle: "入场指引",
+    loading: "加载中…",
+    loadFail: "加载失败。",
+
+    roleLabel: "角色",
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+
+    langChecklistTitle: "语言检查列",
+    defaultShort: "默认",
+    statusEdited: "已修改",
+    statusNotEdited: "未修改",
+    langMoreTitle: "语言设置",
+    setAsDefault: "设为默认",
+
+    blockLabel: "区块",
+    blockTitle: "区块标题",
+    blockTitlePh: "请输入区块标题",
+
+    itemText: "文字",
+    itemImage: "图片",
+    itemFile: "文件",
+
+    moveUp: "上移",
+    moveDown: "下移",
+    remove: "删除",
+
+    addItem: "新增项目",
+    uploadImage: "上传图片",
+    uploadFile: "上传文件",
+    reuploadImage: "重新上传图片",
+    reuploadFile: "重新上传文件",
+    fileName: "文件名称",
+    fileNamePh: "请输入文件名称",
+    textItemPh: "请输入文字内容",
+
+    addBlock: "新增区块",
+    cancel: "取消",
+    save: "保存",
+    reset: "重置",
+    publish: "发布",
+    published: "已发布",
+    saved: "已保存",
+
+    pickImageFail: "图片上传失败",
+    pickFileFail: "文件上传失败",
+    openFileFail: "打开文件失败"
   },
 
   adminSafetyRules: {

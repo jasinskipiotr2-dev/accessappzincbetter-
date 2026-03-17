@@ -649,7 +649,59 @@ module.exports = {
     topBarTitle: "文件管理",
     safetyRulesTitle: "安全規範",
     safetyRulesDesc: "針對不同身份建立版本、發布並管理安全規範內容。",
-    toastComingSoon: "即將上線"
+    entryGuideTitle: "入廠指引",
+    entryGuideDesc: "管理 entry_info 頁面顯示的區塊內容。"
+  },
+
+  adminEntryGuide: {
+    topBarTitle: "入場指引",
+    loading: "載入中…",
+    loadFail: "載入失敗。",
+
+    roleLabel: "角色",
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+
+    langChecklistTitle: "語言檢查列",
+    defaultShort: "默認",
+    statusEdited: "已修改",
+    statusNotEdited: "未修改",
+    langMoreTitle: "語言設定",
+    setAsDefault: "設為默認",
+
+    blockLabel: "區塊",
+    blockTitle: "區塊標題",
+    blockTitlePh: "請輸入區塊標題",
+
+    itemText: "文字",
+    itemImage: "圖片",
+    itemFile: "文件",
+
+    moveUp: "上移",
+    moveDown: "下移",
+    remove: "刪除",
+
+    addItem: "新增項目",
+    uploadImage: "上傳圖片",
+    uploadFile: "上傳檔案",
+    reuploadImage: "重新上傳圖片",
+    reuploadFile: "重新上傳檔案",
+    fileName: "檔案名稱",
+    fileNamePh: "請輸入檔案名稱",
+    textItemPh: "請輸入文字內容",
+
+    addBlock: "新增區塊",
+    cancel: "取消",
+    save: "保存",
+    reset: "重置",
+    publish: "發布",
+    published: "已發布",
+    saved: "已保存",
+
+    pickImageFail: "圖片上傳失敗",
+    pickFileFail: "檔案上傳失敗",
+    openFileFail: "開啟檔案失敗"
   },
 
   adminSafetyRules: {

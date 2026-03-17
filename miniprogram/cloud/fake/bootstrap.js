@@ -81,6 +81,199 @@ function genDemoExitFormBySchema(role) {
   return form;
 }
 
+function genDemoEntryGuideBlocks(role) {
+  if (role === "logistics") {
+    return [
+      {
+        _id: genId("egb"),
+        type: "text",
+        titleByLang: {
+          eng: "Entry Instruction",
+          chs: "入场说明",
+          cht: "入廠說明"
+        },
+        contentsByLang: {
+          eng: [
+            "Please enter through the logistics gate.",
+            "Show this approval page to the guard.",
+            "Prepare the waybill in advance if needed."
+          ],
+          chs: [
+            "请由物流入口进场。",
+            "请向警卫出示本核准页面。",
+            "如有货单，请提前准备好以便查验。"
+          ],
+          cht: [
+            "請由物流入口進場。",
+            "請向警衛出示本核准頁面。",
+            "如有貨單，請提前準備好以便查驗。"
+          ]
+        }
+      },
+      {
+        _id: genId("egb"),
+        type: "images",
+        titleByLang: {
+          eng: "Route Map",
+          chs: "路线图",
+          cht: "路線圖"
+        },
+        items: [
+          {
+            _id: genId("egi"),
+            url: "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map",
+            name: "logistics-map.jpg",
+            descByLang: {
+              eng: "Logistics entry route",
+              chs: "物流入场路线",
+              cht: "物流入場路線"
+            }
+          }
+        ]
+      },
+      {
+        _id: genId("egb"),
+        type: "files",
+        titleByLang: {
+          eng: "Documents",
+          chs: "随附文件",
+          cht: "隨附文件"
+        },
+        items: [
+          {
+            _id: genId("egf"),
+            url: "https://example.com/demo/logistics-entry-sop.pdf",
+            name: "Logistics Entry SOP.pdf",
+            descByLang: {
+              eng: "Please review before arrival",
+              chs: "进场前请先阅读",
+              cht: "進場前請先閱讀"
+            }
+          }
+        ]
+      }
+    ];
+  }
+
+  if (role === "supplier") {
+    return [
+      {
+        _id: genId("egb"),
+        type: "text",
+        titleByLang: {
+          eng: "Entry Instruction",
+          chs: "入场说明",
+          cht: "入廠說明"
+        },
+        contentsByLang: {
+          eng: [
+            "Please enter through the supplier gate.",
+            "Inform the guard of your host and company."
+          ],
+          chs: [
+            "请由供应商入口进场。",
+            "请向警卫说明来访单位及受访人。"
+          ],
+          cht: [
+            "請由供應商入口進場。",
+            "請向警衛說明來訪單位及受訪人。"
+          ]
+        }
+      },
+      {
+        _id: genId("egb"),
+        type: "images",
+        titleByLang: {
+          eng: "Location Guide",
+          chs: "位置示意",
+          cht: "位置示意"
+        },
+        items: [
+          {
+            _id: genId("egi"),
+            url: "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide",
+            name: "supplier-map.jpg",
+            descByLang: {
+              eng: "Supplier entrance guide",
+              chs: "供应商入口示意",
+              cht: "供應商入口示意"
+            }
+          }
+        ]
+      }
+    ];
+  }
+
+  return [
+    {
+      _id: genId("egb"),
+      type: "text",
+      titleByLang: {
+        eng: "Entry Instruction",
+        chs: "入场说明",
+        cht: "入廠說明"
+      },
+      contentsByLang: {
+        eng: [
+          "Please enter through the visitor gate.",
+          "Show this approval page and complete check-in."
+        ],
+        chs: [
+          "请由访客入口进场。",
+          "请出示本核准页面并完成报到。"
+        ],
+        cht: [
+          "請由訪客入口進場。",
+          "請出示本核准頁面並完成報到。"
+        ]
+      }
+    },
+    {
+      _id: genId("egb"),
+      type: "files",
+      titleByLang: {
+        eng: "Documents",
+        chs: "随附文件",
+        cht: "隨附文件"
+      },
+      items: [
+        {
+          _id: genId("egf"),
+          url: "https://example.com/demo/visitor-guide.pdf",
+          name: "Visitor Guide.pdf",
+          descByLang: {
+            eng: "Visitor entry guide",
+            chs: "访客入场指引",
+            cht: "訪客入場指引"
+          }
+        }
+      ]
+    }
+  ];
+}
+
+function ensureDemoEntryGuides(db) {
+  db.entry_guides = db.entry_guides || [];
+  db.__seed = db.__seed || {};
+
+  if (db.__seed.demo_entry_guides_v1) return;
+
+  const t = now();
+  ["logistics", "supplier", "visitor"].forEach((role) => {
+    db.entry_guides.push({
+      _id: genId("eg"),
+      role,
+      created_at: t,
+      updated_at: t,
+      created_by: "seed",
+      defaultLang: "cht",
+      blocks: genDemoEntryGuideBlocks(role)
+    });
+  });
+
+  db.__seed.demo_entry_guides_v1 = true;
+}
+
 /**
  * ✅ demo entry blocks（給 entry_info 顯示用）
  * 未來 admin 編輯頁也可沿用同樣結構：
@@ -628,6 +821,7 @@ export function ensureBootstrap() {
   db.safety_agreements = db.safety_agreements || [];
   db.events = db.events || [];
   db.exit_forms = db.exit_forms || [];
+  db.entry_guides = db.entry_guides || [];
   db.__seed = db.__seed || {};
   db.__seed.seed_admins_once = db.__seed.seed_admins_once || false;
 
@@ -686,6 +880,7 @@ export function ensureBootstrap() {
   });
 
   ensureDemoEvents(db);
+  ensureDemoEntryGuides(db);
 
   dbSet(db);
 
