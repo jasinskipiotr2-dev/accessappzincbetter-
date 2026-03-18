@@ -1,4 +1,4 @@
-// miniprogram/cloud/fake/handlers/admin_entry_guide.js
+// miniprogram/cloud/fake/handlers/entry_guide.js
 import { ROLE } from "../constants";
 import { ensureAllowedRole, now, requireAdmin } from "../utils";
 import { genId } from "../db";

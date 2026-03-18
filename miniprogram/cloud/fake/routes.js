@@ -79,7 +79,6 @@ export const ROUTES = {
   entryGuideGet: EntryGuide.entryGuideGet,
   adminEntryGuideGet: EntryGuide.adminEntryGuideGet,
   adminEntryGuideSave: EntryGuide.adminEntryGuideSave,
-  adminEntryGuideResetDemo: EntryGuide.adminEntryGuideResetDemo,
 
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,

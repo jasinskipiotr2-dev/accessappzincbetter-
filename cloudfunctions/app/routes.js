@@ -2,6 +2,7 @@
 const auth = require("./handlers/auth");
 const basic = require("./handlers/basic");
 const safety = require("./handlers/safety");
+const entryGuide = require("./handlers/entry_guide");
 const eventsUser = require("./handlers/events_user");
 const exit = require("./handlers/exit");
 const adminEvents = require("./handlers/admin_events");
@@ -43,6 +44,11 @@ module.exports = {
   adminSafetyLangOptionsGet: safety.adminSafetyLangOptionsGet,
   adminSafetyDocsPublishSet: safety.adminSafetyDocsPublishSet,
 
+  // ===== Entry guide =====
+  entryGuideGet: entryGuide.entryGuideGet,
+  adminEntryGuideGet: entryGuide.adminEntryGuideGet,
+  adminEntryGuideSave: entryGuide.adminEntryGuideSave,
+
   // Events (user)
   eventCreate: eventsUser.eventCreate,
   eventsList: eventsUser.eventsList,
@@ -74,7 +80,7 @@ module.exports = {
   inviteGetByCode: adminInvites.inviteGetByCode,
   inviteRedeemCode: adminInvites.inviteRedeemCode,
 
-  // Admin manage (align fake)
+  // Admin manage
   adminManageList: adminManage.adminManageList,
   adminManageUpdate: adminManage.adminManageUpdate,
   adminManageDelete: adminManage.adminManageDelete,
