@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { renderMarkdown } = require("../../utils/md");
 
 function deepClone(x) {
   return JSON.parse(JSON.stringify(x));
@@ -30,7 +31,8 @@ function makeTextItem(opts) {
   return {
     _id: `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
     type: "text",
-    textByLang: emptyLangTextMap(opts)
+    textByLang: emptyLangTextMap(opts),
+    markdownHtml: ""
   };
 }
 
@@ -80,7 +82,8 @@ function normalizeGuideBlocks(blocks, opts) {
             const raw = (it && it.textByLang) || {};
             Object.keys(out).forEach((k) => { out[k] = String(raw[k] || ""); });
             return out;
-          })()
+          })(),
+          markdownHtml: ""
         };
       }
       if (type === "image") {
@@ -155,6 +158,19 @@ function stripUiFields(blocks) {
       };
     })
   }));
+}
+
+function comparableBlock(block) {
+  const clean = stripUiFields([{
+    _id: String((block && block._id) || ""),
+    titleByLang: deepClone((block && block.titleByLang) || {}),
+    items: deepClone((block && block.items) || [])
+  }])[0] || { titleByLang: {}, items: [] };
+
+  return {
+    titleByLang: clean.titleByLang,
+    items: clean.items
+  };
 }
 
 function findSavedBlock(savedBlocks, blockId) {
@@ -334,6 +350,21 @@ async function uploadEntryGuideAsset(localPath, role, kind, preferredName, fallb
   };
 }
 
+function attachMarkdownPreview(blocks, lang) {
+  const editLang = String(lang || "eng");
+  return (Array.isArray(blocks) ? blocks : []).map((block) => ({
+    ...block,
+    items: (Array.isArray(block.items) ? block.items : []).map((it) => {
+      if (String(it.type || "") !== "text") return it;
+      const text = String(((it.textByLang || {})[editLang]) || "");
+      return {
+        ...it,
+        markdownHtml: renderMarkdown(text)
+      };
+    })
+  }));
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -364,6 +395,10 @@ Page({
 
     addItemMenuOpen: false,
     addItemMenuBlockIndex: -1
+  },
+
+  decorateBlocks(blocks, lang) {
+    return attachMarkdownPreview(deepClone(blocks || []), lang || this.data.editLang);
   },
 
   onLoad(options) {
@@ -399,6 +434,9 @@ Page({
       await this.loadGuide();
       this._hasLoadedOnce = true;
     } else {
+      this.setData({
+        blocks: this.decorateBlocks(this.data.blocks, editLang)
+      });
       this.refreshLangRows();
     }
   },
@@ -421,7 +459,8 @@ Page({
       i18n: buildI18n("adminEntryGuide"),
       common: buildI18n("common"),
       contentLangOptions,
-      editLangLabel: String((hit && hit.label) || editLang)
+      editLangLabel: String((hit && hit.label) || editLang),
+      blocks: this.decorateBlocks(this.data.blocks, editLang)
     });
     this.refreshLangRows();
   },
@@ -440,8 +479,8 @@ Page({
         block.dirty = true;
       } else {
         block.dirty = !guidesEqual(
-          { titleByLang: block.titleByLang, items: block.items },
-          { titleByLang: savedBlock.titleByLang, items: savedBlock.items }
+          comparableBlock(block),
+          comparableBlock(savedBlock)
         );
       }
     });
@@ -630,7 +669,7 @@ Page({
         defaultLang: savedGuide.defaultLang,
         editLang: nextEditLang,
         editLangLabel: String((hit && hit.label) || nextEditLang),
-        blocks: deepClone(savedGuide.blocks),
+        blocks: this.decorateBlocks(savedGuide.blocks, nextEditLang),
         modifiedLangs
       });
 
@@ -677,10 +716,13 @@ Page({
     if (!this.data.dirty) return;
 
     const publishedGuide = this.data.publishedGuide || {};
+    const nextDefaultLang = String((publishedGuide && publishedGuide.defaultLang) || firstLangCode(this.data.contentLangOptions));
+    const nextEditLang = this.data.editLang || nextDefaultLang;
+
     this.setData({
-      defaultLang: String((publishedGuide && publishedGuide.defaultLang) || firstLangCode(this.data.contentLangOptions)),
+      defaultLang: nextDefaultLang,
       savedGuide: deepClone(publishedGuide),
-      blocks: deepClone((publishedGuide && publishedGuide.blocks) || []),
+      blocks: this.decorateBlocks((publishedGuide && publishedGuide.blocks) || [], nextEditLang),
       modifiedLangs: []
     });
 
@@ -704,7 +746,8 @@ Page({
     const hit = (this.data.contentLangOptions || []).find((x) => x.code === lang);
     this.setData({
       editLang: lang,
-      editLangLabel: String((hit && hit.label) || lang)
+      editLangLabel: String((hit && hit.label) || lang),
+      blocks: this.decorateBlocks(this.data.blocks, lang)
     });
   },
 
@@ -737,7 +780,7 @@ Page({
   addBlock() {
     const blocks = deepClone(this.data.blocks);
     blocks.push(makeBlock(this.data.contentLangOptions));
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -760,7 +803,7 @@ Page({
     const modified = Array.from(new Set([...(this.data.modifiedLangs || []), this.data.editLang]));
 
     this.setData({
-      blocks,
+      blocks: this.decorateBlocks(blocks, this.data.editLang),
       savedGuide,
       modifiedLangs: modified
     });
@@ -775,7 +818,7 @@ Page({
     const t = blocks[idx - 1];
     blocks[idx - 1] = blocks[idx];
     blocks[idx] = t;
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -786,7 +829,7 @@ Page({
     const t = blocks[idx + 1];
     blocks[idx + 1] = blocks[idx];
     blocks[idx] = t;
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -797,7 +840,7 @@ Page({
     const blocks = deepClone(this.data.blocks);
     if (!blocks[idx]) return;
     blocks[idx].titleByLang[lang] = value;
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, lang) });
     this.recomputeBlockDirty();
   },
 
@@ -837,7 +880,7 @@ Page({
       return;
     }
 
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.closeAddItemMenu();
     this.recomputeBlockDirty();
   },
@@ -855,7 +898,7 @@ Page({
       blocks[blockIndex].items[itemIndex].textByLang || emptyLangTextMap(this.data.contentLangOptions);
     blocks[blockIndex].items[itemIndex].textByLang[lang] = value;
 
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, lang) });
     this.recomputeBlockDirty();
   },
 
@@ -893,7 +936,7 @@ Page({
         blocks[blockIndex].items[itemIndex].fileName = basenameFromPath(localPath) || "image.jpg";
         blocks[blockIndex].items[itemIndex].fileHash = "";
 
-        this.setData({ blocks });
+        this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
         this.recomputeBlockDirty();
       },
       fail: () => {
@@ -934,7 +977,7 @@ Page({
         blocks[blockIndex].items[itemIndex].fileHash = "";
         blocks[blockIndex].items[itemIndex].name = file.name || blocks[blockIndex].items[itemIndex].name || "";
 
-        this.setData({ blocks });
+        this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
         this.recomputeBlockDirty();
       },
       fail: () => {
@@ -952,7 +995,7 @@ Page({
     if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) return;
 
     blocks[blockIndex].items[itemIndex].name = value;
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -966,7 +1009,7 @@ Page({
     blocks[blockIndex].items[itemIndex - 1] = blocks[blockIndex].items[itemIndex];
     blocks[blockIndex].items[itemIndex] = t;
 
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -981,7 +1024,7 @@ Page({
     items[itemIndex + 1] = items[itemIndex];
     items[itemIndex] = t;
 
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -993,7 +1036,7 @@ Page({
     if (!blocks[blockIndex] || !blocks[blockIndex].items) return;
 
     blocks[blockIndex].items.splice(itemIndex, 1);
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -1016,7 +1059,7 @@ Page({
     blocks[idx].dirty = false;
 
     this.setData({
-      blocks,
+      blocks: this.decorateBlocks(blocks, this.data.editLang),
       savedGuide,
       modifiedLangs: modified
     });
@@ -1041,7 +1084,7 @@ Page({
       blocks.splice(idx, 1);
     }
 
-    this.setData({ blocks });
+    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
     this.recomputeBlockDirty();
   },
 
@@ -1067,5 +1110,49 @@ Page({
         wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
       }
     });
+  },
+
+  openMarkdownLink(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) return;
+
+    if (/^https?:\/\//i.test(url)) {
+      wx.navigateTo({
+        url: `/pages/webview/webview?url=${encodeURIComponent(url)}`
+      });
+      return;
+    }
+
+    if (/^mailto:/i.test(url)) {
+      wx.setClipboardData({
+        data: url.replace(/^mailto:/i, ""),
+        success: () => {
+          wx.showToast({
+            title: this.data.i18n.emailCopied || "Email copied",
+            icon: "none"
+          });
+        }
+      });
+      return;
+    }
+
+    wx.setClipboardData({
+      data: url,
+      success: () => {
+        wx.showToast({
+          title: this.data.i18n.linkCopied || "Link copied",
+          icon: "none"
+        });
+      }
+    });
+  },
+
+  onTapMarkdownLink(e) {
+    const url =
+      String((e.target && e.target.dataset && e.target.dataset.href) || "").trim() ||
+      String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.href) || "").trim();
+
+    if (!url) return;
+    this.openMarkdownLink(url);
   }
 });

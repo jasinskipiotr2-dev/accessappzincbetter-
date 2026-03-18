@@ -266,7 +266,7 @@ function ensureDemoEntryGuides(db) {
       created_at: t,
       updated_at: t,
       created_by: "seed",
-      defaultLang: "cht",
+      defaultLang: "chs",
       blocks: genDemoEntryGuideBlocks(role)
     });
   });

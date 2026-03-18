@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { parseMarkdown } = require("../../utils/md");
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -111,25 +112,46 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
   const src = safeArr(rawBlocks);
   const out = [];
 
-  src.forEach((b) => {
+  src.forEach((b, blockIndex) => {
     const type = safeStr(b && b.type).toLowerCase();
     const title = safeStr(b && b.title);
+    const blockId = safeStr(b && b._id) || `legacy_block_${blockIndex}_${Date.now()}`;
 
     if (type === "text") {
       const contents = normalizeContents(b && b.contents);
-      if (title || contents.length) out.push({ type: "text", title, contents });
+      const items = contents.map((text, idx) => ({
+        _id: `${blockId}_text_${idx}`,
+        type: "text",
+        text,
+        mdBlocks: parseMarkdown(text)
+      }));
+      if (title || items.length) out.push({ _id: blockId, title, items });
       return;
     }
 
     if (type === "images" || type === "image") {
-      const items = normalizeImageItems((b && b.items) || (b && b.images));
-      if (title || items.length) out.push({ type: "images", title, items });
+      const items = normalizeImageItems((b && b.items) || (b && b.images))
+        .map((it, idx) => ({
+          _id: `${blockId}_image_${idx}`,
+          type: "image",
+          url: it.url,
+          name: it.name,
+          desc: it.desc
+        }));
+      if (title || items.length) out.push({ _id: blockId, title, items });
       return;
     }
 
     if (type === "files" || type === "file") {
-      const items = normalizeFileItems((b && b.items) || (b && b.files));
-      if (title || items.length) out.push({ type: "files", title, items });
+      const items = normalizeFileItems((b && b.items) || (b && b.files))
+        .map((it, idx) => ({
+          _id: `${blockId}_file_${idx}`,
+          type: "file",
+          url: it.url,
+          name: it.name,
+          desc: it.desc
+        }));
+      if (title || items.length) out.push({ _id: blockId, title, items });
     }
   });
 
@@ -151,22 +173,6 @@ function pickLangTextMap(mapObj, lang, defaultLang) {
   );
 }
 
-function pickLangArrayMap(mapObj, lang, defaultLang) {
-  const map = mapObj || {};
-  const want = safeStr(lang) || "eng";
-  const def = safeStr(defaultLang) || "eng";
-
-  const arr =
-    map[want] ||
-    map[def] ||
-    map.eng ||
-    map.cht ||
-    map.chs ||
-    [];
-
-  return Array.isArray(arr) ? arr.map((x) => safeStr(x)).filter(Boolean) : [];
-}
-
 function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
   const g = guide || {};
   const defaultLang = safeStr(g.defaultLang) || "eng";
@@ -182,7 +188,14 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
 
       if (type === "text") {
         const text = pickLangTextMap(it && it.textByLang, lang, defaultLang);
-        if (text) items.push({ _id: safeStr(it && it._id), type: "text", text });
+        if (text) {
+          items.push({
+            _id: safeStr(it && it._id),
+            type: "text",
+            text,
+            mdBlocks: parseMarkdown(text)
+          });
+        }
         return;
       }
 
@@ -219,7 +232,12 @@ function buildFallbackBlocks(ev, i18n) {
       _id: `fb_${Date.now()}_1`,
       title: i18n.gateTitle || "Entry Gate",
       items: [
-        { _id: `fbi_${Date.now()}_1`, type: "text", text: ev.entryGateText }
+        {
+          _id: `fbi_${Date.now()}_1`,
+          type: "text",
+          text: ev.entryGateText,
+          mdBlocks: parseMarkdown(ev.entryGateText)
+        }
       ]
     });
   }
@@ -229,7 +247,12 @@ function buildFallbackBlocks(ev, i18n) {
       _id: `fb_${Date.now()}_2`,
       title: i18n.noteTitle || "Notes",
       items: [
-        { _id: `fbi_${Date.now()}_2`, type: "text", text: ev.entryNoteText }
+        {
+          _id: `fbi_${Date.now()}_2`,
+          type: "text",
+          text: ev.entryNoteText,
+          mdBlocks: parseMarkdown(ev.entryNoteText)
+        }
       ]
     });
   }
@@ -245,6 +268,7 @@ function buildFallbackBlocks(ev, i18n) {
   }
 
   if (!blocks.length) {
+    const fallbackText = i18n.noteFallback || "Please follow on-site instructions and show this page at the gate.";
     blocks.push({
       _id: `fb_${Date.now()}_4`,
       title: i18n.entryGuideTitle || "Entry Guide",
@@ -252,7 +276,8 @@ function buildFallbackBlocks(ev, i18n) {
         {
           _id: `fbi_${Date.now()}_4`,
           type: "text",
-          text: i18n.noteFallback || "Please follow on-site instructions and show this page at the gate."
+          text: fallbackText,
+          mdBlocks: parseMarkdown(fallbackText)
         }
       ]
     });
@@ -406,7 +431,6 @@ Page({
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.eventsI18n);
 
-      // entry info fields (admin 可後續編輯)
       const lang = wx.getStorageSync("lang") || "eng";
       const gateText =
         (ev.entry_gate_i18n && ev.entry_gate_i18n[lang]) ||
@@ -432,7 +456,6 @@ Page({
 
       const fallbackBlocks = buildFallbackBlocks(mapped, this.data.i18n);
 
-      // ✅ 優先讀取 guide；若沒有再 fallback 到 event.entry_blocks / 舊欄位
       let entryBlocks = [];
       try {
         const guideRes = await callFunction({ name: "entryGuideGet", data: { role } });
@@ -505,6 +528,47 @@ Page({
         });
       }
     });
+  },
+
+  openMarkdownLink(rawUrl) {
+    const url = safeStr(rawUrl);
+    if (!url) return;
+
+    if (/^https?:\/\//i.test(url)) {
+      wx.navigateTo({
+        url: `/pages/webview/webview?url=${encodeURIComponent(url)}`
+      });
+      return;
+    }
+
+    if (/^mailto:/i.test(url)) {
+      wx.setClipboardData({
+        data: url.replace(/^mailto:/i, ""),
+        success: () => {
+          wx.showToast({
+            title: this.data.i18n.emailCopied || "Email copied",
+            icon: "none"
+          });
+        }
+      });
+      return;
+    }
+
+    wx.setClipboardData({
+      data: url,
+      success: () => {
+        wx.showToast({
+          title: this.data.i18n.fileLinkCopied || "Link copied",
+          icon: "none"
+        });
+      }
+    });
+  },
+
+  onTapMarkdownInlineLink(e) {
+    const url = safeStr(e.currentTarget.dataset.url);
+    if (!url) return;
+    this.openMarkdownLink(url);
   },
 
   goOffboarding() {

@@ -138,6 +138,7 @@
 
               <!-- text item -->
               <view wx:if="{{subItem.type === 'text'}}" class="aeg-field">
+                <text class="aeg-md-hint">{{i18n.markdownHint || 'Markdown supported. Example: # Title, **bold**, - list, [link](https://...)'}}</text>
                 <textarea
                   class="aeg-textarea"
                   value="{{subItem.textByLang[editLang] || ''}}"
@@ -146,6 +147,10 @@
                   bindinput="onInputTextItem"
                   placeholder="{{i18n.textItemPh}}"
                 />
+                <view wx:if="{{subItem.markdownHtml}}" class="aeg-md-preview-wrap" bindtap="onTapMarkdownLink">
+                  <text class="aeg-md-preview-title">{{i18n.previewLabel || 'Preview'}}</text>
+                  <rich-text nodes="{{subItem.markdownHtml}}"></rich-text>
+                </view>
               </view>
 
               <!-- image item -->

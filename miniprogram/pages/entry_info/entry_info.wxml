@@ -65,8 +65,8 @@
         </view>
       </view>
 
-            <!-- Entry Blocks -->
-            <view class="ei-section">
+      <!-- Entry Blocks -->
+      <view class="ei-section">
         <text class="ei-section-title">{{i18n.entryGuideTitle || 'Entry Guide'}}</text>
 
         <block wx:for="{{entryBlocks}}" wx:key="_id">
@@ -75,9 +75,122 @@
 
             <block wx:for="{{item.items}}" wx:key="_id">
               <!-- text item -->
-              <text wx:if="{{item.type === 'text'}}" class="ei-card-desc ei-card-paragraph">
-                {{item.text}}
-              </text>
+              <view wx:if="{{item.type === 'text'}}" class="ei-card-markdown-wrap">
+                <block wx:for="{{item.mdBlocks}}" wx:key="mdIndex" wx:for-item="mdBlock" wx:for-index="mdIndex">
+
+                  <!-- paragraph -->
+                  <view wx:if="{{mdBlock.type === 'paragraph'}}" class="ei-md-paragraph">
+                    <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                      <view class="ei-md-line {{lineIndex > 0 ? 'ei-md-line-gap' : ''}}">
+                        <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                          <text wx:if="{{tk.type === 'text'}}" class="ei-md-text">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'strong'}}" class="ei-md-strong">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'em'}}" class="ei-md-em">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'del'}}" class="ei-md-del">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'code'}}" class="ei-md-code">{{tk.text}}</text>
+                          <text
+                            wx:elif="{{tk.type === 'link'}}"
+                            class="ei-md-inline-link"
+                            data-url="{{tk.url}}"
+                            bindtap="onTapMarkdownInlineLink"
+                          >
+                            {{tk.text}}
+                          </text>
+                          <text wx:else class="ei-md-text">{{tk.text}}</text>
+                        </block>
+                      </view>
+                    </block>
+                  </view>
+
+                  <!-- heading -->
+                  <view wx:elif="{{mdBlock.type === 'heading'}}" class="ei-md-heading ei-md-heading-{{mdBlock.level}}">
+                    <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                      <view class="ei-md-line {{lineIndex > 0 ? 'ei-md-line-gap' : ''}}">
+                        <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                          <text wx:if="{{tk.type === 'text'}}" class="ei-md-text">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'strong'}}" class="ei-md-strong">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'em'}}" class="ei-md-em">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'del'}}" class="ei-md-del">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'code'}}" class="ei-md-code">{{tk.text}}</text>
+                          <text
+                            wx:elif="{{tk.type === 'link'}}"
+                            class="ei-md-inline-link"
+                            data-url="{{tk.url}}"
+                            bindtap="onTapMarkdownInlineLink"
+                          >
+                            {{tk.text}}
+                          </text>
+                          <text wx:else class="ei-md-text">{{tk.text}}</text>
+                        </block>
+                      </view>
+                    </block>
+                  </view>
+
+                  <!-- quote -->
+                  <view wx:elif="{{mdBlock.type === 'quote'}}" class="ei-md-quote">
+                    <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                      <view class="ei-md-line {{lineIndex > 0 ? 'ei-md-line-gap' : ''}}">
+                        <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                          <text wx:if="{{tk.type === 'text'}}" class="ei-md-text">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'strong'}}" class="ei-md-strong">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'em'}}" class="ei-md-em">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'del'}}" class="ei-md-del">{{tk.text}}</text>
+                          <text wx:elif="{{tk.type === 'code'}}" class="ei-md-code">{{tk.text}}</text>
+                          <text
+                            wx:elif="{{tk.type === 'link'}}"
+                            class="ei-md-inline-link"
+                            data-url="{{tk.url}}"
+                            bindtap="onTapMarkdownInlineLink"
+                          >
+                            {{tk.text}}
+                          </text>
+                          <text wx:else class="ei-md-text">{{tk.text}}</text>
+                        </block>
+                      </view>
+                    </block>
+                  </view>
+
+                  <!-- code -->
+                  <view wx:elif="{{mdBlock.type === 'code'}}" class="ei-md-code-block">
+                    <text selectable="{{true}}" class="ei-md-code-block-text">{{mdBlock.text}}</text>
+                  </view>
+
+                  <!-- hr -->
+                  <view wx:elif="{{mdBlock.type === 'hr'}}" class="ei-md-hr"></view>
+
+                  <!-- list -->
+                  <view wx:elif="{{mdBlock.type === 'list'}}" class="ei-md-list">
+                    <block wx:for="{{mdBlock.items}}" wx:key="liIndex" wx:for-item="listItem" wx:for-index="liIndex">
+                      <view class="ei-md-list-item" style="padding-left: {{listItem.indentRpx}}rpx;">
+                        <text class="ei-md-list-marker">{{listItem.marker}}</text>
+                        <view class="ei-md-list-content">
+                          <block wx:for="{{listItem.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                            <view class="ei-md-line {{lineIndex > 0 ? 'ei-md-line-gap' : ''}}">
+                              <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                                <text wx:if="{{tk.type === 'text'}}" class="ei-md-text">{{tk.text}}</text>
+                                <text wx:elif="{{tk.type === 'strong'}}" class="ei-md-strong">{{tk.text}}</text>
+                                <text wx:elif="{{tk.type === 'em'}}" class="ei-md-em">{{tk.text}}</text>
+                                <text wx:elif="{{tk.type === 'del'}}" class="ei-md-del">{{tk.text}}</text>
+                                <text wx:elif="{{tk.type === 'code'}}" class="ei-md-code">{{tk.text}}</text>
+                                <text
+                                  wx:elif="{{tk.type === 'link'}}"
+                                  class="ei-md-inline-link"
+                                  data-url="{{tk.url}}"
+                                  bindtap="onTapMarkdownInlineLink"
+                                >
+                                  {{tk.text}}
+                                </text>
+                                <text wx:else class="ei-md-text">{{tk.text}}</text>
+                              </block>
+                            </view>
+                          </block>
+                        </view>
+                      </view>
+                    </block>
+                  </view>
+
+                </block>
+              </view>
 
               <!-- image item -->
               <image

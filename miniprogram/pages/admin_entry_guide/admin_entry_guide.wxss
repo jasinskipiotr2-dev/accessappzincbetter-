@@ -237,6 +237,31 @@
   color: #111;
 }
 
+.aeg-md-hint {
+  display: block;
+  margin-bottom: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+.aeg-md-preview-wrap {
+  margin-top: 14rpx;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  background: #fff;
+  border: 1rpx solid #e5e7eb;
+}
+
+.aeg-md-preview-title {
+  display: block;
+  margin-bottom: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #111827;
+}
+
 .aeg-subcard {
   margin-top: 14rpx;
   padding: 16rpx;
