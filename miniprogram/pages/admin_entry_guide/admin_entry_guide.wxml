@@ -147,9 +147,124 @@
                   bindinput="onInputTextItem"
                   placeholder="{{i18n.textItemPh}}"
                 />
-                <view wx:if="{{subItem.markdownHtml}}" class="aeg-md-preview-wrap" bindtap="onTapMarkdownLink">
+
+                <view wx:if="{{subItem.markdownBlocks && subItem.markdownBlocks.length}}" class="aeg-md-preview-wrap">
                   <text class="aeg-md-preview-title">{{i18n.previewLabel || 'Preview'}}</text>
-                  <rich-text nodes="{{subItem.markdownHtml}}"></rich-text>
+
+                  <block wx:for="{{subItem.markdownBlocks}}" wx:key="mdIndex" wx:for-item="mdBlock" wx:for-index="mdIndex">
+
+                    <!-- paragraph -->
+                    <view wx:if="{{mdBlock.type === 'paragraph'}}" class="aeg-md-paragraph">
+                      <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                        <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
+                          <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                            <text wx:if="{{tk.type === 'text'}}" class="aeg-md-text">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'strong'}}" class="aeg-md-strong">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'em'}}" class="aeg-md-em">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'del'}}" class="aeg-md-del">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'code'}}" class="aeg-md-code">{{tk.text}}</text>
+                            <text
+                              wx:elif="{{tk.type === 'link'}}"
+                              class="aeg-md-inline-link"
+                              data-url="{{tk.url}}"
+                              bindtap="onTapMarkdownInlineLink"
+                            >
+                              {{tk.text}}
+                            </text>
+                            <text wx:else class="aeg-md-text">{{tk.text}}</text>
+                          </block>
+                        </view>
+                      </block>
+                    </view>
+
+                    <!-- heading -->
+                    <view wx:elif="{{mdBlock.type === 'heading'}}" class="aeg-md-heading aeg-md-heading-{{mdBlock.level}}">
+                      <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                        <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
+                          <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                            <text wx:if="{{tk.type === 'text'}}" class="aeg-md-text">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'strong'}}" class="aeg-md-strong">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'em'}}" class="aeg-md-em">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'del'}}" class="aeg-md-del">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'code'}}" class="aeg-md-code">{{tk.text}}</text>
+                            <text
+                              wx:elif="{{tk.type === 'link'}}"
+                              class="aeg-md-inline-link"
+                              data-url="{{tk.url}}"
+                              bindtap="onTapMarkdownInlineLink"
+                            >
+                              {{tk.text}}
+                            </text>
+                            <text wx:else class="aeg-md-text">{{tk.text}}</text>
+                          </block>
+                        </view>
+                      </block>
+                    </view>
+
+                    <!-- quote -->
+                    <view wx:elif="{{mdBlock.type === 'quote'}}" class="aeg-md-quote">
+                      <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                        <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
+                          <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                            <text wx:if="{{tk.type === 'text'}}" class="aeg-md-text">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'strong'}}" class="aeg-md-strong">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'em'}}" class="aeg-md-em">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'del'}}" class="aeg-md-del">{{tk.text}}</text>
+                            <text wx:elif="{{tk.type === 'code'}}" class="aeg-md-code">{{tk.text}}</text>
+                            <text
+                              wx:elif="{{tk.type === 'link'}}"
+                              class="aeg-md-inline-link"
+                              data-url="{{tk.url}}"
+                              bindtap="onTapMarkdownInlineLink"
+                            >
+                              {{tk.text}}
+                            </text>
+                            <text wx:else class="aeg-md-text">{{tk.text}}</text>
+                          </block>
+                        </view>
+                      </block>
+                    </view>
+
+                    <!-- code -->
+                    <view wx:elif="{{mdBlock.type === 'code'}}" class="aeg-md-code-block">
+                      <text selectable="{{true}}" class="aeg-md-code-block-text">{{mdBlock.text}}</text>
+                    </view>
+
+                    <!-- hr -->
+                    <view wx:elif="{{mdBlock.type === 'hr'}}" class="aeg-md-hr"></view>
+
+                    <!-- list -->
+                    <view wx:elif="{{mdBlock.type === 'list'}}" class="aeg-md-list">
+                      <block wx:for="{{mdBlock.items}}" wx:key="liIndex" wx:for-item="listItem" wx:for-index="liIndex">
+                        <view class="aeg-md-list-item" style="padding-left: {{listItem.indentRpx}}rpx;">
+                          <text class="aeg-md-list-marker">{{listItem.marker}}</text>
+                          <view class="aeg-md-list-content">
+                            <block wx:for="{{listItem.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
+                              <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
+                                <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
+                                  <text wx:if="{{tk.type === 'text'}}" class="aeg-md-text">{{tk.text}}</text>
+                                  <text wx:elif="{{tk.type === 'strong'}}" class="aeg-md-strong">{{tk.text}}</text>
+                                  <text wx:elif="{{tk.type === 'em'}}" class="aeg-md-em">{{tk.text}}</text>
+                                  <text wx:elif="{{tk.type === 'del'}}" class="aeg-md-del">{{tk.text}}</text>
+                                  <text wx:elif="{{tk.type === 'code'}}" class="aeg-md-code">{{tk.text}}</text>
+                                  <text
+                                    wx:elif="{{tk.type === 'link'}}"
+                                    class="aeg-md-inline-link"
+                                    data-url="{{tk.url}}"
+                                    bindtap="onTapMarkdownInlineLink"
+                                  >
+                                    {{tk.text}}
+                                  </text>
+                                  <text wx:else class="aeg-md-text">{{tk.text}}</text>
+                                </block>
+                              </view>
+                            </block>
+                          </view>
+                        </view>
+                      </block>
+                    </view>
+
+                  </block>
                 </view>
               </view>
 

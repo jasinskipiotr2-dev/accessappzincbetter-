@@ -2,7 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-const { renderMarkdown } = require("../../utils/md");
+const { parseMarkdown } = require("../../utils/md");
 
 function deepClone(x) {
   return JSON.parse(JSON.stringify(x));
@@ -32,7 +32,7 @@ function makeTextItem(opts) {
     _id: `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
     type: "text",
     textByLang: emptyLangTextMap(opts),
-    markdownHtml: ""
+    markdownBlocks: []
   };
 }
 
@@ -83,7 +83,7 @@ function normalizeGuideBlocks(blocks, opts) {
             Object.keys(out).forEach((k) => { out[k] = String(raw[k] || ""); });
             return out;
           })(),
-          markdownHtml: ""
+          markdownBlocks: []
         };
       }
       if (type === "image") {
@@ -359,7 +359,7 @@ function attachMarkdownPreview(blocks, lang) {
       const text = String(((it.textByLang || {})[editLang]) || "");
       return {
         ...it,
-        markdownHtml: renderMarkdown(text)
+        markdownBlocks: parseMarkdown(text)
       };
     })
   }));
@@ -1147,11 +1147,8 @@ Page({
     });
   },
 
-  onTapMarkdownLink(e) {
-    const url =
-      String((e.target && e.target.dataset && e.target.dataset.href) || "").trim() ||
-      String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.href) || "").trim();
-
+  onTapMarkdownInlineLink(e) {
+    const url = String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.url) || "").trim();
     if (!url) return;
     this.openMarkdownLink(url);
   }

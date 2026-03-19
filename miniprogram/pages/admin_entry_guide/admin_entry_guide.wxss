@@ -476,3 +476,202 @@
   border-radius: 14rpx;
   font-size: 28rpx;
 }
+
+/* Markdown preview render */
+.aeg-md-paragraph,
+.aeg-md-heading,
+.aeg-md-quote,
+.aeg-md-code-block,
+.aeg-md-list,
+.aeg-md-hr {
+  margin-bottom: 16rpx;
+}
+
+.aeg-md-paragraph:last-child,
+.aeg-md-heading:last-child,
+.aeg-md-quote:last-child,
+.aeg-md-code-block:last-child,
+.aeg-md-list:last-child,
+.aeg-md-hr:last-child {
+  margin-bottom: 0;
+}
+
+.aeg-md-line {
+  display: block;
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #374151;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.aeg-md-line-gap {
+  margin-top: 8rpx;
+}
+
+.aeg-md-text,
+.aeg-md-strong,
+.aeg-md-em,
+.aeg-md-del,
+.aeg-md-code,
+.aeg-md-inline-link {
+  display: inline;
+  white-space: normal;
+  word-break: break-word;
+  vertical-align: baseline;
+}
+
+.aeg-md-text {
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #374151;
+}
+
+.aeg-md-strong {
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #111827;
+  font-weight: 700;
+}
+
+.aeg-md-em {
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #374151;
+  font-style: italic;
+}
+
+.aeg-md-del {
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+.aeg-md-code {
+  padding: 0 8rpx;
+  border-radius: 8rpx;
+  background: #f3f4f6;
+  color: #b42318;
+  font-size: 28rpx;
+  line-height: 1.8;
+  font-family: monospace;
+}
+
+.aeg-md-inline-link {
+  display: inline-block;
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #2563eb;
+  text-decoration: none;
+  border-bottom: 2rpx solid currentColor;
+  padding-bottom: 0;
+  vertical-align: baseline;
+}
+
+.aeg-md-heading-1 .aeg-md-text,
+.aeg-md-heading-1 .aeg-md-strong,
+.aeg-md-heading-1 .aeg-md-em,
+.aeg-md-heading-1 .aeg-md-del,
+.aeg-md-heading-1 .aeg-md-inline-link {
+  font-size: 42rpx;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #111827;
+}
+
+.aeg-md-heading-2 .aeg-md-text,
+.aeg-md-heading-2 .aeg-md-strong,
+.aeg-md-heading-2 .aeg-md-em,
+.aeg-md-heading-2 .aeg-md-del,
+.aeg-md-heading-2 .aeg-md-inline-link {
+  font-size: 38rpx;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #111827;
+}
+
+.aeg-md-heading-3 .aeg-md-text,
+.aeg-md-heading-3 .aeg-md-strong,
+.aeg-md-heading-3 .aeg-md-em,
+.aeg-md-heading-3 .aeg-md-del,
+.aeg-md-heading-3 .aeg-md-inline-link {
+  font-size: 35rpx;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #111827;
+}
+
+.aeg-md-heading-4 .aeg-md-text,
+.aeg-md-heading-4 .aeg-md-strong,
+.aeg-md-heading-4 .aeg-md-em,
+.aeg-md-heading-4 .aeg-md-del,
+.aeg-md-heading-4 .aeg-md-inline-link,
+.aeg-md-heading-5 .aeg-md-text,
+.aeg-md-heading-5 .aeg-md-strong,
+.aeg-md-heading-5 .aeg-md-em,
+.aeg-md-heading-5 .aeg-md-del,
+.aeg-md-heading-5 .aeg-md-inline-link,
+.aeg-md-heading-6 .aeg-md-text,
+.aeg-md-heading-6 .aeg-md-strong,
+.aeg-md-heading-6 .aeg-md-em,
+.aeg-md-heading-6 .aeg-md-del,
+.aeg-md-heading-6 .aeg-md-inline-link {
+  font-size: 32rpx;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #111827;
+}
+
+.aeg-md-quote {
+  padding: 12rpx 18rpx;
+  border-left: 8rpx solid #d1d5db;
+  border-radius: 0 12rpx 12rpx 0;
+  background: #f9fafb;
+}
+
+.aeg-md-code-block {
+  padding: 18rpx;
+  border-radius: 16rpx;
+  background: #111827;
+  overflow: hidden;
+}
+
+.aeg-md-code-block-text {
+  display: block;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #f9fafb;
+  font-family: monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.aeg-md-hr {
+  height: 1rpx;
+  background: #e5e7eb;
+}
+
+.aeg-md-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+}
+
+.aeg-md-list-item:last-child {
+  margin-bottom: 0;
+}
+
+.aeg-md-list-marker {
+  flex: 0 0 auto;
+  min-width: 28rpx;
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #374151;
+}
+
+.aeg-md-list-content {
+  min-width: 0;
+  flex: 1;
+}
