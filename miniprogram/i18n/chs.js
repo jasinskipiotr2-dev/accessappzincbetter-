@@ -562,32 +562,6 @@ module.exports = {
     specialMarks: "特殊标记"
   },
 
-  adminInvite: {
-    topBarTitle: "邀请管理员",
-    step1Title: "邀请身份",
-    step2Title: "负责管理身份（需为你的子集）",
-    step3Title: "生成邀请",
-    pickerPlaceholder: "请选择",
-  
-    btnGenerate: "生成邀请",
-    toastPermissionDenied: "无权限",
-    toastSelectAtLeastOneRole: "请至少选择一个身份",
-    toastInviteGenerated: "邀请已生成",
-    toastGenerateFailed: "生成失败",
-    toastCopied: "已复制",
-  
-    inviteBoxTitle: "邀请信息",
-    inviteCodeLabel: "邀请码",
-    inviteLinkLabel: "邀请链接",
-    btnCopyLink: "复制链接",
-    btnShare: "分享",
-    hintShare: "请私下分享此链接给被邀请者。邀请码仅可使用一次。",
-
-    roleLogistics: "物流",
-    roleSupplier: "供应商",
-    roleVisitor: "访客"
-  },
-
   adminInviteAccept: {
     topBarTitle: "管理员邀请",
   
@@ -611,28 +585,34 @@ module.exports = {
   },
 
   adminManage: {
-    topBarTitle: "管理员管理",
-  
+    topBarTitle: "权限管理",
+
     btnInvite: "邀请管理员",
     btnRefresh: "刷新",
-  
+
     hintEditable: "仅可编辑你权限等级以下的管理员。",
     emptyText: "暂无管理员",
-  
+
     labelWechatId: "微信号",
     labelOpenid: "OpenID",
     labelRole: "角色",
     labelManaged: "管理范围",
-  
+
     btnEdit: "编辑",
     btnDelete: "删除",
-  
+
     modalTitle: "编辑管理员",
     modalRole: "角色",
     modalManaged: "负责管理身份",
     modalCancel: "取消",
     modalSave: "保存",
-  
+
+    inviteModalTitle: "邀请管理员",
+    inviteRole: "邀请身份",
+    inviteManaged: "负责管理身份",
+    invitePickerPlaceholder: "请选择",
+    inviteGenerate: "生成邀请",
+
     toastLoadFailed: "加载失败",
     toastSaved: "已保存",
     toastSaveFailed: "保存失败",
@@ -640,7 +620,22 @@ module.exports = {
     toastDeleteFailed: "删除失败",
     toastMissingOpenid: "缺少 openid",
     toastSelectAtLeastOne: "请至少选择一个管理身份",
-  
+    toastPermissionDenied: "无权限",
+    toastSelectAtLeastOneRole: "请至少选择一个身份",
+    toastInviteGenerated: "邀请已生成",
+    toastGenerateFailed: "生成失败",
+    toastCopied: "已复制",
+
+    inviteCodeLabel: "邀请码",
+    inviteLinkLabel: "邀请链接",
+    btnCopyLink: "复制链接",
+    btnShare: "分享",
+    hintShare: "请私下分享此链接给被邀请者。邀请码仅可使用一次。",
+
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+
     confirmTitle: "确认",
     confirmDeleteBodyPrefix: "删除管理员："
   },

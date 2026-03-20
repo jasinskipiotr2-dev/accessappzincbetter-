@@ -680,34 +680,6 @@ function buildI18n(namespace) {
         cargoWeight: t("exitInfo.cargoWeight"),
         specialMarks: t("exitInfo.specialMarks"),
       };
-    
-    // ✅ NEW: admin_invite
-    case "adminInvite":
-      return {
-        topBarTitle: t("adminInvite.topBarTitle"),
-        step1Title: t("adminInvite.step1Title"),
-        step2Title: t("adminInvite.step2Title"),
-        step3Title: t("adminInvite.step3Title"),
-        pickerPlaceholder: t("adminInvite.pickerPlaceholder"),
-
-        btnGenerate: t("adminInvite.btnGenerate"),
-        toastPermissionDenied: t("adminInvite.toastPermissionDenied"),
-        toastSelectAtLeastOneRole: t("adminInvite.toastSelectAtLeastOneRole"),
-        toastInviteGenerated: t("adminInvite.toastInviteGenerated"),
-        toastGenerateFailed: t("adminInvite.toastGenerateFailed"),
-        toastCopied: t("adminInvite.toastCopied"),
-
-        inviteBoxTitle: t("adminInvite.inviteBoxTitle"),
-        inviteCodeLabel: t("adminInvite.inviteCodeLabel"),
-        inviteLinkLabel: t("adminInvite.inviteLinkLabel"),
-        btnCopyLink: t("adminInvite.btnCopyLink"),
-        btnShare: t("adminInvite.btnShare"),
-        hintShare: t("adminInvite.hintShare"),
-
-        roleLogistics: t("adminInvite.roleLogistics"),
-        roleSupplier: t("adminInvite.roleSupplier"),
-        roleVisitor: t("adminInvite.roleVisitor")
-      };
 
     // ✅ NEW: admin_invite_accept
     case "adminInviteAccept":
@@ -733,7 +705,6 @@ function buildI18n(namespace) {
         toastFailed: t("adminInviteAccept.toastFailed")
       };
 
-    // ✅ NEW: admin_manage
     case "adminManage":
       return {
         topBarTitle: t("adminManage.topBarTitle"),
@@ -758,6 +729,12 @@ function buildI18n(namespace) {
         modalCancel: t("adminManage.modalCancel"),
         modalSave: t("adminManage.modalSave"),
 
+        inviteModalTitle: t("adminManage.inviteModalTitle"),
+        inviteRole: t("adminManage.inviteRole"),
+        inviteManaged: t("adminManage.inviteManaged"),
+        invitePickerPlaceholder: t("adminManage.invitePickerPlaceholder"),
+        inviteGenerate: t("adminManage.inviteGenerate"),
+
         toastLoadFailed: t("adminManage.toastLoadFailed"),
         toastSaved: t("adminManage.toastSaved"),
         toastSaveFailed: t("adminManage.toastSaveFailed"),
@@ -765,6 +742,21 @@ function buildI18n(namespace) {
         toastDeleteFailed: t("adminManage.toastDeleteFailed"),
         toastMissingOpenid: t("adminManage.toastMissingOpenid"),
         toastSelectAtLeastOne: t("adminManage.toastSelectAtLeastOne"),
+        toastPermissionDenied: t("adminManage.toastPermissionDenied"),
+        toastSelectAtLeastOneRole: t("adminManage.toastSelectAtLeastOneRole"),
+        toastInviteGenerated: t("adminManage.toastInviteGenerated"),
+        toastGenerateFailed: t("adminManage.toastGenerateFailed"),
+        toastCopied: t("adminManage.toastCopied"),
+
+        inviteCodeLabel: t("adminManage.inviteCodeLabel"),
+        inviteLinkLabel: t("adminManage.inviteLinkLabel"),
+        btnCopyLink: t("adminManage.btnCopyLink"),
+        btnShare: t("adminManage.btnShare"),
+        hintShare: t("adminManage.hintShare"),
+
+        roleLogistics: t("adminManage.roleLogistics"),
+        roleSupplier: t("adminManage.roleSupplier"),
+        roleVisitor: t("adminManage.roleVisitor"),
 
         confirmTitle: t("adminManage.confirmTitle"),
         confirmDeleteBodyPrefix: t("adminManage.confirmDeleteBodyPrefix")

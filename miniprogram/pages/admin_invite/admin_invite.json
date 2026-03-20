@@ -1,6 +1,0 @@
-{
-  "navigationStyle": "custom",
-  "usingComponents": {
-    "top-bar": "/components/top-bar/top-bar"
-  }
-}

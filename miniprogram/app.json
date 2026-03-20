@@ -3,7 +3,6 @@
     "pages/login/login",
     "pages/admin_home/admin_home",
     "pages/admin_manage/admin_manage",
-    "pages/admin_invite/admin_invite",
     "pages/admin_invite_accept/admin_invite_accept",
     "pages/admin_event_center/admin_event_center",
     "pages/admin_event_detail/admin_event_detail",

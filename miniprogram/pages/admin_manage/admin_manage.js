@@ -1,4 +1,4 @@
-// miniprogram/pages/admin_home/admin_manage.js
+// miniprogram/pages/admin_manage/admin_manage.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
@@ -35,7 +35,17 @@ Page({
     roleOptions: [],
     editRoleIndex: 0,
 
-    managedRoleOptions: [] // [{key, checked, disabled}]
+    managedRoleOptions: [], // [{key, checked, disabled}]
+
+    inviteOpen: false,
+    inviteRoleIndex: 0,
+    inviteManagedRoleOptions: [],
+    generatingInvite: false,
+    inviteReady: false,
+    inviteCode: "",
+    invitePath: "",
+    inviteUrlLink: "",
+    inviteLink: ""
   },
 
   async onShow() {
@@ -44,6 +54,8 @@ Page({
       wx.redirectTo({ url: "/pages/login/login" });
       return;
     }
+
+    wx.showShareMenu({ withShareTicket: false });
 
     const meRole = String(auth.role || "ADMIN");
     const myManaged = (auth.scopes || []).filter((x) => ROLE_KEYS.includes(String(x)));
@@ -55,6 +67,8 @@ Page({
     });
 
     this.initRoleOptions();
+    this.resetInviteState();
+    this.initInviteOptions();
     await this.reloadAdmins();
   },
 
@@ -63,12 +77,32 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("admin_manage") });
+    const i18n = buildI18n("admin_manage");
+
+    const editCheckedMap = new Map(
+      (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
+    );
+    const inviteCheckedMap = new Map(
+      (this.data.inviteManagedRoleOptions || []).map((x) => [x.key, !!x.checked])
+    );
+
+    this.setData({
+      i18n,
+      managedRoleOptions: this.buildEditManagedRoleOptions(editCheckedMap),
+      inviteManagedRoleOptions: this.buildInviteManagedRoleOptions(i18n, inviteCheckedMap)
+    });
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
     if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onShareAppMessage() {
+    if (!this.data.inviteReady || !this.data.invitePath) {
+      return { title: "Admin Invite", path: "/pages/user_home/user_home" };
+    }
+    return { title: "Admin Invitation", path: this.data.invitePath };
   },
 
   initRoleOptions() {
@@ -86,7 +120,67 @@ Page({
       opts = [];
     }
 
-    this.setData({ roleOptions: opts, editRoleIndex: 0 });
+    this.setData({
+      roleOptions: opts,
+      editRoleIndex: 0,
+      inviteRoleIndex: 0
+    });
+  },
+
+  buildEditManagedRoleOptions(checkedMap, adminManaged) {
+    const meRole = this.data.meRole;
+    const myManagedSet = toSet(this.data.myManaged || []);
+    const managed = checkedMap
+      ? new Set(
+          Array.from(checkedMap.entries())
+            .filter(([, checked]) => !!checked)
+            .map(([key]) => key)
+        )
+      : new Set(Array.isArray(adminManaged) ? adminManaged : []);
+
+    return ROLE_KEYS.map((k) => {
+      const disabled = meRole !== "SUPER_ADMIN" && !myManagedSet.has(k);
+      return { key: k, checked: managed.has(k), disabled };
+    });
+  },
+
+  buildInviteManagedRoleOptions(i18n, checkedMap) {
+    const labels = {
+      logistics: i18n.roleLogistics || "logistics",
+      supplier: i18n.roleSupplier || "supplier",
+      visitor: i18n.roleVisitor || "visitor"
+    };
+
+    return ROLE_KEYS
+      .filter((k) => (this.data.myManaged || []).includes(k))
+      .map((k) => ({
+        key: k,
+        label: labels[k] || k,
+        checked: checkedMap ? !!checkedMap.get(k) : true
+      }));
+  },
+
+  initInviteOptions() {
+    const i18n = this.data.i18n || {};
+    const inviteManagedRoleOptions = this.buildInviteManagedRoleOptions(i18n, null);
+
+    this.setData({
+      inviteRoleIndex: 0,
+      inviteManagedRoleOptions
+    });
+  },
+
+  resetInviteState() {
+    this.setData({
+      inviteOpen: false,
+      inviteRoleIndex: 0,
+      generatingInvite: false,
+      inviteReady: false,
+      inviteCode: "",
+      invitePath: "",
+      inviteUrlLink: "",
+      inviteLink: ""
+    });
   },
 
   onReloadTap() {
@@ -124,8 +218,108 @@ Page({
     }
   },
 
-  goInvite() {
-    wx.navigateTo({ url: "/pages/admin_invite/admin_invite" });
+  openInvite() {
+    const i18n = this.data.i18n || {};
+    const roleOptions = this.data.roleOptions || [];
+
+    if (roleOptions.length === 0) {
+      wx.showToast({ title: i18n.toastPermissionDenied || "Permission denied", icon: "none" });
+      return;
+    }
+
+    this.resetInviteState();
+    this.initInviteOptions();
+    this.setData({ inviteOpen: true });
+  },
+
+  closeInvite() {
+    this.setData({
+      inviteOpen: false,
+      generatingInvite: false
+    });
+  },
+
+  onInvitePickRole(e) {
+    this.setData({ inviteRoleIndex: Number((e && e.detail && e.detail.value) || 0) });
+  },
+
+  onInviteManagedChange(e) {
+    const selected = new Set(((e && e.detail && e.detail.value) || []).map(String));
+    const next = (this.data.inviteManagedRoleOptions || []).map((x) => ({
+      ...x,
+      checked: selected.has(x.key)
+    }));
+    this.setData({ inviteManagedRoleOptions: next });
+  },
+
+  async generateInvite() {
+    if (this.data.generatingInvite) return;
+
+    const i18n = this.data.i18n || {};
+    const roleOptions = this.data.roleOptions || [];
+    if (roleOptions.length === 0) {
+      wx.showToast({ title: i18n.toastPermissionDenied || "Permission denied", icon: "none" });
+      return;
+    }
+
+    const target_role = roleOptions[this.data.inviteRoleIndex]?.value || "ADMIN";
+    const managed_roles = (this.data.inviteManagedRoleOptions || [])
+      .filter((x) => x.checked)
+      .map((x) => x.key);
+
+    if (managed_roles.length === 0) {
+      wx.showToast({
+        title: i18n.toastSelectAtLeastOneRole || "Select at least one role",
+        icon: "none"
+      });
+      return;
+    }
+
+    this.setData({ generatingInvite: true });
+
+    try {
+      const r = await callFunction({
+        name: "adminInviteCreate",
+        data: { target_role, managed_roles }
+      });
+
+      const inviteCode = String((r && r.invite_code) || "");
+      const invitePath = String((r && r.path) || "");
+      const inviteUrlLink = String((r && (r.url_link || r.urlLink)) || "");
+
+      if (!inviteCode || !invitePath) throw new Error("Invalid invite response");
+
+      const inviteLink = inviteUrlLink || invitePath;
+
+      this.setData({
+        generatingInvite: false,
+        inviteReady: true,
+        inviteCode,
+        invitePath,
+        inviteUrlLink,
+        inviteLink
+      });
+
+      wx.showToast({ title: i18n.toastInviteGenerated || "Invite generated", icon: "success" });
+    } catch (e) {
+      console.error("[admin_manage] generateInvite failed:", e);
+      this.setData({ generatingInvite: false });
+      wx.showToast({
+        title: e.message || (i18n.toastGenerateFailed || "Generate failed"),
+        icon: "none"
+      });
+    }
+  },
+
+  copyInviteLink() {
+    const i18n = this.data.i18n || {};
+    const link = String(this.data.inviteUrlLink || this.data.inviteLink || "").trim();
+    if (!link) return;
+
+    wx.setClipboardData({
+      data: link,
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
+    });
   },
 
   openEdit(e) {
@@ -137,20 +331,11 @@ Page({
     let idx = roleOptions.findIndex((x) => x.value === admin.role);
     if (idx < 0) idx = 0;
 
-    const meRole = this.data.meRole;
-    const myManagedSet = toSet(this.data.myManaged || []);
-    const managed = new Set(Array.isArray(admin.managed_roles) ? admin.managed_roles : []);
-
-    const managedRoleOptions = ROLE_KEYS.map((k) => {
-      const disabled = meRole !== "SUPER_ADMIN" && !myManagedSet.has(k);
-      return { key: k, checked: managed.has(k), disabled };
-    });
-
     this.setData({
       editOpen: true,
       editOpenid: openid,
       editRoleIndex: idx,
-      managedRoleOptions
+      managedRoleOptions: this.buildEditManagedRoleOptions(null, admin.managed_roles)
     });
   },
 
@@ -229,6 +414,8 @@ Page({
       }
     });
   },
+
+  noop() {},
 
   onLogout() {}
 });

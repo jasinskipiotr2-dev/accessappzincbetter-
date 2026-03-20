@@ -566,32 +566,6 @@ module.exports = {
     cargoWeight: "Cargo Weight",
     specialMarks: "Special Marks"
   },
-  
-  adminInvite: {
-    topBarTitle: "Invite Admin",
-    step1Title: "Invite Role",
-    step2Title: "Managed Roles (subset of yours)",
-    step3Title: "Generate",
-    pickerPlaceholder: "Select",
-  
-    btnGenerate: "Generate Invite",
-    toastPermissionDenied: "Permission denied",
-    toastSelectAtLeastOneRole: "Select at least one role",
-    toastInviteGenerated: "Invite generated",
-    toastGenerateFailed: "Generate failed",
-    toastCopied: "Copied",
-  
-    inviteBoxTitle: "Invitation",
-    inviteCodeLabel: "Invite Code",
-    inviteLinkLabel: "Invite Link",
-    btnCopyLink: "Copy Link",
-    btnShare: "Share",
-    hintShare: "Share this link privately to the invited person. The code is one-time use.",
-
-    roleLogistics: "Logistics",
-    roleSupplier: "Supplier",
-    roleVisitor: "Visitor"
-  },
 
   adminInviteAccept: {
     topBarTitle: "Admin Invitation",
@@ -616,28 +590,34 @@ module.exports = {
   },
 
   adminManage: {
-    topBarTitle: "Manage Admins",
-  
+    topBarTitle: "Permission Management",
+
     btnInvite: "Invite Admin",
     btnRefresh: "Refresh",
-  
+
     hintEditable: "Only admins below your level are editable.",
     emptyText: "No admins",
-  
+
     labelWechatId: "WechatID",
     labelOpenid: "OpenID",
     labelRole: "Role",
     labelManaged: "Managed",
-  
+
     btnEdit: "Edit",
     btnDelete: "Delete",
-  
+
     modalTitle: "Edit Admin",
     modalRole: "Role",
     modalManaged: "Managed Roles",
     modalCancel: "Cancel",
     modalSave: "Save",
-  
+
+    inviteModalTitle: "Invite Admin",
+    inviteRole: "Invite Role",
+    inviteManaged: "Managed Roles",
+    invitePickerPlaceholder: "Select",
+    inviteGenerate: "Generate Invite",
+
     toastLoadFailed: "Load failed",
     toastSaved: "Saved",
     toastSaveFailed: "Save failed",
@@ -645,7 +625,22 @@ module.exports = {
     toastDeleteFailed: "Delete failed",
     toastMissingOpenid: "Missing openid",
     toastSelectAtLeastOne: "Select at least one managed role",
-  
+    toastPermissionDenied: "Permission denied",
+    toastSelectAtLeastOneRole: "Select at least one role",
+    toastInviteGenerated: "Invite generated",
+    toastGenerateFailed: "Generate failed",
+    toastCopied: "Copied",
+
+    inviteCodeLabel: "Invite Code",
+    inviteLinkLabel: "Invite Link",
+    btnCopyLink: "Copy Link",
+    btnShare: "Share",
+    hintShare: "Share this link privately to the invited person. The code is one-time use.",
+
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+
     confirmTitle: "Confirm",
     confirmDeleteBodyPrefix: "Delete admin: "
   },
