@@ -2,10 +2,12 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { getExitSchema } = require("../exit_form/schema");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
 function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
+function exitDirtyKey(eventId) { return `EX_DIRTY_EVT_V1_${eventId}`; }
 
 // ✅ FIX: return to the existing events page in the stack (pop entry_info/offboarding)
 // - If found "pages/events/events" in stack: navigateBack to it
@@ -57,6 +59,149 @@ function computeBtnState(i18n, status) {
   return { submitText, submitBtnFontSize, cancelExitBtnFontSize };
 }
 
+function safeTrim(v) { return String(v == null ? "" : v).trim(); }
+function safeArr(x) { return Array.isArray(x) ? x : []; }
+
+function readJsonStorage(key) {
+  const raw = wx.getStorageSync(key);
+  if (!raw) return null;
+  try { return (typeof raw === "string") ? JSON.parse(raw) : raw; } catch (_) { return null; }
+}
+
+function is11Digits(s) {
+  const v = String(s || "").trim();
+  return /^\d{11}$/.test(v);
+}
+
+function getLocalExitDraft(role, eventId) {
+  const d = readJsonStorage(exitDraftKey(role, eventId));
+  if (!d || typeof d !== "object") return null;
+  return d;
+}
+
+function validateByExitSchema(schema, form, i18n) {
+  const t = i18n || {};
+  const f = form || {};
+
+  for (const field of safeArr(schema && schema.fields)) {
+    if (!field || !field.key) continue;
+    if (!field.required) continue;
+
+    if (!safeTrim(f[field.key])) {
+      const errKey = field.errKey;
+      return (errKey && t[errKey]) || `Missing field: ${field.key}`;
+    }
+
+    if (field.type === "phone") {
+      if (!is11Digits(f[field.key])) return t.phoneInvalid || "Phone number must be 11 digits";
+    }
+  }
+
+  const attArr = safeArr(f.attachments);
+  if (attArr.length < 1) return t.errAttachments || "Please upload at least 1 attachment";
+  if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
+
+  return "";
+}
+
+function ensureCloudReadyError(e) {
+  const msg = String((e && (e.message || e.errMsg)) || "");
+  return msg || "Cloud unavailable";
+}
+
+/* =========================
+ * Cloud upload helpers (REAL only)
+ * ========================= */
+function canUseWxCloudUpload() {
+  const app = getApp();
+  const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
+  if (useFake) return false;
+  return !!(wx.cloud && typeof wx.cloud.uploadFile === "function");
+}
+
+function safeFileName(name) {
+  return String(name || "file")
+    .replace(/[^\w.\-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+async function uploadLocalFileToCloud(localPath, cloudPath) {
+  const res = await wx.cloud.uploadFile({ cloudPath, filePath: localPath });
+  const fileID = res && res.fileID ? String(res.fileID) : "";
+  if (!fileID) throw new Error("uploadFile failed: missing fileID");
+  return fileID;
+}
+
+async function uploadExitAttachments(role, eventId, openid, form) {
+  const f = { ...(form || {}) };
+  const list = Array.isArray(f.attachments) ? f.attachments.slice() : [];
+  if (list.length === 0) return f;
+
+  const r = String(role || "unknown").trim();
+  const eid = String(eventId || "NO_EVENT").trim();
+  const oid = String(openid || "NO_OPENID").trim();
+
+  const patched = [];
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i] || {};
+    const url = String(it.url || "").trim();
+    const name = String(it.name || `exit_file_${Date.now()}_${i}`);
+    const type = String(it.type || "file");
+
+    const existingFileId = String(it.fileId || it.fileID || "").trim();
+    if (existingFileId) {
+      patched.push({ ...it, fileId: existingFileId });
+      continue;
+    }
+
+    if (!url) {
+      patched.push({ ...it });
+      continue;
+    }
+
+    const ts = Date.now();
+    const safeName = safeFileName(name) || `file_${ts}_${i}`;
+    const cloudPath = `user/exit_attachments/${r}/${eid}/${oid}_${ts}_${safeName}`;
+
+    const fileId = await uploadLocalFileToCloud(url, cloudPath);
+    patched.push({
+      name,
+      type,
+      fileId,
+      url: ""
+    });
+  }
+
+  f.attachments = patched;
+  return f;
+}
+
+async function submitExitFormToDB(role, eventId, openid, i18n) {
+  const form0 = getLocalExitDraft(role, eventId);
+  if (!form0) throw new Error("Missing exit form draft");
+
+  const schema = getExitSchema(role);
+  const err = validateByExitSchema(schema, form0, i18n);
+  if (err) throw new Error(err);
+
+  let form = form0;
+
+  if (canUseWxCloudUpload()) {
+    form = await uploadExitAttachments(role, eventId, openid, form0);
+    wx.setStorageSync(exitDraftKey(role, eventId), JSON.stringify(form));
+  }
+
+  const res = await callFunction({
+    name: "exitFormSubmit",
+    data: { role, eventId, form, ts: Date.now() }
+  });
+
+  const id = res && res.id ? String(res.id) : "";
+  if (!id) throw new Error("exitFormSubmit failed: missing id");
+  return id;
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -85,7 +230,8 @@ Page({
     canCancelExit: false,
 
     submitBtnFontSize: 46,
-    cancelExitBtnFontSize: 40
+    cancelExitBtnFontSize: 40,
+    finalSubmitting: false
   },
 
   onLoad(options) {
@@ -252,15 +398,26 @@ Page({
 
   async finalSubmit() {
     if (!this.data.canSubmit) return;
+    if (this.data.finalSubmitting) return;
 
     const { role, eventId, eventStatus } = this.data;
-
-    // ✅ only entry_approved / exit_rejected
     if (!(eventStatus === "entry_approved" || eventStatus === "exit_rejected")) return;
 
-    const exitFormId = String(wx.getStorageSync(exitRecordIdKey(role, eventId)) || "").trim();
+    this.setData({ finalSubmitting: true });
 
     try {
+      const app = getApp();
+      const openid =
+        String(
+          (app && app.globalData && (
+            app.globalData.openid ||
+            app.globalData.userOpenid
+          )) || ""
+        ).trim();
+
+      const exitFormId = await submitExitFormToDB(role, eventId, openid, this.data.i18n);
+      wx.setStorageSync(exitRecordIdKey(role, eventId), exitFormId);
+
       if (eventStatus === "exit_rejected") {
         await callFunction({
           name: "eventExitResubmit",
@@ -273,13 +430,19 @@ Page({
         });
       }
 
+      wx.removeStorageSync(exitDirtyKey(eventId));
       wx.showToast({ title: this.data.i18n.submitted || "Submitted", icon: "success" });
 
-      // ✅ 不清 exit draft（你要求保留）
+      // ✅ keep exit draft, only clear dirty flag
       backToEventsOrFallback(role);
 
     } catch (e) {
-      wx.showToast({ title: e.message || "Submit failed", icon: "none" });
+      wx.showToast({
+        title: ensureCloudReadyError(e) || (this.data.i18n.submitFailed || "Submit failed"),
+        icon: "none"
+      });
+    } finally {
+      this.setData({ finalSubmitting: false });
     }
   },
 

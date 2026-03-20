@@ -1,5 +1,4 @@
 // miniprogram/pages/exit_form/exit_form.js
-import { callFunction } from "../../cloud/index";
 import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
@@ -8,6 +7,7 @@ const { getExitSchema } = require("./schema");
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
 function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
+function exitDirtyKey(eventId) { return `EX_DIRTY_EVT_V1_${eventId}`; }
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
@@ -296,7 +296,6 @@ Page({
     const f = files[idx];
     if (!f || !f.url) return;
 
-    // demo:// or http(s) that isn't downloaded: not openable by openDocument
     const url = String(f.url || "");
     const isLocal = url.startsWith("wxfile://") || url.startsWith("/") || url.startsWith("file://") || url.indexOf(":\\") > 0;
 
@@ -333,19 +332,16 @@ Page({
 
     this.setData({ submitting: true });
     try {
-      const payload = {
-        role: this.data.role,
-        eventId: this.data.eventId,
-        form: this.data.form,
-        ts: Date.now()
-      };
-
-      const res = await callFunction({ name: "exitFormSubmit", data: payload });
+      // ✅ align with basic_form:
+      // only save local draft + mark as done
+      this.saveDraftNow();
 
       wx.setStorageSync(exitDoneKey(this.data.role, this.data.eventId), true);
-      if (res && res.id) wx.setStorageSync(exitRecordIdKey(this.data.role, this.data.eventId), res.id);
+      wx.removeStorageSync(exitRecordIdKey(this.data.role, this.data.eventId));
 
-      this.saveDraftNow();
+      if (this.data.eventId) {
+        wx.setStorageSync(exitDirtyKey(this.data.eventId), true);
+      }
 
       wx.showToast({ title: this.data.i18n.savedOk || "Saved", icon: "success" });
       setTimeout(() => wx.navigateBack({ delta: 1 }), 300);
@@ -377,6 +373,10 @@ Page({
         this.setData({ form: merged, fieldInvalid: {} });
         this.clearDraft();
         this.recomputeInvalidFlags(merged);
+
+        wx.removeStorageSync(exitDoneKey(this.data.role, this.data.eventId));
+        wx.removeStorageSync(exitRecordIdKey(this.data.role, this.data.eventId));
+        if (this.data.eventId) wx.removeStorageSync(exitDirtyKey(this.data.eventId));
 
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }
