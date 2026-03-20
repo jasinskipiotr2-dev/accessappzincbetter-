@@ -658,7 +658,7 @@ module.exports = {
     loading: "載入中…",
     loadFail: "載入失敗。",
 
-    roleLabel: "角色",
+    roleLabel: "身份",
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",
