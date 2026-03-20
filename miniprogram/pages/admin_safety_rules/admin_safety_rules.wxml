@@ -253,7 +253,7 @@
         />
 
         <view class="asr-actions-row">
-          <button class="asr-action-btn" bindtap="toggleCreateDoc" disabled="{{creatingDoc}}">
+          <button class="asr-action-btn cancel" bindtap="toggleCreateDoc" disabled="{{creatingDoc}}">
             {{i18n.cancel}}
           </button>
           <button
@@ -443,7 +443,7 @@
           </view>
 
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeCreateVersion">{{i18n.close}}</button>
+            <button class="asr-action-btn cancel" bindtap="closeCreateVersion">{{i18n.close}}</button>
             <button class="asr-action-btn green" type="default" loading="{{creatingVer}}" disabled="{{creatingVer || !createVerCanSubmit}}" bindtap="createVersionMultiLang">
               {{i18n.createBtn}}
             </button>
@@ -611,7 +611,7 @@
         <view class="asr-modal-body">
           <input class="asr-input" value="{{renameValue}}" placeholder="{{i18n.versionNamePh2}}" bindinput="onRenameInput" />
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeRename">{{i18n.cancel}}</button>
+            <button class="asr-action-btn cancel" bindtap="closeRename">{{i18n.cancel}}</button>
             <button class="asr-action-btn primary" type="primary" loading="{{renaming}}" disabled="{{renaming}}" bindtap="confirmRename">
               {{i18n.save}}
             </button>
@@ -658,7 +658,7 @@
           </view>
 
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeChooseVer">{{i18n.close}}</button>
+            <button class="asr-action-btn cancel" bindtap="closeChooseVer">{{i18n.close}}</button>
           </view>
         </view>
       </view>
@@ -705,7 +705,7 @@
           <text class="asr-tip">{{editLangTitleLabel}}</text>
           <input class="asr-input" value="{{editLangTitleValue}}" placeholder="{{i18n.titlePh}}" bindinput="onEditLangTitleInput" />
           <view class="asr-actions-row">
-            <button class="asr-action-btn" bindtap="closeEditLangTitle">{{i18n.cancel}}</button>
+            <button class="asr-action-btn cancel" bindtap="closeEditLangTitle">{{i18n.cancel}}</button>
             <button class="asr-action-btn primary" type="primary" loading="{{editLangTitleSaving}}" disabled="{{editLangTitleSaving}}" bindtap="saveEditLangTitle">
               {{i18n.save}}
             </button>
