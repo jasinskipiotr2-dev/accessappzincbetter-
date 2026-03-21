@@ -2,6 +2,12 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  readJsonStorage,
+  writeJsonStorage,
+  getTempUrlByFileId,
+  persistLocalTempFile
+} = require("../../utils/draft-upload");
 
 /* =========================
  * Keys (match onboarding.js)
@@ -14,7 +20,6 @@ function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
 function getLang() {
   const v = String(wx.getStorageSync("lang") || "").trim();
 
-  // ✅ try to read content language options from i18n module (same source as fake handler)
   let codes = [];
   try {
     const i18n = require("../../i18n/index");
@@ -24,7 +29,6 @@ function getLang() {
     codes = [];
   }
 
-  // ✅ fallback if i18n doesn't provide options
   if (!codes.length) codes = ["eng"];
 
   const fallback = (codes.includes("eng") ? "eng" : (codes[0] || "eng"));
@@ -32,40 +36,12 @@ function getLang() {
   return fallback;
 }
 
-function readJsonStorage(key) {
-  const raw = wx.getStorageSync(key);
-  if (!raw) return null;
-  try { return (typeof raw === "string") ? JSON.parse(raw) : raw; } catch (_) { return null; }
-}
-
 async function persistSignatureFile(tempPath, role, eventId) {
   const p = String(tempPath || "").trim();
   if (!p) return "";
-  if (p.indexOf(wx.env.USER_DATA_PATH) === 0) return p;
 
-  const fs = wx.getFileSystemManager();
-  const dir = `${wx.env.USER_DATA_PATH}/user/safety_signatures/${role}`;
-  const dst = `${dir}/${eventId || "NEW"}.png`;
-
-  try {
-    await new Promise((resolve) => {
-      fs.mkdir({ dirPath: dir, recursive: true, complete: () => resolve() });
-    });
-  } catch (_) {}
-
-  try {
-    const savedPath = await new Promise((resolve, reject) => {
-      fs.saveFile({
-        tempFilePath: p,
-        filePath: dst,
-        success: (res) => resolve(res.savedFilePath || dst),
-        fail: reject
-      });
-    });
-    return String(savedPath || dst);
-  } catch (_) {
-    return p;
-  }
+  const dst = `${wx.env.USER_DATA_PATH}/user/safety_signatures/${role}/${eventId || "NEW"}.png`;
+  return await persistLocalTempFile(p, dst);
 }
 
 Page({
@@ -78,22 +54,18 @@ Page({
 
     i18n: buildI18n("safetyAgreement"),
 
-    // ===== NEW: docs =====
     docs: [],
     bundleHash: "",
     readMap: {},
     hasRead: false,
     hasDocs: false,
 
-    // agree + signature
     agreeChecked: false,
     signaturePath: "",
     signatureFileId: "",
 
-    // sign pad
     signPadOpen: false,
 
-    // drawing
     _ctx: null,
     _drawing: false,
     _lastX: 0,
@@ -106,7 +78,7 @@ Page({
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
 
-    const lockFlag = String(options.lock || "").trim(); // "1"/"0"
+    const lockFlag = String(options.lock || "").trim();
     const readonly = (lockFlag === "1");
 
     this.setData({
@@ -152,10 +124,10 @@ Page({
       const docs = (Array.isArray(res && res.docs) ? res.docs : []).map((d) => {
         const title = String((d && (d.title || d.fileName || d.docId)) || "");
         let titleClass = "sa-doc-title";
-      
+
         if (title.length >= 28) titleClass = "sa-doc-title sa-doc-title-sm";
         else if (title.length >= 18) titleClass = "sa-doc-title sa-doc-title-md";
-      
+
         return { ...d, _titleText: title, _titleClass: titleClass };
       });
       const bundleHash = String((res && res.bundleHash) || "");
@@ -265,13 +237,7 @@ Page({
   },
 
   async openPdfByFileId(fileId) {
-    const fid = String(fileId || "").trim();
-    if (!fid) throw new Error("Missing fileId");
-
-    const r = await wx.cloud.getTempFileURL({ fileList: [fid] });
-    const list = (r && r.fileList) || [];
-    const url = String((list[0] && (list[0].tempFileURL || list[0].tempFileUrl)) || "");
-    if (!url) throw new Error("No temp url");
+    const url = await getTempUrlByFileId(fileId);
 
     const dl = await new Promise((resolve, reject) => {
       wx.downloadFile({ url, success: resolve, fail: reject });
@@ -345,7 +311,7 @@ Page({
       signaturePath: this.data.signaturePath || "",
       signatureFileId: this.data.signatureFileId || ""
     };
-    wx.setStorageSync(draftKey(this.data.role, this.data.eventId), JSON.stringify(d));
+    writeJsonStorage(draftKey(this.data.role, this.data.eventId), d);
   },
 
   onUnload() {
@@ -491,14 +457,6 @@ Page({
         );
         this.setData({ signaturePath: persisted });
       }
-
-      const lang = getLang();
-      const docsSnapshot = (this.data.docs || []).map((d) => ({
-        docId: d.docId,
-        versionId: d.versionId,
-        fileHash: d.fileHash || "",
-        lang
-      }));
 
       this.saveDraft();
 

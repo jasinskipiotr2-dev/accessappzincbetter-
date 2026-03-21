@@ -3,23 +3,26 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("../exit_form/schema");
+const {
+  readJsonStorage,
+  writeJsonStorage,
+  canUseWxCloudUpload,
+  safeFileName,
+  uploadDraftAttachmentList
+} = require("../../utils/draft-upload");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
 function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
 function exitDirtyKey(eventId) { return `EX_DIRTY_EVT_V1_${eventId}`; }
 
-// ✅ FIX: return to the existing events page in the stack (pop entry_info/offboarding)
-// - If found "pages/events/events" in stack: navigateBack to it
-// - Else: redirectTo events
 function backToEventsOrFallback(role) {
   const pages = getCurrentPages() || [];
   if (pages.length >= 2) {
-    // find the nearest events page in stack (from top-1 downward)
     for (let i = pages.length - 2; i >= 0; i--) {
       const p = pages[i];
       if (p && p.route === "pages/events/events") {
-        const delta = (pages.length - 1) - i; // pop until that events page
+        const delta = (pages.length - 1) - i;
         wx.navigateBack({ delta });
         return;
       }
@@ -62,12 +65,6 @@ function computeBtnState(i18n, status) {
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
 
-function readJsonStorage(key) {
-  const raw = wx.getStorageSync(key);
-  if (!raw) return null;
-  try { return (typeof raw === "string") ? JSON.parse(raw) : raw; } catch (_) { return null; }
-}
-
 function is11Digits(s) {
   const v = String(s || "").trim();
   return /^\d{11}$/.test(v);
@@ -109,30 +106,6 @@ function ensureCloudReadyError(e) {
   return msg || "Cloud unavailable";
 }
 
-/* =========================
- * Cloud upload helpers (REAL only)
- * ========================= */
-function canUseWxCloudUpload() {
-  const app = getApp();
-  const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
-  if (useFake) return false;
-  return !!(wx.cloud && typeof wx.cloud.uploadFile === "function");
-}
-
-function safeFileName(name) {
-  return String(name || "file")
-    .replace(/[^\w.\-]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_+|_+$/g, "");
-}
-
-async function uploadLocalFileToCloud(localPath, cloudPath) {
-  const res = await wx.cloud.uploadFile({ cloudPath, filePath: localPath });
-  const fileID = res && res.fileID ? String(res.fileID) : "";
-  if (!fileID) throw new Error("uploadFile failed: missing fileID");
-  return fileID;
-}
-
 async function uploadExitAttachments(role, eventId, openid, form) {
   const f = { ...(form || {}) };
   const list = Array.isArray(f.attachments) ? f.attachments.slice() : [];
@@ -142,38 +115,12 @@ async function uploadExitAttachments(role, eventId, openid, form) {
   const eid = String(eventId || "NO_EVENT").trim();
   const oid = String(openid || "NO_OPENID").trim();
 
-  const patched = [];
-  for (let i = 0; i < list.length; i++) {
-    const it = list[i] || {};
-    const url = String(it.url || "").trim();
-    const name = String(it.name || `exit_file_${Date.now()}_${i}`);
-    const type = String(it.type || "file");
-
-    const existingFileId = String(it.fileId || it.fileID || "").trim();
-    if (existingFileId) {
-      patched.push({ ...it, fileId: existingFileId });
-      continue;
-    }
-
-    if (!url) {
-      patched.push({ ...it });
-      continue;
-    }
-
+  f.attachments = await uploadDraftAttachmentList(list, (it, i) => {
     const ts = Date.now();
-    const safeName = safeFileName(name) || `file_${ts}_${i}`;
-    const cloudPath = `user/exit_attachments/${r}/${eid}/${oid}_${ts}_${safeName}`;
+    const name = String((it && it.name) || `exit_file_${ts}_${i}`);
+    return `user/exit_attachments/${r}/${eid}/${oid}_${ts}_${safeFileName(name)}`;
+  });
 
-    const fileId = await uploadLocalFileToCloud(url, cloudPath);
-    patched.push({
-      name,
-      type,
-      fileId,
-      url: ""
-    });
-  }
-
-  f.attachments = patched;
   return f;
 }
 
@@ -189,7 +136,7 @@ async function submitExitFormToDB(role, eventId, openid, i18n) {
 
   if (canUseWxCloudUpload()) {
     form = await uploadExitAttachments(role, eventId, openid, form0);
-    wx.setStorageSync(exitDraftKey(role, eventId), JSON.stringify(form));
+    writeJsonStorage(exitDraftKey(role, eventId), form);
   }
 
   const res = await callFunction({
@@ -216,12 +163,10 @@ Page({
     event: null,
     eventStatus: "",
 
-    // step
     exitDone: false,
     stepTitle: "",
     stepDesc: "",
 
-    // actions
     canShowSubmit: false,
     canSubmit: false,
     submitText: "",
@@ -313,7 +258,7 @@ Page({
     const { role, eventId } = this.data;
     if (!eventId) return false;
 
-    if (role !== "logistics") return true; // supplier/visitor: always ok
+    if (role !== "logistics") return true;
     return !!wx.getStorageSync(exitDoneKey(role, eventId));
   },
 
@@ -336,7 +281,6 @@ Page({
       const st = String(ev.status || "");
       const exitDone = this.readExitDoneLocal();
 
-      // ✅ permission rules
       const canEdit = (st === "entry_approved" || st === "exit_rejected");
       const isPending = (st === "exit_pending");
 
@@ -349,7 +293,6 @@ Page({
         ? (this.data.i18n.submitHintNeedExitForm || "Please complete the waybill form first.")
         : (this.data.i18n.submitHintGeneric || "Incomplete.");
 
-      // ✅ cancel exit allowed in pending / rejected
       const canCancelExit = (st === "exit_pending" || st === "exit_rejected");
 
       this.setData({
@@ -379,13 +322,11 @@ Page({
   goExitForm() {
     const { role, eventId, eventStatus } = this.data;
 
-    // supplier/visitor: no need
     if (role !== "logistics") {
       wx.showToast({ title: this.data.i18n.noNeedToast || "No form required", icon: "none" });
       return;
     }
 
-    // pending: disable editing
     if (eventStatus === "exit_pending") {
       wx.showToast({ title: this.data.i18n.pendingNoEditToast || "Pending review. Editing is disabled.", icon: "none" });
       return;
@@ -433,7 +374,6 @@ Page({
       wx.removeStorageSync(exitDirtyKey(eventId));
       wx.showToast({ title: this.data.i18n.submitted || "Submitted", icon: "success" });
 
-      // ✅ keep exit draft, only clear dirty flag
       backToEventsOrFallback(role);
 
     } catch (e) {
@@ -465,7 +405,6 @@ Page({
 
           wx.showToast({ title: i18n.cancelledToast || "Cancelled", icon: "success" });
 
-          // ✅ 回到 entry_info（你規格）
           wx.redirectTo({
             url: `/pages/entry_info/entry_info?role=${this.data.role}&eventId=${this.data.eventId}`
           });

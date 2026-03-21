@@ -3,6 +3,11 @@ const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("./schema");
 const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_prefixes");
+const {
+  readJsonStorage,
+  writeJsonStorage,
+  removeStorage
+} = require("../../utils/draft-upload");
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
@@ -55,7 +60,6 @@ function buildAttachmentBlocks(schema, i18n) {
 
 function isPhone11(v) {
   const s = String(v || "").replace(/\s+/g, "");
-  // 只要求「長度 11」，不強制只能數字（你也可以改成 /^\d{11}$/）
   return s.length === 11;
 }
 
@@ -63,7 +67,6 @@ function validateBySchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
 
-  // required fields
   for (const field of safeArr(schema && schema.fields)) {
     if (!field || !field.key || !field.required) continue;
     if (!safeTrim(f[field.key])) {
@@ -72,13 +75,11 @@ function validateBySchema(schema, form, i18n) {
     }
   }
 
-  // ✅ phone length = 11
   if ("phone" in f) {
     const val = safeTrim(f.phone);
     if (val && !isPhone11(val)) return t.phoneInvalid || "Phone number must be 11 digits";
   }
 
-  // required attachments
   for (const a of safeArr(schema && schema.attachments)) {
     if (!a || !a.key || !a.required) continue;
     const arr = f[a.key];
@@ -133,10 +134,8 @@ Page({
     attachmentBlocks: [],
     form: {},
 
-    // ✅ invalid fields map
     invalidMap: {},
 
-    // ✅ plate UI states
     plateProvinceOptions: [],
     plateLetterOptions: REGION_LETTERS,
     plateProvinceIndex: 0,
@@ -161,18 +160,15 @@ Page({
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
 
-    // ✅ build plate options by current lang
     const lang = getLang ? (getLang() || "eng") : "eng";
     const plateProvinceOptions = buildProvinceOptions(lang);
 
-    // ✅ init plate UI from existing form.plate (or empty)
     const parsed = parsePlatePrefix(loaded.plate || "");
     const provIdx = Math.max(0, plateProvinceOptions.findIndex((x) => x.code === parsed.province));
     const letterIdx = Math.max(0, REGION_LETTERS.findIndex((x) => x === parsed.letter));
 
     const plateHint = buildPlateHint(i18n, plateProvinceOptions[provIdx]?.code, REGION_LETTERS[letterIdx]);
 
-    // ✅ init invalidMap.phone
     const invalidMap = {};
     if (safeTrim(loaded.phone) && !isPhone11(loaded.phone)) invalidMap.phone = true;
 
@@ -199,7 +195,6 @@ Page({
       invalidMap,
       form: { ...defaultForm, ...loaded }
     }, () => {
-      // ✅ ensure plate string is normalized once UI is ready
       this.syncPlateToForm();
     });
   },
@@ -213,7 +208,6 @@ Page({
       const loaded = this.loadDraft(this.data.role, this.data.eventId, defaultForm);
 
       this.setData({ form: { ...defaultForm, ...loaded } }, () => {
-        // ✅ also re-sync plate UI from loaded form
         this.syncPlateUIFromForm();
       });
     } catch (_) {}
@@ -246,7 +240,6 @@ Page({
     const lang = getLang ? (getLang() || "eng") : "eng";
     const plateProvinceOptions = buildProvinceOptions(lang);
 
-    // keep selected province code stable across language
     const curProvCode = (this.data.plateProvinceOptions?.[this.data.plateProvinceIndex] || {}).code;
     const newProvIdx = Math.max(0, plateProvinceOptions.findIndex((x) => x.code === curProvCode));
 
@@ -268,9 +261,8 @@ Page({
 
   loadDraft(role, eventId, defaultForm) {
     try {
-      const raw = wx.getStorageSync(draftKey(role, eventId));
-      if (!raw) return { ...defaultForm };
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      const parsed = readJsonStorage(draftKey(role, eventId));
+      if (!parsed) return { ...defaultForm };
       const obj = normalizeDraftObject(parsed);
       return { ...defaultForm, ...(obj || {}) };
     } catch (_) {
@@ -280,17 +272,16 @@ Page({
 
   saveDraftNow() {
     try {
-      wx.setStorageSync(draftKey(this.data.role, this.data.eventId), JSON.stringify(this.data.form || {}));
+      writeJsonStorage(draftKey(this.data.role, this.data.eventId), this.data.form || {});
     } catch (_) {}
   },
 
   clearDraft() {
     try {
-      wx.removeStorageSync(draftKey(this.data.role, this.data.eventId));
+      removeStorage(draftKey(this.data.role, this.data.eventId));
     } catch (_) {}
   },
 
-  // ✅ sync plate UI -> form.plate
   syncPlateToForm() {
     const prov = (this.data.plateProvinceOptions?.[this.data.plateProvinceIndex] || {}).code || "";
     const letter = this.data.plateLetterOptions?.[this.data.plateLetterIndex] || "";
@@ -299,7 +290,6 @@ Page({
     this.setData({ "form.plate": full });
   },
 
-  // ✅ sync form.plate -> plate UI
   syncPlateUIFromForm() {
     const plate = (this.data.form && this.data.form.plate) || "";
     const parsed = parsePlatePrefix(plate);
@@ -317,7 +307,6 @@ Page({
     }, () => this.syncPlateToForm());
   },
 
-  // ✅ plate handlers
   onPlateProvinceChange(e) {
     if (this.data.readOnly) return;
     const idx = Number(e.detail.value || 0);
@@ -351,7 +340,6 @@ Page({
 
     const invalidMap = { ...(this.data.invalidMap || {}) };
 
-    // ✅ phone length check: 11
     if (k === "phone") {
       const vv = safeTrim(v);
       invalidMap.phone = !!vv && !isPhone11(vv);
@@ -432,7 +420,6 @@ Page({
     if (this.data.readOnly) return;
     if (this.data.submitting) return;
 
-    // ✅ ensure plate is synced before validate/submit
     this.syncPlateToForm();
 
     const err = this.validate();

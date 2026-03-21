@@ -3,6 +3,11 @@ import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("./schema");
+const {
+  readJsonStorage,
+  writeJsonStorage,
+  removeStorage
+} = require("../../utils/draft-upload");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
 function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
@@ -32,7 +37,6 @@ function buildDefaultForm(schema) {
     form[f.key] = "";
   });
 
-  // ensure attachment keys exist
   safeArr(schema && schema.attachments).forEach((a) => {
     if (!a || !a.key) return;
     if (!Array.isArray(form[a.key])) form[a.key] = [];
@@ -59,7 +63,6 @@ function validateByExitSchema(schema, form, i18n) {
   const t = i18n || {};
   const f = form || {};
 
-  // required fields
   for (const field of safeArr(schema && schema.fields)) {
     if (!field || !field.key) continue;
     if (!field.required) continue;
@@ -68,13 +71,11 @@ function validateByExitSchema(schema, form, i18n) {
       return (errKey && t[errKey]) || `Missing field: ${field.key}`;
     }
 
-    // phone strict check
     if (field.type === "phone") {
       if (!is11Digits(f[field.key])) return t.phoneInvalid || "Phone number must be 11 digits";
     }
   }
 
-  // attachments: required + min/max
   const attArr = safeArr(f.attachments);
   if (attArr.length < 1) return t.errAttachments || "Please upload at least 1 attachment";
   if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
@@ -97,7 +98,6 @@ Page({
     submitting: false,
     form: { attachments: [] },
 
-    // ✅ for red border validation
     fieldInvalid: {}
   },
 
@@ -112,7 +112,6 @@ Page({
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
 
-    // ✅ apply sender defaults only when empty (avoid overriding user edits)
     const merged = { ...defaultForm, ...loaded };
     Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
       if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
@@ -131,7 +130,6 @@ Page({
       fieldInvalid: {}
     });
 
-    // initial phone invalid state
     this.recomputeInvalidFlags(merged);
   },
 
@@ -173,12 +171,9 @@ Page({
 
   loadDraft(role, eventId, defaultForm) {
     try {
-      const raw = wx.getStorageSync(exitDraftKey(role, eventId));
-      if (!raw) return { ...defaultForm };
-
-      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      const parsed = readJsonStorage(exitDraftKey(role, eventId));
+      if (!parsed) return { ...defaultForm };
       const obj = normalizeDraftObject(parsed);
-
       return { ...defaultForm, ...(obj || {}) };
     } catch (e) {
       return { ...defaultForm };
@@ -196,20 +191,19 @@ Page({
   saveDraftNow() {
     try {
       const { role, eventId } = this.data;
-      wx.setStorageSync(exitDraftKey(role, eventId), JSON.stringify(this.data.form || {}));
+      writeJsonStorage(exitDraftKey(role, eventId), this.data.form || {});
     } catch (e) {}
   },
 
   clearDraft() {
     try {
-      wx.removeStorageSync(exitDraftKey(this.data.role, this.data.eventId));
+      removeStorage(exitDraftKey(this.data.role, this.data.eventId));
     } catch (e) {}
   },
 
   recomputeInvalidFlags(form) {
     const invalid = { ...(this.data.fieldInvalid || {}) };
 
-    // only validate phone fields
     ["senderPhone", "receiverPhone"].forEach((k) => {
       if (!(k in (form || {}))) return;
       const v = safeTrim(form[k]);
@@ -226,7 +220,6 @@ Page({
     const nextForm = { ...(this.data.form || {}), [k]: v };
     this.setData({ [`form.${k}`]: v });
 
-    // realtime phone invalid
     this.recomputeInvalidFlags(nextForm);
     this.queueAutosave();
   },
@@ -332,8 +325,6 @@ Page({
 
     this.setData({ submitting: true });
     try {
-      // ✅ align with basic_form:
-      // only save local draft + mark as done
       this.saveDraftNow();
 
       wx.setStorageSync(exitDoneKey(this.data.role, this.data.eventId), true);
@@ -364,7 +355,6 @@ Page({
 
         const defaultForm = buildDefaultForm(this.data.schema);
 
-        // keep sender defaults on reset
         const merged = { ...defaultForm };
         Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
           merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
