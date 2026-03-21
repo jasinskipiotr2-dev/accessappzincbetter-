@@ -2,6 +2,11 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  statLocalFileSize,
+  downloadToTempFile,
+  openDocumentFile
+} = require("../../utils/draft-upload");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function fmtTime(ts) {
@@ -24,84 +29,18 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function statFileSize(filePath) {
-  const p = String(filePath || "").trim();
-  if (!p) return 0;
-
-  try {
-    const fsm = wx.getFileSystemManager();
-    const st = await new Promise((resolve, reject) => {
-      fsm.stat({
-        path: p,
-        success: resolve,
-        fail: reject
-      });
-    });
-    // 微信这里有时是 stats，有时直接是对象
-    const size = Number((st && (st.size || (st.stats && st.stats.size))) || 0);
-    return size > 0 ? size : 0;
-  } catch (e) {
-    return 0;
-  }
-}
-
-async function downloadToTempFile(url) {
-  const tempUrl = String(url || "").trim();
-  if (!tempUrl) throw new Error("Missing temp url");
-
-  const dl = await new Promise((resolve, reject) => {
-    wx.downloadFile({
-      url: tempUrl,
-      success: resolve,
-      fail: reject
-    });
-  });
-
-  const statusCode = Number(dl && dl.statusCode);
-  const filePath = String((dl && dl.tempFilePath) || "").trim();
-
-  if (statusCode && statusCode !== 200) {
-    throw new Error(`Download failed (HTTP ${statusCode})`);
-  }
-  if (!filePath) throw new Error("Download failed (no tempFilePath)");
-
-  // ✅ 核心：检查文件大小，避免 0 bytes / 错误页
-  const size = await statFileSize(filePath);
-
-  // 这个阈值可以调。PDF 少于几百 bytes 基本必坏（常见是空文件或 HTML）
-  if (size < 500) {
-    throw new Error(`Downloaded file is too small (${size} bytes)`);
-  }
-
-  return { filePath, size };
-}
-
-async function openPdfFile(filePath) {
-  const p = String(filePath || "").trim();
-  if (!p) throw new Error("PDF is not ready yet.");
-
-  await new Promise((resolve, reject) => {
-    wx.openDocument({
-      filePath: p,
-      showMenu: true,
-      success: resolve,
-      fail: reject
-    });
-  });
-}
-
 async function openPdfFromTempUrl(url, i18n) {
   const tempUrl = String(url || "").trim();
   if (!tempUrl) throw new Error((i18n && i18n.pdfNotReadyHint) || "PDF is not ready yet.");
 
-  const { filePath } = await downloadToTempFile(tempUrl);
-  await openPdfFile(filePath);
+  const filePath = await downloadToTempFile(tempUrl);
+  await openDocumentFile(filePath, "pdf");
 }
 
 async function openPdfFromLocalPath(localPath) {
   const p = String(localPath || "").trim();
   if (!p) throw new Error("PDF is not ready yet.");
-  await openPdfFile(p);
+  await openDocumentFile(p, "pdf");
 }
 
 // ✅ robust flow:
@@ -117,7 +56,13 @@ async function downloadWaybillPdfRobust(page) {
 
   for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     try {
-      wx.showLoading({ title: (attempt === 1 ? (i18n.generating || "Generating...") : (i18n.retrying || `Retrying... (${attempt}/${MAX_TRIES})`)) });
+      wx.showLoading({
+        title: (
+          attempt === 1
+            ? (i18n.generating || "Generating...")
+            : (i18n.retrying || `Retrying... (${attempt}/${MAX_TRIES})`)
+        )
+      });
 
       const r = await callFunction({
         name: "waybillGenerate",
@@ -128,6 +73,10 @@ async function downloadWaybillPdfRobust(page) {
 
       const localPath = String((r && r.localFilePath) || "").trim();
       if (r && r.ok && r.ready && localPath) {
+        const size = await statLocalFileSize(localPath);
+        if (size > 0 && size < 500) {
+          throw new Error(`Downloaded file is too small (${size} bytes)`);
+        }
         await openPdfFromLocalPath(localPath);
         return;
       }
@@ -193,10 +142,6 @@ Page({
     showWaybill: false,
     openingWaybill: false,
 
-    // legacy
-    pdfReady: false,
-    pdfRef: "",
-
     compact: false
   },
 
@@ -251,10 +196,7 @@ Page({
 
       isExitApproved: false,
       showWaybill: false,
-      openingWaybill: false,
-
-      pdfReady: false,
-      pdfRef: ""
+      openingWaybill: false
     });
 
     try {
@@ -286,18 +228,13 @@ Page({
 
       const adminRecordText = normalizeText(ev.exitNote);
 
-      const pdfRef = String(ev.exitPdfFileId || ev.exitPdfUrl || "").trim();
-      const pdfReady = !!pdfRef;
-
       this.setData({
         entryApprovedAtText: fmtTime(entryApprovedAt),
         exitApprovedAtText: fmtTime(exitApprovedAt),
         keyInfoText,
         adminRecordText,
         isExitApproved,
-        showWaybill: (role === "logistics" && isExitApproved),
-        pdfReady,
-        pdfRef
+        showWaybill: (role === "logistics" && isExitApproved)
       });
 
       if (role === "logistics") {
@@ -386,14 +323,6 @@ Page({
       fail: () => {
         wx.showToast({ title: this.data.i18n.callFail || "Call failed", icon: "none" });
       }
-    });
-  },
-
-  downloadPdf() {
-    if (!this.data.pdfReady) return;
-    wx.showToast({
-      title: this.data.i18n.demoPdfTodo || "PDF download (todo)",
-      icon: "none"
     });
   }
 });

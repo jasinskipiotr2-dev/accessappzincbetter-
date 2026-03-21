@@ -3,6 +3,22 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
+const {
+  canUseWxCloudUpload,
+  safeFileName,
+  uploadLocalFileToCloud,
+  getTempUrlByFileId,
+  persistTempFileToUserData,
+  basenameFromPath,
+  extFromNameOrPath,
+  fnv1a32,
+  downloadToTempFile,
+  openDocumentFile,
+  openImageUrl,
+  readJsonStorage,
+  writeJsonStorage,
+  removeStorage
+} = require("../../utils/draft-upload");
 
 function deepClone(x) {
   return JSON.parse(JSON.stringify(x));
@@ -40,7 +56,10 @@ function makeImageItem() {
   return {
     _id: `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
     type: "image",
-    url: ""
+    url: "",
+    fileId: "",
+    fileName: "",
+    fileHash: ""
   };
 }
 
@@ -49,6 +68,9 @@ function makeFileItem() {
     _id: `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
     type: "file",
     url: "",
+    fileId: "",
+    fileName: "",
+    fileHash: "",
     name: ""
   };
 }
@@ -73,6 +95,7 @@ function normalizeGuideBlocks(blocks, opts) {
     })(),
     items: (Array.isArray(b && b.items) ? b.items : []).map((it) => {
       const type = String((it && it.type) || "").trim();
+
       if (type === "text") {
         return {
           _id: String((it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`),
@@ -86,6 +109,7 @@ function normalizeGuideBlocks(blocks, opts) {
           markdownBlocks: []
         };
       }
+
       if (type === "image") {
         return {
           _id: String((it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`),
@@ -96,6 +120,7 @@ function normalizeGuideBlocks(blocks, opts) {
           fileHash: String((it && it.fileHash) || "")
         };
       }
+
       return {
         _id: String((it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 10000)}`),
         type: "file",
@@ -137,6 +162,7 @@ function stripUiFields(blocks) {
           textByLang: deepClone(it.textByLang || {})
         };
       }
+
       if (it.type === "image") {
         return {
           _id: String(it._id || ""),
@@ -147,6 +173,7 @@ function stripUiFields(blocks) {
           fileHash: String(it.fileHash || "")
         };
       }
+
       return {
         _id: String(it._id || ""),
         type: "file",
@@ -193,70 +220,6 @@ function pickChooseFileObj(res) {
   };
 }
 
-function ensureUserDataDir(dirPath) {
-  return new Promise((resolve) => {
-    const fsm = wx.getFileSystemManager();
-    fsm.mkdir({
-      dirPath,
-      recursive: true,
-      success: () => resolve(true),
-      fail: () => resolve(true)
-    });
-  });
-}
-
-function extFromPath(path, fallbackExt) {
-  const p = String(path || "");
-  const m = p.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/);
-  return m ? `.${m[1].toLowerCase()}` : String(fallbackExt || "");
-}
-
-async function persistLocalTempFile(tempPath, subdir, fallbackExt) {
-  const src = String(tempPath || "").trim();
-  if (!src) return "";
-
-  if (
-    src.indexOf(wx.env.USER_DATA_PATH) === 0 ||
-    src.indexOf("wxfile://usr") === 0
-  ) {
-    return src;
-  }
-
-  const dir = `${wx.env.USER_DATA_PATH}/admin_entry_guide/${String(subdir || "common")}`;
-  await ensureUserDataDir(dir);
-
-  const ext = extFromPath(src, fallbackExt);
-  const dst = `${dir}/${Date.now()}_${Math.floor(Math.random() * 10000)}${ext}`;
-
-  const fsm = wx.getFileSystemManager();
-
-  return await new Promise((resolve) => {
-    fsm.copyFile({
-      srcPath: src,
-      destPath: dst,
-      success: () => resolve(dst),
-      fail: () => {
-        fsm.saveFile({
-          tempFilePath: src,
-          filePath: dst,
-          success: (res) => resolve(String((res && res.savedFilePath) || dst)),
-          fail: () => resolve(src)
-        });
-      }
-    });
-  });
-}
-
-function fnv1a32(str) {
-  let h = 0x811c9dc5;
-  const s = String(str || "");
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
-  }
-  return ("00000000" + h.toString(16)).slice(-8);
-}
-
 function isCloudFileId(s) {
   return /^cloud:\/\//.test(String(s || "").trim());
 }
@@ -271,23 +234,6 @@ function isLocalDraftPath(s) {
     /^[A-Za-z]:[\\/]/.test(v) ||
     v.startsWith("/")
   );
-}
-
-function safeFileName(name) {
-  const s = String(name || "").trim();
-  return s.replace(/[\\/:*?"<>|#%&{}]/g, "_");
-}
-
-function basenameFromPath(p) {
-  const s = String(p || "").replace(/\\/g, "/");
-  const arr = s.split("/");
-  return String(arr[arr.length - 1] || "").trim();
-}
-
-function extFromNameOrPath(nameOrPath, fallbackExt) {
-  const s = String(nameOrPath || "").trim();
-  const m = s.match(/\.([a-zA-Z0-9]+)(?:\?.*)?$/);
-  return m ? `.${m[1].toLowerCase()}` : String(fallbackExt || "");
 }
 
 function buildEntryGuideCloudPath(role, kind, preferredName, fallbackExt) {
@@ -315,11 +261,14 @@ function isCloudUnavailableError(err) {
     msg.includes("uploadfile:fail") ||
     msg.includes("function not found") ||
     msg.includes("not a function") ||
-    msg.includes("no such file or directory") === false && (
-      msg.includes("not in current miniprogram") ||
-      msg.includes("please init cloud") ||
-      msg.includes("invalid scope") ||
-      msg.includes("env") && msg.includes("not found")
+    (
+      !msg.includes("no such file or directory") &&
+      (
+        msg.includes("not in current miniprogram") ||
+        msg.includes("please init cloud") ||
+        msg.includes("invalid scope") ||
+        (msg.includes("env") && msg.includes("not found"))
+      )
     )
   );
 }
@@ -328,18 +277,12 @@ async function uploadEntryGuideAsset(localPath, role, kind, preferredName, fallb
   const filePath = String(localPath || "").trim();
   if (!filePath) throw new Error("Missing local file path");
 
-  if (!wx.cloud || typeof wx.cloud.uploadFile !== "function") {
+  if (!canUseWxCloudUpload()) {
     throw new Error("Cloud upload is not available");
   }
 
   const cloudPath = buildEntryGuideCloudPath(role, kind, preferredName, fallbackExt);
-  const res = await wx.cloud.uploadFile({
-    cloudPath,
-    filePath
-  });
-
-  const fileId = String((res && res.fileID) || "").trim();
-  if (!fileId) throw new Error("Upload failed");
+  const fileId = await uploadLocalFileToCloud(filePath, cloudPath);
 
   const finalName = safeFileName(preferredName || basenameFromPath(filePath) || basenameFromPath(cloudPath));
   return {
@@ -527,7 +470,7 @@ Page({
       blocks: stripUiFields(this.data.savedGuide && this.data.savedGuide.blocks),
       modifiedLangs: this.data.modifiedLangs || []
     };
-    wx.setStorageSync(buildDraftKey(this.data.role), payload);
+    writeJsonStorage(buildDraftKey(this.data.role), payload);
     this.recomputeBlockDirty();
     this.recomputePageDirty();
     this.refreshLangRows();
@@ -541,7 +484,7 @@ Page({
       return out;
     }
 
-    if (!wx.cloud || typeof wx.cloud.uploadFile !== "function") {
+    if (!canUseWxCloudUpload()) {
       this._disableCloudUploadForSession = true;
       return out;
     }
@@ -640,8 +583,7 @@ Page({
         blocks: normalizeGuideBlocks(guide.blocks, contentLangOptions)
       };
 
-      const draftKey = buildDraftKey(this.data.role);
-      const localDraft = wx.getStorageSync(draftKey);
+      const localDraft = readJsonStorage(buildDraftKey(this.data.role), null);
 
       let savedGuide = publishedGuide;
       let modifiedLangs = [];
@@ -655,7 +597,9 @@ Page({
           defaultLang: String(localDraft.defaultLang || publishedGuide.defaultLang) || publishedGuide.defaultLang,
           blocks: normalizeGuideBlocks(localDraft.blocks, contentLangOptions)
         };
-        modifiedLangs = Array.isArray(localDraft.modifiedLangs) ? localDraft.modifiedLangs.map((x) => String(x)) : [];
+        modifiedLangs = Array.isArray(localDraft.modifiedLangs)
+          ? localDraft.modifiedLangs.map((x) => String(x))
+          : [];
       }
 
       const nextEditLang = contentLangOptions.some((x) => x.code === this.data.editLang)
@@ -700,8 +644,7 @@ Page({
         }
       });
 
-      wx.removeStorageSync(buildDraftKey(this.data.role));
-
+      removeStorage(buildDraftKey(this.data.role));
       await this.loadGuide();
 
       wx.showToast({ title: this.data.i18n.published || "Published", icon: "success" });
@@ -726,7 +669,7 @@ Page({
       modifiedLangs: []
     });
 
-    wx.removeStorageSync(buildDraftKey(this.data.role));
+    removeStorage(buildDraftKey(this.data.role));
     this.recomputeBlockDirty();
     this.recomputePageDirty();
     this.refreshLangRows();
@@ -913,31 +856,41 @@ Page({
       sizeType: ["compressed"],
       sourceType: ["album", "camera"],
       success: async (res) => {
-        const rawPath = pickChooseImagePath(res);
-        if (!rawPath) {
+        try {
+          const rawPath = pickChooseImagePath(res);
+          if (!rawPath) {
+            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            return;
+          }
+
+          const localPath = await persistTempFileToUserData(
+            rawPath,
+            "admin_entry_guide",
+            "images",
+            basenameFromPath(rawPath) || "image.jpg",
+            ".jpg"
+          );
+          if (!localPath) {
+            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            return;
+          }
+
+          const blocks = deepClone(this.data.blocks);
+          if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
+            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            return;
+          }
+
+          blocks[blockIndex].items[itemIndex].url = localPath;
+          blocks[blockIndex].items[itemIndex].fileId = "";
+          blocks[blockIndex].items[itemIndex].fileName = basenameFromPath(localPath) || "image.jpg";
+          blocks[blockIndex].items[itemIndex].fileHash = "";
+
+          this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+          this.recomputeBlockDirty();
+        } catch (_) {
           wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
-          return;
         }
-
-        const localPath = await persistLocalTempFile(rawPath, "images", ".jpg");
-        if (!localPath) {
-          wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
-          return;
-        }
-
-        const blocks = deepClone(this.data.blocks);
-        if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
-          wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
-          return;
-        }
-
-        blocks[blockIndex].items[itemIndex].url = localPath;
-        blocks[blockIndex].items[itemIndex].fileId = "";
-        blocks[blockIndex].items[itemIndex].fileName = basenameFromPath(localPath) || "image.jpg";
-        blocks[blockIndex].items[itemIndex].fileHash = "";
-
-        this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
-        this.recomputeBlockDirty();
       },
       fail: () => {
         wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
@@ -953,32 +906,42 @@ Page({
       count: 1,
       type: "file",
       success: async (res) => {
-        const file = pickChooseFileObj(res);
-        if (!file || !file.path) {
+        try {
+          const file = pickChooseFileObj(res);
+          if (!file || !file.path) {
+            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            return;
+          }
+
+          const localPath = await persistTempFileToUserData(
+            file.path,
+            "admin_entry_guide",
+            "files",
+            file.name || basenameFromPath(file.path) || "file.pdf",
+            ".pdf"
+          );
+          if (!localPath) {
+            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            return;
+          }
+
+          const blocks = deepClone(this.data.blocks);
+          if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
+            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            return;
+          }
+
+          blocks[blockIndex].items[itemIndex].url = localPath;
+          blocks[blockIndex].items[itemIndex].fileId = "";
+          blocks[blockIndex].items[itemIndex].fileName = file.name || basenameFromPath(localPath) || "file.pdf";
+          blocks[blockIndex].items[itemIndex].fileHash = "";
+          blocks[blockIndex].items[itemIndex].name = file.name || blocks[blockIndex].items[itemIndex].name || "";
+
+          this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+          this.recomputeBlockDirty();
+        } catch (_) {
           wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
-          return;
         }
-
-        const localPath = await persistLocalTempFile(file.path, "files", ".pdf");
-        if (!localPath) {
-          wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
-          return;
-        }
-
-        const blocks = deepClone(this.data.blocks);
-        if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
-          wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
-          return;
-        }
-
-        blocks[blockIndex].items[itemIndex].url = localPath;
-        blocks[blockIndex].items[itemIndex].fileId = "";
-        blocks[blockIndex].items[itemIndex].fileName = file.name || basenameFromPath(localPath) || "file.pdf";
-        blocks[blockIndex].items[itemIndex].fileHash = "";
-        blocks[blockIndex].items[itemIndex].name = file.name || blocks[blockIndex].items[itemIndex].name || "";
-
-        this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
-        this.recomputeBlockDirty();
       },
       fail: () => {
         wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
@@ -1088,28 +1051,42 @@ Page({
     this.recomputeBlockDirty();
   },
 
-  previewDraftImage(e) {
+  async previewDraftImage(e) {
     const url = String(e.currentTarget.dataset.url || "").trim();
-    if (!url) return;
-    wx.previewImage({ urls: [url], current: url });
+    const fileId = String(e.currentTarget.dataset.fileid || "").trim();
+    if (!url && !fileId) return;
+
+    try {
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        await openImageUrl(tempUrl, [tempUrl]);
+        return;
+      }
+
+      await openImageUrl(url, [url]);
+    } catch (_) {
+      wx.showToast({ title: this.data.i18n.openImageFail || "Open image failed", icon: "none" });
+    }
   },
 
-  openDraftFile(e) {
+  async openDraftFile(e) {
     const url = String(e.currentTarget.dataset.url || "").trim();
-    if (!url) return;
+    const fileId = String(e.currentTarget.dataset.fileid || "").trim();
+    if (!url && !fileId) return;
 
-    if (isCloudFileId(url)) {
-      wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
-      return;
-    }
-
-    wx.openDocument({
-      filePath: url,
-      showMenu: true,
-      fail: () => {
-        wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
+    try {
+      if (fileId || isCloudFileId(url)) {
+        const realFileId = fileId || url;
+        const tempUrl = await getTempUrlByFileId(realFileId);
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath);
+        return;
       }
-    });
+
+      await openDocumentFile(url);
+    } catch (_) {
+      wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
+    }
   },
 
   openMarkdownLink(rawUrl) {

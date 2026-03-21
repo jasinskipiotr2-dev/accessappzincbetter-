@@ -5,6 +5,7 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   readJsonStorage,
   writeJsonStorage,
+  removeStorage,
   canUseWxCloudUpload,
   safeFileName,
   uploadLocalFileToCloud,
@@ -38,19 +39,19 @@ function keyBasicDirty(eventId) { return `BF_DIRTY_EVT_V1_${eventId}`; }
 function keySafetyDirty(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
 
 function clearDraftByRole(role) {
-  wx.removeStorageSync(keyBasicDone(role, ""));
-  wx.removeStorageSync(keySafetyDone(role, ""));
-  wx.removeStorageSync(keyBasicRecordId(role, ""));
-  wx.removeStorageSync(keySafetyRecordId(role, ""));
-  wx.removeStorageSync(keyBasicDraft(role, ""));
-  wx.removeStorageSync(keySafetyDraft(role, ""));
+  removeStorage(keyBasicDone(role, ""));
+  removeStorage(keySafetyDone(role, ""));
+  removeStorage(keyBasicRecordId(role, ""));
+  removeStorage(keySafetyRecordId(role, ""));
+  removeStorage(keyBasicDraft(role, ""));
+  removeStorage(keySafetyDraft(role, ""));
 }
 
 function clearOnboardingFlagsOnly(role, eventId) {
-  wx.removeStorageSync(keyBasicDone(role, eventId));
-  wx.removeStorageSync(keySafetyDone(role, eventId));
-  wx.removeStorageSync(keyBasicRecordId(role, eventId));
-  wx.removeStorageSync(keySafetyRecordId(role, eventId));
+  removeStorage(keyBasicDone(role, eventId));
+  removeStorage(keySafetyDone(role, eventId));
+  removeStorage(keyBasicRecordId(role, eventId));
+  removeStorage(keySafetyRecordId(role, eventId));
 }
 
 /* =========================
@@ -133,11 +134,6 @@ function computeBtnState(isExistingEvent, i18n) {
   );
 
   return { submitText, submitBtnFontSize, cancelEntryBtnFontSize };
-}
-
-function ensureCloudReadyError(e) {
-  const msg = String((e && (e.message || e.errMsg)) || "");
-  return msg || "Cloud unavailable";
 }
 
 /* =========================
@@ -518,15 +514,17 @@ Page({
 
   goBasicForm() {
     this.setData({ _navigatingToChild: true });
-    const role = this.data.role;
 
-    if (this.data.isExistingEvent) {
-      wx.navigateTo({
-        url: `/pages/basic_form/basic_form?role=${role}&eventId=${this.data.eventId}&eventStatus=${this.data.eventStatus}`
-      });
-    } else {
-      wx.navigateTo({ url: `/pages/basic_form/basic_form?role=${role}` });
-    }
+    const role = this.data.role;
+    const eventId = String(this.data.eventId || "").trim();
+    const st = String(this.data.eventStatus || "").trim();
+
+    const url =
+      `/pages/basic_form/basic_form?role=${role}` +
+      (eventId ? `&eventId=${eventId}` : "") +
+      (st ? `&eventStatus=${encodeURIComponent(st)}` : "");
+
+    wx.navigateTo({ url });
   },
 
   goSafety() {
@@ -639,7 +637,7 @@ Page({
 
     } catch (e) {
       wx.showToast({
-        title: ensureCloudReadyError(e) || (i18n.errSubmitFail || "Submit failed"),
+        title: (e && (e.message || e.errMsg)) || (i18n.errSubmitFail || "Submit failed"),
         icon: "none"
       });
     } finally {

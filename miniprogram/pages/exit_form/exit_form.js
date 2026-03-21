@@ -6,7 +6,9 @@ const { getExitSchema } = require("./schema");
 const {
   readJsonStorage,
   writeJsonStorage,
-  removeStorage
+  removeStorage,
+  openDocumentFile,
+  openImageUrl
 } = require("../../utils/draft-upload");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
@@ -283,7 +285,7 @@ Page({
     this.queueAutosave();
   },
 
-  previewFile(e) {
+  async previewFile(e) {
     const idx = Number(e.currentTarget.dataset.idx);
     const files = safeArr(this.data.form.attachments);
     const f = files[idx];
@@ -292,25 +294,22 @@ Page({
     const url = String(f.url || "");
     const isLocal = url.startsWith("wxfile://") || url.startsWith("/") || url.startsWith("file://") || url.indexOf(":\\") > 0;
 
-    if (f.type === "image") {
-      const imgs = files.filter(x => x && x.type === "image" && x.url).map(x => x.url);
-      wx.previewImage({
-        current: f.url,
-        urls: imgs.length ? imgs : [f.url]
-      });
-      return;
-    }
+    try {
+      if (f.type === "image") {
+        const imgs = files.filter((x) => x && x.type === "image" && x.url).map((x) => x.url);
+        await openImageUrl(f.url, imgs.length ? imgs : [f.url]);
+        return;
+      }
 
-    if (!isLocal) {
+      if (!isLocal) {
+        wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" });
+        return;
+      }
+
+      await openDocumentFile(f.url);
+    } catch (_) {
       wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" });
-      return;
     }
-
-    wx.openDocument({
-      filePath: f.url,
-      showMenu: true,
-      fail: () => wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" })
-    });
   },
 
   async submit() {
@@ -328,7 +327,7 @@ Page({
       this.saveDraftNow();
 
       wx.setStorageSync(exitDoneKey(this.data.role, this.data.eventId), true);
-      wx.removeStorageSync(exitRecordIdKey(this.data.role, this.data.eventId));
+      removeStorage(exitRecordIdKey(this.data.role, this.data.eventId));
 
       if (this.data.eventId) {
         wx.setStorageSync(exitDirtyKey(this.data.eventId), true);
@@ -364,9 +363,9 @@ Page({
         this.clearDraft();
         this.recomputeInvalidFlags(merged);
 
-        wx.removeStorageSync(exitDoneKey(this.data.role, this.data.eventId));
-        wx.removeStorageSync(exitRecordIdKey(this.data.role, this.data.eventId));
-        if (this.data.eventId) wx.removeStorageSync(exitDirtyKey(this.data.eventId));
+        removeStorage(exitDoneKey(this.data.role, this.data.eventId));
+        removeStorage(exitRecordIdKey(this.data.role, this.data.eventId));
+        if (this.data.eventId) removeStorage(exitDirtyKey(this.data.eventId));
 
         wx.showToast({ title: i18n.resetDone || "Reset", icon: "success" });
       }

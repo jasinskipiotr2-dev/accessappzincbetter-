@@ -4,6 +4,15 @@ const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("../basic_form/schema");
 const { getExitSchema } = require("../exit_form/schema");
+const {
+  statLocalFileSize,
+  inferFileExt,
+  isImageExt,
+  openDocumentFile,
+  downloadToTempFile,
+  getTempUrlByFileId,
+  openImageUrl
+} = require("../../utils/draft-upload");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
@@ -71,11 +80,16 @@ function labelFromSchemaOption(opt, langCode, dict) {
   return String(item.value || item.key || "").trim();
 }
 
+function normalizeValue(v) {
+  if (v === null || v === undefined) return "-";
+  const s = String(v);
+  return s.trim() === "" ? "-" : s;
+}
+
 function displayValueFromSchemaField(f, rawValue, langCode, dict) {
   if (rawValue === null || rawValue === undefined) return "-";
 
   const field = f || {};
-  const t = dict || {};
   const options = Array.isArray(field.options)
     ? field.options
     : Array.isArray(field.items)
@@ -87,28 +101,18 @@ function displayValueFromSchemaField(f, rawValue, langCode, dict) {
   }
 
   const values = Array.isArray(rawValue) ? rawValue : [rawValue];
-
   const mapped = values
     .map((v) => String(v == null ? "" : v).trim())
     .filter(Boolean)
     .map((v) => {
       const hit = options.find((opt) => {
-        const ov = String(
-          (opt && (opt.value ?? opt.key ?? opt.id ?? "")) || ""
-        ).trim();
+        const ov = String((opt && (opt.value ?? opt.key ?? opt.id ?? "")) || "").trim();
         return ov === v;
       });
-
-      return hit ? labelFromSchemaOption(hit, langCode, t) : v;
+      return hit ? labelFromSchemaOption(hit, langCode, dict || {}) : v;
     });
 
   return mapped.length ? mapped.join(", ") : "-";
-}
-
-function normalizeValue(v) {
-  if (v === null || v === undefined) return "-";
-  const s = String(v);
-  return s.trim() === "" ? "-" : s;
 }
 
 function resolvePersonName(ev, basicForm, i18n) {
@@ -150,7 +154,9 @@ function isReviewableStatus(st) {
   return (s === "entry_pending" || s === "exit_pending" || s === "submitted");
 }
 
-function safeArr(x) { return Array.isArray(x) ? x : []; }
+function safeArr(x) {
+  return Array.isArray(x) ? x : [];
+}
 
 function isExitNoteRequired(ev) {
   if (!ev) return false;
@@ -168,111 +174,36 @@ function listBadgeFromStatus(listStatus, i18n) {
   return { text: "", cls: "" };
 }
 
-function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
-
-async function statFileSize(filePath) {
-  const p = String(filePath || "").trim();
-  if (!p) return 0;
-  try {
-    const fsm = wx.getFileSystemManager();
-    const st = await new Promise((resolve, reject) => {
-      fsm.stat({
-        path: p,
-        success: resolve,
-        fail: reject
-      });
-    });
-    const size = Number((st && (st.size || (st.stats && st.stats.size))) || 0);
-    return size > 0 ? size : 0;
-  } catch (e) {
-    return 0;
-  }
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
-function inferFileExt(nameOrUrl) {
-  const s = String(nameOrUrl || "").trim().toLowerCase();
-  if (!s) return "";
-  const clean = s.split("?")[0].split("#")[0];
-  const idx = clean.lastIndexOf(".");
-  return idx >= 0 ? clean.slice(idx + 1) : "";
+function langLabelOf(code) {
+  const c = String(code || "").trim();
+  const opts = (getContentLangOptions && getContentLangOptions()) || [];
+  const hit = opts.find((x) => String(x.code || "").trim() === c);
+  return hit ? String(hit.label || c) : c;
 }
 
-function isImageExt(ext) {
-  return ["jpg", "jpeg", "png", "gif", "webp", "bmp"].includes(String(ext || "").toLowerCase());
-}
-
-async function openDocumentFile(filePath) {
-  const p = String(filePath || "").trim();
-  if (!p) throw new Error("File is not ready yet.");
-
-  await new Promise((resolve, reject) => {
-    wx.openDocument({
-      filePath: p,
-      showMenu: true,
-      success: resolve,
-      fail: reject
-    });
-  });
-}
-
-async function downloadToTempFile(tempUrl) {
-  const url = String(tempUrl || "").trim();
-  if (!url) throw new Error("File is not ready yet.");
-
-  const dl = await new Promise((resolve, reject) => {
-    wx.downloadFile({
-      url,
-      success: resolve,
-      fail: reject
-    });
-  });
-
-  const statusCode = Number(dl && dl.statusCode);
-  const filePath = String((dl && dl.tempFilePath) || "").trim();
-
-  if (statusCode && statusCode !== 200) {
-    throw new Error(`Download failed (HTTP ${statusCode})`);
-  }
-  if (!filePath) throw new Error("Download failed");
-
-  const size = await statFileSize(filePath);
-  if (size > 0 && size < 500) {
-    throw new Error(`Downloaded file is too small (${size} bytes)`);
-  }
-
-  return filePath;
-}
-
-async function getFreshTempFileURL(fileId) {
-  const id = String(fileId || "").trim();
-  if (!id) return "";
-
-  try {
-    const res = await wx.cloud.getTempFileURL({
-      fileList: [id]
-    });
-    const list = (res && res.fileList) || [];
-    const url = String((list[0] && (list[0].tempFileURL || list[0].tempFileUrl)) || "").trim();
-    return url;
-  } catch (e) {
-    return "";
-  }
-}
-
-async function openImageUrl(url, currentUrlList) {
-  const cur = String(url || "").trim();
-  if (!cur) throw new Error("Image is not ready yet.");
-
-  const urls = Array.isArray(currentUrlList) && currentUrlList.length ? currentUrlList : [cur];
-
-  await new Promise((resolve, reject) => {
-    wx.previewImage({
-      current: cur,
-      urls,
-      success: resolve,
-      fail: reject
-    });
-  });
+function normalizeAttachment(item, fallbackName) {
+  const x = item || {};
+  return {
+    name: String(x.name || x.fileName || x.title || fallbackName || "file"),
+    type: String(
+      x.type ||
+      inferFileExt(x.name || x.fileName || x.title || x.url || x.tempFileURL || x.localFilePath || "") ||
+      "file"
+    ),
+    url: String(x.url || "").trim(),
+    fileId: String(x.fileId || x.fileID || "").trim(),
+    fileID: String(x.fileID || x.fileId || "").trim(),
+    tempFileURL: String(x.tempFileURL || x.tempFileUrl || "").trim(),
+    cloudPath: String(x.cloudPath || "").trim(),
+    localPath: String(x.localPath || x.localFilePath || "").trim(),
+    localFilePath: String(x.localFilePath || x.localPath || "").trim(),
+    lang: String(x.lang || x.langUsed || x.defaultLang || "").trim(),
+    title: String(x.title || "").trim()
+  };
 }
 
 async function openLocalAttachment(localPath, nameOrUrl) {
@@ -292,10 +223,11 @@ async function openCloudAttachmentRobust(att, i18n) {
   const MAX_TRIES = 3;
   let lastErr = null;
 
-  const fileId = String(att.fileID || att.fileId || "").trim();
-  const cachedTempUrl = String(att.tempFileURL || att.tempFileUrl || att.url || "").trim();
-  const localPath = String(att.localFilePath || att.localPath || "").trim();
-  const fileName = String(att.name || "").trim();
+  const item = normalizeAttachment(att, "file");
+  const fileId = String(item.fileID || item.fileId || "").trim();
+  const cachedTempUrl = String(item.tempFileURL || item.url || "").trim();
+  const localPath = String(item.localFilePath || item.localPath || "").trim();
+  const fileName = String(item.name || "").trim();
   const ext = inferFileExt(fileName || cachedTempUrl || localPath);
 
   if (localPath) {
@@ -308,7 +240,7 @@ async function openCloudAttachmentRobust(att, i18n) {
       let freshUrl = "";
 
       if (fileId) {
-        freshUrl = await getFreshTempFileURL(fileId);
+        freshUrl = await getTempUrlByFileId(fileId);
       }
       if (!freshUrl) {
         freshUrl = cachedTempUrl;
@@ -335,13 +267,6 @@ async function openCloudAttachmentRobust(att, i18n) {
   }
 
   throw lastErr || new Error((i18n && i18n.attachmentOpenFail) || "Open failed");
-}
-
-function langLabelOf(code) {
-  const c = String(code || "").trim();
-  const opts = (getContentLangOptions && getContentLangOptions()) || [];
-  const hit = opts.find((x) => String(x.code || "").trim() === c);
-  return hit ? String(hit.label || c) : c;
 }
 
 Page({
@@ -506,14 +431,47 @@ Page({
     }
   },
 
-  async onPreviewSafetySignature() {
-    const url = String(this.data.safetySignaturePreviewUrl || "").trim();
-    const localPath = String(this.data.safetySignatureLocalPath || "").trim();
-    const src = url || localPath;
-    if (!src) return;
+  async onOpenExitAttachment(e) {
+    const blockIdx = Number(e.currentTarget.dataset.blockIdx);
+    const fileIdx = Number(e.currentTarget.dataset.fileIdx);
+    const blocks = this.data.exitAttachmentBlocks || [];
+    const block = blocks[blockIdx];
+    const item = block && Array.isArray(block.files) ? block.files[fileIdx] : null;
+    if (!item) return;
 
     try {
-      await openImageUrl(src, [src]);
+      wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+      await openCloudAttachmentRobust(item, this.data.i18n);
+      wx.hideLoading();
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({
+        title: (err && err.message) || (this.data.i18n.openFail || "Open failed"),
+        icon: "none"
+      });
+    }
+  },
+
+  async onPreviewSafetySignature() {
+    const fileId = String(this.data.safetySignatureFileId || "").trim();
+    const url = String(this.data.safetySignaturePreviewUrl || "").trim();
+    const localPath = String(this.data.safetySignatureLocalPath || "").trim();
+
+    try {
+      if (localPath) {
+        await openImageUrl(localPath, [localPath]);
+        return;
+      }
+
+      if (fileId) {
+        const fresh = await getTempUrlByFileId(fileId);
+        await openImageUrl(fresh, [fresh]);
+        return;
+      }
+
+      if (url) {
+        await openImageUrl(url, [url]);
+      }
     } catch (err) {
       wx.showToast({
         title: (err && err.message) || (this.data.i18n.openFail || "Open failed"),
@@ -533,9 +491,14 @@ Page({
 
     if (type === "cloudFileID") {
       fileId = value;
-      previewUrl = await getFreshTempFileURL(fileId);
+      try {
+        previewUrl = fileId ? await getTempUrlByFileId(fileId) : "";
+      } catch (_) {
+        previewUrl = "";
+      }
     } else if (type === "localTempPath") {
       localPath = value;
+      previewUrl = value;
     } else {
       const fallbackFileId = String(
         agreement?.signatureFileId ||
@@ -545,9 +508,24 @@ Page({
         ""
       ).trim();
 
+      const fallbackLocalPath = String(
+        agreement?.signatureLocalPath ||
+        agreement?.signature_local_path ||
+        sig.localPath ||
+        sig.localFilePath ||
+        ""
+      ).trim();
+
       if (fallbackFileId) {
         fileId = fallbackFileId;
-        previewUrl = await getFreshTempFileURL(fileId);
+        try {
+          previewUrl = await getTempUrlByFileId(fileId);
+        } catch (_) {
+          previewUrl = "";
+        }
+      } else if (fallbackLocalPath) {
+        localPath = fallbackLocalPath;
+        previewUrl = fallbackLocalPath;
       }
     }
 
@@ -562,28 +540,36 @@ Page({
   buildSafetyDocs(agreement) {
     const resolved = Array.isArray(agreement?.resolvedDocs) ? agreement.resolvedDocs : [];
     if (resolved.length > 0) {
-      return resolved.map((x) => ({
-        ...x,
-        name: String(x.fileName || x.title || "file"),
-        type: inferFileExt(x.fileName || "") || "pdf",
-        fileId: String(x.fileId || "").trim(),
-        fileID: String(x.fileId || "").trim(),
-        localPath: String(x.localPath || "").trim(),
-        localFilePath: String(x.localPath || "").trim(),
-        langLabel: langLabelOf(x.lang || x.langUsed || x.defaultLang || ""),
-        title: String(x.title || "").trim()
-      }));
+      return resolved.map((x) => {
+        const item = normalizeAttachment(x, "file");
+        return {
+          ...item,
+          langLabel: langLabelOf(item.lang),
+          title: String(x.title || item.title || "").trim()
+        };
+      });
     }
 
-    return [];
+    const filesByLang = agreement?.filesByLang || {};
+    const titleByLang = agreement?.titleByLang || {};
+
+    return Object.keys(filesByLang).map((lang) => {
+      const item = normalizeAttachment(filesByLang[lang], "file");
+      return {
+        ...item,
+        lang,
+        langLabel: langLabelOf(lang),
+        title: String(titleByLang[lang] || "").trim()
+      };
+    }).filter((x) => !!(x.fileId || x.fileID || x.localPath || x.localFilePath || x.url));
   },
 
   async loadDetail() {
     this.setData({ loading: true });
-  
+
     try {
       const currentLang = String(wx.getStorageSync("lang") || "eng").trim() || "eng";
-  
+
       const res = await callFunction({
         name: "adminEventGetDetail",
         data: {
@@ -591,33 +577,33 @@ Page({
           lang: currentLang
         }
       });
-  
+
       const ev = res && res.event;
       if (!ev) {
         this._resetEmpty();
         return;
       }
-  
+
       const basicForm = res.basicForm || null;
       const safetyAgreement = res.safetyAgreement || null;
       const exitForm = res.exitForm || null;
-  
+
       const exitNoteRaw =
         (res && res.exitNote != null) ? String(res.exitNote) :
         (ev && ev.exitNote != null) ? String(ev.exitNote) :
         "";
       const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
-  
+
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.evI18n);
-  
+
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
-  
+
       const listStatus =
         String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
       const b = listBadgeFromStatus(listStatus, this.data.i18n);
-  
+
       const eventUI = {
         ...ev,
         status: st,
@@ -632,22 +618,22 @@ Page({
         listBadge: b.text,
         listBadgeClass: b.cls
       };
-  
+
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);
       const basicItems = safeArr(bi);
       const basicAttachments = safeArr(ba);
-  
+
       const safetyDocs = this.buildSafetyDocs(safetyAgreement || {});
       const hasSafetyDocs = safetyDocs.length > 0;
       const sigMeta = await this.resolveSafetySignature(safetyAgreement || {});
-  
+
       const adminMeta = {
         reviewedBy: normalizeValue(res.adminMeta && res.adminMeta.reviewedBy),
         reviewNote: normalizeValue(res.adminMeta && res.adminMeta.reviewNote),
         violationCount: Number((res.adminMeta && res.adminMeta.violationCount) || 0),
         hasRecord: !!(res.adminMeta && res.adminMeta.hasRecord)
       };
-  
+
       const history = this.buildHistory(res.history || {}, this.data.i18n);
       const auditTrail = safeArr(history && history.auditTrail);
       const historySafe = {
@@ -656,81 +642,81 @@ Page({
         rejectedCount: Number((history && history.rejectedCount) || 0),
         auditTrail
       };
-  
+
       const exitI18n = this.data.exitI18n || {};
       const exitRender = this.buildExitRender(exitForm, exitI18n, String(ev.role || ""));
       const exitItems = safeArr(exitRender.exitItems);
       const exitAttachmentBlocks = safeArr(exitRender.exitAttachmentBlocks);
-  
+
       const hasExitAttachments = exitAttachmentBlocks.some((b2) => Array.isArray(b2.files) && b2.files.length > 0);
       const hasBasicAttachments = basicAttachments.length > 0;
       const hasAuditTrail = auditTrail.length > 0;
-  
+
       const mode = reviewModeFromStatus(st);
       const showExitSection = (mode === "exit");
       const exitOpen = (mode === "exit");
       const canReview = isReviewableStatus(st);
-  
+
       const approveBtnText =
         mode === "exit"
           ? (this.data.i18n.approveExit || "Approve exit")
           : (this.data.i18n.approveEntry || "Approve entry");
-  
+
       const rejectBtnText =
         mode === "exit"
           ? (this.data.i18n.rejectExit || "Reject exit")
           : (this.data.i18n.rejectEntry || "Reject entry");
-  
+
       const exitNoteRequired = isExitNoteRequired(eventUI);
       const exitEditable = (st === "exit_pending");
-  
+
       const role = String(ev.role || "");
       const waybill = (ev && ev.waybill) || {};
       const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
       const waybillCloudPath = String(waybill.cloudPath || "").trim();
       const waybillLocalFilePath = String(waybill.localFilePath || "").trim();
       const showWaybillBlock = (st === "exit_approved" && role === "logistics");
-  
+
       this.setData({
         event: eventUI,
-  
+
         basicForm,
         safetyAgreement,
         basicItems,
         basicAttachments,
-  
+
         safetyDocs,
         hasSafetyDocs,
         safetySignatureFileId: sigMeta.fileId,
         safetySignatureLocalPath: sigMeta.localPath,
         safetySignaturePreviewUrl: sigMeta.previewUrl,
         hasSafetySignature: sigMeta.hasSafetySignature,
-  
+
         exitForm,
         exitItems,
         exitAttachmentBlocks,
         hasExitAttachments,
-  
+
         exitNote,
         exitEditable,
-  
+
         hasBasicAttachments,
         hasAuditTrail,
-  
+
         exitNoteRequired,
-  
+
         adminMeta,
         history: historySafe,
-  
+
         showExitSection,
         exitOpen,
         basicOpen: true,
         safetyOpen: true,
-  
+
         canReview,
         approveBtnText,
         rejectBtnText,
-  
+
         showWaybillBlock,
         waybillTempFileURL,
         waybillCloudPath,
@@ -774,10 +760,26 @@ Page({
 
       exitNoteRequired: false,
 
+      adminMeta: {
+        reviewedBy: "-",
+        reviewNote: "-",
+        violationCount: 0,
+        hasRecord: false
+      },
+
+      history: {
+        totalByUser: 0,
+        totalByPlate: 0,
+        rejectedCount: 0,
+        auditTrail: []
+      },
+
       showExitSection: false,
       exitOpen: false,
       basicOpen: true,
       safetyOpen: true,
+      adminOpen: false,
+      historyOpen: false,
 
       canReview: false,
       approveBtnText: "",
@@ -791,8 +793,13 @@ Page({
     });
   },
 
-  async onApprove() { await this.submitReview("approve"); },
-  async onReject() { await this.submitReview("reject"); },
+  async onApprove() {
+    await this.submitReview("approve");
+  },
+
+  async onReject() {
+    await this.submitReview("reject");
+  },
 
   async submitReview(action) {
     const ev = this.data.event;
@@ -863,7 +870,7 @@ Page({
           id: this.data.id,
           nextStatus
         }));
-      } catch (e) {}
+      } catch (_) {}
 
       setTimeout(() => {
         const pages = getCurrentPages();
@@ -926,7 +933,7 @@ Page({
 
           const localPath = String((r && r.localFilePath) || "").trim();
           if (r && r.ok && r.ready && localPath) {
-            const size = await statFileSize(localPath);
+            const size = await statLocalFileSize(localPath);
             if (size > 0 && size < 500) throw new Error(`Downloaded file is too small (${size} bytes)`);
             await openDocumentFile(localPath);
 
@@ -1004,22 +1011,17 @@ Page({
       });
     });
 
-    const waybill = form.waybill;
-    if (Array.isArray(waybill) && waybill.length > 0) {
-      waybill.forEach((x, idx) => {
-        if (!x) return;
+    const attachmentKeys = ["waybill", "attachments", "files"];
+    attachmentKeys.forEach((k) => {
+      const arr = form[k];
+      if (!Array.isArray(arr)) return;
+
+      arr.forEach((x, idx) => {
         attachments.push({
-          idx,
-          name: x.name || "file",
-          type: x.type || inferFileExt(x.name || x.url || "") || "file",
-          url: x.url || "",
-          fileID: x.fileID || x.fileId || "",
-          tempFileURL: x.tempFileURL || x.tempFileUrl || "",
-          cloudPath: x.cloudPath || "",
-          localFilePath: x.localFilePath || x.localPath || ""
+          ...normalizeAttachment(x, `file_${idx + 1}`)
         });
       });
-    }
+    });
 
     return { basicItems: items, basicAttachments: attachments };
   },
@@ -1038,7 +1040,11 @@ Page({
 
     if (!schema) {
       Object.keys(form || {}).forEach((k) => {
-        if (Array.isArray(form[k])) return;
+        if (Array.isArray(form[k])) {
+          const files = form[k].map((x, idx) => normalizeAttachment(x, `${k}_${idx + 1}`));
+          blocks.push({ key: k, label: k, files });
+          return;
+        }
         items.push({ key: k, label: k, value: normalizeValue(form[k]) });
       });
       return { exitItems: items, exitAttachmentBlocks: blocks };
@@ -1046,24 +1052,22 @@ Page({
 
     (schema.fields || []).forEach((f) => {
       if (!f || !f.key) return;
-      const label = (f.labelKey && t[f.labelKey]) || f.key;
+      const label = labelFromSchemaField(f, wx.getStorageSync("lang") || "eng", t) || f.key;
+      const value = displayValueFromSchemaField(f, form[f.key], wx.getStorageSync("lang") || "eng", t);
       items.push({
         key: f.key,
         label,
-        value: normalizeValue(form[f.key])
+        value
       });
     });
 
-    (schema.attachments || []).forEach((a) => {
+    const attachmentDefs = Array.isArray(schema.attachments) ? schema.attachments : [];
+    attachmentDefs.forEach((a) => {
       if (!a || !a.key) return;
       const label = (a.labelKey && t[a.labelKey]) || a.key;
       const arr = form[a.key];
       const files = Array.isArray(arr)
-        ? arr.map((x) => ({
-            name: (x && x.name) || "file",
-            type: (x && x.type) || "file",
-            url: (x && x.url) || ""
-          }))
+        ? arr.map((x, idx) => normalizeAttachment(x, `${a.key}_${idx + 1}`))
         : [];
 
       blocks.push({ key: a.key, label, files });

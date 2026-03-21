@@ -6,6 +6,7 @@ const { getExitSchema } = require("../exit_form/schema");
 const {
   readJsonStorage,
   writeJsonStorage,
+  removeStorage,
   canUseWxCloudUpload,
   safeFileName,
   uploadDraftAttachmentList
@@ -99,11 +100,6 @@ function validateByExitSchema(schema, form, i18n) {
   if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
 
   return "";
-}
-
-function ensureCloudReadyError(e) {
-  const msg = String((e && (e.message || e.errMsg)) || "");
-  return msg || "Cloud unavailable";
 }
 
 async function uploadExitAttachments(role, eventId, openid, form) {
@@ -320,17 +316,8 @@ Page({
   },
 
   goExitForm() {
-    const { role, eventId, eventStatus } = this.data;
-
-    if (role !== "logistics") {
-      wx.showToast({ title: this.data.i18n.noNeedToast || "No form required", icon: "none" });
-      return;
-    }
-
-    if (eventStatus === "exit_pending") {
-      wx.showToast({ title: this.data.i18n.pendingNoEditToast || "Pending review. Editing is disabled.", icon: "none" });
-      return;
-    }
+    const { role, eventId } = this.data;
+    if (!eventId) return;
 
     wx.navigateTo({
       url: `/pages/exit_form/exit_form?role=${role}&eventId=${eventId}`
@@ -338,11 +325,10 @@ Page({
   },
 
   async finalSubmit() {
-    if (!this.data.canSubmit) return;
+    const { role, eventId } = this.data;
+    if (!eventId) return;
+    if (!this.data.canShowSubmit || !this.data.canSubmit) return;
     if (this.data.finalSubmitting) return;
-
-    const { role, eventId, eventStatus } = this.data;
-    if (!(eventStatus === "entry_approved" || eventStatus === "exit_rejected")) return;
 
     this.setData({ finalSubmitting: true });
 
@@ -356,29 +342,27 @@ Page({
           )) || ""
         ).trim();
 
-      const exitFormId = await submitExitFormToDB(role, eventId, openid, this.data.i18n);
-      wx.setStorageSync(exitRecordIdKey(role, eventId), exitFormId);
-
-      if (eventStatus === "exit_rejected") {
-        await callFunction({
-          name: "eventExitResubmit",
-          data: { role, eventId, exitFormId }
-        });
-      } else {
-        await callFunction({
-          name: "eventExitSubmit",
-          data: { role, eventId, exitFormId }
-        });
+      let exitFormId = "";
+      if (role === "logistics") {
+        exitFormId = await submitExitFormToDB(role, eventId, openid, this.data.i18n);
       }
 
-      wx.removeStorageSync(exitDirtyKey(eventId));
+      await callFunction({
+        name: "eventRequestExit",
+        data: { role, eventId, exitFormId }
+      });
+
+      wx.setStorageSync(exitDoneKey(role, eventId), false);
+      removeStorage(exitDirtyKey(eventId));
+
       wx.showToast({ title: this.data.i18n.submitted || "Submitted", icon: "success" });
 
-      backToEventsOrFallback(role);
-
+      wx.redirectTo({
+        url: `/pages/entry_info/entry_info?role=${role}&eventId=${eventId}`
+      });
     } catch (e) {
       wx.showToast({
-        title: ensureCloudReadyError(e) || (this.data.i18n.submitFailed || "Submit failed"),
+        title: (e && (e.message || e.errMsg)) || (this.data.i18n.submitFailed || "Submit failed"),
         icon: "none"
       });
     } finally {
@@ -386,11 +370,12 @@ Page({
     }
   },
 
-  cancelExit() {
+  async cancelExit() {
     const i18n = this.data.i18n;
+
     wx.showModal({
-      title: i18n.cancelConfirmTitle || "Confirm",
-      content: i18n.cancelConfirmBody || "Cancel exit request and go back to entry approved?",
+      title: i18n.cancelConfirmTitle || "Confirm cancellation",
+      content: i18n.cancelConfirmBody || "After cancellation, this exit request cannot be recovered. Continue?",
       confirmText: i18n.confirm || "Confirm",
       cancelText: i18n.cancel || "Back",
       confirmColor: "#b42318",

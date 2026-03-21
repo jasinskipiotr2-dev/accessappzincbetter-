@@ -1,12 +1,15 @@
 // miniprogram/pages/safety_agreement/safety_agreement.js
 import { callFunction } from "../../cloud/index";
-const { buildI18n } = require("../../i18n/index");
+const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   readJsonStorage,
   writeJsonStorage,
+  removeStorage,
   getTempUrlByFileId,
-  persistLocalTempFile
+  downloadToTempFile,
+  openDocumentFile,
+  persistTempFileToUserData
 } = require("../../utils/draft-upload");
 
 /* =========================
@@ -17,31 +20,17 @@ function doneKey(role, eventId) { return eventId ? `OB_SAFETY_DONE_EVT_V1_${even
 function recordIdKey(role, eventId) { return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`; }
 function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
 
-function getLang() {
-  const v = String(wx.getStorageSync("lang") || "").trim();
-
-  let codes = [];
-  try {
-    const i18n = require("../../i18n/index");
-    const opts = (i18n && i18n.getContentLangOptions && i18n.getContentLangOptions()) || [];
-    codes = opts.map((x) => String(x.code || "").trim()).filter(Boolean);
-  } catch (_) {
-    codes = [];
-  }
-
-  if (!codes.length) codes = ["eng"];
-
-  const fallback = (codes.includes("eng") ? "eng" : (codes[0] || "eng"));
-  if (codes.includes(v)) return v;
-  return fallback;
-}
-
 async function persistSignatureFile(tempPath, role, eventId) {
   const p = String(tempPath || "").trim();
   if (!p) return "";
 
-  const dst = `${wx.env.USER_DATA_PATH}/user/safety_signatures/${role}/${eventId || "NEW"}.png`;
-  return await persistLocalTempFile(p, dst);
+  return await persistTempFileToUserData(
+    p,
+    "user",
+    `safety_signatures/${String(role || "unknown")}/${String(eventId || "NEW")}`,
+    "signature.png",
+    ".png"
+  );
 }
 
 Page({
@@ -148,22 +137,7 @@ Page({
         hasRead,
         agreeChecked
       }, () => this.saveDraft());
-
-      try {
-        console.log("[SA] raw=", raw);
-        console.log("[SA] parsed=", res);
-        console.log("[SA] lang=", getLang(), "docs=", (docs || []).map(d => ({
-          docId: d.docId,
-          versionId: d.versionId,
-          fileId: d.fileId,
-          localPath: d.localPath,
-          localKey: d.localKey,
-          fileHash: d.fileHash
-        })));
-      } catch (_) {}
     } catch (e) {
-      try { console.error("[SA] safetyGetContent failed:", e); } catch (_) {}
-
       this.setData({
         docs: [],
         bundleHash: "",
@@ -207,14 +181,7 @@ Page({
           wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
           return;
         }
-        await new Promise((resolve, reject) => {
-          wx.openDocument({
-            filePath: p,
-            showMenu: true,
-            success: resolve,
-            fail: reject
-          });
-        });
+        await openDocumentFile(p, "pdf");
       } else {
         const fileId = String(doc.fileId || "").trim();
         if (!fileId) {
@@ -238,23 +205,8 @@ Page({
 
   async openPdfByFileId(fileId) {
     const url = await getTempUrlByFileId(fileId);
-
-    const dl = await new Promise((resolve, reject) => {
-      wx.downloadFile({ url, success: resolve, fail: reject });
-    });
-
-    const tempPath = String((dl && dl.tempFilePath) || "");
-    if (!tempPath) throw new Error("Download failed");
-
-    await new Promise((resolve, reject) => {
-      wx.openDocument({
-        filePath: tempPath,
-        fileType: "pdf",
-        showMenu: true,
-        success: resolve,
-        fail: reject
-      });
-    });
+    const tempPath = await downloadToTempFile(url);
+    await openDocumentFile(tempPath, "pdf");
   },
 
   /* ================= Agree ================= */
@@ -461,7 +413,7 @@ Page({
       this.saveDraft();
 
       wx.setStorageSync(doneKey(this.data.role, this.data.eventId), true);
-      wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
+      removeStorage(recordIdKey(this.data.role, this.data.eventId));
 
       if (this.data.eventId) wx.setStorageSync(dirtyKey(this.data.eventId), true);
 
