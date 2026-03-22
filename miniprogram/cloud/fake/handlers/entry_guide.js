@@ -3,7 +3,13 @@ import { ROLE } from "../constants";
 import { ensureAllowedRole, now, requireAdmin } from "../utils";
 import { genId } from "../db";
 
-const i18n = require("../../../i18n/index");
+const {
+  safeStr,
+  safeArr,
+  getContentLangCodes,
+  makeEmptyLangTextMap,
+  normalizeLangTextMap
+} = require("./_content_lang");
 
 function isSeniorPlus(role) {
   const r = String(role || "");
@@ -14,48 +20,9 @@ function assertSeniorPlus(me) {
   if (!isSeniorPlus(me && me.role)) throw new Error("Permission denied");
 }
 
-function safeStr(x) {
-  return String(x || "").trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
-
-function getContentLangOptionsSafe() {
-  try {
-    const opts = (i18n && i18n.getContentLangOptions && i18n.getContentLangOptions()) || [];
-    const cleaned = opts
-      .map((x) => ({ code: String(x.code || "").trim(), label: String(x.label || "").trim() }))
-      .filter((x) => x.code);
-    return cleaned.length ? cleaned : [{ code: "eng", label: "English" }];
-  } catch (_) {
-    return [{ code: "eng", label: "English" }];
-  }
-}
-
-function getContentLangCodes() {
-  return getContentLangOptionsSafe().map((x) => x.code).filter(Boolean);
-}
-
-function makeEmptyLangTextMap() {
-  const out = {};
-  getContentLangCodes().forEach((code) => { out[code] = ""; });
-  return out;
-}
-
 function ensureDbShape(db) {
   db.entry_guides = db.entry_guides || [];
   return db;
-}
-
-function normalizeLangTextMap(src) {
-  const out = makeEmptyLangTextMap();
-  const raw = src || {};
-  Object.keys(out).forEach((k) => {
-    out[k] = safeStr(raw[k]);
-  });
-  return out;
 }
 
 function normalizeGuideBlocks(blocks) {

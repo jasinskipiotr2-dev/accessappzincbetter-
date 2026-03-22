@@ -5,17 +5,21 @@ const { requireAdmin, requireRole } = require("../validators");
 const { findMe } = require("../db");
 const { ROLE } = require("../constants");
 
+const {
+  safeStr,
+  safeArr,
+  getContentLangCodes,
+  normalizeLangTextMap
+} = require("./_content_lang");
+
+const {
+  isCloudFileId,
+  basenameFromPathLike
+} = require("./_filekit");
+
 try {
   cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 } catch (_) {}
-
-const i18n = (() => {
-  try {
-    return require("../../../miniprogram/i18n/index");
-  } catch (_) {
-    return null;
-  }
-})();
 
 const COL_ENTRY_GUIDES = "entry_guides";
 
@@ -27,14 +31,6 @@ function fnv1a32(str) {
     h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
   }
   return ("00000000" + h.toString(16)).slice(-8);
-}
-
-function safeStr(x) {
-  return String(x || "").trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
 }
 
 function isSeniorPlus(role) {
@@ -54,55 +50,8 @@ function ensureAllowedRole(role) {
   return r;
 }
 
-function getContentLangOptionsSafe() {
-  try {
-    const opts = (i18n && i18n.getContentLangOptions && i18n.getContentLangOptions()) || [];
-    const cleaned = opts
-      .map((x) => ({ code: safeStr(x.code), label: safeStr(x.label) }))
-      .filter((x) => x.code);
-    if (cleaned.length) return cleaned;
-  } catch (_) {}
-
-  return [
-    { code: "eng", label: "English" },
-    { code: "chs", label: "简体中文" },
-    { code: "cht", label: "繁體中文" }
-  ];
-}
-
-function getContentLangCodes() {
-  return getContentLangOptionsSafe().map((x) => x.code).filter(Boolean);
-}
-
-function makeEmptyLangTextMap() {
-  const out = {};
-  getContentLangCodes().forEach((code) => { out[code] = ""; });
-  return out;
-}
-
-function normalizeLangTextMap(src) {
-  const out = makeEmptyLangTextMap();
-  const raw = src || {};
-  Object.keys(out).forEach((k) => {
-    out[k] = safeStr(raw[k]);
-  });
-  return out;
-}
-
 function genId(prefix) {
   return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-}
-
-function isCloudFileId(s) {
-  return /^cloud:\/\//.test(safeStr(s));
-}
-
-function basenameFromPathLike(s) {
-  const raw = safeStr(s);
-  if (!raw) return "";
-  const normalized = raw.replace(/\\/g, "/");
-  const arr = normalized.split("/");
-  return safeStr(arr[arr.length - 1] || "");
 }
 
 function normalizeGuideBlocksForStorage(blocks) {
@@ -142,7 +91,12 @@ function normalizeGuideBlocksForStorage(blocks) {
         const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
         if (!fileId) throw new Error("Entry guide file must use cloud fileID");
 
-        const displayName = safeStr(it && it.name) || safeStr(it && it.fileName) || basenameFromPathLike(fileId) || "file";
+        const displayName =
+          safeStr(it && it.name) ||
+          safeStr(it && it.fileName) ||
+          basenameFromPathLike(fileId) ||
+          "file";
+
         const fileName = safeStr(it && it.fileName) || displayName;
         const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
 
@@ -305,7 +259,7 @@ async function adminEntryGuideSave({ openid, data }) {
   await assertSeniorPlus(openid);
 
   const role = ensureAllowedRole((data && data.role) || "");
-  const defaultLang = safeStr((data && data.defaultLang) || "eng") || "eng";
+  const defaultLang = safeStr((data && data.defaultLang) || getContentLangCodes()[0] || "eng");
   const blocks = normalizeGuideBlocksForStorage((data && data.blocks) || []);
 
   await createGuideIfMissing(role, openid);

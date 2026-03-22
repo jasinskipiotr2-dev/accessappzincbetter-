@@ -6,23 +6,20 @@
 // - Layout: fixed (no overlap).
 // - Align REAL output fields as much as possible.
 
+const {
+  safeStr,
+  normalizeText,
+  ensureDir,
+  fileExists,
+  buildUserDataPath
+} = require("./_filekit");
+
 function now() {
   return Date.now();
 }
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
-}
-
-function safeStr(v) {
-  return String(v == null ? "" : v).trim();
-}
-
-function normalizeText(s) {
-  return String(s ?? "")
-    .normalize("NFKC")
-    .replace(/[\u200B-\u200F\uFEFF]/g, "")
-    .replace(/[\u0000-\u001F]/g, "");
 }
 
 async function getEventById(db, eventId) {
@@ -51,26 +48,6 @@ function isAdminAllowed(db, requesterOpenid, eventRole) {
   return false;
 }
 
-function ensureDir(dir) {
-  const fsm = wx.getFileSystemManager();
-  try {
-    fsm.mkdirSync(dir, true);
-  } catch (e) {}
-}
-
-function fileExists(p) {
-  const fsm = wx.getFileSystemManager();
-  try {
-    fsm.accessSync(p);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-// -------------------------
-// Minimal PDF helpers
-// -------------------------
 function pdfEscape(s) {
   const x = normalizeText(String(s == null ? "" : s));
   return x
@@ -142,9 +119,6 @@ function wrapText(text, maxWidth, fontSize) {
   return lines;
 }
 
-// -------------------------
-// Schema-driven field selection / grouping
-// -------------------------
 function getLogisticsExitSchema() {
   const { getExitSchema } = require("../../../pages/exit_form/schema");
   const schema = getExitSchema("logistics");
@@ -202,9 +176,6 @@ function buildSectionsFromSchema(schema, exitForm) {
   return { groups, attachments };
 }
 
-// -------------------------
-// PDF build (layout aligned with REAL sections; font differs due to FAKE limitation)
-// -------------------------
 function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
@@ -316,7 +287,6 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
     y = boxTopY - boxH - SECTION_GAP_AFTER;
   };
 
-  // ---------- Build ----------
   newPage();
 
   ensureSpace(60);
@@ -365,79 +335,72 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
 
   if (pageStream) streams.push(pageStream);
 
-  // ---------- PDF objects ----------
+  const pageObjs = [];
+  const contentObjs = [];
+  const startObj = 3;
+
+  streams.forEach((stream, idx) => {
+    const contentObj = startObj + idx * 2;
+    const pageObj = startObj + idx * 2 + 1;
+    contentObjs.push({
+      id: contentObj,
+      body: `<< /Length ${stream.length} >>\nstream\n${stream}endstream`
+    });
+    pageObjs.push({
+      id: pageObj,
+      body: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 1 0 R >> >> /Contents ${contentObj} 0 R >>`
+    });
+  });
+
   const objects = [];
-  const offsets = [];
-  const pushObj = (s) => objects.push(s);
+  objects.push({
+    id: 1,
+    body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  });
+  objects.push({
+    id: 2,
+    body: `<< /Type /Pages /Kids [${pageObjs.map((x) => `${x.id} 0 R`).join(" ")}] /Count ${pageObjs.length} >>`
+  });
+  contentObjs.forEach((x) => objects.push(x));
+  pageObjs.forEach((x) => objects.push(x));
+  objects.push({
+    id: startObj + streams.length * 2,
+    body: "<< /Type /Catalog /Pages 2 0 R >>"
+  });
 
-  const N = streams.length;
-  const firstPageId = 3;
-  const fontId = firstPageId + N;
-  const firstContentId = fontId + 1;
-
-  pushObj(`1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n`);
-  const kids = [];
-  for (let i = 0; i < N; i++) kids.push(`${firstPageId + i} 0 R`);
-  pushObj(`2 0 obj << /Type /Pages /Count ${N} /Kids [${kids.join(" ")}] >> endobj\n`);
-
-  const PAGE_W_STR = PAGE_W.toFixed(2);
-  const PAGE_H_STR = PAGE_H.toFixed(2);
-
-  for (let i = 0; i < N; i++) {
-    const pageId = firstPageId + i;
-    const contentId = firstContentId + i;
-    pushObj(
-      `${pageId} 0 obj << /Type /Page /Parent 2 0 R ` +
-        `/MediaBox [0 0 ${PAGE_W_STR} ${PAGE_H_STR}] ` +
-        `/Resources << /Font << /F1 ${fontId} 0 R >> >> ` +
-        `/Contents ${contentId} 0 R >> endobj\n`
-    );
-  }
-
-  pushObj(`${fontId} 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n`);
-
-  for (let i = 0; i < N; i++) {
-    const content = streams[i] || "";
-    const len = content.length;
-    pushObj(`${firstContentId + i} 0 obj << /Length ${len} >> stream\n${content}\nendstream endobj\n`);
-  }
-
-  let pdf = `%PDF-1.4\n`;
-  offsets.push(0);
-
-  for (let i = 0; i < objects.length; i++) {
-    offsets.push(pdf.length);
-    pdf += objects[i];
-  }
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((obj) => {
+    offsets[obj.id] = pdf.length;
+    pdf += `${obj.id} 0 obj\n${obj.body}\nendobj\n`;
+  });
 
   const xrefPos = pdf.length;
-  pdf += `xref\n0 ${offsets.length}\n`;
-  pdf += `0000000000 65535 f \n`;
-  for (let i = 1; i < offsets.length; i++) {
-    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  const maxId = objects[objects.length - 1].id;
+
+  pdf += `xref\n0 ${maxId + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i <= maxId; i++) {
+    const off = String(offsets[i] || 0).padStart(10, "0");
+    pdf += `${off} 00000 n \n`;
   }
-  pdf += `trailer << /Size ${offsets.length} /Root 1 0 R >>\n`;
+  pdf += `trailer\n<< /Size ${maxId + 1} /Root ${maxId} 0 R >>\n`;
   pdf += `startxref\n${xrefPos}\n%%EOF\n`;
 
-  const utf8 = (str) => {
-    const enc = unescape(encodeURIComponent(str));
-    const buf = new Uint8Array(enc.length);
-    for (let i = 0; i < enc.length; i++) buf[i] = enc.charCodeAt(i);
-    return buf;
-  };
-
-  return utf8(pdf);
+  const buf = new ArrayBuffer(pdf.length);
+  const u8 = new Uint8Array(buf);
+  for (let i = 0; i < pdf.length; i++) u8[i] = pdf.charCodeAt(i) & 0xff;
+  return u8;
 }
 
 function buildGeneratedWaybillCloudPath(eventId) {
-  const eid = String(eventId || "NO_EVENT").trim();
-  const ts = now();
-  return `generated/waybills/${eid}_${ts}.pdf`;
+  const id = safeStr(eventId);
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `fake/waybills/${yyyy}-${mm}-${dd}/waybill_${id}.pdf`;
 }
-
-// -------------------------
-// APIs
-// -------------------------
 
 export async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data } = ctx || {};
@@ -485,7 +448,7 @@ export async function waybillGenerate(ctx) {
 
   const bytesU8 = buildMinimalWaybillPdfBytes({ eventId, ev, exitForm });
 
-  const dir = `${wx.env.USER_DATA_PATH}/waybills`;
+  const dir = buildUserDataPath("waybills");
   ensureDir(dir);
 
   const stamp = now();

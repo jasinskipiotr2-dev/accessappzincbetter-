@@ -1,8 +1,7 @@
-// cloudfunctions/app/handlers/waybill.js
 const { cloud, db, now } = require("../bootstrap");
 const { findMe, safeGetOneById } = require("../db");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { safeStr, normalizeText } = require("../utils");
+const { safeStr, normalizeText } = require("./_filekit");
 
 const { PDFDocument, rgb } = require("pdf-lib");
 const fontkit = require("@pdf-lib/fontkit");
@@ -27,8 +26,12 @@ function getCjkFontBytes() {
 // -------------------------
 // Waybill helpers
 // -------------------------
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
 async function getFreshTempFileURL(fileID) {
-  const id = String(fileID || "").trim();
+  const id = safeStr(fileID);
   if (!id) return "";
 
   try {
@@ -42,7 +45,7 @@ async function getFreshTempFileURL(fileID) {
         ? tmp.fileList[0].tempFileURL
         : "";
 
-    return String(url || "").trim();
+    return safeStr(url);
   } catch (e) {
     console.warn("[getFreshTempFileURL] failed:", id, e);
     return "";
@@ -50,9 +53,27 @@ async function getFreshTempFileURL(fileID) {
 }
 
 function buildGeneratedWaybillCloudPath(eventId) {
-  const eid = String(eventId || "NO_EVENT").trim();
+  const eid = safeStr(eventId || "NO_EVENT");
   const ts = now();
   return `generated/waybills/${eid}_${ts}.pdf`;
+}
+
+async function isAdminAllowed(openid, eventRole) {
+  const oid = safeStr(openid);
+  if (!oid) return false;
+
+  try {
+    const me = await findMe(oid);
+    if (!me) return false;
+
+    const allowedRoles = getAllowedRolesForAdmin(requireAdmin(me));
+    if (Array.isArray(allowedRoles) && allowedRoles.includes(String(eventRole || ""))) {
+      return true;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
 }
 
 // -------------------------
@@ -338,34 +359,30 @@ async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
 }
 
 async function waybillGenerate({ openid, data }) {
-  const eventId = String((data && (data.eventId || data.id)) || "").trim();
-  if (!eventId) throw new Error("Missing eventId");
+  const payload = data || {};
+  const eventId = safeStr(payload.eventId || payload.id);
+  assert(eventId, "Missing eventId");
 
   const ev = await safeGetOneById("events", eventId);
   if (!ev) throw new Error("Event not found");
 
-  // allow: owner OR admin who can manage this role
-  let isAllowed = false;
-  if (String(ev.openid || "") === String(openid || "")) {
-    isAllowed = true;
-  } else {
-    const me = await findMe(openid);
-    if (me) {
-      const allowedRoles = getAllowedRolesForAdmin(requireAdmin(me));
-      if (allowedRoles.includes(ev.role)) isAllowed = true;
-    }
+  const roleFromPayload = safeStr(payload.role);
+  if (roleFromPayload && roleFromPayload !== String(ev.role || "")) {
+    throw new Error("Role mismatch");
   }
-  if (!isAllowed) throw new Error("Permission denied");
+
+  if (String(ev.role || "") !== "logistics") {
+    throw new Error("Waybill is only available for logistics");
+  }
+
+  const isOwner = String(ev.openid || "") === String(openid || "");
+  const adminOk = await isAdminAllowed(openid, ev.role);
+  if (!isOwner && !adminOk) throw new Error("Permission denied");
 
   // only generate when exit approved
   const st = String(ev.status || "");
   if (st !== "exit_approved") {
     return { ok: true, ready: false, reason: "NOT_APPROVED_YET" };
-  }
-
-  // only for logistics
-  if (String(ev.role || "") !== "logistics") {
-    throw new Error("Waybill is only available for logistics");
   }
 
   // ✅ FAST PATH: already generated -> reuse
