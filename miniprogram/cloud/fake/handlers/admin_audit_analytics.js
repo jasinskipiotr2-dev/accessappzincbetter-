@@ -1,13 +1,19 @@
 // miniprogram/cloud/fake/handlers/admin_audit_analytics.js
-import { now, requireAdmin } from "../utils";
+import { ROLE } from "../constants";
+import {
+  listAdminUsers,
+  listProfiles,
+  listEvents,
+  listEventRecords
+} from "../db";
+import { requireAdmin } from "../validators";
+import { now, safeStr, safeArr } from "../utils";
 
-function safeStr(x) { return String(x || "").trim(); }
-function safeArr(x) { return Array.isArray(x) ? x : []; }
 function lower(x) { return safeStr(x).toLowerCase(); }
 
 function hasAuditAccess(role) {
   const r = safeStr(role);
-  return r === "SUPER_ADMIN" || r === "SENIOR_ADMIN";
+  return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
 function rangeToWindow(rangeKey) {
@@ -23,7 +29,7 @@ function rangeToWindow(rangeKey) {
 
 function getAdminMap(db) {
   const map = {};
-  safeArr(db.admin_users).forEach((x) => {
+  safeArr(listAdminUsers(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -33,7 +39,7 @@ function getAdminMap(db) {
 
 function getProfileMap(db) {
   const map = {};
-  safeArr(db.user_profiles).forEach((x) => {
+  safeArr(listProfiles(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -43,7 +49,7 @@ function getProfileMap(db) {
 
 function getEventsMap(db) {
   const map = {};
-  safeArr(db.events).forEach((x) => {
+  safeArr(listEvents(db)).forEach((x) => {
     const id = safeStr(x && x._id);
     if (!id) return;
     map[id] = x;
@@ -131,7 +137,7 @@ function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
 
   const decision = deriveDecision(raw);
   const scene = deriveScene(raw, event);
-  const adminRole = safeStr(admin && admin.role) || "ADMIN";
+  const adminRole = safeStr(admin && admin.role) || ROLE.ADMIN;
 
   return {
     _id: safeStr(raw && raw._id),
@@ -172,15 +178,15 @@ function buildFilteredRecords(db, data) {
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
-  const records = safeArr(db.event_records)
+  const records = safeArr(listEventRecords(db))
     .filter((r) => r && isAuditReviewRecord(r))
     .map((r) => buildAuditRecord(r, adminMap, profileMap, eventsMap))
     .filter((r) => !!r.openid)
     .filter((r) => !!r.ts)
-    .filter((r) => rangeKey === "all" ? true : (r.ts >= sinceTs && r.ts <= untilTs))
-    .filter((r) => adminRoleKey === "all" ? true : r.role === adminRoleKey)
-    .filter((r) => sceneKey === "all" ? true : r.scene === sceneKey)
-    .filter((r) => decisionKey === "all" ? true : r.decision === decisionKey)
+    .filter((r) => (rangeKey === "all" ? true : (r.ts >= sinceTs && r.ts <= untilTs)))
+    .filter((r) => (adminRoleKey === "all" ? true : r.role === adminRoleKey))
+    .filter((r) => (sceneKey === "all" ? true : r.scene === sceneKey))
+    .filter((r) => (decisionKey === "all" ? true : r.decision === decisionKey))
     .filter((r) => matchRecordKeyword(r, keyword))
     .sort((a, b) => Number(b.ts) - Number(a.ts));
 
@@ -329,7 +335,7 @@ export async function adminAuditAnalyticsGetDetail(ctx) {
     openid: targetOpenid,
     adminName: pickAdminName(admin, profileRaw, targetOpenid),
     wechatId: safeStr(admin && admin.wechatId) || safeStr(profileRaw && profileRaw.wechatId) || "",
-    role: safeStr(admin && admin.role) || "ADMIN",
+    role: safeStr(admin && admin.role) || ROLE.ADMIN,
     managedRoles: pickManagedRoles(admin),
     lastActionTs: allRecords.length > 0 ? Number(allRecords[0].ts || 0) : 0
   };

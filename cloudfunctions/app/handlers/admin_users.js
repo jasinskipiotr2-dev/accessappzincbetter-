@@ -1,11 +1,11 @@
 // cloudfunctions/app/handlers/admin_users.js
-const { db, now } = require("../bootstrap");
-const { ROLE } = require("../constants");
-const { requireAdmin, requireAdminManage, canManageRole, normalizeScopesForUpdate } = require("../validators");
-const { assert } = require("../utils");
-const { findMe } = require("../db");
+import { db, now } from "../bootstrap";
+import { ROLE } from "../constants";
+import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
+import { assert, normalizeScopes } from "../utils";
+import { findMe } from "../db";
 
-async function adminListUsers({ openid }) {
+export async function adminListUsers({ openid }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -18,14 +18,14 @@ async function adminListUsers({ openid }) {
   return { users };
 }
 
-async function adminCreateUser({ openid, data }) {
+export async function adminCreateUser({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
   const newUser = (data && data.newUser) || {};
   const targetOpenid = String(newUser.openid || "").trim();
   const targetRole = String(newUser.role || ROLE.ADMIN).trim();
-  const targetScopes = normalizeScopesForUpdate(newUser.scopes);
+  const targetScopes = normalizeScopes(newUser.scopes);
 
   assert(targetOpenid, "Missing newUser.openid");
   if (targetRole === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be created");
@@ -48,11 +48,11 @@ async function adminCreateUser({ openid, data }) {
   return { ok: true };
 }
 
-async function adminDeleteUser({ openid, data }) {
+export async function adminDeleteUser({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
-  const targetOpenid = String(data.openid || "").trim();
+  const targetOpenid = String((data && data.openid) || "").trim();
   assert(targetOpenid, "Missing openid");
 
   const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
@@ -65,12 +65,12 @@ async function adminDeleteUser({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSetStatus({ openid, data }) {
+export async function adminSetStatus({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
-  const targetOpenid = String(data.openid || "").trim();
-  const targetStatus = String(data.status || "").trim();
+  const targetOpenid = String((data && data.openid) || "").trim();
+  const targetStatus = String((data && data.status) || "").trim();
   assert(targetOpenid, "Missing openid");
   if (!(targetStatus === "active" || targetStatus === "disabled")) throw new Error("Invalid status");
 
@@ -86,11 +86,11 @@ async function adminSetStatus({ openid, data }) {
   return { ok: true };
 }
 
-async function adminUpdateScopes({ openid, data }) {
+export async function adminUpdateScopes({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
-  const targetOpenid = String(data.openid || "").trim();
+  const targetOpenid = String((data && data.openid) || "").trim();
   assert(targetOpenid, "Missing openid");
 
   const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
@@ -100,15 +100,7 @@ async function adminUpdateScopes({ openid, data }) {
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
   await db.collection("admin_users").doc(target._id).update({
-    data: { scopes: normalizeScopesForUpdate(data.scopes) }
+    data: { scopes: normalizeScopes(data && data.scopes) }
   });
   return { ok: true };
 }
-
-module.exports = {
-  adminListUsers,
-  adminCreateUser,
-  adminDeleteUser,
-  adminSetStatus,
-  adminUpdateScopes
-};

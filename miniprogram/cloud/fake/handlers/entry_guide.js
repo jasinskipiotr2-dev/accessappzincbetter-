@@ -1,15 +1,12 @@
 // miniprogram/cloud/fake/handlers/entry_guide.js
 import { ROLE } from "../constants";
-import { ensureAllowedRole, now, requireAdmin } from "../utils";
+import { ensureAllowedRole, now, requireAdmin, safeStr, safeArr } from "../utils";
 import { genId } from "../db";
-
-const {
-  safeStr,
-  safeArr,
+import {
   getContentLangCodes,
   makeEmptyLangTextMap,
   normalizeLangTextMap
-} = require("./_content_lang");
+} from "./_content_lang";
 
 function isSeniorPlus(role) {
   const r = String(role || "");
@@ -193,7 +190,7 @@ export async function entryGuideGet(ctx) {
     guide = createDefaultGuide(db, role, "system");
     const demo = makeDemoGuide(role);
     guide.defaultLang = demo.defaultLang;
-    guide.blocks = demo.blocks;
+    guide.blocks = normalizeGuideBlocks(demo.blocks);
     guide.updated_at = now();
   }
 
@@ -214,7 +211,7 @@ export async function adminEntryGuideGet(ctx) {
     guide = createDefaultGuide(db, role, requesterOpenid);
     const demo = makeDemoGuide(role);
     guide.defaultLang = demo.defaultLang;
-    guide.blocks = demo.blocks;
+    guide.blocks = normalizeGuideBlocks(demo.blocks);
     guide.updated_at = now();
   }
 
@@ -230,7 +227,7 @@ export async function adminEntryGuideSave(ctx) {
   assertSeniorPlus(me);
 
   const role = ensureAllowedRole((data && data.role) || "");
-  const defaultLang = safeStr((data && data.defaultLang) || getContentLangCodes()[0] || "eng");
+  const defaultLang = safeStr(data && data.defaultLang);
   const blocks = normalizeGuideBlocks((data && data.blocks) || []);
 
   let guide = getRoleGuide(db, role);

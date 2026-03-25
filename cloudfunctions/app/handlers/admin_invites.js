@@ -1,8 +1,22 @@
 // cloudfunctions/app/handlers/admin_invites.js
-const { db, now, cloud } = require("../bootstrap");
-const { requireAdmin, requireAdminManage, canManageRoleForInvite, isSubsetRoles } = require("../validators");
-const { normalizeManagedRoles, normalizeCode, genInviteCode } = require("../utils");
-const { findMe, inviterCanGrantAdminManage, upsertAdmin, ensureProfile } = require("../db");
+import { db, now, cloud } from "../bootstrap";
+import {
+  requireAdmin,
+  requireAdminManage,
+  canManageRoleForInvite,
+  isSubsetRoles
+} from "../validators";
+import {
+  normalizeManagedRoles,
+  normalizeCode,
+  genInviteCode
+} from "../utils";
+import {
+  findMe,
+  inviterCanGrantAdminManage,
+  upsertAdmin,
+  ensureProfile
+} from "../db";
 
 /**
  * Best-effort generate a clickable https URL Link for a mini program page.
@@ -37,7 +51,7 @@ async function buildUrlLinkBestEffort({ pagePath, query }) {
   }
 }
 
-async function adminInviteCreate({ openid, data }) {
+export async function adminInviteCreate({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -112,7 +126,7 @@ async function adminInviteCreate({ openid, data }) {
   };
 }
 
-async function inviteGetByCode({ data }) {
+export async function inviteGetByCode({ data }) {
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
   if (!invite_code) throw new Error("Missing invite_code");
@@ -137,7 +151,7 @@ async function inviteGetByCode({ data }) {
   };
 }
 
-async function inviteRedeemCode({ openid, data }) {
+export async function inviteRedeemCode({ openid, data }) {
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
   const decision = String(payload.decision || "").trim();
@@ -186,9 +200,3 @@ async function inviteRedeemCode({ openid, data }) {
 
   return { ok: true, status: decision === "accept" ? "accepted" : "rejected" };
 }
-
-module.exports = {
-  adminInviteCreate,
-  inviteGetByCode,
-  inviteRedeemCode
-};

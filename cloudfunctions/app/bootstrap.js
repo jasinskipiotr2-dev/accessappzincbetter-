@@ -1,5 +1,5 @@
 // cloudfunctions/app/bootstrap.js
-const cloud = require("wx-server-sdk");
+import cloud from "wx-server-sdk";
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
@@ -14,7 +14,7 @@ function getOpenid() {
   return wxContext && wxContext.OPENID ? wxContext.OPENID : "";
 }
 
-module.exports = {
+export {
   cloud,
   db,
   now,

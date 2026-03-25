@@ -1,28 +1,33 @@
 // cloudfunctions/app/validators.js
-const { ROLE, ALLOWED_ROLES } = require("./constants");
-const { assert, normalizeManagedRoles, managedRolesFromScopes, normalizeScopes } = require("./utils");
+import { ROLE, ALLOWED_ROLES } from "./constants";
+import {
+  assert,
+  normalizeManagedRoles,
+  managedRolesFromScopes,
+  normalizeScopes
+} from "./utils";
 
-function requireRole(role) {
+export function requireRole(role) {
   assert(ALLOWED_ROLES.includes(role), "Invalid role");
 }
 
-function canManageRole(requesterRole, targetRole) {
+export function canManageRole(requesterRole, targetRole) {
   if (requesterRole === ROLE.SUPER) return targetRole === ROLE.SENIOR || targetRole === ROLE.ADMIN;
   if (requesterRole === ROLE.SENIOR) return targetRole === ROLE.ADMIN;
   return false;
 }
 
-function requireAdmin(me) {
+export function requireAdmin(me) {
   if (!me) throw new Error("Permission denied");
   return me;
 }
 
-function requireAdminManage(me) {
+export function requireAdminManage(me) {
   const scopes = me && Array.isArray(me.scopes) ? me.scopes : [];
   if (!scopes.includes("admin_manage")) throw new Error("Permission denied");
 }
 
-function getAllowedRolesForAdmin(me) {
+export function getAllowedRolesForAdmin(me) {
   // SUPER/SENIOR: full access
   if (me.role === ROLE.SUPER || me.role === ROLE.SENIOR) return ALLOWED_ROLES.slice();
 
@@ -36,7 +41,7 @@ function getAllowedRolesForAdmin(me) {
   return fromScopes;
 }
 
-function isSubsetRoles(childRoles, parentScopes) {
+export function isSubsetRoles(childRoles, parentScopes) {
   const parent = new Set(managedRolesFromScopes(parentScopes));
   for (const r of childRoles || []) {
     if (!parent.has(String(r))) return false;
@@ -44,27 +49,15 @@ function isSubsetRoles(childRoles, parentScopes) {
   return true;
 }
 
-function canManageRoleForInvite(me, target_role) {
+export function canManageRoleForInvite(me, target_role) {
   if (target_role === ROLE.SUPER) return false;
   return canManageRole(me.role, target_role);
 }
 
-function normalizeManagedRolesForAdminUpdate(roles) {
+export function normalizeManagedRolesForAdminUpdate(roles) {
   return normalizeManagedRoles(roles);
 }
 
-function normalizeScopesForUpdate(scopes) {
+export function normalizeScopesForUpdate(scopes) {
   return normalizeScopes(scopes);
 }
-
-module.exports = {
-  requireRole,
-  canManageRole,
-  requireAdmin,
-  requireAdminManage,
-  getAllowedRolesForAdmin,
-  isSubsetRoles,
-  canManageRoleForInvite,
-  normalizeManagedRolesForAdminUpdate,
-  normalizeScopesForUpdate
-};

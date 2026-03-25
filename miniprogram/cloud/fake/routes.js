@@ -49,7 +49,6 @@ export const ROUTES = {
   adminSafetyDocsList: Safety.adminSafetyDocsList,
   adminSafetyDocCreate: Safety.adminSafetyDocCreate,
   adminSafetyDocRenameTitle: Safety.adminSafetyDocRenameTitle,
-  adminSafetyDocSetSubtitle: Safety.adminSafetyDocSetSubtitle,
   adminSafetyDocSetArchived: Safety.adminSafetyDocSetArchived,
   adminSafetyDocsReorder: Safety.adminSafetyDocsReorder,
 

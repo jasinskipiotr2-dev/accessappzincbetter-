@@ -1,11 +1,18 @@
 // cloudfunctions/app/handlers/admin_manage.js
-const { db, now } = require("../bootstrap");
-const { ROLE, ALLOWED_ROLES } = require("../constants");
-const { requireAdmin, requireAdminManage, canManageRole } = require("../validators");
-const { hasOverlap, readManagedRoles, splitScopes, normalizeManagedRoles, rankRole, normalizeScopes } = require("../utils");
-const { findMe, getProfileByOpenid, getProfileByWechatId } = require("../db");
+import { db, now } from "../bootstrap";
+import { ROLE, ALLOWED_ROLES } from "../constants";
+import { requireAdmin, requireAdminManage, canManageRole }from "../validators";
+import {
+  hasOverlap,
+  readManagedRoles,
+  splitScopes,
+  normalizeManagedRoles,
+  rankRole,
+  normalizeScopes
+} from "../utils";
+import { findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
 
-async function adminManageList({ openid }) {
+export async function adminManageList({ openid }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -39,7 +46,8 @@ async function adminManageList({ openid }) {
   }
 
   admins.sort((a, b) => {
-    const ra = rankRole(a.role), rb = rankRole(b.role);
+    const ra = rankRole(a.role);
+    const rb = rankRole(b.role);
     if (ra !== rb) return ra - rb;
     return String(a.wechatId || a.openid).localeCompare(String(b.wechatId || b.openid));
   });
@@ -47,7 +55,7 @@ async function adminManageList({ openid }) {
   return { ok: true, admins, myManaged };
 }
 
-async function adminManageUpdate({ openid, data }) {
+export async function adminManageUpdate({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -104,7 +112,7 @@ async function adminManageUpdate({ openid, data }) {
   return { ok: true };
 }
 
-async function adminManageDelete({ openid, data }) {
+export async function adminManageDelete({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -128,7 +136,7 @@ async function adminManageDelete({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSearchWechatId({ openid, data }) {
+export async function adminSearchWechatId({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   requireAdminManage(me);
 
@@ -140,10 +148,3 @@ async function adminSearchWechatId({ openid, data }) {
 
   return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };
 }
-
-module.exports = {
-  adminManageList,
-  adminManageUpdate,
-  adminManageDelete,
-  adminSearchWechatId
-};

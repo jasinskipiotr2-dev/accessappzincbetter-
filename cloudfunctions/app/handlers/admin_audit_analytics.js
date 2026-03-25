@@ -1,15 +1,20 @@
 // cloudfunctions/app/handlers/admin_audit_analytics.js
-const { db, now } = require("../bootstrap");
-const { requireAdmin } = require("../validators");
-const { findMe } = require("../db");
+import { ROLE } from "../constants";
+import {
+  findMe,
+  listAdminUsers,
+  listProfiles,
+  listEvents,
+  listEventRecords
+} from "../db";
+import { now, safeStr } from "../utils";
+import { requireAdmin } from "../validators";
 
-function safeStr(x) { return String(x || "").trim(); }
-function safeArr(x) { return Array.isArray(x) ? x : []; }
 function lower(x) { return safeStr(x).toLowerCase(); }
 
 function hasAuditAccess(role) {
   const r = safeStr(role);
-  return r === "SUPER_ADMIN" || r === "SENIOR_ADMIN";
+  return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
 function rangeToWindow(rangeKey) {
@@ -23,20 +28,10 @@ function rangeToWindow(rangeKey) {
   return { sinceTs: untilTs - 7 * day, untilTs };
 }
 
-async function listAll(coll, where = {}) {
-  if (!coll) return [];
-  if (typeof coll.where === "function") {
-    const res = await coll.where(where).get();
-    return safeArr(res && res.data);
-  }
-  const res = await coll.get();
-  return safeArr(res && res.data);
-}
-
-async function getAdminMap(db) {
-  const rows = await listAll(db.collection("admin_users"));
+async function getAdminMap() {
   const map = {};
-  rows.forEach((x) => {
+  const rows = await listAdminUsers();
+  (rows || []).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -44,10 +39,10 @@ async function getAdminMap(db) {
   return map;
 }
 
-async function getProfileMap(db) {
-  const rows = await listAll(db.collection("user_profiles"));
+async function getProfileMap() {
   const map = {};
-  rows.forEach((x) => {
+  const rows = await listProfiles();
+  (rows || []).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -55,10 +50,10 @@ async function getProfileMap(db) {
   return map;
 }
 
-async function getEventsMap(db) {
-  const rows = await listAll(db.collection("events"));
+async function getEventsMap() {
   const map = {};
-  rows.forEach((x) => {
+  const rows = await listEvents();
+  (rows || []).forEach((x) => {
     const id = safeStr(x && x._id);
     if (!id) return;
     map[id] = x;
@@ -146,7 +141,7 @@ function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
 
   const decision = deriveDecision(raw);
   const scene = deriveScene(raw, event);
-  const adminRole = safeStr(admin && admin.role) || "ADMIN";
+  const adminRole = safeStr(admin && admin.role) || ROLE.ADMIN;
 
   return {
     _id: safeStr(raw && raw._id),
@@ -161,17 +156,21 @@ function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
     scene,
     decision,
     targetRole: safeStr(event && event.role),
-    personName: safeStr(event && (event.personName || event.denorm_name)) || "Unknown",
-    plateNumber: safeStr(event && (event.plateNumber || event.denorm_plate || event.plate)) || "No plate",
+    personName:
+      safeStr(event && (event.personName || event.denorm_name)) ||
+      "Unknown",
+    plateNumber:
+      safeStr(event && (event.plateNumber || event.denorm_plate || event.plate)) ||
+      "No plate",
     status: safeStr(event && event.status),
     msg: safeStr(raw && raw.msg) || `${decision.toUpperCase()} ${scene}`
   };
 }
 
-async function buildFilteredRecords(db, data) {
-  const adminMap = await getAdminMap(db);
-  const profileMap = await getProfileMap(db);
-  const eventsMap = await getEventsMap(db);
+async function buildFilteredRecords(data) {
+  const adminMap = await getAdminMap();
+  const profileMap = await getProfileMap();
+  const eventsMap = await getEventsMap();
 
   const rangeKey = safeStr(data && data.range) || "7d";
   const adminRoleKey = safeStr(data && data.adminRole) || "all";
@@ -183,29 +182,29 @@ async function buildFilteredRecords(db, data) {
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
-  const rawRecords = await listAll(db.collection("event_records"));
+  const rawRecords = await listEventRecords();
 
-  return rawRecords
+  return (rawRecords || [])
     .filter((r) => r && isAuditReviewRecord(r))
     .map((r) => buildAuditRecord(r, adminMap, profileMap, eventsMap))
     .filter((r) => !!r.openid)
     .filter((r) => !!r.ts)
-    .filter((r) => rangeKey === "all" ? true : (r.ts >= sinceTs && r.ts <= untilTs))
-    .filter((r) => adminRoleKey === "all" ? true : r.role === adminRoleKey)
-    .filter((r) => sceneKey === "all" ? true : r.scene === sceneKey)
-    .filter((r) => decisionKey === "all" ? true : r.decision === decisionKey)
+    .filter((r) => (rangeKey === "all" ? true : (r.ts >= sinceTs && r.ts <= untilTs)))
+    .filter((r) => (adminRoleKey === "all" ? true : r.role === adminRoleKey))
+    .filter((r) => (sceneKey === "all" ? true : r.scene === sceneKey))
+    .filter((r) => (decisionKey === "all" ? true : r.decision === decisionKey))
     .filter((r) => matchRecordKeyword(r, keyword))
     .sort((a, b) => Number(b.ts) - Number(a.ts));
 }
 
-async function adminAuditAnalyticsOverview({ openid, data }) {
+export async function adminAuditAnalyticsOverview({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  const records = await buildFilteredRecords(db, data);
+  const records = await buildFilteredRecords(data);
 
   let entryApproved = 0;
   let entryRejected = 0;
@@ -225,6 +224,7 @@ async function adminAuditAnalyticsOverview({ openid, data }) {
         wechatId: r.wechatId,
         role: r.role,
         managedRoles: r.managedRoles || [],
+
         totalReviews: 0,
         approvedCount: 0,
         rejectedCount: 0,
@@ -297,7 +297,7 @@ async function adminAuditAnalyticsOverview({ openid, data }) {
   };
 }
 
-async function adminAuditAnalyticsGetDetail({ openid, data }) {
+export async function adminAuditAnalyticsGetDetail({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
@@ -307,12 +307,12 @@ async function adminAuditAnalyticsGetDetail({ openid, data }) {
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  const adminMap = await getAdminMap(db);
-  const profileMap = await getProfileMap(db);
+  const adminMap = await getAdminMap();
+  const profileMap = await getProfileMap();
 
   const admin = adminMap[targetOpenid] || null;
   const profileRaw = profileMap[targetOpenid] || null;
-  const allRecords = (await buildFilteredRecords(db, data)).filter((r) => r.openid === targetOpenid);
+  const allRecords = (await buildFilteredRecords(data)).filter((r) => r.openid === targetOpenid);
 
   let entryApproved = 0;
   let entryRejected = 0;
@@ -335,7 +335,7 @@ async function adminAuditAnalyticsGetDetail({ openid, data }) {
     openid: targetOpenid,
     adminName: pickAdminName(admin, profileRaw, targetOpenid),
     wechatId: safeStr(admin && admin.wechatId) || safeStr(profileRaw && profileRaw.wechatId) || "",
-    role: safeStr(admin && admin.role) || "ADMIN",
+    role: safeStr(admin && admin.role) || ROLE.ADMIN,
     managedRoles: pickManagedRoles(admin),
     lastActionTs: allRecords.length > 0 ? Number(allRecords[0].ts || 0) : 0
   };
@@ -357,8 +357,3 @@ async function adminAuditAnalyticsGetDetail({ openid, data }) {
     recordsHasMore
   };
 }
-
-module.exports = {
-  adminAuditAnalyticsOverview,
-  adminAuditAnalyticsGetDetail
-};

@@ -2,15 +2,13 @@
 import { DB_CAP, ROLE } from "../constants";
 import { ensureAllowedRole, now, requireAdmin } from "../utils";
 import { genId } from "../db";
-
-const {
+import {
   getContentLangOptions,
   getContentLangCodes,
   normalizeLangTextMap,
   pickFirstLangByLexicon
-} = require("./_content_lang");
-
-const {
+} from "./_content_lang";
+import {
   filePresent,
   makeEmptyFileRef,
   ensureFilesByLangAllKeys,
@@ -22,7 +20,7 @@ const {
   hasWx,
   ensureDir,
   buildUserDataPath
-} = require("./_filekit");
+} from "./_filekit";
 
 /* ============ tiny helpers ============ */
 

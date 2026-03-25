@@ -1,3 +1,4 @@
+// cloudfunctions/app/handlers/waybill.js
 const { cloud, db, now } = require("../bootstrap");
 const { findMe, safeGetOneById } = require("../db");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");

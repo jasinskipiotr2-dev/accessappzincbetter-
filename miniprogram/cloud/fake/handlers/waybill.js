@@ -6,21 +6,13 @@
 // - Layout: fixed (no overlap).
 // - Align REAL output fields as much as possible.
 
-const {
-  safeStr,
-  normalizeText,
+import { getExitSchema } from "../exit_form_schema";
+import { now, assert, safeStr, normalizeText } from "../utils";
+import {
   ensureDir,
   fileExists,
   buildUserDataPath
-} = require("./_filekit");
-
-function now() {
-  return Date.now();
-}
-
-function assert(cond, msg) {
-  if (!cond) throw new Error(msg);
-}
+} from "./_filekit";
 
 async function getEventById(db, eventId) {
   const ev = (db.events || []).find((x) => String(x._id) === String(eventId));
@@ -120,7 +112,6 @@ function wrapText(text, maxWidth, fontSize) {
 }
 
 function getLogisticsExitSchema() {
-  const { getExitSchema } = require("../../../pages/exit_form/schema");
   const schema = getExitSchema("logistics");
   if (!schema) throw new Error("Exit schema not found for logistics");
   return schema;

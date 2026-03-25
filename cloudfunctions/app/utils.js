@@ -1,27 +1,27 @@
 // cloudfunctions/app/utils.js
-const { ROLE, ALLOWED_ROLES } = require("./constants");
+import { ROLE, ALLOWED_ROLES } from "./constants";
 
-function assert(cond, msg) {
+export function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
-function safeStr(v) {
+export function safeStr(v) {
   return String(v == null ? "" : v).trim();
 }
 
-function normalizeText(s) {
+export function normalizeText(s) {
   return String(s ?? "")
     .normalize("NFKC") // ✅ 全形英數 -> 半形
     .replace(/[\u200B-\u200F\uFEFF]/g, "") // 零寬字元
     .replace(/[\u0000-\u001F]/g, ""); // 控制字元
 }
 
-function normalizeScopes(scopes) {
+export function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return [];
   return scopes.map((s) => String(s).trim()).filter(Boolean);
 }
 
-function uniq(list) {
+export function uniq(list) {
   const set = new Set();
   const out = [];
   (list || []).forEach((x) => {
@@ -34,7 +34,7 @@ function uniq(list) {
   return out;
 }
 
-function normalizeManagedRoles(roles) {
+export function normalizeManagedRoles(roles) {
   if (!Array.isArray(roles)) return [];
   const set = new Set();
   const out = [];
@@ -49,75 +49,58 @@ function normalizeManagedRoles(roles) {
   return out;
 }
 
-function managedRolesFromScopes(scopes) {
+export function managedRolesFromScopes(scopes) {
   const set = new Set(normalizeScopes(scopes));
   return ALLOWED_ROLES.filter((r) => set.has(r));
 }
 
-function deriveNamePlate(role, form) {
+export function deriveNamePlate(role, form) {
   const f = form || {};
   const name = String(f.name || "").trim();
   const plate = String(f.plate || f.plateNumberFull || f.plateNumber || "").trim();
   return { name, plate };
 }
 
-function normalizeWechatId(v) {
+export function normalizeWechatId(v) {
   return String(v || "").trim();
 }
 
-function genInviteCode() {
+export function genInviteCode() {
   const a = Math.random().toString(36).slice(2, 8);
   const b = Math.random().toString(36).slice(2, 8);
   return (a + b).toUpperCase();
 }
 
-function normalizeCode(code) {
+export function normalizeCode(code) {
   return String(code || "").trim().toUpperCase();
 }
 
-function toSet(arr) {
+export function toSet(arr) {
   return new Set((arr || []).map((x) => String(x)));
 }
 
-function hasOverlap(a, b) {
+export function hasOverlap(a, b) {
   const A = toSet(a);
-  for (const x of b || []) if (A.has(String(x))) return true;
+  for (const x of b || []) {
+    if (A.has(String(x))) return true;
+  }
   return false;
 }
 
 // roles = managed_roles 優先；若空才從 scopes 推回來（相容舊資料）
-function readManagedRoles(adminUser) {
+export function readManagedRoles(adminUser) {
   const mr = normalizeManagedRoles(adminUser && adminUser.managed_roles);
   if (mr.length > 0) return mr;
   return managedRolesFromScopes((adminUser && adminUser.scopes) || []);
 }
 
-function splitScopes(scopes) {
+export function splitScopes(scopes) {
   const norm = normalizeScopes(scopes);
   const roleScopes = norm.filter((s) => ALLOWED_ROLES.includes(String(s)));
   const funcScopes = norm.filter((s) => !ALLOWED_ROLES.includes(String(s)));
   return { funcScopes, roleScopes };
 }
 
-function rankRole(r) {
+export function rankRole(r) {
   return r === ROLE.SUPER ? 0 : r === ROLE.SENIOR ? 1 : 2;
 }
-
-module.exports = {
-  assert,
-  safeStr,
-  normalizeText,
-  normalizeScopes,
-  uniq,
-  normalizeManagedRoles,
-  managedRolesFromScopes,
-  deriveNamePlate,
-  normalizeWechatId,
-  genInviteCode,
-  normalizeCode,
-  toSet,
-  hasOverlap,
-  readManagedRoles,
-  splitScopes,
-  rankRole
-};

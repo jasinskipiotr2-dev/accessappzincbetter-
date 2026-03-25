@@ -6,15 +6,15 @@ const CONTENT_LANG_OPTIONS = [
   { code: "cht", label: "中文(繁體)" }
 ];
 
-function safeStr(x) {
+export function safeStr(x) {
   return String(x || "").trim();
 }
 
-function safeArr(x) {
+export function safeArr(x) {
   return Array.isArray(x) ? x : [];
 }
 
-function getContentLangOptions() {
+export function getContentLangOptions() {
   return CONTENT_LANG_OPTIONS
     .map((x) => ({
       code: safeStr(x && x.code),
@@ -23,12 +23,12 @@ function getContentLangOptions() {
     .filter((x) => x.code);
 }
 
-function getContentLangOptionsSafe() {
+export function getContentLangOptionsSafe() {
   const opts = getContentLangOptions();
   return opts.length ? opts : [{ code: "eng", label: "English" }];
 }
 
-function getContentLangCodes() {
+export function getContentLangCodes() {
   const codes = getContentLangOptionsSafe()
     .map((x) => safeStr(x.code))
     .filter(Boolean);
@@ -36,7 +36,7 @@ function getContentLangCodes() {
   return codes.length ? codes : ["eng"];
 }
 
-function makeEmptyLangTextMap() {
+export function makeEmptyLangTextMap() {
   const out = {};
   getContentLangCodes().forEach((code) => {
     out[code] = "";
@@ -44,7 +44,7 @@ function makeEmptyLangTextMap() {
   return out;
 }
 
-function normalizeLangTextMap(src) {
+export function normalizeLangTextMap(src) {
   const out = makeEmptyLangTextMap();
   const raw = src || {};
   Object.keys(out).forEach((k) => {
@@ -53,20 +53,10 @@ function normalizeLangTextMap(src) {
   return out;
 }
 
-function pickFirstLangByLexicon(langs) {
+export function pickFirstLangByLexicon(langs) {
   const arr = safeArr(langs).map((x) => safeStr(x)).filter(Boolean);
   arr.sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
   return arr[0] || "";
 }
 
-module.exports = {
-  CONTENT_LANG_OPTIONS,
-  safeStr,
-  safeArr,
-  getContentLangOptions,
-  getContentLangOptionsSafe,
-  getContentLangCodes,
-  makeEmptyLangTextMap,
-  normalizeLangTextMap,
-  pickFirstLangByLexicon
-};
+export { CONTENT_LANG_OPTIONS };

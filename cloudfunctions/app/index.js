@@ -1,8 +1,8 @@
 // cloudfunctions/app/index.js
-const { cloud, getOpenid } = require("./bootstrap");
-const ROUTES = require("./routes");
+import { cloud, getOpenid } from "./bootstrap";
+import { ROUTES } from "./routes";
 
-exports.main = async (event, context) => {
+export async function main(event, context) {
   const openid = getOpenid();
 
   const action = String(event && event.name ? event.name : "").trim();
@@ -19,4 +19,4 @@ exports.main = async (event, context) => {
     console.error(`[app] action=${action} openid=${openid} error=`, e);
     throw new Error(msg);
   }
-};
+}

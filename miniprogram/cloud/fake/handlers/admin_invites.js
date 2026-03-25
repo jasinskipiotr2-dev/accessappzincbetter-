@@ -1,11 +1,13 @@
 // miniprogram/cloud/fake/handlers/admin_invites.js
-import { ROLE, ALLOWED_ROLES } from "../constants";
+import { ROLE } from "../constants";
 import {
-  now,
   requireAdmin,
   requireAdminManage,
-  canManageRole,
-  isSubsetRoles,
+  canManageRoleForInvite,
+  isSubsetRoles
+} from "../validators";
+import {
+  now,
   upsertAdmin,
   ensureProfile,
   normalizeManagedRoles
@@ -50,8 +52,7 @@ export async function adminInviteCreate(ctx) {
     : [];
 
   if (!target_role) throw new Error("Missing target_role");
-  if (target_role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be invited");
-  if (!canManageRole(me.role, target_role)) throw new Error("Permission denied");
+  if (!canManageRoleForInvite(me, target_role)) throw new Error("Permission denied");
 
   // ✅ normalize + validate
   const managed_roles = normalizeManagedRoles(managed_roles_raw);
