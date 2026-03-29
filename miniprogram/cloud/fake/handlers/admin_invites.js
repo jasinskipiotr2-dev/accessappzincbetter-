@@ -1,43 +1,7 @@
 // miniprogram/cloud/fake/handlers/admin_invites.js
-import { ROLE } from "../constants";
-import {
-  requireAdmin,
-  requireAdminManage,
-  canManageRoleForInvite,
-  isSubsetRoles
-} from "../validators";
-import {
-  now,
-  upsertAdmin,
-  ensureProfile,
-  normalizeManagedRoles
-} from "../utils";
-import { genId } from "../db";
-
-function genInviteCode() {
-  const a = Math.random().toString(36).slice(2, 8);
-  const b = Math.random().toString(36).slice(2, 8);
-  return (a + b).toUpperCase();
-}
-
-function normalizeCode(code) {
-  return String(code || "").trim().toUpperCase();
-}
-
-/**
- * ✅ 只允許由 inviter 具有 admin_manage 才能下放 admin_manage
- */
-function inviterCanGrantAdminManage(db, inviterOpenid) {
-  const oid = String(inviterOpenid || "").trim();
-  if (!oid) return false;
-
-  const inviter = (db.admin_users || []).find(
-    (u) => u && u.openid === oid && u.status === "active"
-  );
-  if (!inviter) return false;
-
-  return Array.isArray(inviter.scopes) && inviter.scopes.includes("admin_manage");
-}
+import { requireAdmin, requireAdminManage, canManageRoleForInvite, isSubsetRoles } from "../validators";
+import { upsertAdmin, ensureProfile, genId, inviterCanGrantAdminManage } from "../db";
+import { now, normalizeManagedRoles, genInviteCode, normalizeCode } from "../utils";
 
 export async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;

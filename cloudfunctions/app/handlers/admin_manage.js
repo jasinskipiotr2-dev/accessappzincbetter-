@@ -1,16 +1,9 @@
 // cloudfunctions/app/handlers/admin_manage.js
 import { db, now } from "../bootstrap";
 import { ROLE, ALLOWED_ROLES } from "../constants";
-import { requireAdmin, requireAdminManage, canManageRole }from "../validators";
-import {
-  hasOverlap,
-  readManagedRoles,
-  splitScopes,
-  normalizeManagedRoles,
-  rankRole,
-  normalizeScopes
-} from "../utils";
+import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
 import { findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
+import { hasOverlap, readManagedRoles, splitScopes, normalizeManagedRoles, rankRole, normalizeScopes } from "../utils";
 
 export async function adminManageList({ openid }) {
   const me = requireAdmin(await findMe(openid));

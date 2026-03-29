@@ -1,10 +1,11 @@
 // miniprogram/cloud/fake/handlers/admin_events.js
 import { TAB_STATUS, DB_CAP } from "../constants";
-import { now, resolveAllowedRolesForAdmin, requireAdmin } from "../utils";
 import { genId } from "../db";
+import { now, safeStr } from "../utils";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
 
 function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
+  return safeStr(v);
 }
 
 function normLower(v) {
@@ -354,7 +355,7 @@ export async function adminEventsList(ctx) {
   const endTime = payload.endTime ? Number(payload.endTime) : null;
   const q = safeTrim(payload.q || "");
 
-  const allowedRoles = resolveAllowedRolesForAdmin(me);
+  const allowedRoles = getAllowedRolesForAdmin(me);
   const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
 
   let list = (db.events || [])
@@ -401,7 +402,7 @@ export async function adminEventGetDetail(ctx) {
   const requestedLang = safeTrim(data && data.lang) || "eng";
   if (!id) throw new Error("Missing id");
 
-  const allowedRoles = resolveAllowedRolesForAdmin(me);
+  const allowedRoles = getAllowedRolesForAdmin(me);
 
   const ev = (db.events || []).find((x) => x && x._id === id);
   if (!ev) return { ok: true, event: null };
@@ -504,7 +505,7 @@ export async function adminEventReview(ctx) {
   if (!id) throw new Error("Missing id");
   if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
 
-  const allowedRoles = resolveAllowedRolesForAdmin(me);
+  const allowedRoles = getAllowedRolesForAdmin(me);
 
   const ev = (db.events || []).find((x) => x && x._id === id);
   if (!ev) throw new Error("Event not found");

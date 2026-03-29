@@ -1,10 +1,11 @@
 // cloudfunctions/app/handlers/admin_events.js
-const { db, now } = require("../bootstrap");
-const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { safeGetOneById, safeCountEventsBy, findMe } = require("../db");
+import { db, now } from "../bootstrap";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+import { safeGetOneById, safeCountEventsBy, findMe } from "../db";
+import { safeStr } from "../utils";
 
 function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
+  return safeStr(v);
 }
 
 function normLower(v) {
@@ -206,7 +207,7 @@ async function resolveSafetyDocsSnapshot(snapshot, requestedLang) {
   }).filter((x) => x.docId && x.versionId);
 }
 
-async function adminEventsList({ openid, data }) {
+export async function adminEventsList({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
 
   const payload = data || {};
@@ -287,7 +288,7 @@ async function adminEventsList({ openid, data }) {
   };
 }
 
-async function adminEventGetDetail({ openid, data }) {
+export async function adminEventGetDetail({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   const id = String((data && data.id) || "").trim();
   const requestedLang = safeTrim(data && data.lang) || "eng";
@@ -387,7 +388,7 @@ async function adminEventGetDetail({ openid, data }) {
   };
 }
 
-async function adminEventReview({ openid, data }) {
+export async function adminEventReview({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
 
   const id = String((data && data.id) || "").trim();
@@ -482,9 +483,3 @@ async function adminEventReview({ openid, data }) {
 
   return { ok: true, status: nextStatus };
 }
-
-module.exports = {
-  adminEventsList,
-  adminEventGetDetail,
-  adminEventReview
-};

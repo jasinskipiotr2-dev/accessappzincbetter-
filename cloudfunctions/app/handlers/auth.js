@@ -1,16 +1,16 @@
 // cloudfunctions/app/handlers/auth.js
-const { ROLE } = require("../constants");
-const { findMe, ensureProfile, getProfileByOpenid } = require("../db");
-const { normalizeManagedRoles, managedRolesFromScopes } = require("../utils");
+import { ROLE } from "../constants";
+import { findMe, ensureProfile, getProfileByOpenid } from "../db";
+import { normalizeManagedRoles, managedRolesFromScopes } from "../utils";
 
-async function authLogin({ openid }) {
+export async function authLogin({ openid }) {
   try {
     // ensure profile exists (wechatId simulation)
     const defaultWechatId = `wx_${openid}`;
     await ensureProfile({ openid, wechatId: defaultWechatId });
 
     const profile = await getProfileByOpenid(openid);
-    const wechatId = profile ? profile.wechatId || defaultWechatId : defaultWechatId;
+    const wechatId = profile ? (profile.wechatId || defaultWechatId) : defaultWechatId;
 
     const me = await findMe(openid);
 
@@ -21,15 +21,13 @@ async function authLogin({ openid }) {
           ? normalizeManagedRoles(me.managed_roles)
           : managedRolesFromScopes(scopes);
 
-      // pendingInvite：fake 目前其實沒有有效 to_openid 綁定，所以這裡先固定 false
       return {
         openid,
         wechatId,
         isAdmin: true,
         role: me.role,
         scopes,
-        managed_roles,
-        pendingInvite: false
+        managed_roles
       };
     }
 
@@ -39,8 +37,7 @@ async function authLogin({ openid }) {
       isAdmin: false,
       role: ROLE.USER,
       scopes: [],
-      managed_roles: [],
-      pendingInvite: false
+      managed_roles: []
     };
   } catch (e) {
     const msg = String((e && (e.errMsg || e.message)) || "");
@@ -48,10 +45,8 @@ async function authLogin({ openid }) {
 
     if (msg.includes("DATABASE_COLLECTION_NOT_EXIST") || msg.includes("collection not exists")) {
       // collection missing -> treat as fresh env
-      return { openid, isAdmin: false, role: ROLE.USER, scopes: [], managed_roles: [], pendingInvite: false };
+      return { openid, isAdmin: false, role: ROLE.USER, scopes: [], managed_roles: [] };
     }
     throw e;
   }
 }
-
-module.exports = { authLogin };

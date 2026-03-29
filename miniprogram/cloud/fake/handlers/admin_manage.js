@@ -1,16 +1,8 @@
 // miniprogram/cloud/fake/handlers/admin_manage.js
 import { ROLE, ALLOWED_ROLES } from "../constants";
 import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
-import {
-  hasOverlap,
-  readManagedRoles,
-  splitScopes,
-  normalizeManagedRoles,
-  rankRole,
-  normalizeScopes,
-  getProfileByOpenid,
-  getProfileByWechatId
-} from "../utils";
+import { getProfileByOpenid, getProfileByWechatId } from "../db";
+import { hasOverlap, readManagedRoles, splitScopes, normalizeManagedRoles, rankRole, normalizeScopes } from "../utils";
 
 export async function adminManageList(ctx) {
   const { db, requesterOpenid } = ctx;

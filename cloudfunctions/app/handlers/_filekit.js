@@ -1,6 +1,15 @@
-// cloutfinctions/app/handlers/_filekit.js
-
+// cloudfunctions/app/handlers/_filekit.js
 import { safeStr, safeArr } from "../utils";
+
+export function fnv1a32(str) {
+  let h = 0x811c9dc5;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return ("00000000" + h.toString(16)).slice(-8);
+}
 
 export function isCloudFileId(s) {
   return /^cloud:\/\//.test(safeStr(s));
@@ -102,7 +111,7 @@ export function filePresent(f) {
   return hasDirect || hasHash;
 }
 
-export function normalizeFileRef(file, hashFn) {
+export function normalizeFileRef(file, hashFn = fnv1a32) {
   const f = file || {};
   const out = {
     fileId: safeStr(f.fileId),
@@ -143,7 +152,7 @@ export function ensureFilesByLangAllKeys(ver, langs) {
   return v;
 }
 
-export function normalizeFilesByLangInput(filesByLang, langs, hashFn) {
+export function normalizeFilesByLangInput(filesByLang, langs, hashFn = fnv1a32) {
   const input = filesByLang || {};
   const out = {};
   const allowed = new Set(safeArr(langs).map((x) => safeStr(x)).filter(Boolean));

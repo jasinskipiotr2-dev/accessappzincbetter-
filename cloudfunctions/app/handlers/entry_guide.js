@@ -1,37 +1,13 @@
 // cloudfunctions/app/handlers/entry_guide.js
-const cloud = require("wx-server-sdk");
-const { db, now } = require("../bootstrap");
-const { requireAdmin, requireRole } = require("../validators");
-const { findMe } = require("../db");
-const { ROLE } = require("../constants");
-
-const {
-  safeStr,
-  safeArr,
-  getContentLangCodes,
-  normalizeLangTextMap
-} = require("./_content_lang");
-
-const {
-  isCloudFileId,
-  basenameFromPathLike
-} = require("./_filekit");
-
-try {
-  cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
-} catch (_) {}
+import { cloud, db } from "../bootstrap";
+import { findMe } from "../db";
+import { ROLE } from "../constants";
+import { now } from "../utils";
+import { requireAdmin, requireRole } from "../validators";
+import { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } from "./_content_lang";
+import { isCloudFileId, basenameFromPathLike, fnv1a32 } from "./_filekit";
 
 const COL_ENTRY_GUIDES = "entry_guides";
-
-function fnv1a32(str) {
-  let h = 0x811c9dc5;
-  const s = String(str || "");
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
-  }
-  return ("00000000" + h.toString(16)).slice(-8);
-}
 
 function isSeniorPlus(role) {
   const r = String(role || "");
@@ -69,6 +45,8 @@ function normalizeGuideBlocksForStorage(blocks) {
         };
       }
 
+      // REAL storage:
+      // require cloud fileId, and persist normalized file metadata without temp URL
       if (type === "image") {
         const rawUrl = safeStr(it && it.url);
         const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
@@ -91,13 +69,12 @@ function normalizeGuideBlocksForStorage(blocks) {
         const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
         if (!fileId) throw new Error("Entry guide file must use cloud fileID");
 
-        const displayName =
+        const name =
           safeStr(it && it.name) ||
           safeStr(it && it.fileName) ||
           basenameFromPathLike(fileId) ||
           "file";
-
-        const fileName = safeStr(it && it.fileName) || displayName;
+        const fileName = safeStr(it && it.fileName) || name;
         const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
 
         return {
@@ -106,7 +83,7 @@ function normalizeGuideBlocksForStorage(blocks) {
           fileId,
           fileName,
           fileHash,
-          name: displayName
+          name
         };
       }
 
@@ -181,8 +158,9 @@ async function materializeGuideForResponse(guide) {
   const fileIds = [];
   rawBlocks.forEach((b) => {
     safeArr(b && b.items).forEach((it) => {
-      if (it && (it.type === "image" || it.type === "file")) {
-        const fid = safeStr(it.fileId || it.url);
+      const type = safeStr(it && it.type).toLowerCase();
+      if (type === "image" || type === "file") {
+        const fid = safeStr(it && (it.fileId || it.url));
         if (fid) fileIds.push(fid);
       }
     });
@@ -216,11 +194,12 @@ async function materializeGuideForResponse(guide) {
         };
       }
 
+      const fileId = safeStr(it && (it.fileId || it.url));
       return {
         _id: safeStr(it && it._id),
         type: "file",
-        url: tempMap[safeStr(it && (it.fileId || it.url))] || "",
-        fileId: safeStr(it && (it.fileId || it.url)),
+        url: tempMap[fileId] || "",
+        fileId,
         fileName: safeStr(it && it.fileName),
         fileHash: safeStr(it && it.fileHash),
         name: safeStr(it && it.name)
@@ -239,23 +218,21 @@ async function materializeGuideForResponse(guide) {
   };
 }
 
-async function entryGuideGet({ data }) {
+export async function entryGuideGet({ data }) {
   const role = ensureAllowedRole((data && data.role) || "");
   const guide = await createGuideIfMissing(role, "system");
-  const materialized = await materializeGuideForResponse(guide);
-  return { ok: true, guide: materialized };
+  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }
 
-async function adminEntryGuideGet({ openid, data }) {
+export async function adminEntryGuideGet({ openid, data }) {
   await assertSeniorPlus(openid);
 
   const role = ensureAllowedRole((data && data.role) || "");
   const guide = await createGuideIfMissing(role, openid);
-  const materialized = await materializeGuideForResponse(guide);
-  return { ok: true, guide: materialized };
+  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }
 
-async function adminEntryGuideSave({ openid, data }) {
+export async function adminEntryGuideSave({ openid, data }) {
   await assertSeniorPlus(openid);
 
   const role = ensureAllowedRole((data && data.role) || "");
@@ -273,12 +250,5 @@ async function adminEntryGuideSave({ openid, data }) {
   });
 
   const saved = await getGuideByRole(role);
-  const materialized = await materializeGuideForResponse(saved);
-  return { ok: true, guide: materialized };
+  return { ok: true, guide: await materializeGuideForResponse(saved) };
 }
-
-module.exports = {
-  entryGuideGet,
-  adminEntryGuideGet,
-  adminEntryGuideSave
-};

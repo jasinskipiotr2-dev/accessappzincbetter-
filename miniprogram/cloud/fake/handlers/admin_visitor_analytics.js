@@ -1,11 +1,10 @@
 // miniprogram/cloud/fake/handlers/admin_visitor_analytics.js
-import { now, requireAdmin, deriveNamePlate } from "../utils";
+import { now, safeStr, safeArr, deriveNamePlate } from "../utils";
+import { requireAdmin } from "../validators";
 
 // -------------------------
 // helpers
 // -------------------------
-function safeStr(x) { return String(x || "").trim(); }
-function safeArr(x) { return Array.isArray(x) ? x : []; }
 function lower(s) { return safeStr(s).toLowerCase(); }
 
 function isApproved(st) { return st === "entry_approved" || st === "exit_approved"; }

@@ -1,12 +1,10 @@
 // miniprogram/cloud/fake/handlers/entry_guide.js
-import { ROLE } from "../constants";
-import { ensureAllowedRole, now, requireAdmin, safeStr, safeArr } from "../utils";
 import { genId } from "../db";
-import {
-  getContentLangCodes,
-  makeEmptyLangTextMap,
-  normalizeLangTextMap
-} from "./_content_lang";
+import { ROLE } from "../constants";
+import { now, ensureAllowedRole, safeStr, safeArr } from "../utils";
+import { requireAdmin } from "../validators";
+import { getContentLangCodes, makeEmptyLangTextMap, normalizeLangTextMap } from "./_content_lang";
+import { basenameFromPathLike, fnv1a32 } from "./_filekit";
 
 function isSeniorPlus(role) {
   const r = String(role || "");
@@ -22,7 +20,7 @@ function ensureDbShape(db) {
   return db;
 }
 
-function normalizeGuideBlocks(blocks) {
+function normalizeGuideBlocksForStorage(blocks) {
   return safeArr(blocks).map((b) => ({
     _id: safeStr(b && b._id) || genId("egb"),
     titleByLang: normalizeLangTextMap(b && b.titleByLang),
@@ -37,20 +35,45 @@ function normalizeGuideBlocks(blocks) {
         };
       }
 
+      // FAKE storage:
+      // keep url for preview/demo, but align extra metadata fields with REAL as much as possible
       if (type === "image") {
+        const url = safeStr(it && it.url);
+        const fileName = safeStr(it && it.fileName) || basenameFromPathLike(url) || "image";
+        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url}|${fileName}`);
+
         return {
           _id: safeStr(it && it._id) || genId("egi"),
           type: "image",
-          url: safeStr(it && it.url)
+          url,
+          fileId: safeStr(it && it.fileId),
+          fileName,
+          fileHash
         };
       }
 
-      return {
-        _id: safeStr(it && it._id) || genId("egi"),
-        type: "file",
-        url: safeStr(it && it.url),
-        name: safeStr(it && it.name)
-      };
+      if (type === "file") {
+        const url = safeStr(it && it.url);
+        const name =
+          safeStr(it && it.name) ||
+          safeStr(it && it.fileName) ||
+          basenameFromPathLike(url) ||
+          "file";
+        const fileName = safeStr(it && it.fileName) || name;
+        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url}|${fileName}`);
+
+        return {
+          _id: safeStr(it && it._id) || genId("egi"),
+          type: "file",
+          url,
+          fileId: safeStr(it && it.fileId),
+          fileName,
+          fileHash,
+          name
+        };
+      }
+
+      throw new Error("Unsupported entry guide item type");
     })
   }));
 }
@@ -180,6 +203,58 @@ function makeDemoGuide(role) {
   };
 }
 
+async function materializeGuideForResponse(guide) {
+  const src = guide || {};
+  const rawBlocks = safeArr(src.blocks);
+
+  const blocks = rawBlocks.map((b) => ({
+    _id: safeStr(b && b._id),
+    titleByLang: normalizeLangTextMap(b && b.titleByLang),
+    items: safeArr(b && b.items).map((it) => {
+      const type = safeStr(it && it.type).toLowerCase();
+
+      if (type === "text") {
+        return {
+          _id: safeStr(it && it._id),
+          type: "text",
+          textByLang: normalizeLangTextMap(it && it.textByLang)
+        };
+      }
+
+      if (type === "image") {
+        return {
+          _id: safeStr(it && it._id),
+          type: "image",
+          url: safeStr(it && it.url),
+          fileId: safeStr(it && it.fileId),
+          fileName: safeStr(it && it.fileName),
+          fileHash: safeStr(it && it.fileHash)
+        };
+      }
+
+      return {
+        _id: safeStr(it && it._id),
+        type: "file",
+        url: safeStr(it && it.url),
+        fileId: safeStr(it && it.fileId),
+        fileName: safeStr(it && it.fileName),
+        fileHash: safeStr(it && it.fileHash),
+        name: safeStr(it && it.name)
+      };
+    })
+  }));
+
+  return {
+    _id: safeStr(src._id),
+    role: safeStr(src.role),
+    created_at: Number(src.created_at || 0),
+    updated_at: Number(src.updated_at || 0),
+    created_by: safeStr(src.created_by),
+    defaultLang: safeStr(src.defaultLang || "eng") || "eng",
+    blocks
+  };
+}
+
 export async function entryGuideGet(ctx) {
   const { db, data, setDb } = ctx;
   ensureDbShape(db);
@@ -190,12 +265,12 @@ export async function entryGuideGet(ctx) {
     guide = createDefaultGuide(db, role, "system");
     const demo = makeDemoGuide(role);
     guide.defaultLang = demo.defaultLang;
-    guide.blocks = normalizeGuideBlocks(demo.blocks);
+    guide.blocks = normalizeGuideBlocksForStorage(demo.blocks);
     guide.updated_at = now();
   }
 
   setDb(db);
-  return { ok: true, guide };
+  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }
 
 export async function adminEntryGuideGet(ctx) {
@@ -211,12 +286,12 @@ export async function adminEntryGuideGet(ctx) {
     guide = createDefaultGuide(db, role, requesterOpenid);
     const demo = makeDemoGuide(role);
     guide.defaultLang = demo.defaultLang;
-    guide.blocks = normalizeGuideBlocks(demo.blocks);
+    guide.blocks = normalizeGuideBlocksForStorage(demo.blocks);
     guide.updated_at = now();
   }
 
   setDb(db);
-  return { ok: true, guide };
+  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }
 
 export async function adminEntryGuideSave(ctx) {
@@ -228,7 +303,7 @@ export async function adminEntryGuideSave(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const defaultLang = safeStr(data && data.defaultLang);
-  const blocks = normalizeGuideBlocks((data && data.blocks) || []);
+  const blocks = normalizeGuideBlocksForStorage((data && data.blocks) || []);
 
   let guide = getRoleGuide(db, role);
   if (!guide) guide = createDefaultGuide(db, role, requesterOpenid);
@@ -238,5 +313,5 @@ export async function adminEntryGuideSave(ctx) {
   guide.updated_at = now();
 
   setDb(db);
-  return { ok: true };
+  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }

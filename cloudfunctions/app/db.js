@@ -1,7 +1,8 @@
 // cloudfunctions/app/db.js
-import { db as cloudDb, now } from "./bootstrap";
+import { db as cloudDb } from "./bootstrap";
 import { ROLE, ALLOWED_ROLES } from "./constants";
 import {
+  now,
   normalizeScopes,
   uniq,
   normalizeManagedRoles,
@@ -174,7 +175,6 @@ export async function upsertAdmin(record) {
     updated_at: now()
   };
 
-  // find existing
   const q = await cloudDb.collection("admin_users").where({ openid }).limit(1).get();
   const exists = (q.data && q.data[0]) || null;
 

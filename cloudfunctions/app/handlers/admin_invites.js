@@ -1,22 +1,8 @@
 // cloudfunctions/app/handlers/admin_invites.js
 import { db, now, cloud } from "../bootstrap";
-import {
-  requireAdmin,
-  requireAdminManage,
-  canManageRoleForInvite,
-  isSubsetRoles
-} from "../validators";
-import {
-  normalizeManagedRoles,
-  normalizeCode,
-  genInviteCode
-} from "../utils";
-import {
-  findMe,
-  inviterCanGrantAdminManage,
-  upsertAdmin,
-  ensureProfile
-} from "../db";
+import { requireAdmin, requireAdminManage, canManageRoleForInvite, isSubsetRoles } from "../validators";
+import { normalizeManagedRoles, normalizeCode, genInviteCode } from "../utils";
+import { findMe, inviterCanGrantAdminManage, upsertAdmin, ensureProfile } from "../db";
 
 /**
  * Best-effort generate a clickable https URL Link for a mini program page.

@@ -1,10 +1,9 @@
 // cloudfunctions/app/handlers/admin_visitor_analytics.js
-const { db, now } = require("../bootstrap");
-const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { findMe } = require("../db");
+import { db } from "../bootstrap";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+import { findMe } from "../db";
+import { now, safeStr, safeArr, deriveNamePlate } from "../utils";
 
-function safeStr(x) { return String(x || "").trim(); }
-function safeArr(x) { return Array.isArray(x) ? x : []; }
 function lower(s) { return safeStr(s).toLowerCase(); }
 
 function isApproved(st) { return st === "entry_approved" || st === "exit_approved"; }
@@ -24,13 +23,6 @@ function rangeToWindow(rangeKey) {
   const untilTs = now();
   const sinceTs = untilTs - ms;
   return { sinceTs, untilTs };
-}
-
-function deriveNamePlate(role, form) {
-  const f = form || {};
-  const name = safeStr(f.name || f.personName);
-  const plate = safeStr(f.plate || f.plateNumberFull || `${safeStr(f.plateProvince)}${safeStr(f.plateNumber)}`);
-  return { name, plate };
 }
 
 function resolvePersonKey(ev) {
@@ -125,7 +117,7 @@ async function pushRecord(msg, actor) {
   });
 }
 
-async function adminVisitorAnalyticsOverview({ openid, data }) {
+export async function adminVisitorAnalyticsOverview({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   const allowedRoles = getAllowedRolesForAdmin(me);
 
@@ -147,7 +139,7 @@ async function adminVisitorAnalyticsOverview({ openid, data }) {
     : rangeToWindow(rangeKey);
 
   const eventsRes = await db.collection("events").orderBy("updated_at", "desc").limit(1000).get();
-  const events = (eventsRes.data || []).filter((ev) => allowedRoles.includes(ev.role));
+  const events = safeArr(eventsRes.data).filter((ev) => allowedRoles.includes(ev.role));
 
   const agg = {};
 
@@ -237,7 +229,7 @@ async function adminVisitorAnalyticsOverview({ openid, data }) {
   };
 }
 
-async function adminVisitorAnalyticsGetProfile({ openid, data }) {
+export async function adminVisitorAnalyticsGetProfile({ openid, data }) {
   const me = requireAdmin(await findMe(openid));
   const allowedRoles = getAllowedRolesForAdmin(me);
 
@@ -251,7 +243,7 @@ async function adminVisitorAnalyticsGetProfile({ openid, data }) {
   const listMap = await getVisitorListMap();
 
   const eventsRes = await db.collection("events").orderBy("updated_at", "desc").limit(1000).get();
-  const allEvents = (eventsRes.data || []).filter((ev) => allowedRoles.includes(ev.role));
+  const allEvents = safeArr(eventsRes.data).filter((ev) => allowedRoles.includes(ev.role));
 
   const related = allEvents.filter((ev) => {
     const pk = resolvePersonKey(ev);
@@ -339,7 +331,7 @@ async function adminVisitorAnalyticsGetProfile({ openid, data }) {
   };
 }
 
-async function adminVisitorAnalyticsSetListStatus({ openid, data }) {
+export async function adminVisitorAnalyticsSetListStatus({ openid, data }) {
   requireAdmin(await findMe(openid));
 
   const personKey = safeStr(data && data.personKey);
@@ -351,9 +343,3 @@ async function adminVisitorAnalyticsSetListStatus({ openid, data }) {
 
   return { ok: true };
 }
-
-module.exports = {
-  adminVisitorAnalyticsOverview,
-  adminVisitorAnalyticsGetProfile,
-  adminVisitorAnalyticsSetListStatus
-};

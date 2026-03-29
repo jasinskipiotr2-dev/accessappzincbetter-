@@ -1,14 +1,7 @@
 // miniprogram/cloud/fake/handlers/auth.js
 import { ROLE, DEMO_USERS, DB_CAP } from "../constants";
-import {
-  now,
-  findMe,
-  ensureProfile,
-  getProfileByOpenid,
-  getPendingInvitesForOpenid,
-  normalizeManagedRoles,
-  managedRolesFromScopes
-} from "../utils";
+import { findMe, ensureProfile, getProfileByOpenid } from "../db";
+import { now, normalizeManagedRoles, managedRolesFromScopes } from "../utils";
 
 export async function authLogin(ctx) {
   const { db, requesterOpenid } = ctx;
@@ -21,7 +14,6 @@ export async function authLogin(ctx) {
   const wechatId = profile ? (profile.wechatId || "") : defaultWechatId;
 
   const me = findMe(db, openid);
-  const pending = getPendingInvitesForOpenid(db, openid);
 
   if (ctx.setDb) ctx.setDb(db);
 
@@ -38,8 +30,7 @@ export async function authLogin(ctx) {
       isAdmin: true,
       role: me.role,
       scopes,
-      managed_roles, // ✅ NEW: always return
-      pendingInvite: pending.length > 0
+      managed_roles
     };
   }
 
@@ -49,8 +40,7 @@ export async function authLogin(ctx) {
     isAdmin: false,
     role: ROLE.USER,
     scopes: [],
-    managed_roles: [],
-    pendingInvite: pending.length > 0
+    managed_roles: []
   };
 }
 

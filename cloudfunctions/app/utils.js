@@ -1,12 +1,20 @@
 // cloudfunctions/app/utils.js
 import { ROLE, ALLOWED_ROLES } from "./constants";
 
+export function now() {
+  return Date.now();
+}
+
 export function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
 export function safeStr(v) {
   return String(v == null ? "" : v).trim();
+}
+
+export function safeArr(v) {
+  return Array.isArray(v) ? v : [];
 }
 
 export function normalizeText(s) {
