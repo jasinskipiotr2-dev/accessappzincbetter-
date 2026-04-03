@@ -224,7 +224,11 @@ const ROLE_SCHEMAS = {
   }
 };
 
-export function getSchema(role) {
+function getSchema(role) {
   const key = String(role || "").trim();
   return ROLE_SCHEMAS[key] || ROLE_SCHEMAS.logistics;
 }
+
+module.exports = {
+  getSchema
+};

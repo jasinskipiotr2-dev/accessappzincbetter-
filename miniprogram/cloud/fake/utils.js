@@ -1,41 +1,41 @@
 // miniprogram/cloud/fake/utils.js
-import { ROLE, ALLOWED_ROLES } from "./constants";
+const { ROLE, ALLOWED_ROLES } = require("./constants");
 
-export function now() {
+function now() {
   return Date.now();
 }
 
-export function assert(cond, msg) {
+function assert(cond, msg) {
   if (!cond) throw new Error(msg || "Assertion failed");
 }
 
-export function safeStr(v) {
+function safeStr(v) {
   return String(v == null ? "" : v).trim();
 }
 
-export function safeTrim(v) {
+function safeTrim(v) {
   return String(v == null ? "" : v).trim();
 }
 
-export function safeArr(v) {
+function safeArr(v) {
   return Array.isArray(v) ? v : [];
 }
 
-export function normalizeText(s) {
+function normalizeText(s) {
   return String(s ?? "")
     .normalize("NFKC")
     .replace(/[\u200B-\u200F\uFEFF]/g, "")
     .replace(/[\u0000-\u001F]/g, "");
 }
 
-export function normalizeScopes(scopes) {
+function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return [];
   return scopes
     .map((s) => String(s).trim())
     .filter(Boolean);
 }
 
-export function normalizeManagedRoles(roles) {
+function normalizeManagedRoles(roles) {
   if (!Array.isArray(roles)) return [];
   const set = new Set();
   const out = [];
@@ -50,7 +50,7 @@ export function normalizeManagedRoles(roles) {
   return out;
 }
 
-export function uniq(list) {
+function uniq(list) {
   const set = new Set();
   const out = [];
   (list || []).forEach((x) => {
@@ -63,22 +63,22 @@ export function uniq(list) {
   return out;
 }
 
-export function ensureAllowedRole(role) {
+function ensureAllowedRole(role) {
   const r = String(role || "").trim();
   if (!ALLOWED_ROLES.includes(r)) throw new Error("Invalid role");
   return r;
 }
 
-export function normalizeWechatId(v) {
+function normalizeWechatId(v) {
   return String(v || "").trim();
 }
 
-export function managedRolesFromScopes(scopes) {
+function managedRolesFromScopes(scopes) {
   const set = new Set(normalizeScopes(scopes));
   return ALLOWED_ROLES.filter((r) => set.has(r));
 }
 
-export function isSubsetRoles(childRoles, parentScopes) {
+function isSubsetRoles(childRoles, parentScopes) {
   const parent = new Set(managedRolesFromScopes(parentScopes));
   for (const r of childRoles || []) {
     if (!parent.has(String(r))) return false;
@@ -86,7 +86,7 @@ export function isSubsetRoles(childRoles, parentScopes) {
   return true;
 }
 
-export function getPendingInvitesForOpenid(source, openid) {
+function getPendingInvitesForOpenid(source, openid) {
   const oid = String(openid || "").trim();
   if (!oid) return [];
 
@@ -101,14 +101,14 @@ export function getPendingInvitesForOpenid(source, openid) {
   );
 }
 
-export function deriveNamePlate(role, form) {
+function deriveNamePlate(role, form) {
   const f = form || {};
   const name = String(f.name || "").trim();
   const plate = String(f.plate || f.plateNumberFull || f.plateNumber || "").trim();
   return { name, plate };
 }
 
-export function resolveAllowedRolesForAdmin(me) {
+function resolveAllowedRolesForAdmin(me) {
   if (!me) throw new Error("Permission denied");
 
   const role = String(me.role || "").trim();
@@ -125,21 +125,21 @@ export function resolveAllowedRolesForAdmin(me) {
   return fromScopes;
 }
 
-export function genInviteCode() {
+function genInviteCode() {
   const a = Math.random().toString(36).slice(2, 8);
   const b = Math.random().toString(36).slice(2, 8);
   return (a + b).toUpperCase();
 }
 
-export function normalizeCode(code) {
+function normalizeCode(code) {
   return String(code || "").trim().toUpperCase();
 }
 
-export function toSet(arr) {
+function toSet(arr) {
   return new Set((arr || []).map((x) => String(x)));
 }
 
-export function hasOverlap(a, b) {
+function hasOverlap(a, b) {
   const A = toSet(a);
   for (const x of b || []) {
     if (A.has(String(x))) return true;
@@ -147,19 +147,45 @@ export function hasOverlap(a, b) {
   return false;
 }
 
-export function readManagedRoles(adminUser) {
+function readManagedRoles(adminUser) {
   const mr = normalizeManagedRoles(adminUser && adminUser.managed_roles);
   if (mr.length > 0) return mr;
   return managedRolesFromScopes((adminUser && adminUser.scopes) || []);
 }
 
-export function splitScopes(scopes) {
+function splitScopes(scopes) {
   const norm = normalizeScopes(scopes);
   const roleScopes = norm.filter((s) => ALLOWED_ROLES.includes(String(s)));
   const funcScopes = norm.filter((s) => !ALLOWED_ROLES.includes(String(s)));
   return { funcScopes, roleScopes };
 }
 
-export function rankRole(r) {
+function rankRole(r) {
   return r === ROLE.SUPER ? 0 : r === ROLE.SENIOR ? 1 : 2;
 }
+
+module.exports = {
+  now,
+  assert,
+  safeStr,
+  safeTrim,
+  safeArr,
+  normalizeText,
+  normalizeScopes,
+  normalizeManagedRoles,
+  uniq,
+  ensureAllowedRole,
+  normalizeWechatId,
+  managedRolesFromScopes,
+  isSubsetRoles,
+  getPendingInvitesForOpenid,
+  deriveNamePlate,
+  resolveAllowedRolesForAdmin,
+  genInviteCode,
+  normalizeCode,
+  toSet,
+  hasOverlap,
+  readManagedRoles,
+  splitScopes,
+  rankRole
+};

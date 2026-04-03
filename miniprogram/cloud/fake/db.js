@@ -1,13 +1,13 @@
 // miniprogram/cloud/fake/db.js
-import { ROLE, ALLOWED_ROLES } from "./constants";
-import {
+const { ROLE, ALLOWED_ROLES } = require("./constants");
+const {
   now,
   normalizeScopes,
   uniq,
   normalizeManagedRoles,
   managedRolesFromScopes,
   normalizeWechatId
-} from "./utils";
+} = require("./utils");
 
 const KEY = "FAKE_DB_V1";
 
@@ -36,7 +36,7 @@ function buildEmptyDb() {
   };
 }
 
-export function ensureDbShape(db) {
+function ensureDbShape(db) {
   const next = db || buildEmptyDb();
 
   next.admin_users = next.admin_users || [];
@@ -64,39 +64,39 @@ function save(db) {
   wx.setStorageSync(KEY, ensureDbShape(db));
 }
 
-export function dbGet() {
+function dbGet() {
   return load();
 }
 
-export function dbSet(db) {
+function dbSet(db) {
   save(db);
 }
 
-export function genId(prefix = "id") {
+function genId(prefix = "id") {
   return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 }
 
 // -------------------------
 // Admin auth helpers
 // -------------------------
-export function findMe(db, openid) {
+function findMe(db, openid) {
   const store = ensureDbShape(db);
   return (store.admin_users || []).find((u) => u && u.openid === openid && u.status === "active") || null;
 }
 
-export function findAdminByOpenid(db, openid) {
+function findAdminByOpenid(db, openid) {
   const store = ensureDbShape(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
   return (store.admin_users || []).find((u) => u && u.openid === oid) || null;
 }
 
-export function listAdminUsers(db) {
+function listAdminUsers(db) {
   const store = ensureDbShape(db);
   return Array.isArray(store && store.admin_users) ? store.admin_users : [];
 }
 
-export function safeGetOneById(db, collection, id) {
+function safeGetOneById(db, collection, id) {
   const store = ensureDbShape(db);
   const name = String(collection || "").trim();
   const docId = String(id || "").trim();
@@ -106,7 +106,7 @@ export function safeGetOneById(db, collection, id) {
   return rows.find((x) => x && x._id === docId) || null;
 }
 
-export function safeCountEventsBy(db, filter = {}) {
+function safeCountEventsBy(db, filter = {}) {
   const store = ensureDbShape(db);
   const rows = Array.isArray(store && store.events) ? store.events : [];
   const entries = Object.entries(filter || {});
@@ -116,26 +116,26 @@ export function safeCountEventsBy(db, filter = {}) {
 // -------------------------
 // user_profiles helpers (FAKE)
 // -------------------------
-export function getProfileByOpenid(db, openid) {
+function getProfileByOpenid(db, openid) {
   const store = ensureDbShape(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
   return (store.user_profiles || []).find((p) => p && p.openid === oid) || null;
 }
 
-export function getProfileByWechatId(db, wechatId) {
+function getProfileByWechatId(db, wechatId) {
   const store = ensureDbShape(db);
   const w = normalizeWechatId(wechatId);
   if (!w) return null;
   return (store.user_profiles || []).find((p) => String((p && p.wechatId) || "").trim() === w) || null;
 }
 
-export function listProfiles(db) {
+function listProfiles(db) {
   const store = ensureDbShape(db);
   return Array.isArray(store && store.user_profiles) ? store.user_profiles : [];
 }
 
-export function ensureProfile(db, { openid, wechatId }) {
+function ensureProfile(db, { openid, wechatId }) {
   const store = ensureDbShape(db);
   store.user_profiles = store.user_profiles || [];
 
@@ -160,12 +160,12 @@ export function ensureProfile(db, { openid, wechatId }) {
 // -------------------------
 // events helpers (FAKE)
 // -------------------------
-export function listEvents(db) {
+function listEvents(db) {
   const store = ensureDbShape(db);
   return Array.isArray(store && store.events) ? store.events : [];
 }
 
-export function listEventRecords(db) {
+function listEventRecords(db) {
   const store = ensureDbShape(db);
   return Array.isArray(store && store.event_records) ? store.event_records : [];
 }
@@ -173,7 +173,7 @@ export function listEventRecords(db) {
 // -------------------------
 // upsertAdmin (FAKE)
 // -------------------------
-export function upsertAdmin(db, record) {
+function upsertAdmin(db, record) {
   const store = ensureDbShape(db);
   store.admin_users = store.admin_users || [];
 
@@ -217,7 +217,7 @@ export function upsertAdmin(db, record) {
   }
 }
 
-export function inviterCanGrantAdminManage(db, inviterOpenid) {
+function inviterCanGrantAdminManage(db, inviterOpenid) {
   const store = ensureDbShape(db);
   const oid = String(inviterOpenid || "").trim();
   if (!oid) return false;
@@ -226,3 +226,23 @@ export function inviterCanGrantAdminManage(db, inviterOpenid) {
   if (!inviter) return false;
   return Array.isArray(inviter.scopes) && inviter.scopes.includes("admin_manage");
 }
+
+module.exports = {
+  ensureDbShape,
+  dbGet,
+  dbSet,
+  genId,
+  findMe,
+  findAdminByOpenid,
+  listAdminUsers,
+  safeGetOneById,
+  safeCountEventsBy,
+  getProfileByOpenid,
+  getProfileByWechatId,
+  listProfiles,
+  ensureProfile,
+  listEvents,
+  listEventRecords,
+  upsertAdmin,
+  inviterCanGrantAdminManage
+};

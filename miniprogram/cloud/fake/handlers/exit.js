@@ -1,14 +1,14 @@
 // miniprogram/cloud/fake/handlers/exit.js
-import { DB_CAP } from "../constants";
-import { genId } from "../db";
-import { ensureAllowedRole, now } from "../utils";
-import { validateExitForm } from "../validators";
+const { DB_CAP } = require("../constants");
+const { genId } = require("../db");
+const { ensureAllowedRole, now } = require("../utils");
+const { validateExitForm } = require("../validators");
 
 function getStore(db) {
   return db;
 }
 
-export async function exitFormSubmit(ctx) {
+async function exitFormSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -59,7 +59,7 @@ export async function exitFormSubmit(ctx) {
   return { ok: true, id: record._id };
 }
 
-export async function exitFormGet(ctx) {
+async function exitFormGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -80,7 +80,7 @@ export async function exitFormGet(ctx) {
   return { ok: true, exitForm: rec };
 }
 
-export async function eventExitSubmit(ctx) {
+async function eventExitSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -138,7 +138,7 @@ export async function eventExitSubmit(ctx) {
   return { ok: true, status: ev.status };
 }
 
-export async function eventExitResubmit(ctx) {
+async function eventExitResubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -196,7 +196,7 @@ export async function eventExitResubmit(ctx) {
   return { ok: true, status: ev.status };
 }
 
-export async function eventExitCancel(ctx) {
+async function eventExitCancel(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -238,3 +238,11 @@ export async function eventExitCancel(ctx) {
   setDb(store);
   return { ok: true, status: ev.status };
 }
+
+module.exports = {
+  exitFormSubmit,
+  exitFormGet,
+  eventExitSubmit,
+  eventExitResubmit,
+  eventExitCancel
+};

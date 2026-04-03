@@ -1,9 +1,9 @@
 // miniprogram/cloud/fake/index.js
-import { dbGet, dbSet } from "./db";
-import { ensureBootstrap, getOpenid, cloud } from "./bootstrap";
-import { ROUTES } from "./routes";
+const { dbGet, dbSet } = require("./db");
+const { ensureBootstrap, getOpenid, cloud } = require("./bootstrap");
+const { ROUTES } = require("./routes");
 
-export async function fakeCallFunction({ name, data, event, context } = {}) {
+async function fakeCallFunction({ name, data, event, context } = {}) {
   ensureBootstrap();
 
   const action = String(name || "").trim();
@@ -33,3 +33,7 @@ export async function fakeCallFunction({ name, data, event, context } = {}) {
     throw new Error(msg);
   }
 }
+
+module.exports = {
+  fakeCallFunction
+};

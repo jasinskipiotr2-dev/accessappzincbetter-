@@ -1,14 +1,14 @@
 // miniprogram/cloud/fake/handlers/basic.js
-import { DB_CAP } from "../constants";
-import { genId } from "../db";
-import { now, ensureAllowedRole } from "../utils";
-import { validateBySchema } from "../validators";
+const { DB_CAP } = require("../constants");
+const { genId } = require("../db");
+const { now, ensureAllowedRole } = require("../utils");
+const { validateBySchema } = require("../validators");
 
 function getStore(db) {
   return db;
 }
 
-export async function basicSubmit(ctx) {
+async function basicSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -37,7 +37,7 @@ export async function basicSubmit(ctx) {
   return { ok: true, id: record._id };
 }
 
-export async function basicGet(ctx) {
+async function basicGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -58,3 +58,8 @@ export async function basicGet(ctx) {
 
   return { ok: true, basicForm: record };
 }
+
+module.exports = {
+  basicSubmit,
+  basicGet
+};

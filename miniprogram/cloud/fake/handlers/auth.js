@@ -1,13 +1,13 @@
 // miniprogram/cloud/fake/handlers/auth.js
-import { ROLE, DEMO_USERS, DB_CAP } from "../constants";
-import { findMe, ensureProfile, getProfileByOpenid } from "../db";
-import { now, normalizeManagedRoles, managedRolesFromScopes } from "../utils";
+const { ROLE, DEMO_USERS, DB_CAP } = require("../constants");
+const { findMe, ensureProfile, getProfileByOpenid } = require("../db");
+const { now, normalizeManagedRoles, managedRolesFromScopes } = require("../utils");
 
 function getStore(db) {
   return db;
 }
 
-export async function authLogin(ctx) {
+async function authLogin(ctx) {
   const { db, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
   const openid = requesterOpenid;
@@ -53,7 +53,7 @@ export async function authLogin(ctx) {
  * FAKE-only dev helpers
  * ========================= */
 
-export async function devListLoginOpenids(ctx) {
+async function devListLoginOpenids(ctx) {
   const { db } = ctx;
   const store = getStore(db);
 
@@ -85,7 +85,7 @@ export async function devListLoginOpenids(ctx) {
   return { openids: merged };
 }
 
-export async function devGenerateUserOpenid(ctx) {
+async function devGenerateUserOpenid(ctx) {
   const { db, setDb } = ctx;
   const store = getStore(db);
 
@@ -101,7 +101,7 @@ export async function devGenerateUserOpenid(ctx) {
   return { ok: true, openid };
 }
 
-export async function devDeleteUserOpenid(ctx) {
+async function devDeleteUserOpenid(ctx) {
   const { db, data, setDb } = ctx;
   const store = getStore(db);
 
@@ -199,3 +199,10 @@ export async function devDeleteUserOpenid(ctx) {
     }
   };
 }
+
+module.exports = {
+  authLogin,
+  devListLoginOpenids,
+  devGenerateUserOpenid,
+  devDeleteUserOpenid
+};

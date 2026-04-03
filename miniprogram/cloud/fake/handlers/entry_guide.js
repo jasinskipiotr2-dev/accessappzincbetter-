@@ -1,10 +1,16 @@
 // miniprogram/cloud/fake/handlers/entry_guide.js
-import { genId, findMe } from "../db";
-import { ROLE } from "../constants";
-import { now, ensureAllowedRole } from "../utils";
-import { requireAdmin } from "../validators";
-import { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap, makeEmptyLangTextMap } from "./_content_lang";
-import { basenameFromPathLike, fnv1a32 } from "./_filekit";
+const { genId, findMe } = require("../db");
+const { ROLE } = require("../constants");
+const { now, ensureAllowedRole } = require("../utils");
+const { requireAdmin } = require("../validators");
+const {
+  safeStr,
+  safeArr,
+  getContentLangCodes,
+  normalizeLangTextMap,
+  makeEmptyLangTextMap
+} = require("./_content_lang");
+const { basenameFromPathLike, fnv1a32 } = require("./_filekit");
 
 function getStore(db) {
   return db;
@@ -166,7 +172,7 @@ async function materializeGuideForResponse(db, guide) {
   };
 }
 
-export async function entryGuideGet(ctx) {
+async function entryGuideGet(ctx) {
   const { db, data, setDb } = ctx;
   const store = getStore(db);
   ensureFakeEntryGuideDbShape(store);
@@ -184,7 +190,7 @@ export async function entryGuideGet(ctx) {
   return { ok: true, guide: await materializeGuideForResponse(store, guide) };
 }
 
-export async function adminEntryGuideGet(ctx) {
+async function adminEntryGuideGet(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
   ensureFakeEntryGuideDbShape(store);
@@ -204,7 +210,7 @@ export async function adminEntryGuideGet(ctx) {
   return { ok: true, guide: await materializeGuideForResponse(store, guide) };
 }
 
-export async function adminEntryGuideSave(ctx) {
+async function adminEntryGuideSave(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
   ensureFakeEntryGuideDbShape(store);
@@ -348,3 +354,9 @@ function makeFakeDemoGuide(role) {
     ]
   };
 }
+
+module.exports = {
+  entryGuideGet,
+  adminEntryGuideGet,
+  adminEntryGuideSave
+};

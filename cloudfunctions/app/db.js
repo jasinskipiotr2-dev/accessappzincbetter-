@@ -1,14 +1,14 @@
 // cloudfunctions/app/db.js
-import cloud from "wx-server-sdk";
-import { ROLE, ALLOWED_ROLES } from "./constants";
-import {
+const cloud = require("wx-server-sdk");
+const { ROLE, ALLOWED_ROLES } = require("./constants");
+const {
   now,
   normalizeScopes,
   uniq,
   normalizeManagedRoles,
   managedRolesFromScopes,
   normalizeWechatId
-} from "./utils";
+} = require("./utils");
 
 const cloudDb = cloud.database();
 
@@ -16,33 +16,33 @@ function getStore(db) {
   return db || cloudDb;
 }
 
-export const db = cloudDb;
+const db = cloudDb;
 
-export function ensureDbShape(db) {
+function ensureDbShape(db) {
   // REAL: cloud db does not need local shape hydration.
   // Keep this function for interface alignment with FAKE.
   return db;
 }
 
-export async function dbGet() {
+async function dbGet() {
   // REAL: no single in-memory DB snapshot.
   // Keep interface only for alignment.
   return null;
 }
 
-export async function dbSet(_db) {
+async function dbSet(_db) {
   // REAL: writes are done by collection/doc operations.
   // Kept as a no-op for interface alignment.
 }
 
-export function genId(prefix = "id") {
+function genId(prefix = "id") {
   return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 }
 
 // -------------------------
 // Admin auth helpers
 // -------------------------
-export async function findMe(db, openid) {
+async function findMe(db, openid) {
   const store = getStore(db);
   const res = await store
     .collection("admin_users")
@@ -52,7 +52,7 @@ export async function findMe(db, openid) {
   return (res.data && res.data[0]) || null;
 }
 
-export async function findAdminByOpenid(db, openid) {
+async function findAdminByOpenid(db, openid) {
   const store = getStore(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
@@ -61,13 +61,13 @@ export async function findAdminByOpenid(db, openid) {
   return (res.data && res.data[0]) || null;
 }
 
-export async function listAdminUsers(db) {
+async function listAdminUsers(db) {
   const store = getStore(db);
   const res = await store.collection("admin_users").get();
   return (res && res.data) || [];
 }
 
-export async function safeGetOneById(db, collection, id) {
+async function safeGetOneById(db, collection, id) {
   const store = getStore(db);
   try {
     const r = await store.collection(collection).doc(id).get();
@@ -77,7 +77,7 @@ export async function safeGetOneById(db, collection, id) {
   }
 }
 
-export async function safeCountEventsBy(db, filter = {}) {
+async function safeCountEventsBy(db, filter = {}) {
   const store = getStore(db);
   try {
     const r = await store.collection("events").where(filter).count();
@@ -90,7 +90,7 @@ export async function safeCountEventsBy(db, filter = {}) {
 // -------------------------
 // user_profiles helpers (REAL)
 // -------------------------
-export async function getProfileByOpenid(db, openid) {
+async function getProfileByOpenid(db, openid) {
   const store = getStore(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
@@ -103,7 +103,7 @@ export async function getProfileByOpenid(db, openid) {
   }
 }
 
-export async function getProfileByWechatId(db, wechatId) {
+async function getProfileByWechatId(db, wechatId) {
   const store = getStore(db);
   const w = normalizeWechatId(wechatId);
   if (!w) return null;
@@ -116,7 +116,7 @@ export async function getProfileByWechatId(db, wechatId) {
   }
 }
 
-export async function listProfiles(db) {
+async function listProfiles(db) {
   const store = getStore(db);
   try {
     const r = await store.collection("user_profiles").get();
@@ -126,7 +126,7 @@ export async function listProfiles(db) {
   }
 }
 
-export async function ensureProfile(db, { openid, wechatId }) {
+async function ensureProfile(db, { openid, wechatId }) {
   const store = getStore(db);
   const oid = String(openid || "").trim();
   const wid = normalizeWechatId(wechatId);
@@ -165,7 +165,7 @@ export async function ensureProfile(db, { openid, wechatId }) {
 // -------------------------
 // events helpers (REAL)
 // -------------------------
-export async function listEvents(db) {
+async function listEvents(db) {
   const store = getStore(db);
   try {
     const r = await store.collection("events").get();
@@ -175,7 +175,7 @@ export async function listEvents(db) {
   }
 }
 
-export async function listEventRecords(db) {
+async function listEventRecords(db) {
   const store = getStore(db);
   try {
     const r = await store.collection("event_records").get();
@@ -188,7 +188,7 @@ export async function listEventRecords(db) {
 // -------------------------
 // upsertAdmin (REAL)
 // -------------------------
-export async function upsertAdmin(db, record) {
+async function upsertAdmin(db, record) {
   const store = getStore(db);
   const openid = String(record.openid || "").trim();
   if (!openid) return;
@@ -233,7 +233,7 @@ export async function upsertAdmin(db, record) {
   }
 }
 
-export async function inviterCanGrantAdminManage(db, inviterOpenid) {
+async function inviterCanGrantAdminManage(db, inviterOpenid) {
   const store = getStore(db);
   const oid = String(inviterOpenid || "").trim();
   if (!oid) return false;
@@ -247,3 +247,24 @@ export async function inviterCanGrantAdminManage(db, inviterOpenid) {
     return false;
   }
 }
+
+module.exports = {
+  db,
+  ensureDbShape,
+  dbGet,
+  dbSet,
+  genId,
+  findMe,
+  findAdminByOpenid,
+  listAdminUsers,
+  safeGetOneById,
+  safeCountEventsBy,
+  getProfileByOpenid,
+  getProfileByWechatId,
+  listProfiles,
+  ensureProfile,
+  listEvents,
+  listEventRecords,
+  upsertAdmin,
+  inviterCanGrantAdminManage
+};

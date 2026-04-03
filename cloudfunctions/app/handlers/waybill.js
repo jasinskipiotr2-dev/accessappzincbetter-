@@ -1,17 +1,17 @@
 // cloudfunctions/app/handlers/waybill.js
-import { cloud } from "../bootstrap";
-import { db as defaultDb, findMe, safeGetOneById } from "../db";
-import { now } from "../utils";
-import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
-import { safeStr, normalizeText } from "./_filekit";
+const { cloud } = require("../bootstrap");
+const { db: cloudDb, findMe, safeGetOneById } = require("../db");
+const { now } = require("../utils");
+const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
+const { safeStr, normalizeText } = require("./_filekit");
 
-import { PDFDocument, rgb } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
-import fs from "fs";
-import path from "path";
+const { PDFDocument, rgb } = require("pdf-lib");
+const fontkit = require("@pdf-lib/fontkit");
+const fs = require("fs");
+const path = require("path");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
 const FUNC_ROOT = process.cwd();
@@ -364,7 +364,7 @@ async function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   return Buffer.from(bytes);
 }
 
-export async function waybillGenerate(ctx) {
+async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data } = ctx || {};
   const store = getStore(db);
   const payload = data || {};
@@ -463,3 +463,7 @@ export async function waybillGenerate(ctx) {
 
   return { ok: true, ready: true, fileID, tempFileURL: tempFileURL || "", cloudPath };
 }
+
+module.exports = {
+  waybillGenerate
+};

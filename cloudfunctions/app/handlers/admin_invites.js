@@ -1,25 +1,25 @@
 // cloudfunctions/app/handlers/admin_invites.js
-import { cloud } from "../bootstrap";
-import {
-  db as cloudDb,
+const { cloud } = require("../bootstrap");
+const {
+  db: cloudDb,
   findMe,
   inviterCanGrantAdminManage,
   upsertAdmin,
   ensureProfile
-} from "../db";
-import {
+} = require("../db");
+const {
   now,
   safeTrim,
   normalizeManagedRoles,
   normalizeCode,
   genInviteCode
-} from "../utils";
-import {
+} = require("../utils");
+const {
   requireAdmin,
   requireAdminManage,
   canManageRoleForInvite,
   isSubsetRoles
-} from "../validators";
+} = require("../validators");
 
 function getStore(db) {
   return db || cloudDb;
@@ -108,7 +108,7 @@ async function findPendingInviteByCode(db, inviteCode) {
   return inv;
 }
 
-export async function adminInviteCreate(ctx) {
+async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -166,7 +166,7 @@ export async function adminInviteCreate(ctx) {
   };
 }
 
-export async function inviteGetByCode(ctx) {
+async function inviteGetByCode(ctx) {
   const { db, data } = ctx;
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
@@ -188,7 +188,7 @@ export async function inviteGetByCode(ctx) {
   };
 }
 
-export async function inviteRedeemCode(ctx) {
+async function inviteRedeemCode(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -243,3 +243,9 @@ export async function inviteRedeemCode(ctx) {
 
   return { ok: true, status: decision === "accept" ? "accepted" : "rejected" };
 }
+
+module.exports = {
+  adminInviteCreate,
+  inviteGetByCode,
+  inviteRedeemCode
+};

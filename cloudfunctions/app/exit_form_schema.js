@@ -163,6 +163,10 @@ const EXIT_FORM_SCHEMAS = {
   }
 };
 
-export function getExitSchema(role) {
+function getExitSchema(role) {
   return EXIT_FORM_SCHEMAS[String(role || "")] || null;
 }
+
+module.exports = {
+  getExitSchema
+};

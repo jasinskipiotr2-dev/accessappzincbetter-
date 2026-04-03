@@ -1,19 +1,19 @@
 // miniprogram/cloud/fake/routes.js
-import * as Auth from "./handlers/auth";
-import * as AdminUsers from "./handlers/admin_users";
-import * as AdminEvents from "./handlers/admin_events";
-import * as AdminManage from "./handlers/admin_manage";
-import * as AdminInvites from "./handlers/admin_invites";
-import * as Basic from "./handlers/basic";
-import * as Safety from "./handlers/safety";
-import * as EntryGuide from "./handlers/entry_guide";
-import * as EventsUser from "./handlers/events_user";
-import * as Exit from "./handlers/exit";
-import * as Waybill from "./handlers/waybill";
-import * as AdminVisitorAnalytics from "./handlers/admin_visitor_analytics";
-import * as AdminAuditAnalytics from "./handlers/admin_audit_analytics";
+const Auth = require("./handlers/auth");
+const AdminUsers = require("./handlers/admin_users");
+const AdminEvents = require("./handlers/admin_events");
+const AdminManage = require("./handlers/admin_manage");
+const AdminInvites = require("./handlers/admin_invites");
+const Basic = require("./handlers/basic");
+const Safety = require("./handlers/safety");
+const EntryGuide = require("./handlers/entry_guide");
+const EventsUser = require("./handlers/events_user");
+const Exit = require("./handlers/exit");
+const Waybill = require("./handlers/waybill");
+const AdminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
+const AdminAuditAnalytics = require("./handlers/admin_audit_analytics");
 
-export const ROUTES = {
+const ROUTES = {
   authLogin: Auth.authLogin,
   devListLoginOpenids: Auth.devListLoginOpenids,
   devGenerateUserOpenid: Auth.devGenerateUserOpenid,
@@ -101,4 +101,8 @@ export const ROUTES = {
   // audit analytics
   adminAuditAnalyticsOverview: AdminAuditAnalytics.adminAuditAnalyticsOverview,
   adminAuditAnalyticsGetDetail: AdminAuditAnalytics.adminAuditAnalyticsGetDetail
+};
+
+module.exports = {
+  ROUTES
 };

@@ -1,14 +1,14 @@
 // cloudfunctions/app/handlers/entry_guide.js
-import { cloud } from "../bootstrap";
-import { ROLE } from "../constants";
-import { db as defaultDb, findMe } from "../db";
-import { now, ensureAllowedRole } from "../utils";
-import { requireAdmin } from "../validators";
-import { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } from "./_content_lang";
-import { isCloudFileId, basenameFromPathLike, fnv1a32 } from "./_filekit";
+const { cloud } = require("../bootstrap");
+const { ROLE } = require("../constants");
+const { db: cloudDb, findMe } = require("../db");
+const { now, ensureAllowedRole } = require("../utils");
+const { requireAdmin } = require("../validators");
+const { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
+const { isCloudFileId, basenameFromPathLike, fnv1a32 } = require("./_filekit");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
 const COL_ENTRY_GUIDES = "entry_guides";
@@ -213,7 +213,7 @@ async function materializeGuideForResponse(db, guide) {
   };
 }
 
-export async function entryGuideGet(ctx) {
+async function entryGuideGet(ctx) {
   const { db, data } = ctx;
   const store = getStore(db);
 
@@ -222,7 +222,7 @@ export async function entryGuideGet(ctx) {
   return { ok: true, guide: await materializeGuideForResponse(store, guide) };
 }
 
-export async function adminEntryGuideGet(ctx) {
+async function adminEntryGuideGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -233,7 +233,7 @@ export async function adminEntryGuideGet(ctx) {
   return { ok: true, guide: await materializeGuideForResponse(store, guide) };
 }
 
-export async function adminEntryGuideSave(ctx) {
+async function adminEntryGuideSave(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -256,3 +256,9 @@ export async function adminEntryGuideSave(ctx) {
   const saved = await getGuideByRole(store, role);
   return { ok: true, guide: await materializeGuideForResponse(store, saved) };
 }
+
+module.exports = {
+  entryGuideGet,
+  adminEntryGuideGet,
+  adminEntryGuideSave
+};

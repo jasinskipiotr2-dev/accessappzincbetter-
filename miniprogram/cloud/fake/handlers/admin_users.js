@@ -1,14 +1,14 @@
 // miniprogram/cloud/fake/handlers/admin_users.js
-import { ROLE } from "../constants";
-import { listAdminUsers, findAdminByOpenid, upsertAdmin, findMe } from "../db";
-import { assert, now, normalizeScopes } from "../utils";
-import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
+const { ROLE } = require("../constants");
+const { listAdminUsers, findAdminByOpenid, upsertAdmin, findMe } = require("../db");
+const { assert, now, normalizeScopes } = require("../utils");
+const { requireAdmin, requireAdminManage, canManageRole } = require("../validators");
 
 function getStore(db) {
   return db;
 }
 
-export async function adminListUsers(ctx) {
+async function adminListUsers(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -24,7 +24,7 @@ export async function adminListUsers(ctx) {
   return { users };
 }
 
-export async function adminCreateUser(ctx) {
+async function adminCreateUser(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -56,7 +56,7 @@ export async function adminCreateUser(ctx) {
   return { ok: true };
 }
 
-export async function adminDeleteUser(ctx) {
+async function adminDeleteUser(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -79,7 +79,7 @@ export async function adminDeleteUser(ctx) {
   return { ok: true };
 }
 
-export async function adminSetStatus(ctx) {
+async function adminSetStatus(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -103,7 +103,7 @@ export async function adminSetStatus(ctx) {
   return { ok: true };
 }
 
-export async function adminUpdateScopes(ctx) {
+async function adminUpdateScopes(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -131,3 +131,11 @@ export async function adminUpdateScopes(ctx) {
   setDb(store);
   return { ok: true };
 }
+
+module.exports = {
+  adminListUsers,
+  adminCreateUser,
+  adminDeleteUser,
+  adminSetStatus,
+  adminUpdateScopes
+};

@@ -1,7 +1,7 @@
 // cloudfunctions/app/handlers/_filekit.js
-import { safeStr, safeArr } from "../utils";
+const { safeStr, safeArr } = require("../utils");
 
-export function fnv1a32(str) {
+function fnv1a32(str) {
   let h = 0x811c9dc5;
   const s = String(str || "");
   for (let i = 0; i < s.length; i++) {
@@ -11,11 +11,11 @@ export function fnv1a32(str) {
   return ("00000000" + h.toString(16)).slice(-8);
 }
 
-export function isCloudFileId(s) {
+function isCloudFileId(s) {
   return /^cloud:\/\//.test(safeStr(s));
 }
 
-export function basenameFromPathLike(s) {
+function basenameFromPathLike(s) {
   const raw = safeStr(s);
   if (!raw) return "";
 
@@ -24,7 +24,7 @@ export function basenameFromPathLike(s) {
   return safeStr(arr[arr.length - 1] || "");
 }
 
-export function extFromPathLike(s) {
+function extFromPathLike(s) {
   const base = basenameFromPathLike(s);
   if (!base) return "";
 
@@ -34,7 +34,7 @@ export function extFromPathLike(s) {
   return safeStr(base.slice(idx).toLowerCase());
 }
 
-export function hasWx() {
+function hasWx() {
   try {
     return typeof wx !== "undefined" && !!wx.getFileSystemManager;
   } catch (_) {
@@ -42,7 +42,7 @@ export function hasWx() {
   }
 }
 
-export function buildUserDataPath() {
+function buildUserDataPath() {
   const base = hasWx() && wx.env && wx.env.USER_DATA_PATH
     ? String(wx.env.USER_DATA_PATH)
     : "";
@@ -55,7 +55,7 @@ export function buildUserDataPath() {
   return base ? `${base}/${joined}` : joined;
 }
 
-export function ensureDir(dir) {
+function ensureDir(dir) {
   if (!hasWx()) return false;
   const fsm = wx.getFileSystemManager();
   try {
@@ -66,7 +66,7 @@ export function ensureDir(dir) {
   }
 }
 
-export function fileExists(p) {
+function fileExists(p) {
   if (!hasWx()) return false;
   const fsm = wx.getFileSystemManager();
   try {
@@ -77,7 +77,7 @@ export function fileExists(p) {
   }
 }
 
-export function writeBinaryFile(filePath, data) {
+function writeBinaryFile(filePath, data) {
   if (!hasWx()) throw new Error("wx fs unavailable");
   const fsm = wx.getFileSystemManager();
   return new Promise((resolve, reject) => {
@@ -91,7 +91,7 @@ export function writeBinaryFile(filePath, data) {
   });
 }
 
-export function makeEmptyFileRef() {
+function makeEmptyFileRef() {
   return {
     fileId: "",
     localKey: "",
@@ -101,7 +101,7 @@ export function makeEmptyFileRef() {
   };
 }
 
-export function filePresent(f) {
+function filePresent(f) {
   const ff = f || {};
   const hasDirect =
     !!safeStr(ff.fileId) ||
@@ -111,7 +111,7 @@ export function filePresent(f) {
   return hasDirect || hasHash;
 }
 
-export function normalizeFileRef(file, hashFn = fnv1a32) {
+function normalizeFileRef(file, hashFn = fnv1a32) {
   const f = file || {};
   const out = {
     fileId: safeStr(f.fileId),
@@ -134,7 +134,7 @@ export function normalizeFileRef(file, hashFn = fnv1a32) {
   return out;
 }
 
-export function ensureFilesByLangAllKeys(ver, langs) {
+function ensureFilesByLangAllKeys(ver, langs) {
   const v = ver || {};
   const codes = safeArr(langs).map((x) => safeStr(x)).filter(Boolean);
 
@@ -152,7 +152,7 @@ export function ensureFilesByLangAllKeys(ver, langs) {
   return v;
 }
 
-export function normalizeFilesByLangInput(filesByLang, langs, hashFn = fnv1a32) {
+function normalizeFilesByLangInput(filesByLang, langs, hashFn = fnv1a32) {
   const input = filesByLang || {};
   const out = {};
   const allowed = new Set(safeArr(langs).map((x) => safeStr(x)).filter(Boolean));
@@ -166,18 +166,18 @@ export function normalizeFilesByLangInput(filesByLang, langs, hashFn = fnv1a32) 
   return out;
 }
 
-export function getExistingLangs(ver) {
+function getExistingLangs(ver) {
   const files = (ver && ver.filesByLang) || {};
   return Object.keys(files).filter((k) => filePresent(files[k]));
 }
 
-export function pickFirstLangByLexicon(langs) {
+function pickFirstLangByLexicon(langs) {
   const arr = safeArr(langs).map((x) => safeStr(x)).filter(Boolean);
   arr.sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
   return arr[0] || "";
 }
 
-export function pickFileSmart(ver, lang) {
+function pickFileSmart(ver, lang) {
   const files = (ver && ver.filesByLang) || {};
   const want = safeStr(lang);
   const def = safeStr(ver && ver.defaultLang);
@@ -193,7 +193,7 @@ export function pickFileSmart(ver, lang) {
   return { file: makeEmptyFileRef(), langUsed: want || def || "eng" };
 }
 
-export function pickDefaultLangForCreate(filesByLang, requestedDefault) {
+function pickDefaultLangForCreate(filesByLang, requestedDefault) {
   const files = filesByLang || {};
   const want = safeStr(requestedDefault);
   if (want && filePresent(files[want])) return want;
@@ -205,3 +205,24 @@ export function pickDefaultLangForCreate(filesByLang, requestedDefault) {
   if (filePresent(files.eng)) return "eng";
   return "";
 }
+
+module.exports = {
+  fnv1a32,
+  isCloudFileId,
+  basenameFromPathLike,
+  extFromPathLike,
+  hasWx,
+  buildUserDataPath,
+  ensureDir,
+  fileExists,
+  writeBinaryFile,
+  makeEmptyFileRef,
+  filePresent,
+  normalizeFileRef,
+  ensureFilesByLangAllKeys,
+  normalizeFilesByLangInput,
+  getExistingLangs,
+  pickFirstLangByLexicon,
+  pickFileSmart,
+  pickDefaultLangForCreate
+};

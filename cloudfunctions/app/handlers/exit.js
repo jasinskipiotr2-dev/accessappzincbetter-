@@ -1,13 +1,13 @@
 // cloudfunctions/app/handlers/exit.js
-import { db as defaultDb, safeGetOneById } from "../db";
-import { validateExitForm } from "../validators";
-import { now, ensureAllowedRole } from "../utils";
+const { db: cloudDb, safeGetOneById } = require("../db");
+const { validateExitForm } = require("../validators");
+const { now, ensureAllowedRole } = require("../utils");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
-export async function exitFormSubmit(ctx) {
+async function exitFormSubmit(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -53,7 +53,7 @@ export async function exitFormSubmit(ctx) {
   return { ok: true, id: r._id };
 }
 
-export async function exitFormGet(ctx) {
+async function exitFormGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const payload = data || {};
@@ -69,7 +69,7 @@ export async function exitFormGet(ctx) {
   return { ok: true, exitForm: doc };
 }
 
-export async function eventExitSubmit(ctx) {
+async function eventExitSubmit(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -128,7 +128,7 @@ export async function eventExitSubmit(ctx) {
   return { ok: true, status: "exit_pending" };
 }
 
-export async function eventExitResubmit(ctx) {
+async function eventExitResubmit(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -187,7 +187,7 @@ export async function eventExitResubmit(ctx) {
   return { ok: true, status: "exit_pending" };
 }
 
-export async function eventExitCancel(ctx) {
+async function eventExitCancel(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -228,3 +228,11 @@ export async function eventExitCancel(ctx) {
 
   return { ok: true, status: "entry_approved" };
 }
+
+module.exports = {
+  exitFormSubmit,
+  exitFormGet,
+  eventExitSubmit,
+  eventExitResubmit,
+  eventExitCancel
+};

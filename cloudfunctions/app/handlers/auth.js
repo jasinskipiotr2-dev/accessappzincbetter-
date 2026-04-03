@@ -1,13 +1,13 @@
 // cloudfunctions/app/handlers/auth.js
-import { ROLE } from "../constants";
-import { findMe, ensureProfile, getProfileByOpenid } from "../db";
-import { normalizeManagedRoles, managedRolesFromScopes } from "../utils";
+const { ROLE } = require("../constants");
+const { findMe, ensureProfile, getProfileByOpenid } = require("../db");
+const { normalizeManagedRoles, managedRolesFromScopes } = require("../utils");
 
 function getStore(db) {
   return db;
 }
 
-export async function authLogin(ctx) {
+async function authLogin(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
   const openid = requesterOpenid;
@@ -65,3 +65,7 @@ export async function authLogin(ctx) {
     throw e;
   }
 }
+
+module.exports = {
+  authLogin
+};

@@ -6,15 +6,15 @@
 // - Layout: fixed (no overlap).
 // - Align REAL output fields as much as possible.
 
-import { getExitSchema } from "../exit_form_schema";
-import { findMe } from "../db";
-import { now, safeStr, normalizeText } from "../utils";
-import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
-import {
+const { getExitSchema } = require("../exit_form_schema");
+const { findMe } = require("../db");
+const { now, safeStr, normalizeText } = require("../utils");
+const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
+const {
   ensureDir,
   fileExists,
   buildUserDataPath
-} from "./_filekit";
+} = require("./_filekit");
 
 function getStore(db) {
   return db;
@@ -403,7 +403,7 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   return new Uint8Array(Array.from(pdf).map((ch) => ch.charCodeAt(0) & 0xff));
 }
 
-export async function waybillGenerate(ctx) {
+async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data, setDb } = ctx || {};
   const store = getStore(db);
   const payload = data || {};
@@ -494,3 +494,7 @@ export async function waybillGenerate(ctx) {
 
   return { ok: true, ready: true, ...waybill };
 }
+
+module.exports = {
+  waybillGenerate
+};

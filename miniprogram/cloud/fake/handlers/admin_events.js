@@ -1,13 +1,13 @@
 // miniprogram/cloud/fake/handlers/admin_events.js
-import { TAB_STATUS, DB_CAP } from "../constants";
-import {
+const { TAB_STATUS, DB_CAP } = require("../constants");
+const {
   genId,
   safeGetOneById,
   safeCountEventsBy,
   findMe
-} from "../db";
-import { now, safeStr, safeTrim } from "../utils";
-import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+} = require("../db");
+const { now, safeStr, safeTrim } = require("../utils");
+const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
 
 function getStore(db) {
   return db;
@@ -208,7 +208,7 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
   }).filter((x) => x.docId && x.versionId);
 }
 
-export async function adminEventsList(ctx) {
+async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -263,7 +263,7 @@ export async function adminEventsList(ctx) {
   };
 }
 
-export async function adminEventGetDetail(ctx) {
+async function adminEventGetDetail(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
@@ -364,7 +364,7 @@ export async function adminEventGetDetail(ctx) {
   };
 }
 
-export async function adminEventReview(ctx) {
+async function adminEventReview(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -609,3 +609,9 @@ function resolveFakeSeedLocalPath(file) {
 
   return "";
 }
+
+module.exports = {
+  adminEventsList,
+  adminEventGetDetail,
+  adminEventReview
+};

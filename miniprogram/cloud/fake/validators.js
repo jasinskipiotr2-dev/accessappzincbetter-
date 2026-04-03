@@ -1,36 +1,36 @@
 // miniprogram/cloud/fake/validators.js
-import { ROLE, ALLOWED_ROLES } from "./constants";
-import { getSchema } from "./basic_form_schema";
-import { getExitSchema } from "./exit_form_schema";
-import {
+const { ROLE, ALLOWED_ROLES } = require("./constants");
+const { getSchema } = require("./basic_form_schema");
+const { getExitSchema } = require("./exit_form_schema");
+const {
   assert,
   normalizeManagedRoles,
   managedRolesFromScopes,
   normalizeScopes,
   safeTrim
-} from "./utils";
+} = require("./utils");
 
-export function requireRole(role) {
+function requireRole(role) {
   assert(ALLOWED_ROLES.includes(role), "Invalid role");
 }
 
-export function canManageRole(requesterRole, targetRole) {
+function canManageRole(requesterRole, targetRole) {
   if (requesterRole === ROLE.SUPER) return targetRole === ROLE.SENIOR || targetRole === ROLE.ADMIN;
   if (requesterRole === ROLE.SENIOR) return targetRole === ROLE.ADMIN;
   return false;
 }
 
-export function requireAdmin(me) {
+function requireAdmin(me) {
   if (!me) throw new Error("Permission denied");
   return me;
 }
 
-export function requireAdminManage(me) {
+function requireAdminManage(me) {
   const scopes = me && Array.isArray(me.scopes) ? me.scopes : [];
   if (!scopes.includes("admin_manage")) throw new Error("Permission denied");
 }
 
-export function getAllowedRolesForAdmin(me) {
+function getAllowedRolesForAdmin(me) {
   // SUPER/SENIOR: full access
   if (me.role === ROLE.SUPER || me.role === ROLE.SENIOR) return ALLOWED_ROLES.slice();
 
@@ -44,7 +44,7 @@ export function getAllowedRolesForAdmin(me) {
   return fromScopes;
 }
 
-export function isSubsetRoles(childRoles, parentScopes) {
+function isSubsetRoles(childRoles, parentScopes) {
   const parent = new Set(managedRolesFromScopes(parentScopes));
   for (const r of childRoles || []) {
     if (!parent.has(String(r))) return false;
@@ -52,16 +52,16 @@ export function isSubsetRoles(childRoles, parentScopes) {
   return true;
 }
 
-export function canManageRoleForInvite(me, target_role) {
+function canManageRoleForInvite(me, target_role) {
   if (target_role === ROLE.SUPER) return false;
   return canManageRole(me.role, target_role);
 }
 
-export function normalizeManagedRolesForAdminUpdate(roles) {
+function normalizeManagedRolesForAdminUpdate(roles) {
   return normalizeManagedRoles(roles);
 }
 
-export function normalizeScopesForUpdate(scopes) {
+function normalizeScopesForUpdate(scopes) {
   return normalizeScopes(scopes);
 }
 
@@ -71,7 +71,7 @@ export function normalizeScopesForUpdate(scopes) {
  * - 必填附件由 schema.attachments 決定
  * - 僅支援新版 attachments = [{ key, required, ... }]
  */
-export function validateBySchema(role, form) {
+function validateBySchema(role, form) {
   const schema = getSchema(role);
   if (!schema) throw new Error("Invalid role");
 
@@ -106,7 +106,7 @@ export function validateBySchema(role, form) {
  * exit_form：schema-driven
  * - 目前僅 logistics 需要 exit form
  */
-export function validateExitForm(role, form) {
+function validateExitForm(role, form) {
   const r = safeTrim(role);
   if (r !== "logistics") throw new Error("Exit form not required for this role");
 
@@ -139,3 +139,17 @@ export function validateExitForm(role, form) {
 
   return true;
 }
+
+module.exports = {
+  requireRole,
+  canManageRole,
+  requireAdmin,
+  requireAdminManage,
+  getAllowedRolesForAdmin,
+  isSubsetRoles,
+  canManageRoleForInvite,
+  normalizeManagedRolesForAdminUpdate,
+  normalizeScopesForUpdate,
+  validateBySchema,
+  validateExitForm
+};

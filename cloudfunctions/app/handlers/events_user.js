@@ -1,12 +1,12 @@
 // cloudfunctions/app/handlers/events_user.js
-import { db as defaultDb, safeGetOneById } from "../db";
-import { now, ensureAllowedRole, deriveNamePlate } from "../utils";
+const { db: cloudDb, safeGetOneById } = require("../db");
+const { now, ensureAllowedRole, deriveNamePlate } = require("../utils");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
-export async function eventCreate(ctx) {
+async function eventCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -61,7 +61,7 @@ export async function eventCreate(ctx) {
   return { ok: true, id: r._id };
 }
 
-export async function eventsList(ctx) {
+async function eventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -96,7 +96,7 @@ export async function eventsList(ctx) {
   };
 }
 
-export async function eventGet(ctx) {
+async function eventGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -140,7 +140,7 @@ export async function eventGet(ctx) {
   return { ok: true, event: ev };
 }
 
-export async function eventCancel(ctx) {
+async function eventCancel(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -174,7 +174,7 @@ export async function eventCancel(ctx) {
   return { ok: true };
 }
 
-export async function eventResubmit(ctx) {
+async function eventResubmit(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -231,3 +231,11 @@ export async function eventResubmit(ctx) {
 
   return { ok: true };
 }
+
+module.exports = {
+  eventCreate,
+  eventsList,
+  eventGet,
+  eventCancel,
+  eventResubmit
+};

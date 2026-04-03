@@ -1,5 +1,5 @@
 // miniprogram/cloud/real/index.js
-export async function realCallFunction({ name, data }) {
+async function realCallFunction({ name, data }) {
   if (!wx.cloud || !wx.cloud.callFunction) {
     throw new Error(
       "wx.cloud is not initialized. " +
@@ -24,3 +24,7 @@ export async function realCallFunction({ name, data }) {
     });
   });
 }
+
+module.exports = {
+  realCallFunction
+};

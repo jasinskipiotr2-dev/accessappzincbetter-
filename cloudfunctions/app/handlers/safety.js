@@ -1,15 +1,15 @@
 // cloudfunctions/app/handlers/safety.js
-import { ROLE, ALLOWED_ROLES } from "../constants";
-import { db as defaultDb, safeGetOneById, findMe } from "../db";
-import { requireAdmin } from "../validators";
-import { assert, uniq, now, ensureAllowedRole } from "../utils";
-import {
+const { ROLE, ALLOWED_ROLES } = require("../constants");
+const { db: cloudDb, safeGetOneById, findMe } = require("../db");
+const { requireAdmin } = require("../validators");
+const { assert, uniq, now, ensureAllowedRole } = require("../utils");
+const {
   getContentLangOptions,
   getContentLangCodes,
   normalizeLangTextMap,
   pickFirstLangByLexicon
-} from "./_content_lang";
-import {
+} = require("./_content_lang");
+const {
   safeStr,
   filePresent,
   makeEmptyFileRef,
@@ -19,10 +19,10 @@ import {
   normalizeFilesByLangInput,
   normalizeFileRef,
   pickDefaultLangForCreate
-} from "./_filekit";
+} = require("./_filekit");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
 const COL_DOCS = "safety_docs";
@@ -257,7 +257,7 @@ function normalizeTitleByLangInput(titleByLang) {
  * USER
  * ========================= */
 
-export async function safetyGetContent(ctx) {
+async function safetyGetContent(ctx) {
   const { db, data } = ctx;
 
   const role = ensureAllowedRole((data && data.role) || "");
@@ -292,7 +292,7 @@ export async function safetyGetContent(ctx) {
   return { ok: true, role, lang, docs, bundleHash };
 }
 
-export async function safetySubmit(ctx) {
+async function safetySubmit(ctx) {
   const { db, requesterOpenid, data } = ctx;
   const store = getStore(db);
 
@@ -338,7 +338,7 @@ export async function safetySubmit(ctx) {
   return { ok: true, id: r._id };
 }
 
-export async function safetyGet(ctx) {
+async function safetyGet(ctx) {
   const { db, requesterOpenid, data } = ctx;
 
   const role = ensureAllowedRole((data && data.role) || "");
@@ -357,13 +357,13 @@ export async function safetyGet(ctx) {
  * ADMIN
  * ========================= */
 
-export async function adminSafetyLangOptionsGet(ctx) {
+async function adminSafetyLangOptionsGet(ctx) {
   const { db, requesterOpenid } = ctx;
   await assertSeniorPlus(db, requesterOpenid);
   return { ok: true, options: getContentLangOptions() };
 }
 
-export async function adminSafetyDocsList(ctx) {
+async function adminSafetyDocsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -435,7 +435,7 @@ export async function adminSafetyDocsList(ctx) {
   return { ok: true, role, docs, versionsByDoc, publish };
 }
 
-export async function adminSafetyDocCreate(ctx) {
+async function adminSafetyDocCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -464,7 +464,7 @@ export async function adminSafetyDocCreate(ctx) {
   return { ok: true, docId: r._id };
 }
 
-export async function adminSafetyDocRenameTitle(ctx) {
+async function adminSafetyDocRenameTitle(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -485,7 +485,7 @@ export async function adminSafetyDocRenameTitle(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocSetArchived(ctx) {
+async function adminSafetyDocSetArchived(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -515,7 +515,7 @@ export async function adminSafetyDocSetArchived(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocsReorder(ctx) {
+async function adminSafetyDocsReorder(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -564,7 +564,7 @@ export async function adminSafetyDocsReorder(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocVersionCreate(ctx) {
+async function adminSafetyDocVersionCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -628,7 +628,7 @@ export async function adminSafetyDocVersionCreate(ctx) {
   return { ok: true, versionId: r._id };
 }
 
-export async function adminSafetyDocVersionRename(ctx) {
+async function adminSafetyDocVersionRename(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -652,7 +652,7 @@ export async function adminSafetyDocVersionRename(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocVersionSetArchived(ctx) {
+async function adminSafetyDocVersionSetArchived(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -682,7 +682,7 @@ export async function adminSafetyDocVersionSetArchived(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocVersionSetTitleByLang(ctx) {
+async function adminSafetyDocVersionSetTitleByLang(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -712,7 +712,7 @@ export async function adminSafetyDocVersionSetTitleByLang(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocVersionUpsertLangFile(ctx) {
+async function adminSafetyDocVersionUpsertLangFile(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -762,7 +762,7 @@ export async function adminSafetyDocVersionUpsertLangFile(ctx) {
   return { ok: true, defaultLang: safeStr(ver.defaultLang) };
 }
 
-export async function adminSafetyDocVersionSetDefaultLang(ctx) {
+async function adminSafetyDocVersionSetDefaultLang(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -789,7 +789,7 @@ export async function adminSafetyDocVersionSetDefaultLang(ctx) {
   return { ok: true };
 }
 
-export async function adminSafetyDocVersionDeleteLangFile(ctx) {
+async function adminSafetyDocVersionDeleteLangFile(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -831,8 +831,9 @@ export async function adminSafetyDocVersionDeleteLangFile(ctx) {
   return { ok: true, defaultLang: safeStr(ver.defaultLang) };
 }
 
-export async function adminSafetyDocsPublishSet(ctx) {
+async function adminSafetyDocsPublishSet(ctx) {
   const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
   await assertSeniorPlus(db, requesterOpenid);
 
@@ -853,7 +854,7 @@ export async function adminSafetyDocsPublishSet(ctx) {
 
     const ver = await findVersion(db, versionId);
     if (ver.isArchived) throw new Error("Version archived");
-    if (String(ver.docId) !== docId) throw new Error("Version-doc mismatch");
+    if (String(ver.docId) !== String(docId)) throw new Error("Version-doc mismatch");
 
     ensureFilesByLangAllKeys(ver, getContentLangCodes());
     if (!getExistingLangs(ver).length) throw new Error("Missing pdf file");
@@ -861,8 +862,8 @@ export async function adminSafetyDocsPublishSet(ctx) {
     normalized.push({ docId, versionId, order });
   }
 
-  const seen = new Set();
   const dedup = [];
+  const seen = new Set();
   normalized.forEach((p) => {
     if (seen.has(p.docId)) return;
     seen.add(p.docId);
@@ -870,5 +871,26 @@ export async function adminSafetyDocsPublishSet(ctx) {
   });
 
   await setRolePublishList(db, role, dedup);
+
   return { ok: true };
 }
+
+module.exports = {
+  safetyGetContent,
+  safetySubmit,
+  safetyGet,
+  adminSafetyLangOptionsGet,
+  adminSafetyDocsList,
+  adminSafetyDocCreate,
+  adminSafetyDocRenameTitle,
+  adminSafetyDocSetArchived,
+  adminSafetyDocsReorder,
+  adminSafetyDocVersionCreate,
+  adminSafetyDocVersionRename,
+  adminSafetyDocVersionSetArchived,
+  adminSafetyDocVersionSetTitleByLang,
+  adminSafetyDocVersionUpsertLangFile,
+  adminSafetyDocVersionSetDefaultLang,
+  adminSafetyDocVersionDeleteLangFile,
+  adminSafetyDocsPublishSet
+};

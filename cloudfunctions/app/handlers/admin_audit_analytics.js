@@ -1,14 +1,14 @@
 // cloudfunctions/app/handlers/admin_audit_analytics.js
-import { ROLE } from "../constants";
-import {
+const { ROLE } = require("../constants");
+const {
   findMe,
   listAdminUsers,
   listProfiles,
   listEvents,
   listEventRecords
-} from "../db";
-import { now, safeStr, safeArr } from "../utils";
-import { requireAdmin } from "../validators";
+} = require("../db");
+const { now, safeStr, safeArr } = require("../utils");
+const { requireAdmin } = require("../validators");
 
 function lower(x) {
   return safeStr(x).toLowerCase();
@@ -196,7 +196,7 @@ async function buildFilteredRecords(db, data) {
   return records;
 }
 
-export async function adminAuditAnalyticsOverview(ctx) {
+async function adminAuditAnalyticsOverview(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
@@ -298,7 +298,7 @@ export async function adminAuditAnalyticsOverview(ctx) {
   };
 }
 
-export async function adminAuditAnalyticsGetDetail(ctx) {
+async function adminAuditAnalyticsGetDetail(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
@@ -360,3 +360,8 @@ export async function adminAuditAnalyticsGetDetail(ctx) {
     recordsHasMore
   };
 }
+
+module.exports = {
+  adminAuditAnalyticsOverview,
+  adminAuditAnalyticsGetDetail
+};

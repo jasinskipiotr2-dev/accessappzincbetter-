@@ -1,20 +1,20 @@
 // cloudfunctions/app/routes.js
-import * as auth from "./handlers/auth";
-import * as basic from "./handlers/basic";
-import * as safety from "./handlers/safety";
-import * as entryGuide from "./handlers/entry_guide";
-import * as eventsUser from "./handlers/events_user";
-import * as exit from "./handlers/exit";
-import * as adminEvents from "./handlers/admin_events";
-import * as adminUsers from "./handlers/admin_users";
-import * as adminInvites from "./handlers/admin_invites";
-import * as adminManage from "./handlers/admin_manage";
-import * as waybill from "./handlers/waybill";
-import * as adminVisitorAnalytics from "./handlers/admin_visitor_analytics";
-import * as adminAuditAnalytics from "./handlers/admin_audit_analytics";
+const auth = require("./handlers/auth");
+const basic = require("./handlers/basic");
+const safety = require("./handlers/safety");
+const entryGuide = require("./handlers/entry_guide");
+const eventsUser = require("./handlers/events_user");
+const exit = require("./handlers/exit");
+const adminEvents = require("./handlers/admin_events");
+const adminUsers = require("./handlers/admin_users");
+const adminInvites = require("./handlers/admin_invites");
+const adminManage = require("./handlers/admin_manage");
+const waybill = require("./handlers/waybill");
+const adminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
+const adminAuditAnalytics = require("./handlers/admin_audit_analytics");
 
 // action -> handler
-export const ROUTES = {
+const ROUTES = {
   // Auth
   authLogin: auth.authLogin,
 
@@ -97,4 +97,8 @@ export const ROUTES = {
   // Audit analytics
   adminAuditAnalyticsOverview: adminAuditAnalytics.adminAuditAnalyticsOverview,
   adminAuditAnalyticsGetDetail: adminAuditAnalytics.adminAuditAnalyticsGetDetail
+};
+
+module.exports = {
+  ROUTES
 };

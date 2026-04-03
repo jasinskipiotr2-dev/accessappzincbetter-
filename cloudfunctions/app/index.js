@@ -1,8 +1,8 @@
 // cloudfunctions/app/index.js
-import { ensureBootstrap, cloud, getOpenid } from "./bootstrap";
-import { ROUTES } from "./routes";
+const { ensureBootstrap, cloud, getOpenid } = require("./bootstrap");
+const { ROUTES } = require("./routes");
 
-export async function main(event, context) {
+async function main(event, context) {
   ensureBootstrap();
 
   const action = String(event && event.name ? event.name : "").trim();
@@ -32,3 +32,7 @@ export async function main(event, context) {
     throw new Error(msg);
   }
 }
+
+module.exports = {
+  main
+};

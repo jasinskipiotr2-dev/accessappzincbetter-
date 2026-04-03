@@ -1,7 +1,7 @@
 // miniprogram/cloud/fake/handlers/admin_visitor_analytics.js
-import { findMe } from "../db";
-import { now, safeStr, safeArr, deriveNamePlate } from "../utils";
-import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+const { findMe } = require("../db");
+const { now, safeStr, safeArr, deriveNamePlate } = require("../utils");
+const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
 
 function getStore(db) {
   return db;
@@ -144,7 +144,7 @@ async function pushRecord(db, msg, actor) {
 // routes
 // -------------------------
 
-export async function adminVisitorAnalyticsOverview(ctx) {
+async function adminVisitorAnalyticsOverview(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const me = requireAdmin(await findMe(db, requesterOpenid));
   const allowedRoles = getAllowedRolesForAdmin(me);
@@ -260,7 +260,7 @@ export async function adminVisitorAnalyticsOverview(ctx) {
   };
 }
 
-export async function adminVisitorAnalyticsGetProfile(ctx) {
+async function adminVisitorAnalyticsGetProfile(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const me = requireAdmin(await findMe(db, requesterOpenid));
   const allowedRoles = getAllowedRolesForAdmin(me);
@@ -360,7 +360,7 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   };
 }
 
-export async function adminVisitorAnalyticsSetListStatus(ctx) {
+async function adminVisitorAnalyticsSetListStatus(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   requireAdmin(await findMe(db, requesterOpenid));
 
@@ -378,3 +378,9 @@ export async function adminVisitorAnalyticsSetListStatus(ctx) {
   setDb(getStore(db));
   return { ok: true };
 }
+
+module.exports = {
+  adminVisitorAnalyticsOverview,
+  adminVisitorAnalyticsGetProfile,
+  adminVisitorAnalyticsSetListStatus
+};

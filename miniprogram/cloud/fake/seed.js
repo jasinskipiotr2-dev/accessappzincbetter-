@@ -1,11 +1,11 @@
 // miniprogram/cloud/fake/seed.js
-import { genId, upsertAdmin, ensureProfile } from "./db";
-import { ROLE, DEMO_USERS, DB_CAP } from "./constants";
-import { now, deriveNamePlate } from "./utils";
-import { validateBySchema, validateExitForm } from "./validators";
+const { genId, upsertAdmin, ensureProfile } = require("./db");
+const { ROLE, DEMO_USERS, DB_CAP } = require("./constants");
+const { now, deriveNamePlate } = require("./utils");
+const { validateBySchema, validateExitForm } = require("./validators");
 
 // ✅ 讀 exit_form schema，用來產生 demo exit form
-import { getExitSchema } from "./exit_form_schema";
+const { getExitSchema } = require("./exit_form_schema");
 
 function ensureSeedAdmin(db, record) {
   db.admin_users = db.admin_users || [];
@@ -809,7 +809,7 @@ function ensureDemoEvents(db) {
   db.events = db.events.slice(0, DB_CAP.events);
 }
 
-export function runSeed(db) {
+function runSeed(db) {
   db.__seed = db.__seed || {};
   db.__seed.seed_admins_once = db.__seed.seed_admins_once || false;
 
@@ -870,3 +870,7 @@ export function runSeed(db) {
   ensureDemoEvents(db);
   ensureDemoEntryGuides(db);
 }
+
+module.exports = {
+  runSeed
+};

@@ -1,9 +1,13 @@
 // miniprogram/cloud/index.js
-import { ENV } from "../config/env";
-import { fakeCallFunction } from "./fake/index";
-import { realCallFunction } from "./real/index";
+const { ENV } = require("../config/env");
+const { fakeCallFunction } = require("./fake/index");
+const { realCallFunction } = require("./real/index");
 
-export async function callFunction({ name, data }) {
+async function callFunction({ name, data }) {
   if (ENV.USE_FAKE_CLOUD) return fakeCallFunction({ name, data });
   return realCallFunction({ name, data });
 }
+
+module.exports = {
+  callFunction
+};

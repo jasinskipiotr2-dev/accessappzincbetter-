@@ -1,7 +1,7 @@
 // cloudfunctions/app/handlers/admin_manage.js
-import { ROLE, ALLOWED_ROLES } from "../constants";
-import { db as defaultDb, findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
-import {
+const { ROLE, ALLOWED_ROLES } = require("../constants");
+const { db: cloudDb, findMe, getProfileByOpenid, getProfileByWechatId } = require("../db");
+const {
   hasOverlap,
   readManagedRoles,
   splitScopes,
@@ -9,14 +9,14 @@ import {
   rankRole,
   normalizeScopes,
   now
-} from "../utils";
-import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
+} = require("../utils");
+const { requireAdmin, requireAdminManage, canManageRole } = require("../validators");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
-export async function adminManageList(ctx) {
+async function adminManageList(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -62,7 +62,7 @@ export async function adminManageList(ctx) {
   return { ok: true, admins, myManaged };
 }
 
-export async function adminManageUpdate(ctx) {
+async function adminManageUpdate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -124,7 +124,7 @@ export async function adminManageUpdate(ctx) {
   return { ok: true };
 }
 
-export async function adminManageDelete(ctx) {
+async function adminManageDelete(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -151,7 +151,7 @@ export async function adminManageDelete(ctx) {
   return { ok: true };
 }
 
-export async function adminSearchWechatId(ctx) {
+async function adminSearchWechatId(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
@@ -165,3 +165,10 @@ export async function adminSearchWechatId(ctx) {
 
   return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };
 }
+
+module.exports = {
+  adminManageList,
+  adminManageUpdate,
+  adminManageDelete,
+  adminSearchWechatId
+};

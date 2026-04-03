@@ -1,14 +1,14 @@
 // cloudfunctions/app/handlers/admin_users.js
-import { ROLE } from "../constants";
-import { db as defaultDb, findMe, findAdminByOpenid, listAdminUsers, upsertAdmin } from "../db";
-import { assert, normalizeScopes, now } from "../utils";
-import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
+const { ROLE } = require("../constants");
+const { db: cloudDb, findMe, findAdminByOpenid, listAdminUsers, upsertAdmin } = require("../db");
+const { assert, normalizeScopes, now } = require("../utils");
+const { requireAdmin, requireAdminManage, canManageRole } = require("../validators");
 
 function getStore(db) {
-  return db || defaultDb;
+  return db || cloudDb;
 }
 
-export async function adminListUsers(ctx) {
+async function adminListUsers(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -24,7 +24,7 @@ export async function adminListUsers(ctx) {
   return { users };
 }
 
-export async function adminCreateUser(ctx) {
+async function adminCreateUser(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -55,7 +55,7 @@ export async function adminCreateUser(ctx) {
   return { ok: true };
 }
 
-export async function adminDeleteUser(ctx) {
+async function adminDeleteUser(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -74,7 +74,7 @@ export async function adminDeleteUser(ctx) {
   return { ok: true };
 }
 
-export async function adminSetStatus(ctx) {
+async function adminSetStatus(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -101,7 +101,7 @@ export async function adminSetStatus(ctx) {
   return { ok: true };
 }
 
-export async function adminUpdateScopes(ctx) {
+async function adminUpdateScopes(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
@@ -128,3 +128,11 @@ export async function adminUpdateScopes(ctx) {
 
   return { ok: true };
 }
+
+module.exports = {
+  adminListUsers,
+  adminCreateUser,
+  adminDeleteUser,
+  adminSetStatus,
+  adminUpdateScopes
+};

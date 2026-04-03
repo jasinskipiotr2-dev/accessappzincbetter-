@@ -1,24 +1,24 @@
 // miniprogram/cloud/fake/handlers/admin_invites.js
-import {
+const {
   findMe,
   upsertAdmin,
   ensureProfile,
   genId,
   inviterCanGrantAdminManage
-} from "../db";
-import {
+} = require("../db");
+const {
   now,
   safeTrim,
   normalizeManagedRoles,
   genInviteCode,
   normalizeCode
-} from "../utils";
-import {
+} = require("../utils");
+const {
   requireAdmin,
   requireAdminManage,
   canManageRoleForInvite,
   isSubsetRoles
-} from "../validators";
+} = require("../validators");
 
 function getStore(db) {
   return db;
@@ -62,7 +62,7 @@ async function findPendingInviteByCode(db, inviteCode) {
   return inv;
 }
 
-export async function adminInviteCreate(ctx) {
+async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -122,7 +122,7 @@ export async function adminInviteCreate(ctx) {
   };
 }
 
-export async function inviteGetByCode(ctx) {
+async function inviteGetByCode(ctx) {
   const { db, data } = ctx;
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
@@ -144,7 +144,7 @@ export async function inviteGetByCode(ctx) {
   };
 }
 
-export async function inviteRedeemCode(ctx) {
+async function inviteRedeemCode(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
@@ -215,3 +215,9 @@ async function buildFakeInviteUrlResult(inviteCode) {
     __source: "fake"
   };
 }
+
+module.exports = {
+  adminInviteCreate,
+  inviteGetByCode,
+  inviteRedeemCode
+};
