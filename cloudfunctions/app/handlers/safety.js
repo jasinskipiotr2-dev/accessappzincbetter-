@@ -2,7 +2,7 @@
 const { ROLE, ALLOWED_ROLES } = require("../constants");
 const { db: cloudDb, safeGetOneById, findMe } = require("../db");
 const { requireAdmin } = require("../validators");
-const { assert, uniq, now, ensureAllowedRole } = require("../utils");
+const { assert, uniq, now, safeStr, ensureAllowedRole } = require("../utils");
 const {
   getContentLangOptions,
   getContentLangCodes,
@@ -10,7 +10,6 @@ const {
   pickFirstLangByLexicon
 } = require("./_content_lang");
 const {
-  safeStr,
   filePresent,
   makeEmptyFileRef,
   ensureFilesByLangAllKeys,
