@@ -1,11 +1,16 @@
 // miniprogram/cloud/fake/handlers/basic.js
 import { DB_CAP } from "../constants";
+import { genId } from "../db";
 import { now, ensureAllowedRole } from "../utils";
 import { validateBySchema } from "../validators";
-import { genId } from "../db";
+
+function getStore(db) {
+  return db;
+}
 
 export async function basicSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
@@ -13,7 +18,7 @@ export async function basicSubmit(ctx) {
 
   validateBySchema(role, form);
 
-  db.basic_forms = db.basic_forms || [];
+  store.basic_forms = store.basic_forms || [];
 
   const ts = now();
   const record = {
@@ -25,22 +30,23 @@ export async function basicSubmit(ctx) {
     form
   };
 
-  db.basic_forms.unshift(record);
-  db.basic_forms = db.basic_forms.slice(0, DB_CAP.basic_forms);
+  store.basic_forms.unshift(record);
+  store.basic_forms = store.basic_forms.slice(0, DB_CAP.basic_forms);
 
-  setDb(db);
+  setDb(store);
   return { ok: true, id: record._id };
 }
 
 export async function basicGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const id = String(payload.id || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const record = (db.basic_forms || []).find(
+  const record = (store.basic_forms || []).find(
     (x) =>
       x &&
       x._id === id &&

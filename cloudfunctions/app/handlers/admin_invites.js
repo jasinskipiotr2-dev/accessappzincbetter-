@@ -1,49 +1,125 @@
 // cloudfunctions/app/handlers/admin_invites.js
-import { db, now, cloud } from "../bootstrap";
-import { requireAdmin, requireAdminManage, canManageRoleForInvite, isSubsetRoles } from "../validators";
-import { normalizeManagedRoles, normalizeCode, genInviteCode } from "../utils";
-import { findMe, inviterCanGrantAdminManage, upsertAdmin, ensureProfile } from "../db";
+import { cloud } from "../bootstrap";
+import {
+  db as cloudDb,
+  findMe,
+  inviterCanGrantAdminManage,
+  upsertAdmin,
+  ensureProfile
+} from "../db";
+import {
+  now,
+  safeTrim,
+  normalizeManagedRoles,
+  normalizeCode,
+  genInviteCode
+} from "../utils";
+import {
+  requireAdmin,
+  requireAdminManage,
+  canManageRoleForInvite,
+  isSubsetRoles
+} from "../validators";
+
+function getStore(db) {
+  return db || cloudDb;
+}
+
+function buildInvitePagePath(inviteCode) {
+  return `/pages/admin_invite_accept/admin_invite_accept?ic=${inviteCode}`;
+}
 
 /**
  * Best-effort generate a clickable https URL Link for a mini program page.
  * - Requires cloud.openapi permission: urllink.generate (config.json)
  * - If failed, return empty string and an error message for debugging.
  */
-async function buildUrlLinkBestEffort({ pagePath, query }) {
-  const path = String(pagePath || "").replace(/^\//, "");
-  const q = String(query || "").replace(/^\?/, "");
+async function buildInviteUrlResult(inviteCode) {
+  const path = buildInvitePagePath(inviteCode);
+  const query = `ic=${inviteCode}`;
 
   try {
     if (!cloud || !cloud.openapi || !cloud.openapi.urllink || !cloud.openapi.urllink.generate) {
-      return { url_link: "", err: "cloud.openapi.urllink.generate not available" };
+      return {
+        path,
+        url_link: "",
+        url_link_error: "cloud.openapi.urllink.generate not available",
+        __source: "real_cloud"
+      };
     }
 
     const res = await cloud.openapi.urllink.generate({
-      path,
-      query: q,
+      path: "pages/admin_invite_accept/admin_invite_accept",
+      query,
       isExpire: true,
       expireType: 1,
       expireInterval: 1
     });
 
-    const url = String((res && (res.url_link || res.urlLink)) || "").trim();
-    if (!url) return { url_link: "", err: "urllink.generate returned empty url_link" };
-
-    return { url_link: url, err: "" };
+    const url = safeTrim(res && (res.url_link || res.urlLink));
+    return {
+      path,
+      url_link: url || "",
+      url_link_error: url ? "" : "urllink.generate returned empty url_link",
+      __source: "real_cloud"
+    };
   } catch (e) {
     const errMsg = String((e && (e.errMsg || e.message)) || e || "");
     console.error("[admin_invites] urllink.generate failed:", errMsg);
-    return { url_link: "", err: errMsg || "urllink.generate failed" };
+    return {
+      path,
+      url_link: "",
+      url_link_error: errMsg || "urllink.generate failed",
+      __source: "real_cloud"
+    };
   }
 }
 
-export async function adminInviteCreate({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+async function generateUniqueInviteCode(db) {
+  const store = getStore(db);
+
+  for (let i = 0; i < 5; i++) {
+    const code = normalizeCode(genInviteCode());
+
+    const dup = await store
+      .collection("admin_invites")
+      .where({ invite_code: code, status: "pending" })
+      .limit(1)
+      .get();
+
+    if (!dup.data || dup.data.length === 0) {
+      return code;
+    }
+  }
+
+  throw new Error("Failed to generate invite code");
+}
+
+async function findPendingInviteByCode(db, inviteCode) {
+  const store = getStore(db);
+  const q = await store.collection("admin_invites").where({ invite_code: inviteCode }).limit(1).get();
+  const inv = (q.data && q.data[0]) || null;
+  if (!inv) return null;
+
+  const t = now();
+  if (inv.expires_at && t > inv.expires_at) return null;
+  if (inv.status !== "pending") return null;
+
+  return inv;
+}
+
+export async function adminInviteCreate(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const payload = data || {};
-  const target_role = String(payload.target_role || "").trim();
-  const managed_roles_raw = Array.isArray(payload.managed_roles) ? payload.managed_roles.map(String) : [];
+  const target_role = safeTrim(payload.target_role);
+  const managed_roles_raw = Array.isArray(payload.managed_roles)
+    ? payload.managed_roles.map(String)
+    : [];
 
   if (!target_role) throw new Error("Missing target_role");
   if (!canManageRoleForInvite(me, target_role)) throw new Error("Permission denied");
@@ -55,27 +131,10 @@ export async function adminInviteCreate({ openid, data }) {
     throw new Error("managed_roles must be a subset of your scopes");
   }
 
-  let invite_code = "";
-  for (let i = 0; i < 5; i++) {
-    const c = genInviteCode();
-    const code = normalizeCode(c);
-
-    const dup = await db
-      .collection("admin_invites")
-      .where({ invite_code: code, status: "pending" })
-      .limit(1)
-      .get();
-
-    if (!dup.data || dup.data.length === 0) {
-      invite_code = code;
-      break;
-    }
-  }
-  if (!invite_code) throw new Error("Failed to generate invite code");
-
+  const invite_code = await generateUniqueInviteCode(db);
   const t = now();
 
-  await db.collection("admin_invites").add({
+  await store.collection("admin_invites").add({
     data: {
       created_at: t,
       updated_at: t,
@@ -95,35 +154,27 @@ export async function adminInviteCreate({ openid, data }) {
     }
   });
 
-  const path = `/pages/admin_invite_accept/admin_invite_accept?ic=${invite_code}`;
-
-  const urlRes = await buildUrlLinkBestEffort({
-    pagePath: "pages/admin_invite_accept/admin_invite_accept",
-    query: `ic=${invite_code}`
-  });
+  const urlResult = await buildInviteUrlResult(invite_code);
 
   return {
     ok: true,
     invite_code,
-    path,
-    url_link: urlRes.url_link || "",
-    url_link_error: urlRes.err || "",
-    __source: "real_cloud"
+    path: urlResult.path,
+    url_link: urlResult.url_link,
+    url_link_error: urlResult.url_link_error,
+    __source: urlResult.__source
   };
 }
 
-export async function inviteGetByCode({ data }) {
+export async function inviteGetByCode(ctx) {
+  const { db, data } = ctx;
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
+
   if (!invite_code) throw new Error("Missing invite_code");
 
-  const q = await db.collection("admin_invites").where({ invite_code }).limit(1).get();
-  const inv = (q.data && q.data[0]) || null;
+  const inv = await findPendingInviteByCode(db, invite_code);
   if (!inv) return { ok: true, found: false };
-
-  const t = now();
-  if (inv.expires_at && t > inv.expires_at) return { ok: true, found: false };
-  if (inv.status !== "pending") return { ok: true, found: false };
 
   return {
     ok: true,
@@ -137,15 +188,18 @@ export async function inviteGetByCode({ data }) {
   };
 }
 
-export async function inviteRedeemCode({ openid, data }) {
+export async function inviteRedeemCode(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
-  const decision = String(payload.decision || "").trim();
+  const decision = safeTrim(payload.decision);
 
   if (!invite_code) throw new Error("Missing invite_code");
   if (!(decision === "accept" || decision === "reject")) throw new Error("Invalid decision");
 
-  const q = await db.collection("admin_invites").where({ invite_code }).limit(1).get();
+  const q = await store.collection("admin_invites").where({ invite_code }).limit(1).get();
   const inv = (q.data && q.data[0]) || null;
   if (!inv) throw new Error("Invite not found");
   if (inv.status !== "pending") throw new Error("Invite already used");
@@ -153,11 +207,11 @@ export async function inviteRedeemCode({ openid, data }) {
 
   const t = now();
 
-  await db.collection("admin_invites").doc(inv._id).update({
+  await store.collection("admin_invites").doc(inv._id).update({
     data: {
       updated_at: t,
       responded_at: t,
-      redeemed_by: String(openid || ""),
+      redeemed_by: String(requesterOpenid || ""),
       redeemed_at: t,
       status: decision === "accept" ? "accepted" : "rejected"
     }
@@ -168,12 +222,12 @@ export async function inviteRedeemCode({ openid, data }) {
     if (managed_roles.length === 0) throw new Error("Invite managed_roles invalid");
 
     const extraScopes = [];
-    if (await inviterCanGrantAdminManage(inv.from_openid)) {
+    if (await inviterCanGrantAdminManage(db, inv.from_openid)) {
       extraScopes.push("admin_manage");
     }
 
-    await upsertAdmin({
-      openid,
+    await upsertAdmin(db, {
+      openid: requesterOpenid,
       role: inv.target_role,
       managed_roles,
       scopes: ["event_audit", ...extraScopes],
@@ -181,7 +235,10 @@ export async function inviteRedeemCode({ openid, data }) {
       created_by: inv.from_openid
     });
 
-    await ensureProfile({ openid, wechatId: `wx_${openid}` });
+    await ensureProfile(db, {
+      openid: requesterOpenid,
+      wechatId: `wx_${requesterOpenid}`
+    });
   }
 
   return { ok: true, status: decision === "accept" ? "accepted" : "rejected" };

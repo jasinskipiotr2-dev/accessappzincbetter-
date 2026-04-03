@@ -1,21 +1,26 @@
 // cloudfunctions/app/handlers/exit.js
-import { db } from "../bootstrap";
-import { safeGetOneById } from "../db";
-import { requireRole, validateExitForm } from "../validators";
-import { now } from "../utils";
+import { db as defaultDb, safeGetOneById } from "../db";
+import { validateExitForm } from "../validators";
+import { now, ensureAllowedRole } from "../utils";
 
-export async function exitFormSubmit({ openid, data }) {
+function getStore(db) {
+  return db || defaultDb;
+}
+
+export async function exitFormSubmit(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
   const payload = data || {};
-  const role = String(payload.role || "").trim();
+  const role = ensureAllowedRole(payload.role);
   const eventId = String(payload.eventId || "").trim();
   const form = payload.form || {};
 
-  requireRole(role);
   if (!eventId) throw new Error("Missing eventId");
   if (role !== "logistics") throw new Error("Exit form not required for this role");
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) {
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
     throw new Error("Event not found");
   }
 
@@ -30,15 +35,15 @@ export async function exitFormSubmit({ openid, data }) {
   const record = {
     created_at: ts,
     updated_at: ts,
-    openid,
+    openid: requesterOpenid,
     role,
     eventId,
     form
   };
 
-  const r = await db.collection("exit_forms").add({ data: record });
+  const r = await store.collection("exit_forms").add({ data: record });
 
-  await db.collection("events").doc(eventId).update({
+  await store.collection("events").doc(eventId).update({
     data: {
       exitFormId: r._id,
       updated_at: ts
@@ -48,50 +53,52 @@ export async function exitFormSubmit({ openid, data }) {
   return { ok: true, id: r._id };
 }
 
-export async function exitFormGet({ openid, data }) {
-  const payload = data || {};
-  const role = String(payload.role || "").trim();
-  const id = String(payload.id || "").trim();
+export async function exitFormGet(ctx) {
+  const { db, data, requesterOpenid } = ctx;
 
-  requireRole(role);
+  const payload = data || {};
+  const role = ensureAllowedRole(payload.role);
+  const id = String(payload.id || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const doc = await safeGetOneById("exit_forms", id);
-  if (!doc || doc.openid !== openid || doc.role !== role) {
+  const doc = await safeGetOneById(db, "exit_forms", id);
+  if (!doc || doc.openid !== requesterOpenid || doc.role !== role) {
     throw new Error("Exit form not found");
   }
 
   return { ok: true, exitForm: doc };
 }
 
-export async function eventExitSubmit({ openid, data }) {
+export async function eventExitSubmit(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
   const payload = data || {};
-  const role = String(payload.role || "").trim();
+  const role = ensureAllowedRole(payload.role);
   const eventId = String(payload.eventId || "").trim();
   const exitFormId = String(payload.exitFormId || "").trim();
 
-  requireRole(role);
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) {
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
     throw new Error("Event not found");
   }
-  if (String(ev.status || "") !== "entry_approved") {
-    throw new Error("Exit submit not allowed");
-  }
+
+  const st = String(ev.status || "");
+  if (st !== "entry_approved") throw new Error("Exit submit not allowed");
 
   const ts = now();
 
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = await safeGetOneById("exit_forms", exitFormId);
-    if (!xf || xf.openid !== openid || xf.role !== role) {
+    const xf = await safeGetOneById(db, "exit_forms", exitFormId);
+    if (!xf || xf.openid !== requesterOpenid || xf.role !== role) {
       throw new Error("Exit form not found");
     }
 
-    await db.collection("events").doc(eventId).update({
+    await store.collection("events").doc(eventId).update({
       data: {
         exitFormId,
         status: "exit_pending",
@@ -99,7 +106,7 @@ export async function eventExitSubmit({ openid, data }) {
       }
     });
   } else {
-    await db.collection("events").doc(eventId).update({
+    await store.collection("events").doc(eventId).update({
       data: {
         status: "exit_pending",
         updated_at: ts
@@ -107,12 +114,12 @@ export async function eventExitSubmit({ openid, data }) {
     });
   }
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts,
       created_at: ts,
-      actor: openid,
+      actor: requesterOpenid,
       action: "exit_submit",
       msg: "EXIT_SUBMIT: entry_approved -> exit_pending"
     }
@@ -121,34 +128,36 @@ export async function eventExitSubmit({ openid, data }) {
   return { ok: true, status: "exit_pending" };
 }
 
-export async function eventExitResubmit({ openid, data }) {
+export async function eventExitResubmit(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
   const payload = data || {};
-  const role = String(payload.role || "").trim();
+  const role = ensureAllowedRole(payload.role);
   const eventId = String(payload.eventId || "").trim();
   const exitFormId = String(payload.exitFormId || "").trim();
 
-  requireRole(role);
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) {
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
     throw new Error("Event not found");
   }
-  if (String(ev.status || "") !== "exit_rejected") {
-    throw new Error("Exit resubmit not allowed");
-  }
+
+  const st = String(ev.status || "");
+  if (st !== "exit_rejected") throw new Error("Exit resubmit not allowed");
 
   const ts = now();
 
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = await safeGetOneById("exit_forms", exitFormId);
-    if (!xf || xf.openid !== openid || xf.role !== role) {
+    const xf = await safeGetOneById(db, "exit_forms", exitFormId);
+    if (!xf || xf.openid !== requesterOpenid || xf.role !== role) {
       throw new Error("Exit form not found");
     }
 
-    await db.collection("events").doc(eventId).update({
+    await store.collection("events").doc(eventId).update({
       data: {
         exitFormId,
         status: "exit_pending",
@@ -156,7 +165,7 @@ export async function eventExitResubmit({ openid, data }) {
       }
     });
   } else {
-    await db.collection("events").doc(eventId).update({
+    await store.collection("events").doc(eventId).update({
       data: {
         status: "exit_pending",
         updated_at: ts
@@ -164,12 +173,12 @@ export async function eventExitResubmit({ openid, data }) {
     });
   }
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts,
       created_at: ts,
-      actor: openid,
+      actor: requesterOpenid,
       action: "exit_resubmit",
       msg: "EXIT_RESUBMIT: exit_rejected -> exit_pending"
     }
@@ -178,16 +187,17 @@ export async function eventExitResubmit({ openid, data }) {
   return { ok: true, status: "exit_pending" };
 }
 
-export async function eventExitCancel({ openid, data }) {
-  const payload = data || {};
-  const role = String(payload.role || "").trim();
-  const eventId = String(payload.eventId || "").trim();
+export async function eventExitCancel(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  requireRole(role);
+  const payload = data || {};
+  const role = ensureAllowedRole(payload.role);
+  const eventId = String(payload.eventId || "").trim();
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) {
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
     throw new Error("Event not found");
   }
 
@@ -198,19 +208,19 @@ export async function eventExitCancel({ openid, data }) {
 
   const ts = now();
 
-  await db.collection("events").doc(eventId).update({
+  await store.collection("events").doc(eventId).update({
     data: {
       status: "entry_approved",
       updated_at: ts
     }
   });
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts,
       created_at: ts,
-      actor: openid,
+      actor: requesterOpenid,
       action: "exit_cancel",
       msg: `EXIT_CANCEL: ${st} -> entry_approved`
     }

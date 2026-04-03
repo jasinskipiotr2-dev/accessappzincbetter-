@@ -1,18 +1,15 @@
 // cloudfunctions/app/handlers/safety.js
-const { db, now } = require("../bootstrap");
-const { requireRole, requireAdmin } = require("../validators");
-const { assert, uniq } = require("../utils");
-const { safeGetOneById, findMe } = require("../db");
-const { ROLE, ALLOWED_ROLES } = require("../constants");
-
-const {
+import { ROLE, ALLOWED_ROLES } from "../constants";
+import { db as defaultDb, safeGetOneById, findMe } from "../db";
+import { requireAdmin } from "../validators";
+import { assert, uniq, now, ensureAllowedRole } from "../utils";
+import {
   getContentLangOptions,
   getContentLangCodes,
   normalizeLangTextMap,
   pickFirstLangByLexicon
-} = require("./_content_lang");
-
-const {
+} from "./_content_lang";
+import {
   safeStr,
   filePresent,
   makeEmptyFileRef,
@@ -22,7 +19,20 @@ const {
   normalizeFilesByLangInput,
   normalizeFileRef,
   pickDefaultLangForCreate
-} = require("./_filekit");
+} from "./_filekit";
+
+function getStore(db) {
+  return db || defaultDb;
+}
+
+const COL_DOCS = "safety_docs";
+const COL_VERSIONS = "safety_doc_versions";
+const COL_PUBLISH = "safety_doc_publish_by_role";
+const COL_AGREEMENTS = "safety_agreements";
+
+const SYSTEM_ROLES = Array.isArray(ALLOWED_ROLES) && ALLOWED_ROLES.length
+  ? ALLOWED_ROLES.slice()
+  : ["logistics", "supplier", "visitor"];
 
 /* =========================
  * hash
@@ -35,42 +45,23 @@ function fnv1a32(str) {
     h ^= s.charCodeAt(i);
     h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
   }
-  return ("00000000" + h.toString(16)).slice(-8);
+  return (`00000000${h.toString(16)}`).slice(-8);
 }
 
 /* =========================
  * role / admin
  * ========================= */
 
-function ensureAllowedRole(role) {
-  const r = safeStr(role);
-  requireRole(r);
-  return r;
-}
-
 function isSeniorPlus(adminRole) {
   return adminRole === ROLE.SUPER || adminRole === ROLE.SENIOR;
 }
 
-async function assertSeniorPlus(openid) {
-  const me = requireAdmin(await findMe(openid));
+async function assertSeniorPlus(db, openid) {
+  const me = requireAdmin(await findMe(db, openid));
   const r = String((me && me.role) || "");
   if (!isSeniorPlus(r)) throw new Error("Permission denied");
   return me;
 }
-
-/* =========================
- * collections
- * ========================= */
-
-const COL_DOCS = "safety_docs";
-const COL_VERSIONS = "safety_doc_versions";
-const COL_PUBLISH = "safety_doc_publish_by_role";
-const COL_AGREEMENTS = "safety_agreements";
-
-const SYSTEM_ROLES = Array.isArray(ALLOWED_ROLES) && ALLOWED_ROLES.length
-  ? ALLOWED_ROLES.slice()
-  : ["logistics", "supplier", "visitor"];
 
 /* =========================
  * tiny helpers
@@ -124,36 +115,37 @@ function computeBundleHash(publishedPairs, lang) {
  * db helpers
  * ========================= */
 
-async function findDoc(docId) {
+async function findDoc(db, docId) {
   const id = safeStr(docId);
   assert(id, "Missing docId");
-  const doc = await safeGetOneById(COL_DOCS, id);
+  const doc = await safeGetOneById(db, COL_DOCS, id);
   if (!doc) throw new Error("Doc not found");
   return doc;
 }
 
-async function findVersion(versionId) {
+async function findVersion(db, versionId) {
   const id = safeStr(versionId);
   assert(id, "Missing versionId");
-  const ver = await safeGetOneById(COL_VERSIONS, id);
+  const ver = await safeGetOneById(db, COL_VERSIONS, id);
   if (!ver) throw new Error("Version not found");
   return ver;
 }
 
-async function getRolePublishList(role) {
+async function getRolePublishList(db, role) {
   const rid = safeStr(role);
   assert(rid, "Missing role");
 
-  const doc = await safeGetOneById(COL_PUBLISH, rid);
+  const doc = await safeGetOneById(db, COL_PUBLISH, rid);
   const list = doc && Array.isArray(doc.publish) ? doc.publish : [];
   return list.slice();
 }
 
-async function setRolePublishList(role, publishList) {
+async function setRolePublishList(db, role, publishList) {
+  const store = getStore(db);
   const rid = safeStr(role);
   assert(rid, "Missing role");
 
-  await db.collection(COL_PUBLISH).doc(rid).set({
+  await store.collection(COL_PUBLISH).doc(rid).set({
     data: {
       role: rid,
       publish: Array.isArray(publishList) ? publishList : [],
@@ -162,9 +154,11 @@ async function setRolePublishList(role, publishList) {
   });
 }
 
-async function ensurePublishFallback() {
-  const docsRes = await db.collection(COL_DOCS).get();
-  const versRes = await db.collection(COL_VERSIONS).get();
+async function ensurePublishFallback(db) {
+  const store = getStore(db);
+
+  const docsRes = await store.collection(COL_DOCS).get();
+  const versRes = await store.collection(COL_VERSIONS).get();
 
   const docs = ((docsRes && docsRes.data) || []).filter((d) => d && !d.isArchived);
   const versions = ((versRes && versRes.data) || []).filter((v) => v && !v.isArchived);
@@ -172,7 +166,7 @@ async function ensurePublishFallback() {
   if (!docs.length) return;
 
   for (const role of SYSTEM_ROLES) {
-    const current = await safeGetOneById(COL_PUBLISH, role);
+    const current = await safeGetOneById(db, COL_PUBLISH, role);
     if (current && Array.isArray(current.publish)) continue;
 
     const publish = [];
@@ -199,14 +193,15 @@ async function ensurePublishFallback() {
       order += 10;
     });
 
-    await setRolePublishList(role, publish);
+    await setRolePublishList(db, role, publish);
   }
 }
 
-async function listPublishedDocsForRole(role) {
-  await ensurePublishFallback();
+async function listPublishedDocsForRole(db, role) {
+  const store = getStore(db);
+  await ensurePublishFallback(db);
 
-  const list = (await getRolePublishList(role))
+  const list = (await getRolePublishList(db, role))
     .slice()
     .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
 
@@ -219,15 +214,15 @@ async function listPublishedDocsForRole(role) {
   const versMap = new Map();
 
   if (docIds.length) {
-    const docsRes = await db.collection(COL_DOCS).where({
-      _id: db.command.in(docIds)
+    const docsRes = await store.collection(COL_DOCS).where({
+      _id: store.command.in(docIds)
     }).get();
     ((docsRes && docsRes.data) || []).forEach((d) => docsMap.set(String(d._id), d));
   }
 
   if (verIds.length) {
-    const versRes = await db.collection(COL_VERSIONS).where({
-      _id: db.command.in(verIds)
+    const versRes = await store.collection(COL_VERSIONS).where({
+      _id: store.command.in(verIds)
     }).get();
     ((versRes && versRes.data) || []).forEach((v) => versMap.set(String(v._id), v));
   }
@@ -262,12 +257,13 @@ function normalizeTitleByLangInput(titleByLang) {
  * USER
  * ========================= */
 
-async function safetyGetContent({ data }) {
+export async function safetyGetContent(ctx) {
+  const { db, data } = ctx;
+
   const role = ensureAllowedRole((data && data.role) || "");
   const lang = safeStr((data && data.lang) || "eng") || "eng";
 
-  const published = await listPublishedDocsForRole(role);
-
+  const published = await listPublishedDocsForRole(db, role);
   const docs = published.map(({ doc, ver }) => {
     ensureFilesByLangAllKeys(ver, getContentLangCodes());
     ensureTitleByLangAllKeys(ver);
@@ -296,7 +292,10 @@ async function safetyGetContent({ data }) {
   return { ok: true, role, lang, docs, bundleHash };
 }
 
-async function safetySubmit({ openid, data }) {
+export async function safetySubmit(ctx) {
+  const { db, requesterOpenid, data } = ctx;
+  const store = getStore(db);
+
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
 
@@ -325,7 +324,7 @@ async function safetySubmit({ openid, data }) {
   const record = {
     created_at: t,
     updated_at: t,
-    openid,
+    openid: requesterOpenid,
     role,
     agree: true,
     hasDocs,
@@ -335,17 +334,19 @@ async function safetySubmit({ openid, data }) {
     signature
   };
 
-  const r = await db.collection(COL_AGREEMENTS).add({ data: record });
+  const r = await store.collection(COL_AGREEMENTS).add({ data: record });
   return { ok: true, id: r._id };
 }
 
-async function safetyGet({ openid, data }) {
+export async function safetyGet(ctx) {
+  const { db, requesterOpenid, data } = ctx;
+
   const role = ensureAllowedRole((data && data.role) || "");
   const id = safeStr((data && data.id) || "");
   assert(id, "Missing id");
 
-  const doc = await safeGetOneById(COL_AGREEMENTS, id);
-  if (!doc || String(doc.openid) !== String(openid) || String(doc.role) !== role) {
+  const doc = await safeGetOneById(db, COL_AGREEMENTS, id);
+  if (!doc || String(doc.openid) !== String(requesterOpenid) || String(doc.role) !== role) {
     throw new Error("Safety agreement not found");
   }
 
@@ -356,20 +357,24 @@ async function safetyGet({ openid, data }) {
  * ADMIN
  * ========================= */
 
-async function adminSafetyLangOptionsGet({ openid }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyLangOptionsGet(ctx) {
+  const { db, requesterOpenid } = ctx;
+  await assertSeniorPlus(db, requesterOpenid);
   return { ok: true, options: getContentLangOptions() };
 }
 
-async function adminSafetyDocsList({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocsList(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const role = ensureAllowedRole((data && data.role) || "logistics");
   const includeArchived = !!(data && data.includeArchived);
 
-  await ensurePublishFallback();
+  await ensurePublishFallback(db);
 
-  const docsRes = await db.collection(COL_DOCS).get();
+  const docsRes = await store.collection(COL_DOCS).get();
   let docs = (docsRes && docsRes.data) || [];
   docs = docs
     .filter((d) => (includeArchived ? true : !d.isArchived))
@@ -396,7 +401,7 @@ async function adminSafetyDocsList({ openid, data }) {
     })
     .map(({ _fallbackIdx, ...rest }) => rest);
 
-  const versionsRes = await db.collection(COL_VERSIONS).get();
+  const versionsRes = await store.collection(COL_VERSIONS).get();
   const versions = ((versionsRes && versionsRes.data) || []).filter((v) => (includeArchived ? true : !v.isArchived));
 
   const versionsByDoc = {};
@@ -423,21 +428,24 @@ async function adminSafetyDocsList({ openid, data }) {
     versionsByDoc[k].sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
   });
 
-  const publish = (await getRolePublishList(role))
+  const publish = (await getRolePublishList(db, role))
     .slice()
     .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
 
   return { ok: true, role, docs, versionsByDoc, publish };
 }
 
-async function adminSafetyDocCreate({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocCreate(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const payload = data || {};
   const adminTitle = safeStr(payload.adminTitle);
   if (!adminTitle) throw new Error("Missing title");
 
-  const docsRes = await db.collection(COL_DOCS).get();
+  const docsRes = await store.collection(COL_DOCS).get();
   const docs = (docsRes && docsRes.data) || [];
   const existing = docs.map((d) => Number((d && d.order) || 0)).filter((n) => n > 0);
   const maxOrder = existing.length ? Math.max(...existing) : 0;
@@ -446,44 +454,50 @@ async function adminSafetyDocCreate({ openid, data }) {
   const record = {
     created_at: t,
     updated_at: t,
-    created_by: openid,
+    created_by: requesterOpenid,
     isArchived: false,
     adminTitle,
     order: maxOrder + 10
   };
 
-  const r = await db.collection(COL_DOCS).add({ data: record });
+  const r = await store.collection(COL_DOCS).add({ data: record });
   return { ok: true, docId: r._id };
 }
 
-async function adminSafetyDocRenameTitle({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocRenameTitle(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const docId = safeStr((data && data.docId) || "");
   const adminTitle = safeStr((data && data.adminTitle) || "");
   assert(docId, "Missing docId");
   assert(adminTitle, "Missing title");
 
-  const doc = await findDoc(docId);
+  const doc = await findDoc(db, docId);
   if (doc.isArchived) throw new Error("Doc archived");
 
-  await db.collection(COL_DOCS).doc(docId).update({
+  await store.collection(COL_DOCS).doc(docId).update({
     data: { adminTitle, updated_at: now() }
   });
 
   return { ok: true };
 }
 
-async function adminSafetyDocSetArchived({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocSetArchived(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const docId = safeStr((data && data.docId) || "");
   const archived = !!(data && data.archived);
   assert(docId, "Missing docId");
 
-  await findDoc(docId);
+  await findDoc(db, docId);
 
-  await db.collection(COL_DOCS).doc(docId).update({
+  await store.collection(COL_DOCS).doc(docId).update({
     data: {
       isArchived: archived,
       updated_at: now()
@@ -492,17 +506,20 @@ async function adminSafetyDocSetArchived({ openid, data }) {
 
   if (archived) {
     for (const role of SYSTEM_ROLES) {
-      const cur = await getRolePublishList(role);
+      const cur = await getRolePublishList(db, role);
       const next = cur.filter((p) => safeStr(p.docId) !== docId);
-      await setRolePublishList(role, next);
+      await setRolePublishList(db, role, next);
     }
   }
 
   return { ok: true };
 }
 
-async function adminSafetyDocsReorder({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocsReorder(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   ensureAllowedRole((data && data.role) || "");
   const orders = Array.isArray(data && data.orders) ? data.orders : [];
@@ -519,7 +536,7 @@ async function adminSafetyDocsReorder({ openid, data }) {
     if (seen.has(docId)) throw new Error("Duplicate docId");
     seen.add(docId);
 
-    const doc = await findDoc(docId);
+    const doc = await findDoc(db, docId);
     normalized.push({
       docId,
       order,
@@ -536,7 +553,7 @@ async function adminSafetyDocsReorder({ openid, data }) {
 
   for (let i = 0; i < normalized.length; i++) {
     const item = normalized[i];
-    await db.collection(COL_DOCS).doc(item.docId).update({
+    await store.collection(COL_DOCS).doc(item.docId).update({
       data: {
         order: (i + 1) * 10,
         updated_at: now()
@@ -547,8 +564,11 @@ async function adminSafetyDocsReorder({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSafetyDocVersionCreate({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionCreate(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const payload = data || {};
   const docId = safeStr(payload.docId);
@@ -557,7 +577,7 @@ async function adminSafetyDocVersionCreate({ openid, data }) {
 
   assert(docId, "Missing docId");
 
-  const doc = await findDoc(docId);
+  const doc = await findDoc(db, docId);
   if (doc.isArchived) throw new Error("Doc archived");
 
   const inFiles = normalizeFilesByLangInput(payload.filesByLang || {}, getContentLangCodes(), fnv1a32);
@@ -577,7 +597,7 @@ async function adminSafetyDocVersionCreate({ openid, data }) {
     docId,
     created_at: t,
     updated_at: t,
-    created_by: openid,
+    created_by: requesterOpenid,
     isArchived: false,
     versionName,
     defaultLang: "",
@@ -604,22 +624,25 @@ async function adminSafetyDocVersionCreate({ openid, data }) {
     pickFirstLangByLexicon(getExistingLangs(ver)) ||
     "eng";
 
-  const r = await db.collection(COL_VERSIONS).add({ data: ver });
+  const r = await store.collection(COL_VERSIONS).add({ data: ver });
   return { ok: true, versionId: r._id };
 }
 
-async function adminSafetyDocVersionRename({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionRename(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const versionName = safeStr((data && data.versionName) || "");
   assert(versionId, "Missing versionId");
   assert(versionName, "Missing versionName");
 
-  const ver = await findVersion(versionId);
+  const ver = await findVersion(db, versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       versionName,
       updated_at: now()
@@ -629,16 +652,19 @@ async function adminSafetyDocVersionRename({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSafetyDocVersionSetArchived({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionSetArchived(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const archived = !!(data && data.archived);
   assert(versionId, "Missing versionId");
 
-  await findVersion(versionId);
+  await findVersion(db, versionId);
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       isArchived: archived,
       updated_at: now()
@@ -647,24 +673,27 @@ async function adminSafetyDocVersionSetArchived({ openid, data }) {
 
   if (archived) {
     for (const role of SYSTEM_ROLES) {
-      const cur = await getRolePublishList(role);
+      const cur = await getRolePublishList(db, role);
       const next = cur.filter((p) => safeStr(p.versionId) !== versionId);
-      await setRolePublishList(role, next);
+      await setRolePublishList(db, role, next);
     }
   }
 
   return { ok: true };
 }
 
-async function adminSafetyDocVersionSetTitleByLang({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionSetTitleByLang(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const inTitles = normalizeTitleByLangInput((data && data.titleByLang) || {});
   assert(versionId, "Missing versionId");
   if (!Object.keys(inTitles).length) throw new Error("Missing titleByLang");
 
-  const ver = await findVersion(versionId);
+  const ver = await findVersion(db, versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
   ensureTitleByLangAllKeys(ver);
@@ -673,7 +702,7 @@ async function adminSafetyDocVersionSetTitleByLang({ openid, data }) {
     ver.titleByLang[k] = safeStr(inTitles[k]);
   });
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       titleByLang: ver.titleByLang,
       updated_at: now()
@@ -683,8 +712,11 @@ async function adminSafetyDocVersionSetTitleByLang({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionUpsertLangFile(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const lang = safeStr((data && data.lang) || "");
@@ -695,7 +727,7 @@ async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
   if (!lang || !allowed.has(lang)) throw new Error("Unsupported lang");
   if (!versionId) throw new Error("Missing versionId");
 
-  const ver = await findVersion(versionId);
+  const ver = await findVersion(db, versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
   ensureFilesByLangAllKeys(ver, getContentLangCodes());
@@ -718,7 +750,7 @@ async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
     ver.defaultLang = lang;
   }
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       filesByLang: ver.filesByLang,
       titleByLang: ver.titleByLang,
@@ -730,21 +762,24 @@ async function adminSafetyDocVersionUpsertLangFile({ openid, data }) {
   return { ok: true, defaultLang: safeStr(ver.defaultLang) };
 }
 
-async function adminSafetyDocVersionSetDefaultLang({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionSetDefaultLang(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const lang = safeStr((data && data.defaultLang) || "");
   assert(versionId, "Missing versionId");
   assert(lang, "Missing defaultLang");
 
-  const ver = await findVersion(versionId);
+  const ver = await findVersion(db, versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
   ensureFilesByLangAllKeys(ver, getContentLangCodes());
   if (!filePresent(ver.filesByLang[lang])) throw new Error("Default lang file not found");
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       defaultLang: lang,
       updated_at: now()
@@ -754,15 +789,18 @@ async function adminSafetyDocVersionSetDefaultLang({ openid, data }) {
   return { ok: true };
 }
 
-async function adminSafetyDocVersionDeleteLangFile({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocVersionDeleteLangFile(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const versionId = safeStr((data && data.versionId) || "");
   const lang = safeStr((data && data.lang) || "");
   assert(versionId, "Missing versionId");
   assert(lang, "Missing lang");
 
-  const ver = await findVersion(versionId);
+  const ver = await findVersion(db, versionId);
   if (ver.isArchived) throw new Error("Version archived");
 
   ensureFilesByLangAllKeys(ver, getContentLangCodes());
@@ -781,7 +819,7 @@ async function adminSafetyDocVersionDeleteLangFile({ openid, data }) {
     ver.defaultLang = pickFirstLangByLexicon(remain) || "";
   }
 
-  await db.collection(COL_VERSIONS).doc(versionId).update({
+  await store.collection(COL_VERSIONS).doc(versionId).update({
     data: {
       filesByLang: ver.filesByLang,
       titleByLang: ver.titleByLang,
@@ -793,8 +831,10 @@ async function adminSafetyDocVersionDeleteLangFile({ openid, data }) {
   return { ok: true, defaultLang: safeStr(ver.defaultLang) };
 }
 
-async function adminSafetyDocsPublishSet({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminSafetyDocsPublishSet(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+
+  await assertSeniorPlus(db, requesterOpenid);
 
   const role = ensureAllowedRole((data && data.role) || "");
   const publish = Array.isArray(data && data.publish) ? data.publish : [];
@@ -808,10 +848,10 @@ async function adminSafetyDocsPublishSet({ openid, data }) {
 
     if (!docId || !versionId) throw new Error("Bad publish item");
 
-    const doc = await findDoc(docId);
+    const doc = await findDoc(db, docId);
     if (doc.isArchived) throw new Error("Doc archived");
 
-    const ver = await findVersion(versionId);
+    const ver = await findVersion(db, versionId);
     if (ver.isArchived) throw new Error("Version archived");
     if (String(ver.docId) !== docId) throw new Error("Version-doc mismatch");
 
@@ -829,26 +869,6 @@ async function adminSafetyDocsPublishSet({ openid, data }) {
     dedup.push(p);
   });
 
-  await setRolePublishList(role, dedup);
+  await setRolePublishList(db, role, dedup);
   return { ok: true };
 }
-
-module.exports = {
-  safetyGetContent,
-  safetySubmit,
-  safetyGet,
-  adminSafetyLangOptionsGet,
-  adminSafetyDocsList,
-  adminSafetyDocCreate,
-  adminSafetyDocRenameTitle,
-  adminSafetyDocSetArchived,
-  adminSafetyDocsReorder,
-  adminSafetyDocVersionCreate,
-  adminSafetyDocVersionRename,
-  adminSafetyDocVersionSetArchived,
-  adminSafetyDocVersionSetTitleByLang,
-  adminSafetyDocVersionUpsertLangFile,
-  adminSafetyDocVersionSetDefaultLang,
-  adminSafetyDocVersionDeleteLangFile,
-  adminSafetyDocsPublishSet
-};

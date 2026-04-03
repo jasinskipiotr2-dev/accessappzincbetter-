@@ -3,16 +3,24 @@ import { ROLE } from "../constants";
 import { findMe, ensureProfile, getProfileByOpenid } from "../db";
 import { normalizeManagedRoles, managedRolesFromScopes } from "../utils";
 
-export async function authLogin({ openid }) {
+function getStore(db) {
+  return db;
+}
+
+export async function authLogin(ctx) {
+  const { db, requesterOpenid } = ctx;
+  const store = getStore(db);
+  const openid = requesterOpenid;
+
   try {
     // ensure profile exists (wechatId simulation)
     const defaultWechatId = `wx_${openid}`;
-    await ensureProfile({ openid, wechatId: defaultWechatId });
+    await ensureProfile(store, { openid, wechatId: defaultWechatId });
 
-    const profile = await getProfileByOpenid(openid);
+    const profile = await getProfileByOpenid(store, openid);
     const wechatId = profile ? (profile.wechatId || defaultWechatId) : defaultWechatId;
 
-    const me = await findMe(openid);
+    const me = await findMe(store, openid);
 
     if (me) {
       const scopes = Array.isArray(me.scopes) ? me.scopes : [];
@@ -45,7 +53,14 @@ export async function authLogin({ openid }) {
 
     if (msg.includes("DATABASE_COLLECTION_NOT_EXIST") || msg.includes("collection not exists")) {
       // collection missing -> treat as fresh env
-      return { openid, isAdmin: false, role: ROLE.USER, scopes: [], managed_roles: [] };
+      return {
+        openid,
+        wechatId: `wx_${openid}`,
+        isAdmin: false,
+        role: ROLE.USER,
+        scopes: [],
+        managed_roles: []
+      };
     }
     throw e;
   }

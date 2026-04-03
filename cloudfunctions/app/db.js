@@ -1,5 +1,5 @@
 // cloudfunctions/app/db.js
-import { db as cloudDb } from "./bootstrap";
+import cloud from "wx-server-sdk";
 import { ROLE, ALLOWED_ROLES } from "./constants";
 import {
   now,
@@ -10,11 +10,41 @@ import {
   normalizeWechatId
 } from "./utils";
 
+const cloudDb = cloud.database();
+
+function getStore(db) {
+  return db || cloudDb;
+}
+
+export const db = cloudDb;
+
+export function ensureDbShape(db) {
+  // REAL: cloud db does not need local shape hydration.
+  // Keep this function for interface alignment with FAKE.
+  return db;
+}
+
+export async function dbGet() {
+  // REAL: no single in-memory DB snapshot.
+  // Keep interface only for alignment.
+  return null;
+}
+
+export async function dbSet(_db) {
+  // REAL: writes are done by collection/doc operations.
+  // Kept as a no-op for interface alignment.
+}
+
+export function genId(prefix = "id") {
+  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+}
+
 // -------------------------
 // Admin auth helpers
 // -------------------------
-export async function findMe(openid) {
-  const res = await cloudDb
+export async function findMe(db, openid) {
+  const store = getStore(db);
+  const res = await store
     .collection("admin_users")
     .where({ openid, status: "active" })
     .limit(1)
@@ -22,33 +52,37 @@ export async function findMe(openid) {
   return (res.data && res.data[0]) || null;
 }
 
-export async function findAdminByOpenid(openid) {
+export async function findAdminByOpenid(db, openid) {
+  const store = getStore(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
-  const res = await cloudDb.collection("admin_users").where({ openid: oid }).limit(1).get();
+
+  const res = await store.collection("admin_users").where({ openid: oid }).limit(1).get();
   return (res.data && res.data[0]) || null;
 }
 
-export async function listAdminUsers() {
-  const res = await cloudDb.collection("admin_users").get();
+export async function listAdminUsers(db) {
+  const store = getStore(db);
+  const res = await store.collection("admin_users").get();
   return (res && res.data) || [];
 }
 
-export async function safeGetOneById(collection, id) {
+export async function safeGetOneById(db, collection, id) {
+  const store = getStore(db);
   try {
-    const r = await cloudDb.collection(collection).doc(id).get();
+    const r = await store.collection(collection).doc(id).get();
     return r.data || null;
-  } catch (e) {
-    // collection not exist / doc not exist -> null
+  } catch (_) {
     return null;
   }
 }
 
-export async function safeCountEventsBy(filter) {
+export async function safeCountEventsBy(db, filter = {}) {
+  const store = getStore(db);
   try {
-    const r = await cloudDb.collection("events").where(filter).count();
+    const r = await store.collection("events").where(filter).count();
     return (r && r.total) || 0;
-  } catch (e) {
+  } catch (_) {
     return 0;
   }
 }
@@ -56,38 +90,44 @@ export async function safeCountEventsBy(filter) {
 // -------------------------
 // user_profiles helpers (REAL)
 // -------------------------
-export async function getProfileByOpenid(openid) {
+export async function getProfileByOpenid(db, openid) {
+  const store = getStore(db);
   const oid = String(openid || "").trim();
   if (!oid) return null;
+
   try {
-    const r = await cloudDb.collection("user_profiles").where({ openid: oid }).limit(1).get();
+    const r = await store.collection("user_profiles").where({ openid: oid }).limit(1).get();
     return (r.data && r.data[0]) || null;
-  } catch (e) {
+  } catch (_) {
     return null;
   }
 }
 
-export async function getProfileByWechatId(wechatId) {
+export async function getProfileByWechatId(db, wechatId) {
+  const store = getStore(db);
   const w = normalizeWechatId(wechatId);
   if (!w) return null;
+
   try {
-    const r = await cloudDb.collection("user_profiles").where({ wechatId: w }).limit(1).get();
+    const r = await store.collection("user_profiles").where({ wechatId: w }).limit(1).get();
     return (r.data && r.data[0]) || null;
-  } catch (e) {
+  } catch (_) {
     return null;
   }
 }
 
-export async function listProfiles() {
+export async function listProfiles(db) {
+  const store = getStore(db);
   try {
-    const r = await cloudDb.collection("user_profiles").get();
+    const r = await store.collection("user_profiles").get();
     return (r && r.data) || [];
-  } catch (e) {
+  } catch (_) {
     return [];
   }
 }
 
-export async function ensureProfile({ openid, wechatId }) {
+export async function ensureProfile(db, { openid, wechatId }) {
+  const store = getStore(db);
   const oid = String(openid || "").trim();
   const wid = normalizeWechatId(wechatId);
   if (!oid) return null;
@@ -95,10 +135,10 @@ export async function ensureProfile({ openid, wechatId }) {
   const t = now();
   const defaultWechatId = wid || `wx_${oid}`;
 
-  const existing = await getProfileByOpenid(oid);
+  const existing = await getProfileByOpenid(store, oid);
   if (!existing) {
     try {
-      await cloudDb.collection("user_profiles").add({
+      await store.collection("user_profiles").add({
         data: {
           openid: oid,
           wechatId: defaultWechatId,
@@ -106,16 +146,16 @@ export async function ensureProfile({ openid, wechatId }) {
           updated_at: t
         }
       });
-    } catch (e) {}
+    } catch (_) {}
     return { openid: oid, wechatId: defaultWechatId };
   }
 
   if (wid && String(existing.wechatId || "").trim() !== wid) {
     try {
-      await cloudDb.collection("user_profiles").doc(existing._id).update({
+      await store.collection("user_profiles").doc(existing._id).update({
         data: { wechatId: wid, updated_at: t }
       });
-    } catch (e) {}
+    } catch (_) {}
     return { ...existing, wechatId: wid };
   }
 
@@ -125,33 +165,35 @@ export async function ensureProfile({ openid, wechatId }) {
 // -------------------------
 // events helpers (REAL)
 // -------------------------
-export async function listEvents() {
+export async function listEvents(db) {
+  const store = getStore(db);
   try {
-    const r = await cloudDb.collection("events").get();
+    const r = await store.collection("events").get();
     return (r && r.data) || [];
-  } catch (e) {
+  } catch (_) {
     return [];
   }
 }
 
-export async function listEventRecords() {
+export async function listEventRecords(db) {
+  const store = getStore(db);
   try {
-    const r = await cloudDb.collection("event_records").get();
+    const r = await store.collection("event_records").get();
     return (r && r.data) || [];
-  } catch (e) {
+  } catch (_) {
     return [];
   }
 }
 
 // -------------------------
-// upsertAdmin (REAL) - keep scopes + managed_roles consistent
+// upsertAdmin (REAL)
 // -------------------------
-export async function upsertAdmin(record) {
+export async function upsertAdmin(db, record) {
+  const store = getStore(db);
   const openid = String(record.openid || "").trim();
   if (!openid) return;
 
   const role = String(record.role || ROLE.ADMIN).trim();
-
   const incomingScopes = normalizeScopes(record.scopes);
   const incomingManaged = normalizeManagedRoles(record.managed_roles);
 
@@ -175,11 +217,11 @@ export async function upsertAdmin(record) {
     updated_at: now()
   };
 
-  const q = await cloudDb.collection("admin_users").where({ openid }).limit(1).get();
+  const q = await store.collection("admin_users").where({ openid }).limit(1).get();
   const exists = (q.data && q.data[0]) || null;
 
   if (exists) {
-    await cloudDb.collection("admin_users").doc(exists._id).update({
+    await store.collection("admin_users").doc(exists._id).update({
       data: {
         ...fixed,
         created_at: exists.created_at || fixed.created_at,
@@ -187,20 +229,21 @@ export async function upsertAdmin(record) {
       }
     });
   } else {
-    await cloudDb.collection("admin_users").add({ data: fixed });
+    await store.collection("admin_users").add({ data: fixed });
   }
 }
 
-// ✅ 只允許 inviter 具有 admin_manage 才能下放 admin_manage（與 fake 一致）
-export async function inviterCanGrantAdminManage(inviterOpenid) {
+export async function inviterCanGrantAdminManage(db, inviterOpenid) {
+  const store = getStore(db);
   const oid = String(inviterOpenid || "").trim();
   if (!oid) return false;
+
   try {
-    const r = await cloudDb.collection("admin_users").where({ openid: oid, status: "active" }).limit(1).get();
+    const r = await store.collection("admin_users").where({ openid: oid, status: "active" }).limit(1).get();
     const inviter = (r.data && r.data[0]) || null;
     if (!inviter) return false;
     return Array.isArray(inviter.scopes) && inviter.scopes.includes("admin_manage");
-  } catch (e) {
+  } catch (_) {
     return false;
   }
 }

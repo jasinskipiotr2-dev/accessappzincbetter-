@@ -4,8 +4,13 @@ import { genId } from "../db";
 import { ensureAllowedRole, now } from "../utils";
 import { validateExitForm } from "../validators";
 
+function getStore(db) {
+  return db;
+}
+
 export async function exitFormSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
@@ -15,7 +20,7 @@ export async function exitFormSubmit(ctx) {
   if (!eventId) throw new Error("Missing eventId");
   if (role !== "logistics") throw new Error("Exit form not required for this role");
 
-  const ev = (db.events || []).find(
+  const ev = (store.events || []).find(
     (x) =>
       x &&
       x._id === eventId &&
@@ -31,7 +36,7 @@ export async function exitFormSubmit(ctx) {
 
   validateExitForm(role, form);
 
-  db.exit_forms = db.exit_forms || [];
+  store.exit_forms = store.exit_forms || [];
 
   const ts = now();
   const record = {
@@ -44,25 +49,26 @@ export async function exitFormSubmit(ctx) {
     form
   };
 
-  db.exit_forms.unshift(record);
-  db.exit_forms = db.exit_forms.slice(0, DB_CAP.exit_forms);
+  store.exit_forms.unshift(record);
+  store.exit_forms = store.exit_forms.slice(0, DB_CAP.exit_forms);
 
   ev.exitFormId = record._id;
   ev.updated_at = ts;
 
-  setDb(db);
+  setDb(store);
   return { ok: true, id: record._id };
 }
 
 export async function exitFormGet(ctx) {
   const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const id = String(payload.id || "").trim();
   if (!id) throw new Error("Missing id");
 
-  const rec = (db.exit_forms || []).find(
+  const rec = (store.exit_forms || []).find(
     (x) =>
       x &&
       x._id === id &&
@@ -76,6 +82,7 @@ export async function exitFormGet(ctx) {
 
 export async function eventExitSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
@@ -84,7 +91,7 @@ export async function eventExitSubmit(ctx) {
 
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (db.events || []).find(
+  const ev = (store.events || []).find(
     (x) =>
       x &&
       x._id === eventId &&
@@ -99,7 +106,7 @@ export async function eventExitSubmit(ctx) {
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = (db.exit_forms || []).find(
+    const xf = (store.exit_forms || []).find(
       (x) =>
         x &&
         x._id === exitFormId &&
@@ -115,8 +122,8 @@ export async function eventExitSubmit(ctx) {
   ev.status = "exit_pending";
   ev.updated_at = ts;
 
-  db.event_records = db.event_records || [];
-  db.event_records.unshift({
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
     _id: genId("er"),
     event_id: eventId,
     ts,
@@ -125,14 +132,15 @@ export async function eventExitSubmit(ctx) {
     action: "exit_submit",
     msg: "EXIT_SUBMIT: entry_approved -> exit_pending"
   });
-  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
-  setDb(db);
+  setDb(store);
   return { ok: true, status: ev.status };
 }
 
 export async function eventExitResubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
@@ -141,7 +149,7 @@ export async function eventExitResubmit(ctx) {
 
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (db.events || []).find(
+  const ev = (store.events || []).find(
     (x) =>
       x &&
       x._id === eventId &&
@@ -156,7 +164,7 @@ export async function eventExitResubmit(ctx) {
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = (db.exit_forms || []).find(
+    const xf = (store.exit_forms || []).find(
       (x) =>
         x &&
         x._id === exitFormId &&
@@ -172,8 +180,8 @@ export async function eventExitResubmit(ctx) {
   ev.status = "exit_pending";
   ev.updated_at = ts;
 
-  db.event_records = db.event_records || [];
-  db.event_records.unshift({
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
     _id: genId("er"),
     event_id: eventId,
     ts,
@@ -182,21 +190,22 @@ export async function eventExitResubmit(ctx) {
     action: "exit_resubmit",
     msg: "EXIT_RESUBMIT: exit_rejected -> exit_pending"
   });
-  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
-  setDb(db);
+  setDb(store);
   return { ok: true, status: ev.status };
 }
 
 export async function eventExitCancel(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const eventId = String(payload.eventId || "").trim();
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (db.events || []).find(
+  const ev = (store.events || []).find(
     (x) =>
       x &&
       x._id === eventId &&
@@ -214,8 +223,8 @@ export async function eventExitCancel(ctx) {
   ev.status = "entry_approved";
   ev.updated_at = ts;
 
-  db.event_records = db.event_records || [];
-  db.event_records.unshift({
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
     _id: genId("er"),
     event_id: eventId,
     ts,
@@ -224,8 +233,8 @@ export async function eventExitCancel(ctx) {
     action: "exit_cancel",
     msg: `EXIT_CANCEL: ${st} -> entry_approved`
   });
-  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
-  setDb(db);
+  setDb(store);
   return { ok: true, status: ev.status };
 }

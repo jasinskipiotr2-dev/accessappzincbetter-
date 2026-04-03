@@ -6,13 +6,9 @@ import {
   assert,
   normalizeManagedRoles,
   managedRolesFromScopes,
-  normalizeScopes
+  normalizeScopes,
+  safeTrim
 } from "./utils";
-import { findMe } from "./db";
-
-function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
-}
 
 export function requireRole(role) {
   assert(ALLOWED_ROLES.includes(role), "Invalid role");
@@ -24,8 +20,7 @@ export function canManageRole(requesterRole, targetRole) {
   return false;
 }
 
-export function requireAdmin(db, openid) {
-  const me = findMe(db, openid);
+export function requireAdmin(me) {
   if (!me) throw new Error("Permission denied");
   return me;
 }
@@ -36,11 +31,14 @@ export function requireAdminManage(me) {
 }
 
 export function getAllowedRolesForAdmin(me) {
+  // SUPER/SENIOR: full access
   if (me.role === ROLE.SUPER || me.role === ROLE.SENIOR) return ALLOWED_ROLES.slice();
 
+  // ADMIN: prefer managed_roles
   const mr = normalizeManagedRoles(me.managed_roles);
   if (mr.length > 0) return mr;
 
+  // fallback: derive from scopes
   const fromScopes = managedRolesFromScopes(me.scopes || []);
   if (fromScopes.length === 0) throw new Error("Permission denied");
   return fromScopes;
@@ -68,10 +66,10 @@ export function normalizeScopesForUpdate(scopes) {
 }
 
 /**
- * basic_form：✅ 改成 schema-driven（方案 B）
+ * basic_form：schema-driven
  * - 必填欄位由 schema.fields 決定
- * - 必填附件由 schema.attachments（objects）決定
- * - 相容舊版：schema.attachments 仍可能是 ["waybill"] 這種 string array（保底）
+ * - 必填附件由 schema.attachments 決定
+ * - 僅支援新版 attachments = [{ key, required, ... }]
  */
 export function validateBySchema(role, form) {
   const schema = getSchema(role);
@@ -90,34 +88,14 @@ export function validateBySchema(role, form) {
     }
   }
 
-  // required attachments (方案B：[{key, required, ...}])
-  if (Array.isArray(schema.attachments) && schema.attachments.length > 0) {
-    const first = schema.attachments[0];
+  // required attachments
+  for (const a of (schema.attachments || [])) {
+    if (!a || !a.key) continue;
+    if (!a.required) continue;
 
-    // ✅ 新版：attachments 是 object array
-    if (first && typeof first === "object" && !Array.isArray(first)) {
-      for (const a of schema.attachments) {
-        if (!a || !a.key) continue;
-        if (!a.required) continue;
-
-        const arr = f[a.key];
-        if (!Array.isArray(arr) || arr.length === 0) {
-          throw new Error(`Missing attachment: ${a.key}`);
-        }
-      }
-      return true;
-    }
-
-    // ✅ 舊版保底：attachments 是 string array (e.g. ["waybill"])
-    if (typeof first === "string") {
-      for (const key of schema.attachments) {
-        if (!key) continue;
-        const arr = f[key];
-        if (!Array.isArray(arr) || arr.length === 0) {
-          throw new Error(`Missing attachment: ${key}`);
-        }
-      }
-      return true;
+    const arr = f[a.key];
+    if (!Array.isArray(arr) || arr.length === 0) {
+      throw new Error(`Missing attachment: ${a.key}`);
     }
   }
 
@@ -125,10 +103,11 @@ export function validateBySchema(role, form) {
 }
 
 /**
- * exit_form：✅ schema-driven（方案 B）
+ * exit_form：schema-driven
+ * - 目前僅 logistics 需要 exit form
  */
 export function validateExitForm(role, form) {
-  if (role !== "logistics") throw new Error("Exit form not required for this role");
+  if (role !== ROLE.LOGISTICS) throw new Error("Exit form not required for this role");
 
   const schema = getExitSchema(role);
   if (!schema) throw new Error("Exit schema not found");
@@ -146,7 +125,7 @@ export function validateExitForm(role, form) {
     }
   }
 
-  // required attachments blocks
+  // required attachments
   for (const a of (schema.attachments || [])) {
     if (!a || !a.key) continue;
     if (!a.required) continue;

@@ -1,30 +1,34 @@
 // miniprogram/cloud/fake/index.js
 import { dbGet, dbSet } from "./db";
-import { ensureBootstrap } from "./bootstrap";
-import { getCurrentOpenid } from "./utils";
+import { ensureBootstrap, getOpenid, cloud } from "./bootstrap";
 import { ROUTES } from "./routes";
 
-export async function fakeCallFunction({ name, data }) {
+export async function fakeCallFunction({ name, data, event, context } = {}) {
   ensureBootstrap();
 
-  const handler = ROUTES[name];
-  if (!handler) throw new Error(`Unknown function: ${name}`);
+  const action = String(name || "").trim();
+  const payload = data || {};
+
+  const handler = ROUTES[action];
+  if (!handler) throw new Error(`Unknown function: ${action}`);
 
   const db = dbGet();
-  const requesterOpenid = getCurrentOpenid();
+  const requesterOpenid = getOpenid();
 
   const ctx = {
-    name,
-    data,
+    name: action,
+    data: payload,
     db,
     requesterOpenid,
-    setDb: (nextDb) => dbSet(nextDb)
+    setDb: (nextDb) => dbSet(nextDb),
+    event: event || null,
+    context: context || null,
+    cloud
   };
 
   try {
     return await handler(ctx);
   } catch (e) {
-    // ✅ 統一錯誤格式（方便你前端一致顯示）
     const msg = String((e && (e.message || e.errMsg)) || "Unknown error");
     throw new Error(msg);
   }

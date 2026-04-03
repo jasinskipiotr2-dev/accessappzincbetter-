@@ -1,17 +1,31 @@
 // cloudfunctions/app/handlers/admin_manage.js
-import { db, now } from "../bootstrap";
 import { ROLE, ALLOWED_ROLES } from "../constants";
+import { db as defaultDb, findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
+import {
+  hasOverlap,
+  readManagedRoles,
+  splitScopes,
+  normalizeManagedRoles,
+  rankRole,
+  normalizeScopes,
+  now
+} from "../utils";
 import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
-import { findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
-import { hasOverlap, readManagedRoles, splitScopes, normalizeManagedRoles, rankRole, normalizeScopes } from "../utils";
 
-export async function adminManageList({ openid }) {
-  const me = requireAdmin(await findMe(openid));
+function getStore(db) {
+  return db || defaultDb;
+}
+
+export async function adminManageList(ctx) {
+  const { db, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const myManaged = readManagedRoles(me);
 
-  const res = await db.collection("admin_users").where({ status: "active" }).limit(200).get();
+  const res = await store.collection("admin_users").where({ status: "active" }).limit(200).get();
   let list = res.data || [];
 
   // Role-level visibility (same as fake)
@@ -33,7 +47,7 @@ export async function adminManageList({ openid }) {
   // attach wechatId + managed_roles
   const admins = [];
   for (const u of list) {
-    const p = await getProfileByOpenid(u.openid);
+    const p = await getProfileByOpenid(db, u.openid);
     const wechatId = p ? p.wechatId || "" : "";
     admins.push({ ...u, wechatId, managed_roles: readManagedRoles(u) });
   }
@@ -48,18 +62,23 @@ export async function adminManageList({ openid }) {
   return { ok: true, admins, myManaged };
 }
 
-export async function adminManageUpdate({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminManageUpdate(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const payload = data || {};
   const targetOpenid = String(payload.openid || "").trim();
   const nextRole = String(payload.role || "").trim();
-  const requestedManagedRoles = Array.isArray(payload.managed_roles) ? payload.managed_roles.map(String) : [];
+  const requestedManagedRoles = Array.isArray(payload.managed_roles)
+    ? payload.managed_roles.map(String)
+    : [];
 
   if (!targetOpenid) throw new Error("Missing openid");
 
-  const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
+  const q = await store.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
   const target = (q.data && q.data[0]) || null;
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
@@ -93,7 +112,7 @@ export async function adminManageUpdate({ openid, data }) {
   const { funcScopes } = splitScopes(target.scopes);
   const nextScopes = normalizeScopes([...funcScopes, ...nextManaged]);
 
-  await db.collection("admin_users").doc(target._id).update({
+  await store.collection("admin_users").doc(target._id).update({
     data: {
       role: patchedRole,
       managed_roles: nextManaged,
@@ -105,14 +124,17 @@ export async function adminManageUpdate({ openid, data }) {
   return { ok: true };
 }
 
-export async function adminManageDelete({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminManageDelete(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const targetOpenid = String((data && data.openid) || "").trim();
   if (!targetOpenid) throw new Error("Missing openid");
 
-  const q = await db.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
+  const q = await store.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
   const target = (q.data && q.data[0]) || null;
   if (!target) throw new Error("User not found");
 
@@ -125,18 +147,20 @@ export async function adminManageDelete({ openid, data }) {
     if (!hasOverlap(targetManaged, myManaged)) throw new Error("Permission denied");
   }
 
-  await db.collection("admin_users").doc(target._id).remove();
+  await store.collection("admin_users").doc(target._id).remove();
   return { ok: true };
 }
 
-export async function adminSearchWechatId({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminSearchWechatId(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const qid = String((data && data.wechatId) || "").trim();
   if (!qid) return { ok: true, found: false };
 
-  const p = await getProfileByWechatId(qid);
+  const p = await getProfileByWechatId(db, qid);
   if (!p) return { ok: true, found: false };
 
   return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };

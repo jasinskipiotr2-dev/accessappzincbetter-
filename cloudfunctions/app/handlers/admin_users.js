@@ -1,24 +1,34 @@
 // cloudfunctions/app/handlers/admin_users.js
-import { db, now } from "../bootstrap";
 import { ROLE } from "../constants";
+import { db as defaultDb, findMe, findAdminByOpenid, listAdminUsers, upsertAdmin } from "../db";
+import { assert, normalizeScopes, now } from "../utils";
 import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
-import { assert, normalizeScopes } from "../utils";
-import { findMe, findAdminByOpenid, listAdminUsers, upsertAdmin } from "../db";
 
-export async function adminListUsers({ openid }) {
-  const me = requireAdmin(await findMe(openid));
+function getStore(db) {
+  return db || defaultDb;
+}
+
+export async function adminListUsers(ctx) {
+  const { db, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
-  let users = await listAdminUsers();
+  let users = await listAdminUsers(store);
 
   if (me.role === ROLE.SENIOR) {
     users = users.filter((u) => u.role === ROLE.ADMIN || u.openid === me.openid);
   }
+
   return { users };
 }
 
-export async function adminCreateUser({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminCreateUser(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const newUser = (data && data.newUser) || {};
@@ -30,10 +40,10 @@ export async function adminCreateUser({ openid, data }) {
   if (targetRole === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be created");
   if (!canManageRole(me.role, targetRole)) throw new Error("Permission denied");
 
-  const exists = await findAdminByOpenid(targetOpenid);
+  const exists = await findAdminByOpenid(store, targetOpenid);
   if (exists) throw new Error("Admin already exists");
 
-  await upsertAdmin({
+  await upsertAdmin(store, {
     openid: targetOpenid,
     role: targetRole,
     scopes: targetScopes,
@@ -45,24 +55,30 @@ export async function adminCreateUser({ openid, data }) {
   return { ok: true };
 }
 
-export async function adminDeleteUser({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminDeleteUser(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const targetOpenid = String((data && data.openid) || "").trim();
   assert(targetOpenid, "Missing openid");
 
-  const target = await findAdminByOpenid(targetOpenid);
+  const target = await findAdminByOpenid(store, targetOpenid);
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
-  await db.collection("admin_users").doc(target._id).remove();
+  await store.collection("admin_users").doc(target._id).remove();
   return { ok: true };
 }
 
-export async function adminSetStatus({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminSetStatus(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const targetOpenid = String((data && data.openid) || "").trim();
@@ -70,30 +86,37 @@ export async function adminSetStatus({ openid, data }) {
   assert(targetOpenid, "Missing openid");
   if (!(targetStatus === "active" || targetStatus === "disabled")) throw new Error("Invalid status");
 
-  const target = await findAdminByOpenid(targetOpenid);
+  const target = await findAdminByOpenid(store, targetOpenid);
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
-  await db.collection("admin_users").doc(target._id).update({
-    data: { status: targetStatus }
+  await store.collection("admin_users").doc(target._id).update({
+    data: {
+      status: targetStatus,
+      updated_at: now()
+    }
   });
+
   return { ok: true };
 }
 
-export async function adminUpdateScopes({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminUpdateScopes(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const targetOpenid = String((data && data.openid) || "").trim();
   assert(targetOpenid, "Missing openid");
 
-  const target = await findAdminByOpenid(targetOpenid);
+  const target = await findAdminByOpenid(store, targetOpenid);
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
-  await upsertAdmin({
+  await upsertAdmin(store, {
     ...target,
     openid: target.openid,
     role: target.role,

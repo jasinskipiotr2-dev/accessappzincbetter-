@@ -1,18 +1,31 @@
 // miniprogram/cloud/fake/handlers/admin_manage.js
 import { ROLE, ALLOWED_ROLES } from "../constants";
+import { findMe, getProfileByOpenid, getProfileByWechatId } from "../db";
+import {
+  hasOverlap,
+  readManagedRoles,
+  splitScopes,
+  normalizeManagedRoles,
+  rankRole,
+  normalizeScopes,
+  now
+} from "../utils";
 import { requireAdmin, requireAdminManage, canManageRole } from "../validators";
-import { getProfileByOpenid, getProfileByWechatId } from "../db";
-import { hasOverlap, readManagedRoles, splitScopes, normalizeManagedRoles, rankRole, normalizeScopes } from "../utils";
+
+function getStore(db) {
+  return db;
+}
 
 export async function adminManageList(ctx) {
   const { db, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  const me = requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const myManaged = readManagedRoles(me);
 
-  let list = (db.admin_users || []).filter((u) => u && u.status === "active");
+  let list = (store.admin_users || []).filter((u) => u && u.status === "active");
 
   // Role-level visibility (same as real)
   if (me.role === ROLE.SENIOR) {
@@ -31,11 +44,12 @@ export async function adminManageList(ctx) {
   }
 
   // attach wechatId + managed_roles
-  const admins = list.map((u) => {
-    const p = getProfileByOpenid(db, u.openid);
+  const admins = [];
+  for (const u of list) {
+    const p = await getProfileByOpenid(db, u.openid);
     const wechatId = p ? p.wechatId || "" : "";
-    return { ...u, wechatId, managed_roles: readManagedRoles(u) };
-  });
+    admins.push({ ...u, wechatId, managed_roles: readManagedRoles(u) });
+  }
 
   admins.sort((a, b) => {
     const ra = rankRole(a.role);
@@ -49,8 +63,9 @@ export async function adminManageList(ctx) {
 
 export async function adminManageUpdate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
-  const me = requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const payload = data || {};
@@ -62,7 +77,7 @@ export async function adminManageUpdate(ctx) {
 
   if (!targetOpenid) throw new Error("Missing openid");
 
-  const target = (db.admin_users || []).find((u) => u && u.openid === targetOpenid);
+  const target = (store.admin_users || []).find((u) => u && u.openid === targetOpenid) || null;
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
 
@@ -98,24 +113,26 @@ export async function adminManageUpdate(ctx) {
   target.role = patchedRole;
   target.managed_roles = nextManaged;
   target.scopes = nextScopes;
+  target.updated_at = now();
 
-  setDb(db);
+  setDb(store);
   return { ok: true };
 }
 
 export async function adminManageDelete(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
 
-  const me = requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const targetOpenid = String((data && data.openid) || "").trim();
   if (!targetOpenid) throw new Error("Missing openid");
 
-  const idx = (db.admin_users || []).findIndex((u) => u && u.openid === targetOpenid);
+  const idx = (store.admin_users || []).findIndex((u) => u && u.openid === targetOpenid);
   if (idx < 0) throw new Error("User not found");
 
-  const target = db.admin_users[idx];
+  const target = store.admin_users[idx];
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
@@ -125,21 +142,21 @@ export async function adminManageDelete(ctx) {
     if (!hasOverlap(targetManaged, myManaged)) throw new Error("Permission denied");
   }
 
-  db.admin_users.splice(idx, 1);
-  setDb(db);
+  store.admin_users.splice(idx, 1);
+  setDb(store);
   return { ok: true };
 }
 
 export async function adminSearchWechatId(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
-  const me = requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
   const qid = String((data && data.wechatId) || "").trim();
   if (!qid) return { ok: true, found: false };
 
-  const p = getProfileByWechatId(db, qid);
+  const p = await getProfileByWechatId(db, qid);
   if (!p) return { ok: true, found: false };
 
   return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };

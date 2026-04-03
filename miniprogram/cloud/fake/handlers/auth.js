@@ -3,19 +3,24 @@ import { ROLE, DEMO_USERS, DB_CAP } from "../constants";
 import { findMe, ensureProfile, getProfileByOpenid } from "../db";
 import { now, normalizeManagedRoles, managedRolesFromScopes } from "../utils";
 
+function getStore(db) {
+  return db;
+}
+
 export async function authLogin(ctx) {
-  const { db, requesterOpenid } = ctx;
+  const { db, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
   const openid = requesterOpenid;
 
   const defaultWechatId = `wx_${openid}`;
-  ensureProfile(db, { openid, wechatId: defaultWechatId });
+  await ensureProfile(store, { openid, wechatId: defaultWechatId });
 
-  const profile = getProfileByOpenid(db, openid);
-  const wechatId = profile ? (profile.wechatId || "") : defaultWechatId;
+  const profile = await getProfileByOpenid(store, openid);
+  const wechatId = profile ? (profile.wechatId || defaultWechatId) : defaultWechatId;
 
-  const me = findMe(db, openid);
+  const me = await findMe(store, openid);
 
-  if (ctx.setDb) ctx.setDb(db);
+  if (setDb) setDb(store);
 
   if (me) {
     const scopes = Array.isArray(me.scopes) ? me.scopes : [];
@@ -44,8 +49,13 @@ export async function authLogin(ctx) {
   };
 }
 
+/* =========================
+ * FAKE-only dev helpers
+ * ========================= */
+
 export async function devListLoginOpenids(ctx) {
   const { db } = ctx;
+  const store = getStore(db);
 
   const presets = [
     "fake-super-admin",
@@ -59,12 +69,12 @@ export async function devListLoginOpenids(ctx) {
     "fake-user-example"
   ];
 
-  const admins = (db.admin_users || []).map(u => u.openid);
-  const users = (db.dev_user_openids || []);
+  const admins = (store.admin_users || []).map((u) => u.openid);
+  const users = store.dev_user_openids || [];
 
   const set = new Set();
   const merged = [];
-  [...presets, ...admins, ...users].forEach(id => {
+  [...presets, ...admins, ...users].forEach((id) => {
     const openid = String(id || "").trim();
     if (!openid) return;
     if (set.has(openid)) return;
@@ -77,23 +87,25 @@ export async function devListLoginOpenids(ctx) {
 
 export async function devGenerateUserOpenid(ctx) {
   const { db, setDb } = ctx;
+  const store = getStore(db);
 
-  const openid = "fake-user-" + now();
-  db.dev_user_openids = db.dev_user_openids || [];
-  db.dev_user_openids.unshift(openid);
-  db.dev_user_openids = db.dev_user_openids.slice(0, DB_CAP.dev_user_openids);
+  const openid = `fake-user-${now()}`;
+  store.dev_user_openids = store.dev_user_openids || [];
+  store.dev_user_openids.unshift(openid);
+  store.dev_user_openids = store.dev_user_openids.slice(0, DB_CAP.dev_user_openids);
 
-  ensureProfile(db, { openid, wechatId: `wx_${openid}` });
+  await ensureProfile(store, { openid, wechatId: `wx_${openid}` });
 
-  setDb(db);
+  setDb(store);
   wx.setStorageSync("DEV_CURRENT_OPENID", openid);
   return { ok: true, openid };
 }
 
 export async function devDeleteUserOpenid(ctx) {
   const { db, data, setDb } = ctx;
+  const store = getStore(db);
 
-  const { openid } = (data || {});
+  const { openid } = data || {};
   const target = String(openid || "").trim();
   if (!target) throw new Error("Missing openid");
 
@@ -102,22 +114,22 @@ export async function devDeleteUserOpenid(ctx) {
   }
 
   // ----- remove from dev user list -----
-  db.dev_user_openids = db.dev_user_openids || [];
-  const beforeDev = db.dev_user_openids.length;
-  db.dev_user_openids = db.dev_user_openids.filter(id => String(id) !== target);
+  store.dev_user_openids = store.dev_user_openids || [];
+  const beforeDev = store.dev_user_openids.length;
+  store.dev_user_openids = store.dev_user_openids.filter((id) => String(id) !== target);
 
   // ----- purge all user-related data in fake DB -----
   const purgeByOpenid = (arr, key = "openid") => {
     if (!Array.isArray(arr)) return { arr: [], removed: 0 };
     const before = arr.length;
-    const next = arr.filter(x => !(x && String(x[key] || "").trim() === target));
+    const next = arr.filter((x) => !(x && String(x[key] || "").trim() === target));
     return { arr: next, removed: before - next.length };
   };
 
   const purgeEventRecords = (arr) => {
     if (!Array.isArray(arr)) return { arr: [], removed: 0 };
     const before = arr.length;
-    const next = arr.filter(x => {
+    const next = arr.filter((x) => {
       if (!x) return false;
       const actor = String(x.actor || "").trim();
       return actor !== target;
@@ -126,19 +138,23 @@ export async function devDeleteUserOpenid(ctx) {
   };
 
   // profiles
-  db.user_profiles = db.user_profiles || [];
-  const beforeProfiles = db.user_profiles.length;
-  db.user_profiles = db.user_profiles.filter(p => !(p && String(p.openid || "").trim() === target));
+  store.user_profiles = store.user_profiles || [];
+  const beforeProfiles = store.user_profiles.length;
+  store.user_profiles = store.user_profiles.filter(
+    (p) => !(p && String(p.openid || "").trim() === target)
+  );
 
-  // admin users (如果他曾被邀請成 admin，也一起清掉)
-  db.admin_users = db.admin_users || [];
-  const beforeAdmins = db.admin_users.length;
-  db.admin_users = db.admin_users.filter(u => !(u && String(u.openid || "").trim() === target));
+  // admin users
+  store.admin_users = store.admin_users || [];
+  const beforeAdmins = store.admin_users.length;
+  store.admin_users = store.admin_users.filter(
+    (u) => !(u && String(u.openid || "").trim() === target)
+  );
 
-  // admin invites (如果這個 fake-user 曾建立/兌換邀請，也清掉)
-  db.admin_invites = db.admin_invites || [];
-  const beforeInvites = db.admin_invites.length;
-  db.admin_invites = db.admin_invites.filter(inv => {
+  // admin invites
+  store.admin_invites = store.admin_invites || [];
+  const beforeInvites = store.admin_invites.length;
+  store.admin_invites = store.admin_invites.filter((inv) => {
     if (!inv) return false;
     const from = String(inv.from_openid || "").trim();
     const redeemed = String(inv.redeemed_by || "").trim();
@@ -146,25 +162,23 @@ export async function devDeleteUserOpenid(ctx) {
   });
 
   // forms / events / exit_forms
-  const r1 = purgeByOpenid(db.basic_forms || [], "openid");
-  db.basic_forms = r1.arr;
+  const r1 = purgeByOpenid(store.basic_forms || [], "openid");
+  store.basic_forms = r1.arr;
 
-  const r2 = purgeByOpenid(db.safety_agreements || [], "openid");
-  db.safety_agreements = r2.arr;
+  const r2 = purgeByOpenid(store.safety_agreements || [], "openid");
+  store.safety_agreements = r2.arr;
 
-  const r3 = purgeByOpenid(db.events || [], "openid");
-  db.events = r3.arr;
+  const r3 = purgeByOpenid(store.events || [], "openid");
+  store.events = r3.arr;
 
-  const r4 = purgeByOpenid(db.exit_forms || [], "openid");
-  db.exit_forms = r4.arr;
+  const r4 = purgeByOpenid(store.exit_forms || [], "openid");
+  store.exit_forms = r4.arr;
 
-  const r5 = purgeEventRecords(db.event_records || []);
-  db.event_records = r5.arr;
+  const r5 = purgeEventRecords(store.event_records || []);
+  store.event_records = r5.arr;
 
-  // persist
-  setDb(db);
+  setDb(store);
 
-  // also reset current dev identity if it is deleted (client side)
   const current = wx.getStorageSync("DEV_CURRENT_OPENID");
   if (String(current) === target) {
     wx.setStorageSync("DEV_CURRENT_OPENID", "fake-super-admin");
@@ -173,10 +187,10 @@ export async function devDeleteUserOpenid(ctx) {
   return {
     ok: true,
     removed: {
-      dev_user_openids: beforeDev - (db.dev_user_openids || []).length,
-      user_profiles: beforeProfiles - (db.user_profiles || []).length,
-      admin_users: beforeAdmins - (db.admin_users || []).length,
-      admin_invites: beforeInvites - (db.admin_invites || []).length,
+      dev_user_openids: beforeDev - (store.dev_user_openids || []).length,
+      user_profiles: beforeProfiles - (store.user_profiles || []).length,
+      admin_users: beforeAdmins - (store.admin_users || []).length,
+      admin_invites: beforeInvites - (store.admin_invites || []).length,
       basic_forms: r1.removed,
       safety_agreements: r2.removed,
       events: r3.removed,

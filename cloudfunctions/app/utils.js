@@ -6,10 +6,14 @@ export function now() {
 }
 
 export function assert(cond, msg) {
-  if (!cond) throw new Error(msg);
+  if (!cond) throw new Error(msg || "Assertion failed");
 }
 
 export function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+export function safeTrim(v) {
   return String(v == null ? "" : v).trim();
 }
 
@@ -19,27 +23,16 @@ export function safeArr(v) {
 
 export function normalizeText(s) {
   return String(s ?? "")
-    .normalize("NFKC") // ✅ 全形英數 -> 半形
-    .replace(/[\u200B-\u200F\uFEFF]/g, "") // 零寬字元
-    .replace(/[\u0000-\u001F]/g, ""); // 控制字元
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200F\uFEFF]/g, "")
+    .replace(/[\u0000-\u001F]/g, "");
 }
 
 export function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return [];
-  return scopes.map((s) => String(s).trim()).filter(Boolean);
-}
-
-export function uniq(list) {
-  const set = new Set();
-  const out = [];
-  (list || []).forEach((x) => {
-    const v = String(x || "").trim();
-    if (!v) return;
-    if (set.has(v)) return;
-    set.add(v);
-    out.push(v);
-  });
-  return out;
+  return scopes
+    .map((s) => String(s).trim())
+    .filter(Boolean);
 }
 
 export function normalizeManagedRoles(roles) {
@@ -57,9 +50,55 @@ export function normalizeManagedRoles(roles) {
   return out;
 }
 
+export function uniq(list) {
+  const set = new Set();
+  const out = [];
+  (list || []).forEach((x) => {
+    const v = String(x || "").trim();
+    if (!v) return;
+    if (set.has(v)) return;
+    set.add(v);
+    out.push(v);
+  });
+  return out;
+}
+
+export function ensureAllowedRole(role) {
+  const r = String(role || "").trim();
+  if (!ALLOWED_ROLES.includes(r)) throw new Error("Invalid role");
+  return r;
+}
+
+export function normalizeWechatId(v) {
+  return String(v || "").trim();
+}
+
 export function managedRolesFromScopes(scopes) {
   const set = new Set(normalizeScopes(scopes));
   return ALLOWED_ROLES.filter((r) => set.has(r));
+}
+
+export function isSubsetRoles(childRoles, parentScopes) {
+  const parent = new Set(managedRolesFromScopes(parentScopes));
+  for (const r of childRoles || []) {
+    if (!parent.has(String(r))) return false;
+  }
+  return true;
+}
+
+export function getPendingInvitesForOpenid(source, openid) {
+  const oid = String(openid || "").trim();
+  if (!oid) return [];
+
+  const rows = Array.isArray(source)
+    ? source
+    : Array.isArray(source && source.admin_invites)
+      ? source.admin_invites
+      : [];
+
+  return rows.filter(
+    (inv) => inv && inv.status === "pending" && String(inv.to_openid || "").trim() === oid
+  );
 }
 
 export function deriveNamePlate(role, form) {
@@ -69,8 +108,21 @@ export function deriveNamePlate(role, form) {
   return { name, plate };
 }
 
-export function normalizeWechatId(v) {
-  return String(v || "").trim();
+export function resolveAllowedRolesForAdmin(me) {
+  if (!me) throw new Error("Permission denied");
+
+  const role = String(me.role || "").trim();
+
+  if (role === ROLE.SUPER || role === ROLE.SENIOR) {
+    return ALLOWED_ROLES.slice();
+  }
+
+  const managed = normalizeManagedRoles(me.managed_roles);
+  if (managed.length > 0) return managed;
+
+  const fromScopes = managedRolesFromScopes(me.scopes);
+  if (fromScopes.length === 0) throw new Error("Permission denied");
+  return fromScopes;
 }
 
 export function genInviteCode() {
@@ -95,7 +147,6 @@ export function hasOverlap(a, b) {
   return false;
 }
 
-// roles = managed_roles 優先；若空才從 scopes 推回來（相容舊資料）
 export function readManagedRoles(adminUser) {
   const mr = normalizeManagedRoles(adminUser && adminUser.managed_roles);
   if (mr.length > 0) return mr;

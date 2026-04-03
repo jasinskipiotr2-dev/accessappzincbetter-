@@ -1,22 +1,15 @@
 // miniprogram/cloud/fake/bootstrap.js
-import { dbGet, dbSet } from "./db";
+import { dbGet, dbSet, ensureDbShape } from "./db";
 import { DEV_OPENID_KEY } from "./constants";
 import { runSeed } from "./seed";
 
+// FAKE: keep the same export shape as REAL.
+// There is no real cloud runtime here, so expose null as compatibility stub.
+export const cloud = null;
+
+// FAKE: initialize local db shape, seed demo data, and ensure a current dev openid.
 export function ensureBootstrap() {
-  const db = dbGet();
-  db.admin_users = db.admin_users || [];
-  db.admin_invites = db.admin_invites || [];
-  db.user_profiles = db.user_profiles || [];
-  db.event_records = db.event_records || [];
-  db.templates = db.templates || [];
-  db.dev_user_openids = db.dev_user_openids || [];
-  db.basic_forms = db.basic_forms || [];
-  db.safety_agreements = db.safety_agreements || [];
-  db.events = db.events || [];
-  db.exit_forms = db.exit_forms || [];
-  db.entry_guides = db.entry_guides || [];
-  db.__seed = db.__seed || {};
+  const db = ensureDbShape(dbGet());
 
   runSeed(db);
   dbSet(db);
@@ -24,4 +17,11 @@ export function ensureBootstrap() {
   if (!wx.getStorageSync(DEV_OPENID_KEY)) {
     wx.setStorageSync(DEV_OPENID_KEY, "fake-super-admin");
   }
+
+  return db;
+}
+
+// FAKE: current openid comes from local dev storage.
+export function getOpenid() {
+  return wx.getStorageSync(DEV_OPENID_KEY) || "";
 }

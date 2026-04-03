@@ -1,22 +1,29 @@
 // cloudfunctions/app/handlers/events_user.js
-const { db, now } = require("../bootstrap");
-const { requireRole } = require("../validators");
-const { assert, deriveNamePlate } = require("../utils");
-const { safeGetOneById } = require("../db");
+import { db as defaultDb, safeGetOneById } from "../db";
+import { now, ensureAllowedRole, deriveNamePlate } from "../utils";
 
-async function eventCreate({ openid, data }) {
-  const role = String(data.role || "").trim();
-  const basicFormId = String(data.basicFormId || "").trim();
-  const safetyAgreementId = String(data.safetyAgreementId || "").trim();
-  requireRole(role);
-  assert(basicFormId && safetyAgreementId, "Missing basicFormId or safetyAgreementId");
+function getStore(db) {
+  return db || defaultDb;
+}
 
-  const bf = await safeGetOneById("basic_forms", basicFormId);
-  if (!bf || bf.openid !== openid || bf.role !== role) throw new Error("Basic form not found");
+export async function eventCreate(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  const sa = await safeGetOneById("safety_agreements", safetyAgreementId);
+  const role = ensureAllowedRole((data && data.role) || "");
+  const basicFormId = String((data && data.basicFormId) || "").trim();
+  const safetyAgreementId = String((data && data.safetyAgreementId) || "").trim();
+
+  if (!basicFormId || !safetyAgreementId) {
+    throw new Error("Missing basicFormId or safetyAgreementId");
+  }
+
+  const bf = await safeGetOneById(db, "basic_forms", basicFormId);
+  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) throw new Error("Basic form not found");
+
+  const sa = await safeGetOneById(db, "safety_agreements", safetyAgreementId);
   if (!sa) throw new Error("Safety agreement id does not exist");
-  if (sa.openid !== openid) throw new Error("Safety agreement openid mismatch");
+  if (sa.openid !== requesterOpenid) throw new Error("Safety agreement openid mismatch");
   if (sa.role !== role) throw new Error(`Safety agreement role mismatch: expected ${role}, got ${sa.role}`);
 
   const np = deriveNamePlate(role, bf.form || {});
@@ -28,7 +35,7 @@ async function eventCreate({ openid, data }) {
   const ev = {
     created_at: now(),
     updated_at: now(),
-    openid,
+    openid: requesterOpenid,
     role,
     status: "entry_pending",
     basicFormId,
@@ -38,14 +45,14 @@ async function eventCreate({ openid, data }) {
     summary
   };
 
-  const r = await db.collection("events").add({ data: ev });
+  const r = await store.collection("events").add({ data: ev });
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: r._id,
       ts: ev.created_at,
       created_at: ev.created_at,
-      actor: openid,
+      actor: requesterOpenid,
       action: "create",
       msg: "Created / submitted"
     }
@@ -54,23 +61,23 @@ async function eventCreate({ openid, data }) {
   return { ok: true, id: r._id };
 }
 
-async function eventsList({ openid, data }) {
-  const role = String((data && data.role) || "").trim();
-  requireRole(role);
+export async function eventsList(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  // pagination params (offset-based)
+  const role = ensureAllowedRole((data && data.role) || "");
+
   const limitRaw = Number((data && data.limit) || 10);
   const cursorRaw = Number((data && data.cursor) || 0);
 
   const limit = Math.max(1, Math.min(50, Number.isFinite(limitRaw) ? limitRaw : 10));
   const cursor = Math.max(0, Number.isFinite(cursorRaw) ? cursorRaw : 0);
 
-  // fetch one extra to know if hasMore (avoid extra count query)
   const limitPlus = limit + 1;
 
-  const res = await db
+  const res = await store
     .collection("events")
-    .where({ openid, role })
+    .where({ openid: requesterOpenid, role })
     .orderBy("created_at", "desc")
     .skip(cursor)
     .limit(limitPlus)
@@ -79,7 +86,6 @@ async function eventsList({ openid, data }) {
   const rows = (res && res.data) ? res.data : [];
   const hasMore = rows.length > limit;
   const events = hasMore ? rows.slice(0, limit) : rows;
-
   const nextCursor = cursor + events.length;
 
   return {
@@ -90,25 +96,23 @@ async function eventsList({ openid, data }) {
   };
 }
 
-async function eventGet({ openid, data }) {
-  const role = String(data.role || "").trim();
-  const eventId = String(data.eventId || "").trim();
-  requireRole(role);
-  assert(eventId, "Missing eventId");
+export async function eventGet(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
+  const role = ensureAllowedRole((data && data.role) || "");
+  const eventId = String((data && data.eventId) || "").trim();
+  if (!eventId) throw new Error("Missing eventId");
 
-  // ✅ Compatibility patch (same spirit as fake):
-  // If approved timestamps are missing, infer from updated_at / created_at.
-  // This keeps UI meaningful for old events created before you added these fields.
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
+
   const st = String(ev.status || "");
   const hasEntry = !!(ev.entryApprovedAt || ev.entry_approved_at);
   const hasExit = !!(ev.exitApprovedAt || ev.exit_approved_at);
 
   let patch = null;
 
-  // Entry-approved-ish states: entry_approved / exit_pending / exit_approved / exit_rejected
   if (
     (st === "entry_approved" || st === "exit_pending" || st === "exit_approved" || st === "exit_rejected") &&
     !hasEntry
@@ -117,20 +121,18 @@ async function eventGet({ openid, data }) {
     patch.entryApprovedAt = Number(ev.updated_at || ev.created_at || now());
   }
 
-  // Exit approved
   if (st === "exit_approved" && !hasExit) {
     patch = patch || {};
     patch.exitApprovedAt = Number(ev.updated_at || now());
   }
 
-  // Optional: persist back so next time you don't need fallback.
   if (patch) {
     try {
-      await db.collection("events").doc(eventId).update({
+      await store.collection("events").doc(eventId).update({
         data: { ...patch, updated_at: now() }
       });
       Object.assign(ev, patch, { updated_at: now() });
-    } catch (e) {
+    } catch (_) {
       Object.assign(ev, patch);
     }
   }
@@ -138,30 +140,32 @@ async function eventGet({ openid, data }) {
   return { ok: true, event: ev };
 }
 
-async function eventCancel({ openid, data }) {
-  const role = String(data.role || "").trim();
-  const eventId = String(data.eventId || "").trim();
-  requireRole(role);
-  assert(eventId, "Missing eventId");
+export async function eventCancel(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
+  const role = ensureAllowedRole((data && data.role) || "");
+  const eventId = String((data && data.eventId) || "").trim();
+  if (!eventId) throw new Error("Missing eventId");
+
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
 
   const st = String(ev.status || "");
   if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
     throw new Error("This event cannot be cancelled");
   }
 
-  await db.collection("events").doc(eventId).update({
+  await store.collection("events").doc(eventId).update({
     data: { status: "cancelled", updated_at: now() }
   });
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts: now(),
       created_at: now(),
-      actor: openid,
+      actor: requesterOpenid,
       action: "cancel",
       msg: `CANCEL: ${st} -> cancelled`
     }
@@ -170,29 +174,31 @@ async function eventCancel({ openid, data }) {
   return { ok: true };
 }
 
-async function eventResubmit({ openid, data }) {
-  const role = String(data.role || "").trim();
-  const eventId = String(data.eventId || "").trim();
-  const basicFormId = String(data.basicFormId || "").trim();
-  const safetyAgreementId = String(data.safetyAgreementId || "").trim();
+export async function eventResubmit(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
 
-  requireRole(role);
-  assert(eventId, "Missing eventId");
-  assert(basicFormId && safetyAgreementId, "Missing basicFormId or safetyAgreementId");
+  const role = ensureAllowedRole((data && data.role) || "");
+  const eventId = String((data && data.eventId) || "").trim();
+  const basicFormId = String((data && data.basicFormId) || "").trim();
+  const safetyAgreementId = String((data && data.safetyAgreementId) || "").trim();
 
-  const ev = await safeGetOneById("events", eventId);
-  if (!ev || ev.openid !== openid || ev.role !== role) throw new Error("Event not found");
+  if (!eventId) throw new Error("Missing eventId");
+  if (!basicFormId || !safetyAgreementId) throw new Error("Missing basicFormId or safetyAgreementId");
+
+  const ev = await safeGetOneById(db, "events", eventId);
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
 
   const st = String(ev.status || "");
   if (st !== "entry_rejected") {
     throw new Error("Resubmit is only allowed when entry is rejected");
   }
 
-  const bf = await safeGetOneById("basic_forms", basicFormId);
-  if (!bf || bf.openid !== openid || bf.role !== role) throw new Error("Basic form not found");
+  const bf = await safeGetOneById(db, "basic_forms", basicFormId);
+  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) throw new Error("Basic form not found");
 
-  const sa = await safeGetOneById("safety_agreements", safetyAgreementId);
-  if (!sa || sa.openid !== openid || sa.role !== role) throw new Error("Safety agreement not found");
+  const sa = await safeGetOneById(db, "safety_agreements", safetyAgreementId);
+  if (!sa || sa.openid !== requesterOpenid || sa.role !== role) throw new Error("Safety agreement not found");
 
   const np = deriveNamePlate(role, bf.form || {});
   const summary =
@@ -200,7 +206,7 @@ async function eventResubmit({ openid, data }) {
       ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
       : ev.summary || "";
 
-  await db.collection("events").doc(eventId).update({
+  await store.collection("events").doc(eventId).update({
     data: {
       basicFormId,
       safetyAgreementId,
@@ -212,12 +218,12 @@ async function eventResubmit({ openid, data }) {
     }
   });
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts: now(),
       created_at: now(),
-      actor: openid,
+      actor: requesterOpenid,
       action: "resubmit",
       msg: "RESUBMIT: entry_rejected -> entry_pending"
     }
@@ -225,11 +231,3 @@ async function eventResubmit({ openid, data }) {
 
   return { ok: true };
 }
-
-module.exports = {
-  eventCreate,
-  eventsList,
-  eventGet,
-  eventCancel,
-  eventResubmit
-};

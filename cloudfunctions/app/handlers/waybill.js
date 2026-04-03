@@ -1,13 +1,18 @@
 // cloudfunctions/app/handlers/waybill.js
-const { cloud, db, now } = require("../bootstrap");
-const { findMe, safeGetOneById } = require("../db");
-const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { safeStr, normalizeText } = require("./_filekit");
+import { cloud } from "../bootstrap";
+import { db as defaultDb, findMe, safeGetOneById } from "../db";
+import { now } from "../utils";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+import { safeStr, normalizeText } from "./_filekit";
 
-const { PDFDocument, rgb } = require("pdf-lib");
-const fontkit = require("@pdf-lib/fontkit");
-const fs = require("fs");
-const path = require("path");
+import { PDFDocument, rgb } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import fs from "fs";
+import path from "path";
+
+function getStore(db) {
+  return db || defaultDb;
+}
 
 const FUNC_ROOT = process.cwd();
 const CJK_FONT_REL = "fonts/MicrosoftYaHei-Regular.ttf"; // 你實際放的路徑
@@ -31,7 +36,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
-async function getFreshTempFileURL(fileID) {
+async function getFreshTempFileURL(_ctx, fileID) {
   const id = safeStr(fileID);
   if (!id) return "";
 
@@ -59,12 +64,12 @@ function buildGeneratedWaybillCloudPath(eventId) {
   return `generated/waybills/${eid}_${ts}.pdf`;
 }
 
-async function isAdminAllowed(openid, eventRole) {
+async function isAdminAllowed(db, openid, eventRole) {
   const oid = safeStr(openid);
   if (!oid) return false;
 
   try {
-    const me = await findMe(oid);
+    const me = await findMe(db, oid);
     if (!me) return false;
 
     const allowedRoles = getAllowedRolesForAdmin(requireAdmin(me));
@@ -78,7 +83,7 @@ async function isAdminAllowed(openid, eventRole) {
 }
 
 // -------------------------
-// Waybill (REAL): schema-driven + raw PDF (NO AcroForm/template)
+// Waybill (REAL): schema-driven + pdf-lib
 // -------------------------
 
 function getLogisticsExitSchema() {
@@ -115,8 +120,9 @@ function groupKey(key) {
   if (k === "trackingNumber") return "tracking";
   if (k.startsWith("sender")) return "sender";
   if (k.startsWith("receiver")) return "receiver";
-  if (k === "shippingMethod" || k === "eta" || k === "shippingFee" || k === "hsCode" || k === "specialMarks")
+  if (k === "shippingMethod" || k === "eta" || k === "shippingFee" || k === "hsCode" || k === "specialMarks") {
     return "shipping";
+  }
   if (k.startsWith("cargo")) return "cargo";
   return "other";
 }
@@ -167,7 +173,6 @@ function wrapTextByFont(text, maxWidth, font, fontSize) {
       continue;
     }
 
-    // 以「字」為單位比較穩（中英混排也 OK）
     let cur = "";
     for (const ch of Array.from(p)) {
       const next = cur + ch;
@@ -183,7 +188,7 @@ function wrapTextByFont(text, maxWidth, font, fontSize) {
   return lines;
 }
 
-async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
+async function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
   const M = 40;
@@ -359,12 +364,15 @@ async function buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm }) {
   return Buffer.from(bytes);
 }
 
-async function waybillGenerate({ openid, data }) {
+export async function waybillGenerate(ctx) {
+  const { db, requesterOpenid, data } = ctx || {};
+  const store = getStore(db);
   const payload = data || {};
+
   const eventId = safeStr(payload.eventId || payload.id);
   assert(eventId, "Missing eventId");
 
-  const ev = await safeGetOneById("events", eventId);
+  const ev = await safeGetOneById(db, "events", eventId);
   if (!ev) throw new Error("Event not found");
 
   const roleFromPayload = safeStr(payload.role);
@@ -376,17 +384,15 @@ async function waybillGenerate({ openid, data }) {
     throw new Error("Waybill is only available for logistics");
   }
 
-  const isOwner = String(ev.openid || "") === String(openid || "");
-  const adminOk = await isAdminAllowed(openid, ev.role);
+  const isOwner = String(ev.openid || "") === String(requesterOpenid || "");
+  const adminOk = await isAdminAllowed(db, requesterOpenid, ev.role);
   if (!isOwner && !adminOk) throw new Error("Permission denied");
 
-  // only generate when exit approved
   const st = String(ev.status || "");
   if (st !== "exit_approved") {
     return { ok: true, ready: false, reason: "NOT_APPROVED_YET" };
   }
 
-  // ✅ FAST PATH: already generated -> reuse
   {
     const wb = ev.waybill || {};
     const existingFileID = String(wb.fileID || "").trim();
@@ -395,10 +401,10 @@ async function waybillGenerate({ openid, data }) {
       const cloudPath = String(wb.cloudPath || "").trim();
       const generated_at = Number(wb.generated_at || wb.generatedAt || 0) || 0;
 
-      const tempFileURL = await getFreshTempFileURL(existingFileID);
+      const tempFileURL = await getFreshTempFileURL(ctx, existingFileID);
 
       try {
-        await db.collection("events").doc(eventId).update({
+        await store.collection("events").doc(eventId).update({
           data: {
             updated_at: now(),
             waybill: {
@@ -425,31 +431,31 @@ async function waybillGenerate({ openid, data }) {
     }
   }
 
-  const exitForm = ev.exitFormId ? await safeGetOneById("exit_forms", ev.exitFormId) : null;
+  const exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
   if (!exitForm) throw new Error("Exit form not found");
 
-  const buf = await buildWaybillPdfBufferPdfLib({ eventId, ev, exitForm });
+  const buf = await buildWaybillPdfBuffer({ eventId, ev, exitForm });
 
   const cloudPath = buildGeneratedWaybillCloudPath(eventId);
 
   const up = await cloud.uploadFile({ cloudPath, fileContent: buf });
   const fileID = up.fileID;
 
-  const tempFileURL = await getFreshTempFileURL(fileID);
+  const tempFileURL = await getFreshTempFileURL(ctx, fileID);
 
-  await db.collection("events").doc(eventId).update({
+  await store.collection("events").doc(eventId).update({
     data: {
       updated_at: now(),
       waybill: { fileID, cloudPath, tempFileURL: tempFileURL || "", generated_at: now() }
     }
   });
 
-  await db.collection("event_records").add({
+  await store.collection("event_records").add({
     data: {
       event_id: eventId,
       ts: now(),
       created_at: now(),
-      actor: openid,
+      actor: requesterOpenid,
       action: "waybill_generate",
       msg: "WAYBILL_GENERATE: raw PDF (no template / no AcroForm)"
     }
@@ -457,5 +463,3 @@ async function waybillGenerate({ openid, data }) {
 
   return { ok: true, ready: true, fileID, tempFileURL: tempFileURL || "", cloudPath };
 }
-
-module.exports = { waybillGenerate };

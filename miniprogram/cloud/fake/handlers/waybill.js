@@ -7,37 +7,115 @@
 // - Align REAL output fields as much as possible.
 
 import { getExitSchema } from "../exit_form_schema";
-import { now, assert, safeStr, normalizeText } from "../utils";
+import { findMe } from "../db";
+import { now, safeStr, normalizeText } from "../utils";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
 import {
   ensureDir,
   fileExists,
   buildUserDataPath
 } from "./_filekit";
 
-async function getEventById(db, eventId) {
-  const ev = (db.events || []).find((x) => String(x._id) === String(eventId));
-  return ev || null;
+function getStore(db) {
+  return db;
 }
 
-async function updateEvent(db, eventId, patch) {
-  const idx = (db.events || []).findIndex((x) => String(x._id) === String(eventId));
-  if (idx < 0) return false;
-  db.events[idx] = { ...db.events[idx], ...patch };
-  return true;
+// -------------------------
+// Waybill helpers
+// -------------------------
+function assert(cond, msg) {
+  if (!cond) throw new Error(msg);
 }
 
-function isAdminAllowed(db, requesterOpenid, eventRole) {
+async function getFreshTempFileURL(_ctx, _fileID) {
+  return "";
+}
+
+function buildGeneratedWaybillCloudPath(eventId) {
+  const id = safeStr(eventId);
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `fake/waybills/${yyyy}-${mm}-${dd}/waybill_${id}.pdf`;
+}
+
+async function isAdminAllowed(db, requesterOpenid, eventRole) {
   const oid = String(requesterOpenid || "");
   if (!oid) return false;
 
-  const admins = db.admin_users || [];
-  const me = admins.find((a) => String(a.openid || "") === oid);
-  if (!me) return false;
+  try {
+    const me = await findMe(db, oid);
+    if (!me) return false;
 
-  const scopes = Array.isArray(me.scopes) ? me.scopes : [];
-  if (scopes.includes("event_view_all")) return true;
-  if (eventRole && scopes.includes(String(eventRole))) return true;
-  return false;
+    const allowedRoles = getAllowedRolesForAdmin(requireAdmin(me));
+    if (Array.isArray(allowedRoles) && allowedRoles.includes(String(eventRole || ""))) {
+      return true;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+// -------------------------
+// Waybill (schema-driven + raw PDF)
+// -------------------------
+
+function getLogisticsExitSchema() {
+  const schema = getExitSchema("logistics");
+  if (!schema) throw new Error("Exit schema not found for logistics");
+  return schema;
+}
+
+function groupKey(key) {
+  const k = String(key || "");
+  if (k === "trackingNumber") return "tracking";
+  if (k.startsWith("sender")) return "sender";
+  if (k.startsWith("receiver")) return "receiver";
+  if (
+    k === "shippingMethod" ||
+    k === "eta" ||
+    k === "shippingFee" ||
+    k === "hsCode" ||
+    k === "specialMarks"
+  ) return "shipping";
+  if (k.startsWith("cargo")) return "cargo";
+  return "other";
+}
+
+function prettyLabelFromKey(key) {
+  const k = String(key || "");
+  const s = k.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function buildSectionsFromSchema(schema, exitForm) {
+  const form = (exitForm && exitForm.form) || {};
+  const fields = Array.isArray(schema.fields) ? schema.fields : [];
+
+  const groups = { tracking: [], shipping: [], sender: [], receiver: [], cargo: [], other: [] };
+
+  fields.forEach((f) => {
+    if (!f || !f.key) return;
+    const key = String(f.key);
+    const g = groupKey(key);
+    const raw = form[key];
+
+    if (Array.isArray(raw)) return;
+
+    groups[g].push({
+      key,
+      label: prettyLabelFromKey(key),
+      value: raw == null ? "" : String(raw)
+    });
+  });
+
+  const attDefs = Array.isArray(schema.attachments) ? schema.attachments : [];
+  const attKey = attDefs[0] && attDefs[0].key ? String(attDefs[0].key) : "attachments";
+  const attachments = Array.isArray(form[attKey]) ? form[attKey] : [];
+
+  return { groups, attachments };
 }
 
 function pdfEscape(s) {
@@ -111,63 +189,7 @@ function wrapText(text, maxWidth, fontSize) {
   return lines;
 }
 
-function getLogisticsExitSchema() {
-  const schema = getExitSchema("logistics");
-  if (!schema) throw new Error("Exit schema not found for logistics");
-  return schema;
-}
-
-function groupKey(key) {
-  const k = String(key || "");
-  if (k === "trackingNumber") return "tracking";
-  if (k.startsWith("sender")) return "sender";
-  if (k.startsWith("receiver")) return "receiver";
-  if (
-    k === "shippingMethod" ||
-    k === "eta" ||
-    k === "shippingFee" ||
-    k === "hsCode" ||
-    k === "specialMarks"
-  ) return "shipping";
-  if (k.startsWith("cargo")) return "cargo";
-  return "other";
-}
-
-function prettyLabelFromKey(key) {
-  const k = String(key || "");
-  const s = k.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function buildSectionsFromSchema(schema, exitForm) {
-  const form = (exitForm && exitForm.form) || {};
-  const fields = Array.isArray(schema.fields) ? schema.fields : [];
-
-  const groups = { tracking: [], shipping: [], sender: [], receiver: [], cargo: [], other: [] };
-
-  fields.forEach((f) => {
-    if (!f || !f.key) return;
-    const key = String(f.key);
-    const g = groupKey(key);
-    const raw = form[key];
-
-    if (Array.isArray(raw)) return;
-
-    groups[g].push({
-      key,
-      label: prettyLabelFromKey(key),
-      value: raw == null ? "" : String(raw)
-    });
-  });
-
-  const attDefs = Array.isArray(schema.attachments) ? schema.attachments : [];
-  const attKey = attDefs[0] && attDefs[0].key ? String(attDefs[0].key) : "attachments";
-  const attachments = Array.isArray(form[attKey]) ? form[attKey] : [];
-
-  return { groups, attachments };
-}
-
-function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
+function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
   const M = 40;
@@ -378,29 +400,18 @@ function buildMinimalWaybillPdfBytes({ eventId, ev, exitForm }) {
   pdf += `trailer\n<< /Size ${maxId + 1} /Root ${maxId} 0 R >>\n`;
   pdf += `startxref\n${xrefPos}\n%%EOF\n`;
 
-  const buf = new ArrayBuffer(pdf.length);
-  const u8 = new Uint8Array(buf);
-  for (let i = 0; i < pdf.length; i++) u8[i] = pdf.charCodeAt(i) & 0xff;
-  return u8;
-}
-
-function buildGeneratedWaybillCloudPath(eventId) {
-  const id = safeStr(eventId);
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `fake/waybills/${yyyy}-${mm}-${dd}/waybill_${id}.pdf`;
+  return new Uint8Array(Array.from(pdf).map((ch) => ch.charCodeAt(0) & 0xff));
 }
 
 export async function waybillGenerate(ctx) {
-  const { db, requesterOpenid, data } = ctx || {};
+  const { db, requesterOpenid, data, setDb } = ctx || {};
+  const store = getStore(db);
   const payload = data || {};
 
   const eventId = safeStr(payload.eventId || payload.id);
   assert(eventId, "Missing eventId");
 
-  const ev = await getEventById(db, eventId);
+  const ev = (store.events || []).find((x) => String(x._id) === String(eventId)) || null;
   if (!ev) throw new Error("Event not found");
 
   const roleFromPayload = safeStr(payload.role);
@@ -413,7 +424,7 @@ export async function waybillGenerate(ctx) {
   }
 
   const isOwner = String(ev.openid || "") === String(requesterOpenid || "");
-  const adminOk = isAdminAllowed(db, requesterOpenid, ev.role);
+  const adminOk = await isAdminAllowed(store, requesterOpenid, ev.role);
   if (!isOwner && !adminOk) throw new Error("Permission denied");
 
   if (String(ev.status || "") !== "exit_approved") {
@@ -434,10 +445,12 @@ export async function waybillGenerate(ctx) {
     };
   }
 
-  const exitForm = ev.exitFormId ? (db.exit_forms || []).find((x) => String(x._id) === String(ev.exitFormId)) : null;
+  const exitForm = ev.exitFormId
+    ? (store.exit_forms || []).find((x) => String(x._id) === String(ev.exitFormId))
+    : null;
   if (!exitForm) throw new Error("Exit form not found");
 
-  const bytesU8 = buildMinimalWaybillPdfBytes({ eventId, ev, exitForm });
+  const bytesU8 = buildWaybillPdfBuffer({ eventId, ev, exitForm });
 
   const dir = buildUserDataPath("waybills");
   ensureDir(dir);
@@ -468,8 +481,16 @@ export async function waybillGenerate(ctx) {
     generated_at: stamp
   };
 
-  await updateEvent(db, eventId, { waybill, updated_at: now() });
-  ctx.setDb(db);
+  const idx = (store.events || []).findIndex((x) => String(x._id) === String(eventId));
+  if (idx >= 0) {
+    store.events[idx] = {
+      ...store.events[idx],
+      waybill,
+      updated_at: now()
+    };
+  }
+
+  setDb(store);
 
   return { ok: true, ready: true, ...waybill };
 }

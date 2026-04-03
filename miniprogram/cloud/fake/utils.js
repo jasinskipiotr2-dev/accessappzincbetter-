@@ -1,11 +1,19 @@
 // miniprogram/cloud/fake/utils.js
-import { DEV_OPENID_KEY, ROLE, ALLOWED_ROLES } from "./constants";
+import { ROLE, ALLOWED_ROLES } from "./constants";
 
 export function now() {
   return Date.now();
 }
 
+export function assert(cond, msg) {
+  if (!cond) throw new Error(msg || "Assertion failed");
+}
+
 export function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+export function safeTrim(v) {
   return String(v == null ? "" : v).trim();
 }
 
@@ -55,18 +63,10 @@ export function uniq(list) {
   return out;
 }
 
-export function assert(cond, msg) {
-  if (!cond) throw new Error(msg || "Assertion failed");
-}
-
 export function ensureAllowedRole(role) {
   const r = String(role || "").trim();
   if (!ALLOWED_ROLES.includes(r)) throw new Error("Invalid role");
   return r;
-}
-
-export function getCurrentOpenid() {
-  return wx.getStorageSync(DEV_OPENID_KEY) || ("fake-user-" + now());
 }
 
 export function normalizeWechatId(v) {
@@ -86,10 +86,17 @@ export function isSubsetRoles(childRoles, parentScopes) {
   return true;
 }
 
-export function getPendingInvitesForOpenid(db, openid) {
+export function getPendingInvitesForOpenid(source, openid) {
   const oid = String(openid || "").trim();
   if (!oid) return [];
-  return (db.admin_invites || []).filter(
+
+  const rows = Array.isArray(source)
+    ? source
+    : Array.isArray(source && source.admin_invites)
+      ? source.admin_invites
+      : [];
+
+  return rows.filter(
     (inv) => inv && inv.status === "pending" && String(inv.to_openid || "").trim() === oid
   );
 }
@@ -140,7 +147,6 @@ export function hasOverlap(a, b) {
   return false;
 }
 
-// roles = managed_roles 優先；若空才從 scopes 推回來（相容舊資料）
 export function readManagedRoles(adminUser) {
   const mr = normalizeManagedRoles(adminUser && adminUser.managed_roles);
   if (mr.length > 0) return mr;

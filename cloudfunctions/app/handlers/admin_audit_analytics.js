@@ -7,10 +7,12 @@ import {
   listEvents,
   listEventRecords
 } from "../db";
-import { now, safeStr } from "../utils";
+import { now, safeStr, safeArr } from "../utils";
 import { requireAdmin } from "../validators";
 
-function lower(x) { return safeStr(x).toLowerCase(); }
+function lower(x) {
+  return safeStr(x).toLowerCase();
+}
 
 function hasAuditAccess(role) {
   const r = safeStr(role);
@@ -28,10 +30,9 @@ function rangeToWindow(rangeKey) {
   return { sinceTs: untilTs - 7 * day, untilTs };
 }
 
-async function getAdminMap() {
+async function getAdminMap(db) {
   const map = {};
-  const rows = await listAdminUsers();
-  (rows || []).forEach((x) => {
+  safeArr(await listAdminUsers(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -39,10 +40,9 @@ async function getAdminMap() {
   return map;
 }
 
-async function getProfileMap() {
+async function getProfileMap(db) {
   const map = {};
-  const rows = await listProfiles();
-  (rows || []).forEach((x) => {
+  safeArr(await listProfiles(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
     if (!oid) return;
     map[oid] = x;
@@ -50,10 +50,9 @@ async function getProfileMap() {
   return map;
 }
 
-async function getEventsMap() {
+async function getEventsMap(db) {
   const map = {};
-  const rows = await listEvents();
-  (rows || []).forEach((x) => {
+  safeArr(await listEvents(db)).forEach((x) => {
     const id = safeStr(x && x._id);
     if (!id) return;
     map[id] = x;
@@ -167,10 +166,10 @@ function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
   };
 }
 
-async function buildFilteredRecords(data) {
-  const adminMap = await getAdminMap();
-  const profileMap = await getProfileMap();
-  const eventsMap = await getEventsMap();
+async function buildFilteredRecords(db, data) {
+  const adminMap = await getAdminMap(db);
+  const profileMap = await getProfileMap(db);
+  const eventsMap = await getEventsMap(db);
 
   const rangeKey = safeStr(data && data.range) || "7d";
   const adminRoleKey = safeStr(data && data.adminRole) || "all";
@@ -182,9 +181,7 @@ async function buildFilteredRecords(data) {
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
-  const rawRecords = await listEventRecords();
-
-  return (rawRecords || [])
+  const records = safeArr(await listEventRecords(db))
     .filter((r) => r && isAuditReviewRecord(r))
     .map((r) => buildAuditRecord(r, adminMap, profileMap, eventsMap))
     .filter((r) => !!r.openid)
@@ -195,16 +192,20 @@ async function buildFilteredRecords(data) {
     .filter((r) => (decisionKey === "all" ? true : r.decision === decisionKey))
     .filter((r) => matchRecordKeyword(r, keyword))
     .sort((a, b) => Number(b.ts) - Number(a.ts));
+
+  return records;
 }
 
-export async function adminAuditAnalyticsOverview({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminAuditAnalyticsOverview(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  const records = await buildFilteredRecords(data);
+  const records = await buildFilteredRecords(db, data);
 
   let entryApproved = 0;
   let entryRejected = 0;
@@ -297,8 +298,10 @@ export async function adminAuditAnalyticsOverview({ openid, data }) {
   };
 }
 
-export async function adminAuditAnalyticsGetDetail({ openid, data }) {
-  const me = requireAdmin(await findMe(openid));
+export async function adminAuditAnalyticsGetDetail(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
   const targetOpenid = safeStr(data && data.openid);
@@ -307,12 +310,12 @@ export async function adminAuditAnalyticsGetDetail({ openid, data }) {
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  const adminMap = await getAdminMap();
-  const profileMap = await getProfileMap();
+  const adminMap = await getAdminMap(db);
+  const profileMap = await getProfileMap(db);
 
   const admin = adminMap[targetOpenid] || null;
   const profileRaw = profileMap[targetOpenid] || null;
-  const allRecords = (await buildFilteredRecords(data)).filter((r) => r.openid === targetOpenid);
+  const allRecords = (await buildFilteredRecords(db, data)).filter((r) => r.openid === targetOpenid);
 
   let entryApproved = 0;
   let entryRejected = 0;

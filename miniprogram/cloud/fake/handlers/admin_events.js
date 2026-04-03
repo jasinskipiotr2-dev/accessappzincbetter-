@@ -1,39 +1,39 @@
 // miniprogram/cloud/fake/handlers/admin_events.js
 import { TAB_STATUS, DB_CAP } from "../constants";
-import { genId } from "../db";
-import { now, safeStr } from "../utils";
+import {
+  genId,
+  safeGetOneById,
+  safeCountEventsBy,
+  findMe
+} from "../db";
+import { now, safeStr, safeTrim } from "../utils";
 import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
 
-function safeTrim(v) {
-  return safeStr(v);
+function getStore(db) {
+  return db;
 }
 
 function normLower(v) {
   return safeTrim(v).toLowerCase();
 }
 
-// ✅ basic_form plate 相容：新 schema 用 plate；舊 schema 用 plateProvince + plateNumber
 function pickPlateFromBasicForm(form) {
   const f = form || {};
 
-  // new: single field
   const p = safeTrim(f.plate);
   if (p) return p;
 
-  // legacy: split fields
   const p1 = safeTrim(f.plateProvince);
   const p2 = safeTrim(f.plateNumber);
   const joined = safeTrim(`${p1}${p2}`);
   if (joined) return joined;
 
-  // legacy fallback keys (if any)
   const p3 = safeTrim(f.plateNumberFull);
   if (p3) return p3;
 
   return "";
 }
 
-// ✅ 用 q 過濾：包含 basic_form 的 name/phone/plate + eventId + event.personName/plateNumber
 function matchByQ({ ev, basicForm, q }) {
   const qq = normLower(q);
   if (!qq) return true;
@@ -57,9 +57,11 @@ function matchByQ({ ev, basicForm, q }) {
 /* =========================
  * ✅ visitor list helpers
  * ========================= */
-function getLatestBasicFormByOpenid(db) {
+async function getLatestBasicFormByOpenid(db) {
+  const store = getStore(db);
   const map = {};
-  (db.basic_forms || []).forEach((bf) => {
+
+  (store.basic_forms || []).forEach((bf) => {
     if (!bf) return;
     const oid = safeTrim(bf.openid);
     if (!oid) return;
@@ -70,17 +72,20 @@ function getLatestBasicFormByOpenid(db) {
 
     if (!prev || ts >= prevTs) map[oid] = bf;
   });
+
   return map;
 }
 
-function getVisitorListMap(db) {
+async function getVisitorListMap(db) {
+  const store = getStore(db);
   const map = {};
-  (db.visitor_lists || []).forEach((r) => {
-    if (!r) return;
-    const pk = safeTrim(r.personKey);
+
+  (store.visitor_lists || []).forEach((r) => {
+    const pk = safeTrim(r && r.personKey);
     if (!pk) return;
     map[pk] = r;
   });
+
   return map;
 }
 
@@ -105,9 +110,8 @@ function attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap) {
 }
 
 /* =========================
- * ✅ safety agreement helpers
+ * ✅ safety helpers
  * ========================= */
-
 function filePresent(f) {
   const ff = f || {};
   return !!safeTrim(
@@ -159,6 +163,321 @@ function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
   return safeTrim(doc && doc.adminTitle);
 }
 
+async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
+  const store = getStore(db);
+  const list = Array.isArray(snapshot) ? snapshot : [];
+  if (!list.length) return [];
+
+  const verMap = new Map();
+  (store.safety_doc_versions || store.safetyDocVersions || []).forEach((v) => {
+    if (v && v._id) verMap.set(String(v._id), v);
+  });
+
+  const docMap = new Map();
+  (store.safety_docs || store.safetyDocs || []).forEach((d) => {
+    if (d && d._id) docMap.set(String(d._id), d);
+  });
+
+  const wantLang = safeTrim(requestedLang);
+
+  return list.map((item) => {
+    const docId = safeTrim(item && item.docId);
+    const versionId = safeTrim(item && item.versionId);
+
+    const doc = docMap.get(docId) || null;
+    const ver = verMap.get(versionId) || null;
+
+    const picked = pickSafetyFile(ver, wantLang);
+    const file = picked.file || {};
+    const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
+    const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
+
+    return {
+      docId,
+      versionId,
+      lang: langUsed,
+      langUsed,
+      title: title || "",
+      fileId: safeTrim(file.fileId || file.fileID),
+      fileName: safeTrim(file.fileName),
+      fileHash: safeTrim(file.fileHash),
+      localKey: safeTrim(file.localKey || file.cloudPath || ""),
+      cloudPath: safeTrim(file.cloudPath || file.localKey || ""),
+      localPath: resolveFakeSeedLocalPath(file)
+    };
+  }).filter((x) => x.docId && x.versionId);
+}
+
+export async function adminEventsList(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+
+  const payload = data || {};
+  const tab = String(payload.tab || payload.statusGroup || "pending");
+  const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
+  const cursor = Math.max(0, Number(payload.cursor || 0));
+
+  const startTime = payload.startTime ? Number(payload.startTime) : null;
+  const endTime = payload.endTime ? Number(payload.endTime) : null;
+  const q = safeTrim(payload.q || "");
+
+  const allowedRoles = getAllowedRolesForAdmin(me);
+  const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
+
+  let list = (store.events || [])
+    .filter((ev) => ev && allowedRoles.includes(ev.role))
+    .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
+
+  if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
+  if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
+
+  list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+
+  if (q) {
+    const bfById = new Map();
+    (store.basic_forms || []).forEach((bf) => {
+      if (bf && bf._id) bfById.set(String(bf._id), bf);
+    });
+
+    list = list.filter((ev) => {
+      const bf = bfById.get(String(ev.basicFormId || "")) || null;
+      return matchByQ({ ev, basicForm: bf, q });
+    });
+  }
+
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
+  list = list.map((ev) => attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap));
+
+  const slice = list.slice(cursor, cursor + limit);
+  const events = slice.map((ev) => ev);
+
+  const nextCursor = cursor + events.length;
+  return {
+    ok: true,
+    events,
+    nextCursor,
+    hasMore: nextCursor < list.length
+  };
+}
+
+export async function adminEventGetDetail(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+  const id = String((data && data.id) || "").trim();
+  const requestedLang = safeTrim(data && data.lang) || "eng";
+  if (!id) throw new Error("Missing id");
+
+  const allowedRoles = getAllowedRolesForAdmin(me);
+
+  const ev = await safeGetOneById(db, "events", id);
+  if (!ev) return { ok: true, event: null };
+
+  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+  const basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
+
+  let safetyAgreement = ev.safetyAgreementId
+    ? await safeGetOneById(db, "safety_agreements", ev.safetyAgreementId)
+    : null;
+
+  if (safetyAgreement) {
+    safetyAgreement = {
+      ...safetyAgreement,
+      resolvedDocs: await resolveSafetyDocsSnapshot(
+        db,
+        safetyAgreement.docsSnapshot || [],
+        requestedLang
+      )
+    };
+  }
+
+  const exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
+
+  const adminMeta = {
+    reviewedBy: ev.reviewed_by || "",
+    reviewNote: ev.review_note || "",
+    violationCount: Number(ev.violation_count || 0),
+    hasRecord: !!ev.has_record
+  };
+
+  const totalByUser = await safeCountEventsBy(db, { openid: ev.openid });
+  const totalByPlate = ev.plateNumber ? await safeCountEventsBy(db, { plateNumber: ev.plateNumber }) : 0;
+
+  let rejectedCount = 0;
+  try {
+    const arr = (db.events || []).filter((x) => x && x.openid === ev.openid);
+    rejectedCount = arr.filter((x) => String(x.status || "").includes("rejected")).length;
+  } catch (_) {
+    rejectedCount = 0;
+  }
+
+  let auditTrail = [];
+  try {
+    const raw = (db.event_records || []).filter((r) => r && r.event_id === id);
+    if (raw.length > 0) {
+      auditTrail = raw
+        .map((r) => ({
+          ts: r.ts || r.created_at || now(),
+          msg: r.msg || r.action || "Updated"
+        }))
+        .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    }
+  } catch (_) {
+    auditTrail = [];
+  }
+
+  if (auditTrail.length === 0) {
+    auditTrail = [
+      {
+        ts: ev.created_at || now(),
+        msg: "Created / submitted"
+      }
+    ];
+  }
+
+  const history = {
+    totalByUser,
+    totalByPlate,
+    rejectedCount,
+    auditTrail
+  };
+
+  const exitNote = String(ev.exitNote || "");
+
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
+  const event = attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap);
+
+  return {
+    ok: true,
+    event,
+    basicForm,
+    safetyAgreement,
+    exitForm,
+    exitNote,
+    adminMeta,
+    history
+  };
+}
+
+export async function adminEventReview(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+
+  const id = String((data && data.id) || "").trim();
+  const act = String((data && data.action) || "").trim();
+  const noteInput = String((data && data.note) || "").trim();
+
+  if (!id) throw new Error("Missing id");
+  if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
+
+  const allowedRoles = getAllowedRolesForAdmin(me);
+
+  const ev = await safeGetOneById(db, "events", id);
+  if (!ev) throw new Error("Event not found");
+  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+  const st = String(ev.status || "entry_pending");
+  if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
+    throw new Error("This event cannot be reviewed");
+  }
+
+  const isExit = st === "exit_pending";
+  const role = String(ev.role || "");
+  const isSupplierOrVisitor = role === "supplier" || role === "visitor";
+
+  if (isExit && act === "approve" && isSupplierOrVisitor) {
+    if (!noteInput) throw new Error("Exit note is required before approving this exit request");
+  }
+
+  const nextStatus =
+    act === "approve"
+      ? isExit
+        ? "exit_approved"
+        : "entry_approved"
+      : isExit
+      ? "exit_rejected"
+      : "entry_rejected";
+
+  const tnow = now();
+
+  const updateData = {
+    status: nextStatus,
+    updated_at: tnow,
+    reviewed_by: requesterOpenid
+  };
+
+  let writeNoteRecord = false;
+  if (isExit && noteInput) {
+    updateData.exitNote = noteInput;
+    if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
+  }
+
+  if (act === "approve" && !isExit) {
+    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+      updateData.entryApprovedAt = tnow;
+    }
+  }
+
+  if (act === "approve" && isExit) {
+    if (!ev.exitApprovedAt && !ev.exit_approved_at) {
+      updateData.exitApprovedAt = tnow;
+    }
+    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
+      updateData.entryApprovedAt = Number(ev.updated_at || ev.created_at || tnow);
+    }
+  }
+
+  const idx = (store.events || []).findIndex((x) => x && x._id === id);
+  if (idx < 0) throw new Error("Event not found");
+
+  store.events[idx] = {
+    ...store.events[idx],
+    ...updateData
+  };
+
+  store.event_records = store.event_records || [];
+
+  if (isExit && writeNoteRecord) {
+    store.event_records.unshift({
+      _id: genId("er"),
+      event_id: id,
+      ts: tnow,
+      created_at: tnow,
+      actor: requesterOpenid,
+      action: "admin_exit_note",
+      msg: "ADMIN_EXIT_NOTE: updated"
+    });
+  }
+
+  store.event_records.unshift({
+    _id: genId("er"),
+    event_id: id,
+    ts: tnow,
+    created_at: tnow,
+    actor: requesterOpenid,
+    action: act,
+    msg: `${act.toUpperCase()}: ${st} -> ${nextStatus}`
+  });
+
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+
+  setDb(store);
+  return { ok: true, status: nextStatus };
+}
+
+/* =========================
+ * FAKE-only seed PDF helpers
+ * - local demo pdf generation
+ * - local path repair for fake seed docs
+ * - not mirrored on REAL
+ * ========================= */
 function hasWxFs() {
   try {
     return typeof wx !== "undefined" && !!wx.getFileSystemManager;
@@ -167,14 +486,14 @@ function hasWxFs() {
   }
 }
 
-function escapePdfText(s) {
+function escapeFakeSeedPdfText(s) {
   return String(s || "")
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
     .replace(/\)/g, "\\)");
 }
 
-function buildMinimalPdfBytes(lines) {
+function buildFakeSeedPdfBytes(lines) {
   const textLines = (Array.isArray(lines) ? lines : [String(lines || "")]).filter(Boolean);
   const y0 = 760;
 
@@ -184,7 +503,7 @@ function buildMinimalPdfBytes(lines) {
   let y = y0;
   textLines.forEach((ln) => {
     ops.push(`1 0 0 1 72 ${y} Tm`);
-    ops.push(`(${escapePdfText(ln)}) Tj`);
+    ops.push(`(${escapeFakeSeedPdfText(ln)}) Tj`);
     y -= 22;
   });
   ops.push("ET");
@@ -229,7 +548,7 @@ function buildMinimalPdfBytes(lines) {
   return u8;
 }
 
-function ensureSeedPdfFilesWrittenForAdminEvents() {
+function ensureFakeSeedPdfFilesForAdminEvents() {
   const fallback = {
     ok: false,
     paths: { intro: "", safety: "", nda: "" },
@@ -251,7 +570,7 @@ function ensureSeedPdfFilesWrittenForAdminEvents() {
       fs.accessSync(filePath);
       return filePath;
     } catch (_) {
-      const bytes = buildMinimalPdfBytes(lines);
+      const bytes = buildFakeSeedPdfBytes(lines);
       fs.writeFileSync(filePath, bytes.buffer, "binary");
       return filePath;
     }
@@ -268,21 +587,19 @@ function ensureSeedPdfFilesWrittenForAdminEvents() {
   };
 }
 
-function repairFakeLocalPath(file) {
+function resolveFakeSeedLocalPath(file) {
   const f = file || {};
   const localPathRaw = safeTrim(f.localPath || f.localFilePath);
   const localKey = safeTrim(f.localKey || f.cloudPath);
 
-  // ✅ 有正常 localPath 先直接用
   if (localPathRaw) return localPathRaw;
 
-  // ✅ 若是 fake seed key，重新補出目前可用的本地檔案路徑
   if (
     localKey === "seed:intro" ||
     localKey === "seed:safety" ||
     localKey === "seed:nda"
   ) {
-    const seeded = ensureSeedPdfFilesWrittenForAdminEvents();
+    const seeded = ensureFakeSeedPdfFilesForAdminEvents();
     if (seeded && seeded.ok) {
       if (localKey === "seed:intro") return safeTrim(seeded.paths.intro);
       if (localKey === "seed:safety") return safeTrim(seeded.paths.safety);
@@ -291,301 +608,4 @@ function repairFakeLocalPath(file) {
   }
 
   return "";
-}
-
-function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
-  const list = Array.isArray(snapshot) ? snapshot : [];
-  if (!list.length) return [];
-
-  const verMap = new Map();
-  (db.safety_doc_versions || db.safetyDocVersions || []).forEach((v) => {
-    if (v && v._id) verMap.set(String(v._id), v);
-  });
-
-  const docMap = new Map();
-  (db.safety_docs || db.safetyDocs || []).forEach((d) => {
-    if (d && d._id) docMap.set(String(d._id), d);
-  });
-
-  const wantLang = safeTrim(requestedLang);
-
-  return list.map((item) => {
-    const docId = safeTrim(item && item.docId);
-    const versionId = safeTrim(item && item.versionId);
-
-    const doc = docMap.get(docId) || null;
-    const ver = verMap.get(versionId) || null;
-
-    const picked = pickSafetyFile(ver, wantLang);
-    const file = picked.file || {};
-    const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
-    const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
-
-    const fileId = safeTrim(file.fileId || file.fileID);
-    const localKey = safeTrim(file.localKey || file.cloudPath || "");
-    const localPath = repairFakeLocalPath(file);
-
-    return {
-      docId,
-      versionId,
-      lang: langUsed,
-      langUsed,
-      title: title || "",
-      fileId,
-      fileName: safeTrim(file.fileName),
-      fileHash: safeTrim(file.fileHash),
-      localKey,
-      cloudPath: localKey,
-      localPath
-    };
-  }).filter((x) => x.docId && x.versionId);
-}
-
-export async function adminEventsList(ctx) {
-  const { db, data, requesterOpenid } = ctx;
-
-  const me = requireAdmin(db, requesterOpenid);
-
-  const payload = data || {};
-  const tab = String(payload.tab || payload.statusGroup || "pending");
-  const limit = Math.min(30, Math.max(1, Number(payload.limit || 10)));
-  const cursor = Math.max(0, Number(payload.cursor || 0));
-
-  const startTime = payload.startTime ? Number(payload.startTime) : null;
-  const endTime = payload.endTime ? Number(payload.endTime) : null;
-  const q = safeTrim(payload.q || "");
-
-  const allowedRoles = getAllowedRolesForAdmin(me);
-  const statusSet = TAB_STATUS[tab] || TAB_STATUS.pending;
-
-  let list = (db.events || [])
-    .filter((ev) => ev && allowedRoles.includes(ev.role))
-    .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
-
-  if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
-  if (endTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) <= endTime);
-
-  list.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
-
-  if (q) {
-    const bfById = new Map();
-    (db.basic_forms || []).forEach((bf) => {
-      if (bf && bf._id) bfById.set(String(bf._id), bf);
-    });
-
-    list = list.filter((ev) => {
-      const bf = bfById.get(String(ev.basicFormId || "")) || null;
-      return matchByQ({ ev, basicForm: bf, q });
-    });
-  }
-
-  const basicByOpenid = getLatestBasicFormByOpenid(db);
-  const listMap = getVisitorListMap(db);
-  list = list.map((ev) => attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap));
-
-  const slice = list.slice(cursor, cursor + limit);
-  const events = slice.map((ev) => ev);
-
-  const nextCursor = cursor + events.length;
-  return {
-    ok: true,
-    events,
-    nextCursor,
-    hasMore: nextCursor < list.length
-  };
-}
-
-export async function adminEventGetDetail(ctx) {
-  const { db, data, requesterOpenid } = ctx;
-  const me = requireAdmin(db, requesterOpenid);
-  const id = String((data && data.id) || "").trim();
-  const requestedLang = safeTrim(data && data.lang) || "eng";
-  if (!id) throw new Error("Missing id");
-
-  const allowedRoles = getAllowedRolesForAdmin(me);
-
-  const ev = (db.events || []).find((x) => x && x._id === id);
-  if (!ev) return { ok: true, event: null };
-
-  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
-
-  const basicForm = (db.basic_forms || []).find((x) => x && x._id === ev.basicFormId) || null;
-
-  let safetyAgreement =
-    (db.safety_agreements || []).find((x) => x && x._id === ev.safetyAgreementId) || null;
-
-  if (safetyAgreement) {
-    safetyAgreement = {
-      ...safetyAgreement,
-      resolvedDocs: resolveSafetyDocsSnapshot(
-        db,
-        safetyAgreement.docsSnapshot || [],
-        requestedLang
-      )
-    };
-  }
-
-  const exitForm = ev.exitFormId
-    ? (db.exit_forms || []).find((x) => x && x._id === ev.exitFormId) || null
-    : null;
-
-  const adminMeta = {
-    reviewedBy: ev.reviewed_by || "",
-    reviewNote: ev.review_note || "",
-    violationCount: Number(ev.violation_count || 0),
-    hasRecord: !!ev.has_record
-  };
-
-  const sameUser = (db.events || []).filter((x) => x && x.openid === ev.openid);
-
-  const totalByPlate = String(ev.plateNumber || "").trim()
-    ? (db.events || []).filter(
-        (x) =>
-          x &&
-          String(x.plateNumber || "") === String(ev.plateNumber || "") &&
-          String(ev.plateNumber || "").trim() !== ""
-      ).length
-    : 0;
-
-  const rejectedCount = sameUser.filter((x) => String(x.status || "").includes("rejected")).length;
-
-  const rawTrail = (db.event_records || []).filter((r) => r && r.event_id === id);
-  let auditTrail = [];
-
-  if (rawTrail.length > 0) {
-    auditTrail = rawTrail
-      .map((r) => ({
-        ts: r.ts || r.created_at || now(),
-        msg: r.msg || r.action || "Updated"
-      }))
-      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
-  } else {
-    auditTrail = [
-      {
-        ts: ev.created_at || now(),
-        msg: "Created / submitted"
-      }
-    ];
-  }
-
-  const history = {
-    totalByUser: sameUser.length,
-    totalByPlate,
-    rejectedCount,
-    auditTrail
-  };
-
-  const exitNote = String(ev.exitNote || "");
-
-  const basicByOpenid = getLatestBasicFormByOpenid(db);
-  const listMap = getVisitorListMap(db);
-  const event = attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap);
-
-  return {
-    ok: true,
-    event,
-    basicForm,
-    safetyAgreement,
-    exitForm,
-    exitNote,
-    adminMeta,
-    history
-  };
-}
-
-export async function adminEventReview(ctx) {
-  const { db, data, requesterOpenid, setDb } = ctx;
-
-  const me = requireAdmin(db, requesterOpenid);
-
-  const id = String((data && data.id) || "").trim();
-  const act = String((data && data.action) || "").trim();
-  const noteInput = String((data && data.note) || "").trim();
-
-  if (!id) throw new Error("Missing id");
-  if (!(act === "approve" || act === "reject")) throw new Error("Invalid action");
-
-  const allowedRoles = getAllowedRolesForAdmin(me);
-
-  const ev = (db.events || []).find((x) => x && x._id === id);
-  if (!ev) throw new Error("Event not found");
-  if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
-
-  const st = String(ev.status || "entry_pending");
-  if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
-    throw new Error("This event cannot be reviewed");
-  }
-
-  const isExit = st === "exit_pending";
-  const role = String(ev.role || "");
-  const isSupplierOrVisitor = role === "supplier" || role === "visitor";
-
-  if (isExit && act === "approve" && isSupplierOrVisitor) {
-    if (!noteInput) throw new Error("Exit note is required before approving this exit request");
-  }
-
-  const nextStatus =
-    act === "approve"
-      ? isExit
-        ? "exit_approved"
-        : "entry_approved"
-      : isExit
-      ? "exit_rejected"
-      : "entry_rejected";
-
-  const tnow = now();
-
-  let writeNoteRecord = false;
-  if (isExit && noteInput) {
-    if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
-    ev.exitNote = noteInput;
-  }
-
-  if (act === "approve" && !isExit) {
-    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
-      ev.entryApprovedAt = tnow;
-    }
-  }
-
-  if (act === "approve" && isExit) {
-    if (!ev.exitApprovedAt && !ev.exit_approved_at) {
-      ev.exitApprovedAt = tnow;
-    }
-    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
-      ev.entryApprovedAt = Number(ev.updated_at || ev.created_at || tnow);
-    }
-  }
-
-  ev.status = nextStatus;
-  ev.updated_at = tnow;
-  ev.reviewed_by = requesterOpenid;
-
-  db.event_records = db.event_records || [];
-
-  if (isExit && writeNoteRecord) {
-    db.event_records.unshift({
-      _id: genId("er"),
-      event_id: id,
-      ts: tnow,
-      created_at: tnow,
-      actor: requesterOpenid,
-      action: "admin_exit_note",
-      msg: "ADMIN_EXIT_NOTE: updated"
-    });
-  }
-
-  db.event_records.unshift({
-    _id: genId("er"),
-    event_id: id,
-    ts: tnow,
-    created_at: tnow,
-    actor: requesterOpenid,
-    action: act,
-    msg: `${act.toUpperCase()}: ${st} -> ${nextStatus}`
-  });
-
-  db.event_records = db.event_records.slice(0, DB_CAP.event_records);
-
-  setDb(db);
-  return { ok: true, status: nextStatus };
 }

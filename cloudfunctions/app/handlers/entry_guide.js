@@ -1,11 +1,15 @@
 // cloudfunctions/app/handlers/entry_guide.js
-import { cloud, db } from "../bootstrap";
-import { findMe } from "../db";
+import { cloud } from "../bootstrap";
 import { ROLE } from "../constants";
-import { now } from "../utils";
-import { requireAdmin, requireRole } from "../validators";
+import { db as defaultDb, findMe } from "../db";
+import { now, ensureAllowedRole } from "../utils";
+import { requireAdmin } from "../validators";
 import { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } from "./_content_lang";
 import { isCloudFileId, basenameFromPathLike, fnv1a32 } from "./_filekit";
+
+function getStore(db) {
+  return db || defaultDb;
+}
 
 const COL_ENTRY_GUIDES = "entry_guides";
 
@@ -14,39 +18,27 @@ function isSeniorPlus(role) {
   return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
-async function assertSeniorPlus(openid) {
-  const me = requireAdmin(await findMe(openid));
+async function assertSeniorPlus(db, openid) {
+  const me = requireAdmin(await findMe(db, openid));
   if (!isSeniorPlus(me && me.role)) throw new Error("Permission denied");
   return me;
 }
 
-function ensureAllowedRole(role) {
-  const r = safeStr(role);
-  requireRole(r);
-  return r;
-}
-
-function genId(prefix) {
-  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-}
-
 function normalizeGuideBlocksForStorage(blocks) {
   return safeArr(blocks).map((b) => ({
-    _id: safeStr(b && b._id) || genId("egb"),
+    _id: safeStr(b && b._id) || `egb_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
     titleByLang: normalizeLangTextMap(b && b.titleByLang),
     items: safeArr(b && b.items).map((it) => {
       const type = safeStr(it && it.type).toLowerCase();
 
       if (type === "text") {
         return {
-          _id: safeStr(it && it._id) || genId("egi"),
+          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
           type: "text",
           textByLang: normalizeLangTextMap(it && it.textByLang)
         };
       }
 
-      // REAL storage:
-      // require cloud fileId, and persist normalized file metadata without temp URL
       if (type === "image") {
         const rawUrl = safeStr(it && it.url);
         const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
@@ -56,7 +48,7 @@ function normalizeGuideBlocksForStorage(blocks) {
         const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
 
         return {
-          _id: safeStr(it && it._id) || genId("egi"),
+          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
           type: "image",
           fileId,
           fileName,
@@ -78,7 +70,7 @@ function normalizeGuideBlocksForStorage(blocks) {
         const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
 
         return {
-          _id: safeStr(it && it._id) || genId("egi"),
+          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
           type: "file",
           fileId,
           fileName,
@@ -92,10 +84,12 @@ function normalizeGuideBlocksForStorage(blocks) {
   }));
 }
 
-async function getGuideByRole(role) {
+async function getGuideByRole(db, role) {
+  const store = getStore(db);
   const rid = ensureAllowedRole(role);
+
   try {
-    const res = await db.collection(COL_ENTRY_GUIDES).doc(rid).get();
+    const res = await store.collection(COL_ENTRY_GUIDES).doc(rid).get();
     if (!res || !res.data) return null;
     return {
       _id: rid,
@@ -106,9 +100,10 @@ async function getGuideByRole(role) {
   }
 }
 
-async function createGuideIfMissing(role, createdBy) {
+async function createGuideIfMissing(db, role, createdBy) {
+  const store = getStore(db);
   const rid = ensureAllowedRole(role);
-  let guide = await getGuideByRole(rid);
+  let guide = await getGuideByRole(store, rid);
   if (guide) return guide;
 
   const langs = getContentLangCodes();
@@ -123,7 +118,7 @@ async function createGuideIfMissing(role, createdBy) {
     blocks: []
   };
 
-  await db.collection(COL_ENTRY_GUIDES).doc(rid).set({
+  await store.collection(COL_ENTRY_GUIDES).doc(rid).set({
     data: guideData
   });
 
@@ -151,7 +146,7 @@ async function getTempUrlMap(fileIds) {
   return out;
 }
 
-async function materializeGuideForResponse(guide) {
+async function materializeGuideForResponse(db, guide) {
   const src = guide || {};
   const rawBlocks = safeArr(src.blocks);
 
@@ -218,30 +213,39 @@ async function materializeGuideForResponse(guide) {
   };
 }
 
-export async function entryGuideGet({ data }) {
-  const role = ensureAllowedRole((data && data.role) || "");
-  const guide = await createGuideIfMissing(role, "system");
-  return { ok: true, guide: await materializeGuideForResponse(guide) };
-}
-
-export async function adminEntryGuideGet({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function entryGuideGet(ctx) {
+  const { db, data } = ctx;
+  const store = getStore(db);
 
   const role = ensureAllowedRole((data && data.role) || "");
-  const guide = await createGuideIfMissing(role, openid);
-  return { ok: true, guide: await materializeGuideForResponse(guide) };
+  const guide = await createGuideIfMissing(store, role, "system");
+  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
 }
 
-export async function adminEntryGuideSave({ openid, data }) {
-  await assertSeniorPlus(openid);
+export async function adminEntryGuideGet(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(store, requesterOpenid);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const guide = await createGuideIfMissing(store, role, requesterOpenid);
+  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+}
+
+export async function adminEntryGuideSave(ctx) {
+  const { db, data, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  await assertSeniorPlus(store, requesterOpenid);
 
   const role = ensureAllowedRole((data && data.role) || "");
   const defaultLang = safeStr((data && data.defaultLang) || getContentLangCodes()[0] || "eng");
   const blocks = normalizeGuideBlocksForStorage((data && data.blocks) || []);
 
-  await createGuideIfMissing(role, openid);
+  await createGuideIfMissing(store, role, requesterOpenid);
 
-  await db.collection(COL_ENTRY_GUIDES).doc(role).update({
+  await store.collection(COL_ENTRY_GUIDES).doc(role).update({
     data: {
       defaultLang,
       blocks,
@@ -249,6 +253,6 @@ export async function adminEntryGuideSave({ openid, data }) {
     }
   });
 
-  const saved = await getGuideByRole(role);
-  return { ok: true, guide: await materializeGuideForResponse(saved) };
+  const saved = await getGuideByRole(store, role);
+  return { ok: true, guide: await materializeGuideForResponse(store, saved) };
 }

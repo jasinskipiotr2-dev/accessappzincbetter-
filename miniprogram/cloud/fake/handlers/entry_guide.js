@@ -1,23 +1,26 @@
 // miniprogram/cloud/fake/handlers/entry_guide.js
-import { genId } from "../db";
+import { genId, findMe } from "../db";
 import { ROLE } from "../constants";
-import { now, ensureAllowedRole, safeStr, safeArr } from "../utils";
+import { now, ensureAllowedRole } from "../utils";
 import { requireAdmin } from "../validators";
-import { getContentLangCodes, makeEmptyLangTextMap, normalizeLangTextMap } from "./_content_lang";
+import { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap, makeEmptyLangTextMap } from "./_content_lang";
 import { basenameFromPathLike, fnv1a32 } from "./_filekit";
+
+function getStore(db) {
+  return db;
+}
+
+const COL_ENTRY_GUIDES = "entry_guides";
 
 function isSeniorPlus(role) {
   const r = String(role || "");
   return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
-function assertSeniorPlus(me) {
+async function assertSeniorPlus(db, openid) {
+  const me = requireAdmin(await findMe(db, openid));
   if (!isSeniorPlus(me && me.role)) throw new Error("Permission denied");
-}
-
-function ensureDbShape(db) {
-  db.entry_guides = db.entry_guides || [];
-  return db;
+  return me;
 }
 
 function normalizeGuideBlocksForStorage(blocks) {
@@ -35,18 +38,17 @@ function normalizeGuideBlocksForStorage(blocks) {
         };
       }
 
-      // FAKE storage:
-      // keep url for preview/demo, but align extra metadata fields with REAL as much as possible
       if (type === "image") {
         const url = safeStr(it && it.url);
+        const fileId = safeStr(it && it.fileId);
         const fileName = safeStr(it && it.fileName) || basenameFromPathLike(url) || "image";
-        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url}|${fileName}`);
+        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url || fileId}|${fileName}`);
 
         return {
           _id: safeStr(it && it._id) || genId("egi"),
           type: "image",
           url,
-          fileId: safeStr(it && it.fileId),
+          fileId,
           fileName,
           fileHash
         };
@@ -54,19 +56,20 @@ function normalizeGuideBlocksForStorage(blocks) {
 
       if (type === "file") {
         const url = safeStr(it && it.url);
+        const fileId = safeStr(it && it.fileId);
         const name =
           safeStr(it && it.name) ||
           safeStr(it && it.fileName) ||
           basenameFromPathLike(url) ||
           "file";
         const fileName = safeStr(it && it.fileName) || name;
-        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url}|${fileName}`);
+        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${url || fileId}|${fileName}`);
 
         return {
           _id: safeStr(it && it._id) || genId("egi"),
           type: "file",
           url,
-          fileId: safeStr(it && it.fileId),
+          fileId,
           fileName,
           fileHash,
           name
@@ -78,29 +81,172 @@ function normalizeGuideBlocksForStorage(blocks) {
   }));
 }
 
-function getRoleGuide(db, role) {
-  ensureDbShape(db);
-  const r = ensureAllowedRole(role);
-  return (db.entry_guides || []).find((g) => String(g.role || "") === r) || null;
+async function getGuideByRole(db, role) {
+  const store = getStore(db);
+  ensureFakeEntryGuideDbShape(store);
+
+  const rid = ensureAllowedRole(role);
+  return safeArr(store[COL_ENTRY_GUIDES]).find((g) => safeStr(g && g.role) === rid) || null;
 }
 
-function createDefaultGuide(db, role, createdBy) {
+async function createGuideIfMissing(db, role, createdBy) {
+  const store = getStore(db);
+  ensureFakeEntryGuideDbShape(store);
+
+  const rid = ensureAllowedRole(role);
+  let guide = await getGuideByRole(store, rid);
+  if (guide) return guide;
+
   const langs = getContentLangCodes();
   const t = now();
-  const guide = {
+
+  const guideData = {
     _id: genId("eg"),
-    role,
+    role: rid,
     created_at: t,
     updated_at: t,
     created_by: safeStr(createdBy) || "system",
     defaultLang: String(langs[0] || "eng"),
     blocks: []
   };
-  db.entry_guides.push(guide);
-  return guide;
+
+  store[COL_ENTRY_GUIDES].push(guideData);
+  return guideData;
 }
 
-function makeDemoGuide(role) {
+async function materializeGuideForResponse(db, guide) {
+  const src = guide || {};
+  const rawBlocks = safeArr(src.blocks);
+
+  const blocks = rawBlocks.map((b) => ({
+    _id: safeStr(b && b._id),
+    titleByLang: normalizeLangTextMap(b && b.titleByLang),
+    items: safeArr(b && b.items).map((it) => {
+      const type = safeStr(it && it.type).toLowerCase();
+
+      if (type === "text") {
+        return {
+          _id: safeStr(it && it._id),
+          type: "text",
+          textByLang: normalizeLangTextMap(it && it.textByLang)
+        };
+      }
+
+      if (type === "image") {
+        return {
+          _id: safeStr(it && it._id),
+          type: "image",
+          url: safeStr(it && it.url),
+          fileId: safeStr(it && it.fileId),
+          fileName: safeStr(it && it.fileName),
+          fileHash: safeStr(it && it.fileHash)
+        };
+      }
+
+      return {
+        _id: safeStr(it && it._id),
+        type: "file",
+        url: safeStr(it && it.url),
+        fileId: safeStr(it && it.fileId),
+        fileName: safeStr(it && it.fileName),
+        fileHash: safeStr(it && it.fileHash),
+        name: safeStr(it && it.name)
+      };
+    })
+  }));
+
+  return {
+    _id: safeStr(src._id),
+    role: safeStr(src.role),
+    created_at: Number(src.created_at || 0),
+    updated_at: Number(src.updated_at || 0),
+    created_by: safeStr(src.created_by),
+    defaultLang: safeStr(src.defaultLang || "eng") || "eng",
+    blocks
+  };
+}
+
+export async function entryGuideGet(ctx) {
+  const { db, data, setDb } = ctx;
+  const store = getStore(db);
+  ensureFakeEntryGuideDbShape(store);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  let guide = await getGuideByRole(store, role);
+
+  if (!guide) {
+    guide = await createGuideIfMissing(store, role, "system");
+    applyFakeDemoGuideIfEmpty(guide, role);
+    guide.updated_at = now();
+  }
+
+  setDb(store);
+  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+}
+
+export async function adminEntryGuideGet(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
+  ensureFakeEntryGuideDbShape(store);
+
+  await assertSeniorPlus(store, requesterOpenid);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  let guide = await getGuideByRole(store, role);
+
+  if (!guide) {
+    guide = await createGuideIfMissing(store, role, requesterOpenid);
+    applyFakeDemoGuideIfEmpty(guide, role);
+    guide.updated_at = now();
+  }
+
+  setDb(store);
+  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+}
+
+export async function adminEntryGuideSave(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
+  ensureFakeEntryGuideDbShape(store);
+
+  await assertSeniorPlus(store, requesterOpenid);
+
+  const role = ensureAllowedRole((data && data.role) || "");
+  const defaultLang = safeStr((data && data.defaultLang) || getContentLangCodes()[0] || "eng");
+  const blocks = normalizeGuideBlocksForStorage((data && data.blocks) || []);
+
+  const guide = await createGuideIfMissing(store, role, requesterOpenid);
+
+  guide.defaultLang = defaultLang;
+  guide.blocks = blocks;
+  guide.updated_at = now();
+
+  setDb(store);
+  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+}
+
+/* =========================
+ * FAKE-only helpers
+ * - local array storage shape
+ * - demo guide bootstrap content
+ * - keep for fake/dev parity needs
+ * ========================= */
+
+function ensureFakeEntryGuideDbShape(db) {
+  db[COL_ENTRY_GUIDES] = db[COL_ENTRY_GUIDES] || [];
+  return db;
+}
+
+function applyFakeDemoGuideIfEmpty(guide, role) {
+  if (!guide) return;
+  if (safeArr(guide.blocks).length > 0) return;
+
+  const demo = makeFakeDemoGuide(role);
+  guide.defaultLang = safeStr(demo && demo.defaultLang) || guide.defaultLang || "eng";
+  guide.blocks = normalizeGuideBlocksForStorage((demo && demo.blocks) || []);
+}
+
+function makeFakeDemoGuide(role) {
   const title = (eng, chs, cht) => {
     const out = makeEmptyLangTextMap();
     if (Object.prototype.hasOwnProperty.call(out, "eng")) out.eng = eng || "";
@@ -201,117 +347,4 @@ function makeDemoGuide(role) {
       }
     ]
   };
-}
-
-async function materializeGuideForResponse(guide) {
-  const src = guide || {};
-  const rawBlocks = safeArr(src.blocks);
-
-  const blocks = rawBlocks.map((b) => ({
-    _id: safeStr(b && b._id),
-    titleByLang: normalizeLangTextMap(b && b.titleByLang),
-    items: safeArr(b && b.items).map((it) => {
-      const type = safeStr(it && it.type).toLowerCase();
-
-      if (type === "text") {
-        return {
-          _id: safeStr(it && it._id),
-          type: "text",
-          textByLang: normalizeLangTextMap(it && it.textByLang)
-        };
-      }
-
-      if (type === "image") {
-        return {
-          _id: safeStr(it && it._id),
-          type: "image",
-          url: safeStr(it && it.url),
-          fileId: safeStr(it && it.fileId),
-          fileName: safeStr(it && it.fileName),
-          fileHash: safeStr(it && it.fileHash)
-        };
-      }
-
-      return {
-        _id: safeStr(it && it._id),
-        type: "file",
-        url: safeStr(it && it.url),
-        fileId: safeStr(it && it.fileId),
-        fileName: safeStr(it && it.fileName),
-        fileHash: safeStr(it && it.fileHash),
-        name: safeStr(it && it.name)
-      };
-    })
-  }));
-
-  return {
-    _id: safeStr(src._id),
-    role: safeStr(src.role),
-    created_at: Number(src.created_at || 0),
-    updated_at: Number(src.updated_at || 0),
-    created_by: safeStr(src.created_by),
-    defaultLang: safeStr(src.defaultLang || "eng") || "eng",
-    blocks
-  };
-}
-
-export async function entryGuideGet(ctx) {
-  const { db, data, setDb } = ctx;
-  ensureDbShape(db);
-
-  const role = ensureAllowedRole((data && data.role) || "");
-  let guide = getRoleGuide(db, role);
-  if (!guide) {
-    guide = createDefaultGuide(db, role, "system");
-    const demo = makeDemoGuide(role);
-    guide.defaultLang = demo.defaultLang;
-    guide.blocks = normalizeGuideBlocksForStorage(demo.blocks);
-    guide.updated_at = now();
-  }
-
-  setDb(db);
-  return { ok: true, guide: await materializeGuideForResponse(guide) };
-}
-
-export async function adminEntryGuideGet(ctx) {
-  const { db, data, requesterOpenid, setDb } = ctx;
-  ensureDbShape(db);
-
-  const me = requireAdmin(db, requesterOpenid);
-  assertSeniorPlus(me);
-
-  const role = ensureAllowedRole((data && data.role) || "");
-  let guide = getRoleGuide(db, role);
-  if (!guide) {
-    guide = createDefaultGuide(db, role, requesterOpenid);
-    const demo = makeDemoGuide(role);
-    guide.defaultLang = demo.defaultLang;
-    guide.blocks = normalizeGuideBlocksForStorage(demo.blocks);
-    guide.updated_at = now();
-  }
-
-  setDb(db);
-  return { ok: true, guide: await materializeGuideForResponse(guide) };
-}
-
-export async function adminEntryGuideSave(ctx) {
-  const { db, data, requesterOpenid, setDb } = ctx;
-  ensureDbShape(db);
-
-  const me = requireAdmin(db, requesterOpenid);
-  assertSeniorPlus(me);
-
-  const role = ensureAllowedRole((data && data.role) || "");
-  const defaultLang = safeStr(data && data.defaultLang);
-  const blocks = normalizeGuideBlocksForStorage((data && data.blocks) || []);
-
-  let guide = getRoleGuide(db, role);
-  if (!guide) guide = createDefaultGuide(db, role, requesterOpenid);
-
-  guide.defaultLang = defaultLang;
-  guide.blocks = blocks;
-  guide.updated_at = now();
-
-  setDb(db);
-  return { ok: true, guide: await materializeGuideForResponse(guide) };
 }

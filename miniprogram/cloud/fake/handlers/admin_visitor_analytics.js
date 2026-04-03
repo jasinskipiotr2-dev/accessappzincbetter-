@@ -1,15 +1,30 @@
 // miniprogram/cloud/fake/handlers/admin_visitor_analytics.js
+import { findMe } from "../db";
 import { now, safeStr, safeArr, deriveNamePlate } from "../utils";
-import { requireAdmin } from "../validators";
+import { requireAdmin, getAllowedRolesForAdmin } from "../validators";
+
+function getStore(db) {
+  return db;
+}
 
 // -------------------------
 // helpers
 // -------------------------
-function lower(s) { return safeStr(s).toLowerCase(); }
+function lower(s) {
+  return safeStr(s).toLowerCase();
+}
 
-function isApproved(st) { return st === "entry_approved" || st === "exit_approved"; }
-function isRejected(st) { return st === "entry_rejected" || st === "exit_rejected"; }
-function isPending(st) { return st === "entry_pending" || st === "exit_pending" || st === "submitted"; }
+function isApproved(st) {
+  return st === "entry_approved" || st === "exit_approved";
+}
+
+function isRejected(st) {
+  return st === "entry_rejected" || st === "exit_rejected";
+}
+
+function isPending(st) {
+  return st === "entry_pending" || st === "exit_pending" || st === "submitted";
+}
 
 function matchKeyword(target, kw) {
   const k = lower(kw);
@@ -35,16 +50,19 @@ function pickPhoneFromForm(form) {
   return safeStr(f.phone || f.mobile || f.tel);
 }
 
-function getBasicFormById(db, id) {
+async function getBasicFormById(db, id) {
+  const store = getStore(db);
   const bid = safeStr(id);
   if (!bid) return null;
-  return safeArr(db.basic_forms).find((x) => x && safeStr(x._id) === bid) || null;
+  return safeArr(store.basic_forms).find((x) => x && safeStr(x._id) === bid) || null;
 }
 
-function getLatestBasicFormByOpenid(db) {
+async function getLatestBasicFormByOpenid(db) {
+  const store = getStore(db);
   const map = {};
-  safeArr(db.basic_forms).forEach((bf) => {
-    const oid = safeStr(bf.openid);
+
+  safeArr(store.basic_forms).forEach((bf) => {
+    const oid = safeStr(bf && bf.openid);
     if (!oid) return;
 
     const ts = Number(bf.updated_at || bf.created_at || 0);
@@ -52,37 +70,46 @@ function getLatestBasicFormByOpenid(db) {
     const prevTs = prev ? Number(prev.updated_at || prev.created_at || 0) : 0;
     if (!prev || ts >= prevTs) map[oid] = bf;
   });
+
   return map;
 }
 
-function getVisitorListMap(db) {
+async function getVisitorListMap(db) {
+  const store = getStore(db);
   const map = {};
-  safeArr(db.visitor_lists).forEach((r) => {
-    const pk = safeStr(r.personKey);
+
+  safeArr(store.visitor_lists).forEach((r) => {
+    const pk = safeStr(r && r.personKey);
     if (!pk) return;
     map[pk] = r;
   });
+
   return map;
 }
 
-function upsertVisitorList(db, { personKey, listType, reason, actor }) {
-  db.visitor_lists = db.visitor_lists || [];
+async function upsertVisitorList(db, { personKey, listType, reason, actor }) {
+  const store = getStore(db);
+  store.visitor_lists = store.visitor_lists || [];
+
   const pk = safeStr(personKey);
   if (!pk) throw new Error("Missing personKey");
 
   const t = safeStr(listType);
 
   if (t === "none") {
-    db.visitor_lists = safeArr(db.visitor_lists).filter((x) => safeStr(x.personKey) !== pk);
+    store.visitor_lists = safeArr(store.visitor_lists).filter((x) => safeStr(x.personKey) !== pk);
     return;
   }
 
   const fixedType = t === "black" ? "black" : "white";
   const at = now();
 
-  const idx = safeArr(db.visitor_lists).findIndex((x) => safeStr(x.personKey) === pk);
+  const idx = safeArr(store.visitor_lists).findIndex((x) => safeStr(x.personKey) === pk);
   const next = {
-    _id: (idx >= 0 && db.visitor_lists[idx]._id) ? db.visitor_lists[idx]._id : `vl_${at}_${Math.random().toString(36).slice(2, 8)}`,
+    _id:
+      idx >= 0 && store.visitor_lists[idx]._id
+        ? store.visitor_lists[idx]._id
+        : `vl_${at}_${Math.random().toString(36).slice(2, 8)}`,
     personKey: pk,
     listType: fixedType,
     reason: safeStr(reason),
@@ -90,15 +117,17 @@ function upsertVisitorList(db, { personKey, listType, reason, actor }) {
     updatedAt: at
   };
 
-  if (idx >= 0) db.visitor_lists[idx] = { ...db.visitor_lists[idx], ...next };
-  else db.visitor_lists.unshift(next);
+  if (idx >= 0) store.visitor_lists[idx] = { ...store.visitor_lists[idx], ...next };
+  else store.visitor_lists.unshift(next);
 
-  db.visitor_lists = db.visitor_lists.slice(0, 500);
+  store.visitor_lists = store.visitor_lists.slice(0, 500);
 }
 
-function pushRecord(db, msg, actor) {
-  db.event_records = db.event_records || [];
-  db.event_records.unshift({
+async function pushRecord(db, msg, actor) {
+  const store = getStore(db);
+  store.event_records = store.event_records || [];
+
+  store.event_records.unshift({
     _id: `er_${now()}_${Math.random().toString(36).slice(2, 8)}`,
     event_id: "N/A",
     ts: now(),
@@ -107,7 +136,8 @@ function pushRecord(db, msg, actor) {
     action: "visitor_analytics",
     msg: safeStr(msg)
   });
-  db.event_records = db.event_records.slice(0, 500);
+
+  store.event_records = store.event_records.slice(0, 500);
 }
 
 // -------------------------
@@ -116,7 +146,8 @@ function pushRecord(db, msg, actor) {
 
 export async function adminVisitorAnalyticsOverview(ctx) {
   const { db, data, requesterOpenid } = ctx;
-  requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+  const allowedRoles = getAllowedRolesForAdmin(me);
 
   const rangeKey = safeStr(data && data.range) || "7d";
   const roleKey = safeStr(data && data.role) || "all";
@@ -126,37 +157,40 @@ export async function adminVisitorAnalyticsOverview(ctx) {
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  let total = 0, approved = 0, rejected = 0, alerts = 0;
+  let total = 0;
+  let approved = 0;
+  let rejected = 0;
+  let alerts = 0;
 
-  const basicByOpenid = getLatestBasicFormByOpenid(db);
-  const listMap = getVisitorListMap(db);
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
 
-  const { sinceTs, untilTs } = (rangeKey === "all")
+  const { sinceTs, untilTs } = rangeKey === "all"
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
   const agg = {};
-  const events = safeArr(db.events);
+  const events = safeArr(getStore(db).events).filter((ev) => allowedRoles.includes(ev.role));
 
-  events.forEach((ev) => {
+  for (const ev of events) {
     const ts = Number(ev.updated_at || ev.created_at || 0);
-    if (!ts) return;
-    if (rangeKey !== "all" && (ts < sinceTs || ts > untilTs)) return;
+    if (!ts) continue;
+    if (rangeKey !== "all" && (ts < sinceTs || ts > untilTs)) continue;
 
     const role = safeStr(ev.role);
-    if (roleKey !== "all" && role !== roleKey) return;
+    if (roleKey !== "all" && role !== roleKey) continue;
 
     const st = safeStr(ev.status);
-    if (statusKey === "approved" && !isApproved(st)) return;
-    if (statusKey === "rejected" && !isRejected(st)) return;
-    if (statusKey === "pending" && !isPending(st)) return;
+    if (statusKey === "approved" && !isApproved(st)) continue;
+    if (statusKey === "rejected" && !isRejected(st)) continue;
+    if (statusKey === "pending" && !isPending(st)) continue;
 
     total += 1;
     if (isApproved(st)) approved += 1;
     if (isRejected(st)) rejected += 1;
 
     const oid = safeStr(ev.openid);
-    const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[oid] || null;
+    const bf = await getBasicFormById(db, ev.basicFormId) || basicByOpenid[oid] || null;
     const form = (bf && bf.form) || {};
 
     const { name, plate } = deriveNamePlate(role, form);
@@ -171,7 +205,7 @@ export async function adminVisitorAnalyticsOverview(ctx) {
         matchKeyword(phoneNumber, keyword) ||
         matchKeyword(plateNumber, keyword) ||
         matchKeyword(personKey, keyword);
-      if (!ok) return;
+      if (!ok) continue;
     }
 
     if (!agg[personKey]) {
@@ -205,8 +239,10 @@ export async function adminVisitorAnalyticsOverview(ctx) {
       it.phoneNumber = phoneNumber || "";
       it.plateNumber = plateNumber;
     }
+  }
 
-    if (it.rejected >= 3) alerts += 1;
+  Object.values(agg).forEach((it) => {
+    if (Number(it.rejected || 0) >= 3) alerts += 1;
   });
 
   const all = Object.values(agg).sort((a, b) => Number(b.lastSeenTs) - Number(a.lastSeenTs));
@@ -226,7 +262,8 @@ export async function adminVisitorAnalyticsOverview(ctx) {
 
 export async function adminVisitorAnalyticsGetProfile(ctx) {
   const { db, data, requesterOpenid } = ctx;
-  requireAdmin(db, requesterOpenid);
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+  const allowedRoles = getAllowedRolesForAdmin(me);
 
   const personKey = safeStr(data && data.personKey);
   if (!personKey) throw new Error("Missing personKey");
@@ -234,10 +271,11 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   const offset = Math.max(0, Number(data && data.offset) || 0);
   const limit = Math.max(1, Math.min(50, Number(data && data.limit) || 10));
 
-  const basicByOpenid = getLatestBasicFormByOpenid(db);
-  const listMap = getVisitorListMap(db);
+  const basicByOpenid = await getLatestBasicFormByOpenid(db);
+  const listMap = await getVisitorListMap(db);
 
-  const related = safeArr(db.events).filter((ev) => {
+  const allEvents = safeArr(getStore(db).events).filter((ev) => allowedRoles.includes(ev.role));
+  const related = allEvents.filter((ev) => {
     const pk = resolvePersonKey(ev);
     return safeStr(pk) === personKey;
   });
@@ -246,25 +284,25 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
   let personName = "Unknown";
   let plateNumber = "No plate";
 
-  related.forEach((ev) => {
+  for (const ev of related) {
     const ts = Number(ev.updated_at || ev.created_at || ev.ts || 0);
     if (ts > lastSeenTs) {
       lastSeenTs = ts;
 
       const role = safeStr(ev.role);
-      const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
+      const bf = await getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
       const { name, plate } = deriveNamePlate(role, (bf && bf.form) || {});
 
       personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || personName;
       plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || plateNumber;
     }
-  });
+  }
 
   const totalByUser = related.length;
   const totalByPlate = related.filter((x) => safeStr(x.plateNumber || x.denorm_plate)).length;
   const rejectedCount = related.filter((x) => isRejected(safeStr(x.status))).length;
 
-  const auditTrail = safeArr(db.event_records)
+  const auditTrail = safeArr(getStore(db).event_records)
     .filter((r) => safeStr(r.msg).includes(personKey))
     .sort((a, b) => Number(b.ts || b.created_at || 0) - Number(a.ts || a.created_at || 0))
     .slice(0, 50)
@@ -286,16 +324,18 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
     .sort((a, b) => Number(b.updated_at || b.created_at || b.ts || 0) - Number(a.updated_at || a.created_at || a.ts || 0));
 
   const total = sorted.length;
-  const page = sorted.slice(offset, offset + limit).map((ev) => {
+  const page = [];
+
+  for (const ev of sorted.slice(offset, offset + limit)) {
     const role = safeStr(ev.role);
-    const bf = getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
+    const bf = await getBasicFormById(db, ev.basicFormId) || basicByOpenid[safeStr(ev.openid)] || null;
     const form = (bf && bf.form) || {};
     const { name, plate } = deriveNamePlate(role, form);
     const plateNumber = safeStr(ev.plateNumber) || safeStr(ev.denorm_plate) || plate || "No plate";
     const phoneNumber = pickPhoneFromForm(form);
     const personName = safeStr(ev.personName) || safeStr(ev.denorm_name) || name || "Unknown";
 
-    return {
+    page.push({
       _id: safeStr(ev._id),
       role,
       personName,
@@ -304,8 +344,8 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
       status: safeStr(ev.status),
       statusText: safeStr(ev.status),
       ts: Number(ev.updated_at || ev.created_at || ev.ts || 0)
-    };
-  });
+    });
+  }
 
   const nextOffset = offset + page.length;
   const hasMore = nextOffset < total;
@@ -322,15 +362,19 @@ export async function adminVisitorAnalyticsGetProfile(ctx) {
 
 export async function adminVisitorAnalyticsSetListStatus(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
-  requireAdmin(db, requesterOpenid);
+  requireAdmin(await findMe(db, requesterOpenid));
 
   const personKey = safeStr(data && data.personKey);
   const listType = safeStr(data && data.listType);
   const reason = safeStr(data && data.reason);
 
-  upsertVisitorList(db, { personKey, listType, reason, actor: requesterOpenid });
-  pushRecord(db, `VISITOR_LIST ${personKey} -> ${listType}${reason ? ` (${reason})` : ""}`, requesterOpenid);
+  await upsertVisitorList(db, { personKey, listType, reason, actor: requesterOpenid });
+  await pushRecord(
+    db,
+    `VISITOR_LIST ${personKey} -> ${listType}${reason ? ` (${reason})` : ""}`,
+    requesterOpenid
+  );
 
-  setDb(db);
+  setDb(getStore(db));
   return { ok: true };
 }
