@@ -1,5 +1,5 @@
-// miniprogram/pages/admin_home/admin_invite_accept.js
-import { callFunction } from "../../cloud/index";
+// miniprogram/pages/admin_invite_accept/admin_invite_accept.js
+const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
@@ -29,9 +29,9 @@ function syncAuthToGlobal(auth) {
 
 function roleKeyToLabel(k, i18n) {
   const key = String(k || "").trim();
-  if (key === "logistics") return i18n.roleLogistics || "logistics";
-  if (key === "supplier") return i18n.roleSupplier || "supplier";
-  if (key === "visitor") return i18n.roleVisitor || "visitor";
+  if (key === "logistics") return i18n.roleLogistics || "Logistics";
+  if (key === "supplier") return i18n.roleSupplier || "Supplier";
+  if (key === "visitor") return i18n.roleVisitor || "Visitor";
   return key;
 }
 
@@ -44,15 +44,12 @@ function formatManagedRolesText(inv, i18n) {
 function isAdminFromAuth(auth) {
   if (!auth) return false;
 
-  // ✅ 先吃後端明確旗標（你的 authLogin 回傳的是 isAdmin）
   if (auth.isAdmin === true) return true;
   if (auth.is_admin === true) return true;
 
-  // ✅ 角色判斷（包含 SENIOR_ADMIN）
   const role = String(auth.role || "").toUpperCase();
   if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
 
-  // 兼容舊欄位
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   if (roles.map((x) => String(x).toUpperCase()).includes("ADMIN")) return true;
 
@@ -63,7 +60,7 @@ Page({
   data: {
     topbarHeightPx: 98,
     i18n: buildI18n("admin_invite_accept"),
-    status: "loading", // loading | ready | invalid
+    status: "loading",
     acting: false,
     invite_code: "",
     invite: null
@@ -96,8 +93,15 @@ Page({
     applyTopbarLayout(this, e);
   },
 
-  // ✅ triggered by top-bar
   onLangChange() {
+    setTimeout(() => {
+      this.refreshI18n();
+    }, 0);
+  },
+
+  onLogout() {},
+
+  refreshI18n() {
     const i18n = buildI18n("admin_invite_accept");
 
     let invite = this.data.invite;
@@ -122,7 +126,10 @@ Page({
 
       this.setData({ status: "ready", invite: inv });
     } catch (e) {
-      wx.showToast({ title: e.message || i18n.toastLoadFailed || "Load failed", icon: "none" });
+      wx.showToast({
+        title: e.message || i18n.toastLoadFailed || "Load failed",
+        icon: "none"
+      });
       this.setData({ status: "invalid", invite: null });
     }
   },
@@ -162,7 +169,10 @@ Page({
         url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
       });
     } catch (err) {
-      wx.showToast({ title: err.message || i18n.toastFailed || "Failed", icon: "none" });
+      wx.showToast({
+        title: err.message || i18n.toastFailed || "Action failed",
+        icon: "none"
+      });
       this.setData({ acting: false });
     }
   },
@@ -179,15 +189,15 @@ Page({
         url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
       });
     } catch (e) {
-      // 如果連 authLogin 都失敗，就回 login
-      wx.showToast({ title: e.message || i18n.toastFailed || "Failed", icon: "none" });
+      wx.showToast({
+        title: e.message || i18n.toastFailed || "Action failed",
+        icon: "none"
+      });
       wx.redirectTo({ url: "/pages/login/login" });
     }
   },
 
   goHome() {
     this.reLoginAndGoHome();
-  },
-
-  onLogout() {}
+  }
 });

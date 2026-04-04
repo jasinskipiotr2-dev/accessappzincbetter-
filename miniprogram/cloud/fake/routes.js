@@ -35,6 +35,8 @@ const ROUTES = {
   adminSearchWechatId: AdminManage.adminSearchWechatId,
 
   adminInviteCreate: AdminInvites.adminInviteCreate,
+  adminInviteList: AdminInvites.adminInviteList,
+  adminInviteRevoke: AdminInvites.adminInviteRevoke,
   inviteGetByCode: AdminInvites.inviteGetByCode,
   inviteRedeemCode: AdminInvites.inviteRedeemCode,
 

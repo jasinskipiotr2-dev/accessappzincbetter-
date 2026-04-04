@@ -48,7 +48,12 @@ async function adminManageList(ctx) {
   for (const u of list) {
     const p = await getProfileByOpenid(db, u.openid);
     const wechatId = p ? p.wechatId || "" : "";
-    admins.push({ ...u, wechatId, managed_roles: readManagedRoles(u) });
+    admins.push({
+      ...u,
+      wechatId,
+      managed_roles: readManagedRoles(u),
+      inviter_openid: String(u.created_by || "").trim()
+    });
   }
 
   admins.sort((a, b) => {
@@ -81,7 +86,6 @@ async function adminManageUpdate(ctx) {
   if (!target) throw new Error("User not found");
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
 
-  // role constraints
   let patchedRole = target.role;
   if (nextRole) {
     if (nextRole === ROLE.SUPER) throw new Error("Invalid role");
@@ -94,7 +98,6 @@ async function adminManageUpdate(ctx) {
   const myManaged = readManagedRoles(me);
   const editableSet = me.role === ROLE.SUPER ? new Set(ALLOWED_ROLES) : new Set(myManaged);
 
-  // normalize requested roles
   const requested = normalizeManagedRoles(requestedManagedRoles);
 
   for (const r of requested) {

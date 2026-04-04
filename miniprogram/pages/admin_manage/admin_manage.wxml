@@ -13,18 +13,114 @@
   <view class="am-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="am-content">
-    <view class="am-actions-card">
-      <button class="am-btn" type="primary" size="mini" bindtap="openInvite">
-        {{i18n.btnInvite}}
-      </button>
-      <button class="am-btn" size="mini" bindtap="onReloadTap">
-        {{i18n.btnRefresh}}
-      </button>
+    <view class="am-invite-panel">
+      <view class="am-panel-head">
+        <view class="am-panel-title-wrap">
+          <view class="am-panel-title">{{i18n.invitePanelTitle}}</view>
+          <view class="am-panel-subtitle">{{i18n.invitePanelSubtitle}}</view>
+        </view>
+        <button class="am-invite-primary" type="primary" size="mini" bindtap="openInvite">
+          {{i18n.btnInvite}}
+        </button>
+      </view>
+
+      <view class="am-panel-divider"></view>
+
+      <view class="am-collapse-trigger" bindtap="toggleInviteHistory">
+        <view class="am-collapse-left">
+          <text class="am-collapse-title">{{i18n.inviteHistoryTitle}}</text>
+          <text class="am-collapse-count" wx:if="{{inviteRecords.length}}">({{inviteRecords.length}})</text>
+        </view>
+        <text class="am-collapse-arrow">{{inviteHistoryOpen ? "▲" : "▼"}}</text>
+      </view>
+
+      <view wx:if="{{inviteHistoryOpen}}" class="am-collapse-body">
+        <view wx:if="{{inviteLoading}}" class="am-empty">
+          <text>{{i18n.loading || 'Loading...'}}</text>
+        </view>
+
+        <view wx:elif="{{inviteRecords.length===0}}" class="am-empty">
+          <text>{{i18n.inviteEmptyText}}</text>
+        </view>
+
+        <view wx:for="{{inviteRecords}}" wx:key="_id" class="am-card am-invite-record-card">
+          <view class="am-row">
+            <text class="am-label">{{i18n.inviteTargetRoleLabel}}</text>
+            <text class="am-value">{{item.target_role}}</text>
+          </view>
+
+          <view class="am-row">
+            <text class="am-label">{{i18n.inviteManagedLabel}}</text>
+            <text class="am-value">{{item.managed_roles_text}}</text>
+          </view>
+
+          <view class="am-row">
+            <text class="am-label">{{i18n.inviteStatusLabel}}</text>
+            <text class="am-value">{{item.status_text}}</text>
+          </view>
+
+          <view class="am-row">
+            <text class="am-label">{{i18n.inviteCreatedLabel}}</text>
+            <text class="am-value">{{item.created_at_text}}</text>
+          </view>
+
+          <view wx:if="{{item.status==='accepted'}}" class="am-row">
+            <text class="am-label">{{i18n.inviteAcceptedByLabel}}</text>
+            <text class="am-value">{{item.redeemed_by || "-"}}</text>
+          </view>
+
+          <view wx:if="{{item.status==='accepted'}}" class="am-row">
+            <text class="am-label">{{i18n.inviteAcceptedAtLabel}}</text>
+            <text class="am-value">{{item.redeemed_at_text}}</text>
+          </view>
+
+          <view wx:if="{{item.status!=='accepted'}}" class="am-row">
+            <text class="am-label">{{i18n.inviteExpiresLabel}}</text>
+            <text class="am-value">{{item.expires_at_text}}</text>
+          </view>
+
+          <view wx:if="{{item.status!=='accepted'}}" class="am-row">
+            <text class="am-label">{{i18n.inviteLinkLabel}}</text>
+            <text class="am-value" user-select="true">{{item.invite_link_text}}</text>
+          </view>
+
+          <view class="am-ops">
+            <button
+              wx:if="{{item.can_share && item.hasExternalLink}}"
+              size="mini"
+              bindtap="copyHistoryInviteLink"
+              data-link="{{item.url_link}}"
+            >
+              {{i18n.btnCopyLink}}
+            </button>
+            <button
+              wx:if="{{item.can_share}}"
+              size="mini"
+              type="primary"
+              open-type="share"
+              data-path="{{item.path}}"
+            >
+              {{i18n.btnShare}}
+            </button>
+            <button
+              wx:if="{{item.can_revoke}}"
+              size="mini"
+              type="warn"
+              bindtap="revokeInvite"
+              data-code="{{item.invite_code}}"
+            >
+              {{i18n.btnRevokeInvite}}
+            </button>
+          </view>
+        </view>
+      </view>
     </view>
 
     <view class="am-hint">
       <text>{{i18n.hintEditable}}</text>
     </view>
+
+    <view class="am-section-title">{{i18n.permissionSectionTitle}}</view>
 
     <view wx:if="{{admins.length===0}}" class="am-empty">
       <text>{{i18n.emptyText}}</text>
@@ -49,6 +145,11 @@
       <view class="am-row">
         <text class="am-label">{{i18n.labelManaged}}</text>
         <text class="am-value">{{item.managed_roles_text}}</text>
+      </view>
+
+      <view class="am-row">
+        <text class="am-label">{{i18n.labelCreatedBy}}</text>
+        <text class="am-value">{{item.inviter_openid || "-"}}</text>
       </view>
 
       <view class="am-ops">
@@ -80,17 +181,27 @@
 
     <view class="am-modal-row">
       <text class="am-modal-label">{{i18n.modalRole}}</text>
-      <picker
-        mode="selector"
-        range="{{roleOptions}}"
-        range-key="label"
-        value="{{editRoleIndex}}"
-        bindchange="onPickRole"
-      >
-        <view class="am-picker">
-          {{(roleOptions[editRoleIndex] && roleOptions[editRoleIndex].label) || "-"}}
+
+      <view class="am-dropdown">
+        <view class="am-picker am-dropdown-trigger" bindtap="toggleEditRoleDropdown">
+          <text class="am-dropdown-value">
+            {{(roleOptions[editRoleIndex] && roleOptions[editRoleIndex].label) || "-"}}
+          </text>
+          <text class="am-dropdown-arrow">{{editRoleDropdownOpen ? "▲" : "▼"}}</text>
         </view>
-      </picker>
+
+        <view wx:if="{{editRoleDropdownOpen}}" class="am-dropdown-menu">
+          <view
+            wx:for="{{roleOptions}}"
+            wx:key="value"
+            class="am-dropdown-item {{editRoleIndex===index ? 'am-dropdown-item--active' : ''}}"
+            bindtap="onEditRoleSelect"
+            data-index="{{index}}"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </view>
     </view>
 
     <view class="am-modal-row">
@@ -119,17 +230,27 @@
 
     <view class="am-modal-row">
       <text class="am-modal-label">{{i18n.inviteRole}}</text>
-      <picker
-        mode="selector"
-        range="{{roleOptions}}"
-        range-key="label"
-        value="{{inviteRoleIndex}}"
-        bindchange="onInvitePickRole"
-      >
-        <view class="am-picker">
-          {{(roleOptions[inviteRoleIndex] && roleOptions[inviteRoleIndex].label) || i18n.invitePickerPlaceholder}}
+
+      <view class="am-dropdown">
+        <view class="am-picker am-dropdown-trigger" bindtap="toggleInviteRoleDropdown">
+          <text class="am-dropdown-value">
+            {{(roleOptions[inviteRoleIndex] && roleOptions[inviteRoleIndex].label) || i18n.invitePickerPlaceholder}}
+          </text>
+          <text class="am-dropdown-arrow">{{inviteRoleDropdownOpen ? "▲" : "▼"}}</text>
         </view>
-      </picker>
+
+        <view wx:if="{{inviteRoleDropdownOpen}}" class="am-dropdown-menu">
+          <view
+            wx:for="{{roleOptions}}"
+            wx:key="value"
+            class="am-dropdown-item {{inviteRoleIndex===index ? 'am-dropdown-item--active' : ''}}"
+            bindtap="onInviteRoleSelect"
+            data-index="{{index}}"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </view>
     </view>
 
     <view class="am-modal-row">
@@ -160,21 +281,31 @@
 
     <view wx:if="{{inviteReady}}" class="am-invite-box">
       <view class="am-result-row">
-        <text class="am-result-label">{{i18n.inviteCodeLabel}}</text>
-        <text class="am-result-value am-mono">{{inviteCode}}</text>
-      </view>
-
-      <view class="am-result-row">
         <text class="am-result-label">{{i18n.inviteLinkLabel}}</text>
-        <text class="am-result-value" user-select="true">{{inviteLink}}</text>
+        <text class="am-result-value" user-select="true">
+          {{inviteUrlLink || i18n.inviteLinkUnavailable}}
+        </text>
       </view>
 
       <view class="am-modal-actions">
-        <button size="mini" bindtap="copyInviteLink">{{i18n.btnCopyLink}}</button>
-        <button size="mini" type="primary" open-type="share">{{i18n.btnShare}}</button>
+        <button
+          wx:if="{{inviteUrlLink}}"
+          size="mini"
+          bindtap="copyInviteLink"
+        >
+          {{i18n.btnCopyLink}}
+        </button>
+        <button
+          size="mini"
+          type="primary"
+          open-type="share"
+          data-path="{{invitePath}}"
+        >
+          {{i18n.btnShare}}
+        </button>
       </view>
 
-      <text class="am-invite-hint">{{i18n.hintShare}}</text>
+      <text class="am-invite-hint">{{i18n.inviteGeneratedHint}}</text>
     </view>
   </view>
 </view>

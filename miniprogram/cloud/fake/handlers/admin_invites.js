@@ -20,6 +20,8 @@ const {
   isSubsetRoles
 } = require("../validators");
 
+const INVITE_EXPIRE_MS = 24 * 60 * 60 * 1000;
+
 function getStore(db) {
   return db;
 }
@@ -48,18 +50,72 @@ async function generateUniqueInviteCode(db) {
   throw new Error("Failed to generate invite code");
 }
 
-async function findPendingInviteByCode(db, inviteCode) {
+function isInviteExpired(inv) {
+  const t = now();
+  return !!(inv && inv.expires_at && t > inv.expires_at);
+}
+
+function isInviteUsableStatus(status) {
+  const s = String(status || "");
+  return s === "pending" || s === "activated";
+}
+
+function isInviteVisibleForHistory(inv) {
+  if (!inv) return false;
+  if (isInviteExpired(inv)) return false;
+
+  const s = String(inv.status || "");
+  return s === "pending" || s === "activated" || s === "accepted";
+}
+
+async function findUsableInviteByCode(db, inviteCode) {
   const store = getStore(db);
   const inv = (store.admin_invites || []).find(
     (x) => x && normalizeCode(x.invite_code) === inviteCode
   );
   if (!inv) return null;
+  if (isInviteExpired(inv)) return null;
+  if (!isInviteUsableStatus(inv.status)) return null;
+  return inv;
+}
+
+async function markInviteActivated(db, inv, setDb) {
+  if (!inv || String(inv.status) !== "pending") return inv;
 
   const t = now();
-  if (inv.expires_at && t > inv.expires_at) return null;
-  if (inv.status !== "pending") return null;
+  inv.status = "activated";
+  inv.activated_at = t;
+  inv.updated_at = t;
 
+  setDb(db);
   return inv;
+}
+
+function toInviteListItem(inv) {
+  const expired = isInviteExpired(inv);
+  const status = expired && isInviteUsableStatus(inv.status) ? "expired" : String(inv.status || "");
+  const s = String(inv.status || "");
+
+  return {
+    _id: inv._id,
+    invite_code: inv.invite_code,
+    target_role: inv.target_role,
+    managed_roles: Array.isArray(inv.managed_roles) ? inv.managed_roles : [],
+    status,
+    created_at: Number(inv.created_at || 0),
+    updated_at: Number(inv.updated_at || 0),
+    expires_at: Number(inv.expires_at || 0),
+    activated_at: Number(inv.activated_at || 0),
+    responded_at: Number(inv.responded_at || 0),
+    redeemed_by: safeTrim(inv.redeemed_by),
+    redeemed_at: Number(inv.redeemed_at || 0),
+    from_openid: safeTrim(inv.from_openid),
+    path: safeTrim(inv.path),
+    url_link: safeTrim(inv.url_link),
+    url_link_error: safeTrim(inv.url_link_error),
+    can_revoke: !expired && (s === "pending" || s === "activated"),
+    can_share: !expired && (s === "pending" || s === "activated")
+  };
 }
 
 async function adminInviteCreate(ctx) {
@@ -87,9 +143,11 @@ async function adminInviteCreate(ctx) {
 
   const invite_code = await generateUniqueInviteCode(db);
   const t = now();
+  const urlResult = await buildInviteUrlResult(invite_code);
 
   store.admin_invites = store.admin_invites || [];
-  store.admin_invites.unshift({
+
+  const record = {
     _id: genId("inv"),
     created_at: t,
     updated_at: t,
@@ -100,37 +158,92 @@ async function adminInviteCreate(ctx) {
     managed_roles,
 
     status: "pending",
+    activated_at: 0,
     responded_at: 0,
 
     redeemed_by: "",
     redeemed_at: 0,
 
-    expires_at: t + 24 * 60 * 60 * 1000
-  });
+    expires_at: t + INVITE_EXPIRE_MS,
 
+    path: urlResult.path,
+    url_link: urlResult.url_link,
+    url_link_error: urlResult.url_link_error
+  };
+
+  store.admin_invites.unshift(record);
   setDb(store);
-
-  const urlResult = await buildInviteUrlResult(invite_code);
 
   return {
     ok: true,
-    invite_code,
-    path: urlResult.path,
-    url_link: urlResult.url_link,
-    url_link_error: urlResult.url_link_error,
+    path: record.path,
+    url_link: record.url_link,
+    url_link_error: record.url_link_error,
+    invite: toInviteListItem(record),
     __source: urlResult.__source
   };
 }
 
+async function adminInviteList(ctx) {
+  const { db, requesterOpenid } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+  requireAdminManage(me);
+
+  store.admin_invites = store.admin_invites || [];
+
+  const invites = (store.admin_invites || [])
+    .filter((x) => x && x.from_openid === me.openid)
+    .filter(isInviteVisibleForHistory)
+    .slice()
+    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
+    .map(toInviteListItem);
+
+  return { ok: true, invites };
+}
+
+async function adminInviteRevoke(ctx) {
+  const { db, data, requesterOpenid, setDb } = ctx;
+  const store = getStore(db);
+
+  const me = requireAdmin(await findMe(db, requesterOpenid));
+  requireAdminManage(me);
+
+  const invite_code = normalizeCode(data && data.invite_code);
+  if (!invite_code) throw new Error("Missing invite_code");
+
+  store.admin_invites = store.admin_invites || [];
+
+  const inv = (store.admin_invites || []).find(
+    (x) => x && x.from_openid === me.openid && normalizeCode(x.invite_code) === invite_code
+  );
+  if (!inv) throw new Error("Invite not found");
+  if (isInviteExpired(inv)) throw new Error("Invite expired");
+
+  const s = String(inv.status || "");
+  if (!(s === "pending" || s === "activated")) {
+    throw new Error("Invite cannot be revoked");
+  }
+
+  inv.status = "revoked";
+  inv.updated_at = now();
+  setDb(store);
+
+  return { ok: true, status: "revoked" };
+}
+
 async function inviteGetByCode(ctx) {
-  const { db, data } = ctx;
+  const { db, data, setDb } = ctx;
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
 
   if (!invite_code) throw new Error("Missing invite_code");
 
-  const inv = await findPendingInviteByCode(db, invite_code);
+  let inv = await findUsableInviteByCode(db, invite_code);
   if (!inv) return { ok: true, found: false };
+
+  inv = await markInviteActivated(db, inv, setDb);
 
   return {
     ok: true,
@@ -161,8 +274,8 @@ async function inviteRedeemCode(ctx) {
     (x) => x && normalizeCode(x.invite_code) === invite_code
   );
   if (!inv) throw new Error("Invite not found");
-  if (inv.status !== "pending") throw new Error("Invite already used");
-  if (inv.expires_at && now() > inv.expires_at) throw new Error("Invite expired");
+  if (!isInviteUsableStatus(inv.status)) throw new Error("Invite unavailable");
+  if (isInviteExpired(inv)) throw new Error("Invite expired");
 
   const t = now();
 
@@ -203,7 +316,7 @@ async function inviteRedeemCode(ctx) {
 /* =========================
  * FAKE-only helpers
  * - fake env cannot generate real clickable url_link
- * - frontend should fallback to path
+ * - frontend should fallback to share path
  * ========================= */
 async function buildFakeInviteUrlResult(inviteCode) {
   const path = buildInvitePagePath(inviteCode);
@@ -218,6 +331,8 @@ async function buildFakeInviteUrlResult(inviteCode) {
 
 module.exports = {
   adminInviteCreate,
+  adminInviteList,
+  adminInviteRevoke,
   inviteGetByCode,
   inviteRedeemCode
 };

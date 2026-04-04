@@ -1,4 +1,4 @@
-<!-- miniprogram/pages/admin_home/admin_invite_accept.wxml -->
+<!-- miniprogram/pages/admin_invite_accept/admin_invite_accept.wxml -->
 <view class="aia-page">
   <top-bar
     id="topbar"
@@ -36,11 +36,6 @@
       <view class="aia-row">
         <text class="aia-label">{{i18n.managedLabel}}</text>
         <text class="aia-value">{{invite.managed_roles_text}}</text>
-      </view>
-
-      <view class="aia-row">
-        <text class="aia-label">{{i18n.inviteCodeLabel}}</text>
-        <text class="aia-value">{{invite_code}}</text>
       </view>
 
       <view class="aia-ops">

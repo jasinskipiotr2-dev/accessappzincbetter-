@@ -1,5 +1,5 @@
 // miniprogram/pages/admin_manage/admin_manage.js
-import { callFunction } from "../../cloud/index";
+const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
@@ -21,6 +21,44 @@ function hasOverlap(a, b) {
   return false;
 }
 
+function roleKeyToLabel(k, i18n) {
+  const key = String(k || "").trim();
+  if (key === "logistics") return i18n.roleLogistics || "Logistics";
+  if (key === "supplier") return i18n.roleSupplier || "Supplier";
+  if (key === "visitor") return i18n.roleVisitor || "Visitor";
+  return key;
+}
+
+function formatManagedRolesText(roles, i18n) {
+  const arr = Array.isArray(roles) ? roles : [];
+  if (!arr.length) return "-";
+  return arr.map((k) => roleKeyToLabel(k, i18n)).join(", ");
+}
+
+function formatStatus(status, i18n) {
+  const s = String(status || "");
+  if (s === "pending") return i18n.statusPending || "Pending";
+  if (s === "activated") return i18n.statusActivated || "Awaiting Response";
+  if (s === "accepted") return i18n.statusAccepted || "Accepted";
+  return s || "-";
+}
+
+function formatTime(ts) {
+  const n = Number(ts || 0);
+  if (!n) return "-";
+  try {
+    const d = new Date(n);
+    const Y = d.getFullYear();
+    const M = `${d.getMonth() + 1}`.padStart(2, "0");
+    const D = `${d.getDate()}`.padStart(2, "0");
+    const h = `${d.getHours()}`.padStart(2, "0");
+    const m = `${d.getMinutes()}`.padStart(2, "0");
+    return `${Y}-${M}-${D} ${h}:${m}`;
+  } catch (_) {
+    return "-";
+  }
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -34,21 +72,25 @@ Page({
     editOpenid: "",
     roleOptions: [],
     editRoleIndex: 0,
+    editRoleDropdownOpen: false,
 
-    managedRoleOptions: [], // [{key, checked, disabled}]
+    managedRoleOptions: [],
 
     inviteOpen: false,
     inviteRoleIndex: 0,
+    inviteRoleDropdownOpen: false,
     inviteManagedRoleOptions: [],
     generatingInvite: false,
     inviteReady: false,
-    inviteCode: "",
     invitePath: "",
     inviteUrlLink: "",
-    inviteLink: ""
+
+    inviteRecords: [],
+    inviteLoading: false,
+    inviteHistoryOpen: false
   },
 
-  async onShow() {
+  onShow() {
     const auth = wx.getStorageSync("auth");
     if (!auth || !auth.isAdmin) {
       wx.redirectTo({ url: "/pages/login/login" });
@@ -60,16 +102,12 @@ Page({
     const meRole = String(auth.role || "ADMIN");
     const myManaged = (auth.scopes || []).filter((x) => ROLE_KEYS.includes(String(x)));
 
-    this.setData({
-      i18n: buildI18n("admin_manage"),
-      meRole,
-      myManaged
-    });
-
+    this.setData({ meRole, myManaged });
+    this.refreshI18n();
     this.initRoleOptions();
     this.resetInviteState();
     this.initInviteOptions();
-    await this.reloadAdmins();
+    this.reloadAll();
   },
 
   onTopbarLayoutChange(e) {
@@ -77,8 +115,41 @@ Page({
   },
 
   onLangChange() {
-    const i18n = buildI18n("admin_manage");
+    setTimeout(() => {
+      this.refreshI18n();
+    }, 0);
+  },
 
+  onPageScroll(e) {
+    const topbar = this.selectComponent("#topbar");
+    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+  },
+
+  onShareAppMessage(res) {
+    const i18n = this.data.i18n || {};
+    const target = res && res.target;
+    const pathFromButton = target && target.dataset ? String(target.dataset.path || "") : "";
+    const path = pathFromButton || String(this.data.invitePath || "");
+
+    if (!path) {
+      return {
+        title: i18n.shareInviteTitle || "Admin Invitation",
+        path: "/pages/user_home/user_home"
+      };
+    }
+
+    return {
+      title: i18n.shareInviteTitle || "Admin Invitation",
+      path
+    };
+  },
+
+  onLogout() {},
+
+  noop() {},
+
+  refreshI18n() {
+    const i18n = buildI18n("admin_manage");
     const editCheckedMap = new Map(
       (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
     );
@@ -89,20 +160,9 @@ Page({
     this.setData({
       i18n,
       managedRoleOptions: this.buildEditManagedRoleOptions(editCheckedMap),
-      inviteManagedRoleOptions: this.buildInviteManagedRoleOptions(i18n, inviteCheckedMap)
+      inviteManagedRoleOptions: this.buildInviteManagedRoleOptions(i18n, inviteCheckedMap),
+      inviteRecords: this.decorateInviteRecords(this.data.inviteRecords || [], i18n)
     });
-  },
-
-  onPageScroll(e) {
-    const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
-  },
-
-  onShareAppMessage() {
-    if (!this.data.inviteReady || !this.data.invitePath) {
-      return { title: "Admin Invite", path: "/pages/user_home/user_home" };
-    }
-    return { title: "Admin Invitation", path: this.data.invitePath };
   },
 
   initRoleOptions() {
@@ -146,9 +206,9 @@ Page({
 
   buildInviteManagedRoleOptions(i18n, checkedMap) {
     const labels = {
-      logistics: i18n.roleLogistics || "logistics",
-      supplier: i18n.roleSupplier || "supplier",
-      visitor: i18n.roleVisitor || "visitor"
+      logistics: i18n.roleLogistics || "Logistics",
+      supplier: i18n.roleSupplier || "Supplier",
+      visitor: i18n.roleVisitor || "Visitor"
     };
 
     return ROLE_KEYS
@@ -166,6 +226,7 @@ Page({
 
     this.setData({
       inviteRoleIndex: 0,
+      inviteRoleDropdownOpen: false,
       inviteManagedRoleOptions
     });
   },
@@ -174,17 +235,16 @@ Page({
     this.setData({
       inviteOpen: false,
       inviteRoleIndex: 0,
+      inviteRoleDropdownOpen: false,
       generatingInvite: false,
       inviteReady: false,
-      inviteCode: "",
       invitePath: "",
-      inviteUrlLink: "",
-      inviteLink: ""
+      inviteUrlLink: ""
     });
   },
 
-  onReloadTap() {
-    this.reloadAdmins();
+  async reloadAll() {
+    await Promise.all([this.reloadAdmins(), this.reloadInvites()]);
   },
 
   async reloadAdmins() {
@@ -214,16 +274,59 @@ Page({
 
       this.setData({ admins });
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || i18n.toastLoadFailed || "Load failed", icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || i18n.toastLoadFailed || "Load failed",
+        icon: "none"
+      });
     }
+  },
+
+  decorateInviteRecords(records, i18nArg) {
+    const i18n = i18nArg || this.data.i18n || {};
+    return (records || []).map((x) => ({
+      ...x,
+      managed_roles_text: formatManagedRolesText(x.managed_roles, i18n),
+      status_text: formatStatus(x.status, i18n),
+      created_at_text: formatTime(x.created_at),
+      expires_at_text: formatTime(x.expires_at),
+      redeemed_at_text: formatTime(x.redeemed_at),
+      hasExternalLink: !!String(x.url_link || "").trim(),
+      invite_link_text:
+        String(x.url_link || "").trim() ||
+        (i18n.inviteLinkUnavailable || "No external link is available. Please use Share.")
+    }));
+  },
+
+  async reloadInvites() {
+    const i18n = this.data.i18n || {};
+    this.setData({ inviteLoading: true });
+
+    try {
+      const r = await callFunction({ name: "adminInviteList", data: {} });
+      const inviteRecords = this.decorateInviteRecords((r && r.invites) || []);
+      this.setData({ inviteRecords, inviteLoading: false });
+    } catch (e) {
+      this.setData({ inviteLoading: false });
+      wx.showToast({
+        title: (e && e.message) || i18n.toastLoadInviteFailed || "Failed to load invitation history",
+        icon: "none"
+      });
+    }
+  },
+
+  toggleInviteHistory() {
+    this.setData({ inviteHistoryOpen: !this.data.inviteHistoryOpen });
   },
 
   openInvite() {
     const i18n = this.data.i18n || {};
     const roleOptions = this.data.roleOptions || [];
 
-    if (roleOptions.length === 0) {
-      wx.showToast({ title: i18n.toastPermissionDenied || "Permission denied", icon: "none" });
+    if (!roleOptions.length) {
+      wx.showToast({
+        title: i18n.toastPermissionDenied || "Permission denied",
+        icon: "none"
+      });
       return;
     }
 
@@ -235,12 +338,45 @@ Page({
   closeInvite() {
     this.setData({
       inviteOpen: false,
+      inviteRoleDropdownOpen: false,
       generatingInvite: false
     });
   },
 
-  onInvitePickRole(e) {
-    this.setData({ inviteRoleIndex: Number((e && e.detail && e.detail.value) || 0) });
+  toggleInviteRoleDropdown() {
+    const roleOptions = this.data.roleOptions || [];
+    if (!roleOptions.length) return;
+
+    this.setData({
+      inviteRoleDropdownOpen: !this.data.inviteRoleDropdownOpen,
+      editRoleDropdownOpen: false
+    });
+  },
+
+  onInviteRoleSelect(e) {
+    const idx = Number((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index) || 0);
+    this.setData({
+      inviteRoleIndex: idx,
+      inviteRoleDropdownOpen: false
+    });
+  },
+
+  toggleEditRoleDropdown() {
+    const roleOptions = this.data.roleOptions || [];
+    if (!roleOptions.length) return;
+
+    this.setData({
+      editRoleDropdownOpen: !this.data.editRoleDropdownOpen,
+      inviteRoleDropdownOpen: false
+    });
+  },
+
+  onEditRoleSelect(e) {
+    const idx = Number((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index) || 0);
+    this.setData({
+      editRoleIndex: idx,
+      editRoleDropdownOpen: false
+    });
   },
 
   onInviteManagedChange(e) {
@@ -257,8 +393,11 @@ Page({
 
     const i18n = this.data.i18n || {};
     const roleOptions = this.data.roleOptions || [];
-    if (roleOptions.length === 0) {
-      wx.showToast({ title: i18n.toastPermissionDenied || "Permission denied", icon: "none" });
+    if (!roleOptions.length) {
+      wx.showToast({
+        title: i18n.toastPermissionDenied || "Permission denied",
+        icon: "none"
+      });
       return;
     }
 
@@ -267,7 +406,7 @@ Page({
       .filter((x) => x.checked)
       .map((x) => x.key);
 
-    if (managed_roles.length === 0) {
+    if (!managed_roles.length) {
       wx.showToast({
         title: i18n.toastSelectAtLeastOneRole || "Select at least one role",
         icon: "none"
@@ -283,29 +422,30 @@ Page({
         data: { target_role, managed_roles }
       });
 
-      const inviteCode = String((r && r.invite_code) || "");
       const invitePath = String((r && r.path) || "");
       const inviteUrlLink = String((r && (r.url_link || r.urlLink)) || "");
 
-      if (!inviteCode || !invitePath) throw new Error("Invalid invite response");
-
-      const inviteLink = inviteUrlLink || invitePath;
+      if (!invitePath) throw new Error("Invalid invite response");
 
       this.setData({
         generatingInvite: false,
         inviteReady: true,
-        inviteCode,
         invitePath,
         inviteUrlLink,
-        inviteLink
+        inviteHistoryOpen: true
       });
 
-      wx.showToast({ title: i18n.toastInviteGenerated || "Invite generated", icon: "success" });
+      await this.reloadInvites();
+
+      wx.showToast({
+        title: i18n.toastInviteGenerated || "Invitation generated",
+        icon: "success"
+      });
     } catch (e) {
       console.error("[admin_manage] generateInvite failed:", e);
       this.setData({ generatingInvite: false });
       wx.showToast({
-        title: e.message || (i18n.toastGenerateFailed || "Generate failed"),
+        title: e.message || i18n.toastGenerateFailed || "Generate failed",
         icon: "none"
       });
     }
@@ -313,12 +453,68 @@ Page({
 
   copyInviteLink() {
     const i18n = this.data.i18n || {};
-    const link = String(this.data.inviteUrlLink || this.data.inviteLink || "").trim();
-    if (!link) return;
+    const link = String(this.data.inviteUrlLink || "").trim();
+    if (!link) {
+      wx.showToast({
+        title: i18n.toastNoExternalLink || "No external link is available",
+        icon: "none"
+      });
+      return;
+    }
 
     wx.setClipboardData({
       data: link,
-      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
+      success: () => wx.showToast({
+        title: i18n.toastCopied || "Copied",
+        icon: "success"
+      })
+    });
+  },
+
+  copyHistoryInviteLink(e) {
+    const i18n = this.data.i18n || {};
+    const link = String((e.currentTarget.dataset.link) || "").trim();
+    if (!link) {
+      wx.showToast({
+        title: i18n.toastNoExternalLink || "No external link is available",
+        icon: "none"
+      });
+      return;
+    }
+
+    wx.setClipboardData({
+      data: link,
+      success: () => wx.showToast({
+        title: i18n.toastCopied || "Copied",
+        icon: "success"
+      })
+    });
+  },
+
+  revokeInvite(e) {
+    const i18n = this.data.i18n || {};
+    const invite_code = String((e.currentTarget.dataset.code) || "").trim();
+    if (!invite_code) return;
+
+    wx.showModal({
+      title: i18n.confirmTitle || "Confirm",
+      content: i18n.confirmRevokeInvite || "Are you sure you want to revoke this invitation?",
+      success: async (res) => {
+        if (!res.confirm) return;
+        try {
+          await callFunction({ name: "adminInviteRevoke", data: { invite_code } });
+          wx.showToast({
+            title: i18n.toastInviteRevoked || "Invitation revoked",
+            icon: "success"
+          });
+          await this.reloadInvites();
+        } catch (err) {
+          wx.showToast({
+            title: (err && err.message) || i18n.toastInviteActionFailed || "Invitation action failed",
+            icon: "none"
+          });
+        }
+      }
     });
   },
 
@@ -335,17 +531,17 @@ Page({
       editOpen: true,
       editOpenid: openid,
       editRoleIndex: idx,
+      editRoleDropdownOpen: false,
       managedRoleOptions: this.buildEditManagedRoleOptions(null, admin.managed_roles)
     });
   },
 
   closeEdit() {
-    this.setData({ editOpen: false, editOpenid: "" });
-  },
-
-  onPickRole(e) {
-    const idx = Number((e && e.detail && e.detail.value) || 0);
-    this.setData({ editRoleIndex: idx });
+    this.setData({
+      editOpen: false,
+      editOpenid: "",
+      editRoleDropdownOpen: false
+    });
   },
 
   onManagedRolesChange(e) {
@@ -364,7 +560,10 @@ Page({
     const i18n = this.data.i18n || {};
     const openid = String(this.data.editOpenid || "").trim();
     if (!openid) {
-      wx.showToast({ title: i18n.toastMissingOpenid || "Missing openid", icon: "none" });
+      wx.showToast({
+        title: i18n.toastMissingOpenid || "Missing openid",
+        icon: "none"
+      });
       return;
     }
 
@@ -374,8 +573,11 @@ Page({
       .filter((x) => !x.disabled && x.checked)
       .map((x) => x.key);
 
-    if (this.data.meRole === "SUPER_ADMIN" && editableSelected.length === 0) {
-      wx.showToast({ title: i18n.toastSelectAtLeastOne || "Select at least one managed role", icon: "none" });
+    if (this.data.meRole === "SUPER_ADMIN" && !editableSelected.length) {
+      wx.showToast({
+        title: i18n.toastSelectAtLeastOne || "Select at least one managed role",
+        icon: "none"
+      });
       return;
     }
 
@@ -385,11 +587,17 @@ Page({
         data: { openid, role, managed_roles: editableSelected }
       });
 
-      wx.showToast({ title: i18n.toastSaved || "Saved", icon: "success" });
+      wx.showToast({
+        title: i18n.toastSaved || "Saved",
+        icon: "success"
+      });
       this.closeEdit();
       await this.reloadAdmins();
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || i18n.toastSaveFailed || "Save failed", icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || i18n.toastSaveFailed || "Save failed",
+        icon: "none"
+      });
     }
   },
 
@@ -406,16 +614,18 @@ Page({
 
         try {
           await callFunction({ name: "adminManageDelete", data: { openid } });
-          wx.showToast({ title: i18n.toastDeleted || "Deleted", icon: "success" });
+          wx.showToast({
+            title: i18n.toastDeleted || "Deleted",
+            icon: "success"
+          });
           await this.reloadAdmins();
         } catch (err) {
-          wx.showToast({ title: (err && err.message) || i18n.toastDeleteFailed || "Delete failed", icon: "none" });
+          wx.showToast({
+            title: (err && err.message) || i18n.toastDeleteFailed || "Delete failed",
+            icon: "none"
+          });
         }
       }
     });
-  },
-
-  noop() {},
-
-  onLogout() {}
+  }
 });

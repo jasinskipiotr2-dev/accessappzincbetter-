@@ -6,32 +6,109 @@
 /* ✅ 避開 fixed top-bar（比照 admin_home） */
 .am-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
-/* actions: card-like row */
-.am-actions-card {
-  display: flex; align-items: center; gap: 16rpx;
-  margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+.am-invite-panel {
+  margin-bottom: 22rpx;
+  padding: 20rpx 20rpx;
+  background: #fff;
+  border-radius: 18rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
-.am-btn { flex: 0 0 auto; }
+.am-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
 
-/* hint */
+.am-panel-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.am-panel-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #111;
+}
+
+.am-panel-subtitle {
+  margin-top: 6rpx;
+  font-size: 26rpx;
+  line-height: 1.45;
+  color: #777;
+}
+
+.am-invite-primary {
+  flex: 0 0 auto;
+}
+
+.am-panel-divider {
+  height: 1rpx;
+  margin: 18rpx 0 14rpx;
+  background: #f0f0f0;
+}
+
+.am-collapse-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 8rpx 2rpx;
+}
+
+.am-collapse-left {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+}
+
+.am-collapse-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #222;
+}
+
+.am-collapse-count {
+  font-size: 26rpx;
+  color: #888;
+}
+
+.am-collapse-arrow {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.am-collapse-body {
+  padding-top: 10rpx;
+}
+
 .am-hint {
   margin-bottom: 18rpx;
   font-size: 28rpx; line-height: 1.45; color: #777;
 }
 
-/* empty */
+.am-section-title {
+  margin: 12rpx 4rpx 16rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #222;
+}
+
 .am-empty {
   padding: 40rpx 0;
   text-align: center;
   font-size: 30rpx; color: #888;
 }
 
-/* list card */
 .am-card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
   background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+}
+
+.am-invite-record-card {
+  margin-top: 12rpx;
 }
 
 .am-card:active { background: #f7f7f7; }
@@ -56,9 +133,9 @@
 .am-ops {
   display: flex; justify-content: flex-end; gap: 14rpx;
   margin-top: 14rpx;
+  flex-wrap: wrap;
 }
 
-/* mask + modal (ensure above top-bar and menus) */
 .am-mask {
   position: fixed;
   left: 0; top: 0; right: 0; bottom: 0;
@@ -66,7 +143,6 @@
   z-index: 1200;
 }
 
-/* centered modal */
 .am-modal {
   position: fixed;
   left: 24rpx; right: 24rpx; top: 50%;
@@ -94,12 +170,72 @@
 }
 
 .am-picker {
-  padding: 18rpx 18rpx;
-  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
-  font-size: 30rpx; color: #111;
+  min-height: 88rpx;
+  padding: 0 18rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fafafa;
+  border: 1rpx solid #eee;
+  border-radius: 14rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: #111;
+  line-height: 1.2;
 }
 
-/* checks */
+.am-dropdown {
+  position: relative;
+}
+
+.am-dropdown-trigger {
+  gap: 12rpx;
+}
+
+.am-dropdown-value {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  line-height: 1.2;
+}
+
+.am-dropdown-arrow {
+  flex: 0 0 auto;
+  font-size: 24rpx;
+  color: #666;
+  line-height: 1;
+}
+
+.am-dropdown-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8rpx);
+  z-index: 20;
+  background: #fff;
+  border: 1rpx solid #eee;
+  border-radius: 14rpx;
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.am-dropdown-item {
+  padding: 18rpx 18rpx;
+  font-size: 30rpx;
+  color: #111;
+  border-top: 1rpx solid #f3f3f3;
+  line-height: 1.25;
+}
+
+.am-dropdown-item:first-child {
+  border-top: 0;
+}
+
+.am-dropdown-item--active {
+  background: #f7f7f7;
+  font-weight: 600;
+}
+
 .am-checks {
   display: flex; flex-wrap: wrap; gap: 14rpx 18rpx;
   padding-top: 6rpx;
@@ -116,6 +252,7 @@
 .am-modal-actions {
   display: flex; justify-content: flex-end; gap: 14rpx;
   margin-top: 10rpx;
+  flex-wrap: wrap;
 }
 
 .am-invite-box {
@@ -136,10 +273,6 @@
 .am-result-value {
   font-size: 28rpx; color: #111;
   word-break: break-all;
-}
-
-.am-mono {
-  font-size: 30rpx; font-weight: 700;
 }
 
 .am-invite-hint {

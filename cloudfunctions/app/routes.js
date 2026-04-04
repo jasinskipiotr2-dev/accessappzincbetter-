@@ -77,6 +77,8 @@ const ROUTES = {
 
   // Admin invites
   adminInviteCreate: adminInvites.adminInviteCreate,
+  adminInviteList: adminInvites.adminInviteList,
+  adminInviteRevoke: adminInvites.adminInviteRevoke,
   inviteGetByCode: adminInvites.inviteGetByCode,
   inviteRedeemCode: adminInvites.inviteRedeemCode,
 

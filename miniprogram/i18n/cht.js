@@ -564,20 +564,23 @@ module.exports = {
 
   adminInviteAccept: {
     topBarTitle: "管理員邀請",
-  
-    invalidText: "邀請無效或已過期。",
+
+    invalidText: "邀請不存在、已過期，或目前不可使用。",
     btnGoHome: "回首頁",
-  
+
     loadingText: "正在載入邀請...",
-  
+
     fromLabel: "邀請人",
     roleLabel: "角色",
     managedLabel: "管理範圍",
-    inviteCodeLabel: "邀請碼",
-  
+
     btnAccept: "接受",
     btnReject: "拒絕",
-  
+
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+
     toastAccepted: "已接受",
     toastRejected: "已拒絕",
     toastLoadFailed: "載入失敗",
@@ -588,7 +591,6 @@ module.exports = {
     topBarTitle: "權限管理",
 
     btnInvite: "邀請管理員",
-    btnRefresh: "重新整理",
 
     hintEditable: "僅可編輯你權限等級以下的管理員。",
     emptyText: "沒有管理員",
@@ -597,6 +599,7 @@ module.exports = {
     labelOpenid: "OpenID",
     labelRole: "角色",
     labelManaged: "管理範圍",
+    labelCreatedBy: "建立者",
 
     btnEdit: "編輯",
     btnDelete: "刪除",
@@ -613,6 +616,23 @@ module.exports = {
     invitePickerPlaceholder: "請選擇",
     inviteGenerate: "產生邀請",
 
+    invitePanelTitle: "邀請管理員",
+    invitePanelSubtitle: "建立新的管理員邀請，並查看目前仍有效或已接受的邀請紀錄。",
+    inviteHistoryTitle: "邀請紀錄",
+    inviteEmptyText: "目前沒有可顯示的邀請紀錄",
+    inviteStatusLabel: "狀態",
+    inviteCreatedLabel: "建立時間",
+    inviteExpiresLabel: "到期時間",
+    inviteAcceptedByLabel: "接受者",
+    inviteAcceptedAtLabel: "接受時間",
+    inviteTargetRoleLabel: "邀請身分",
+    inviteManagedLabel: "管理範圍",
+    inviteLinkLabel: "邀請連結",
+    inviteLinkUnavailable: "目前沒有可直接複製的外部連結，請使用分享按鈕。",
+    inviteGeneratedHint: "可直接使用分享按鈕送出邀請；若系統成功生成外部連結，也可額外複製。",
+
+    permissionSectionTitle: "權限管理",
+
     toastLoadFailed: "載入失敗",
     toastSaved: "已儲存",
     toastSaveFailed: "儲存失敗",
@@ -625,19 +645,28 @@ module.exports = {
     toastInviteGenerated: "邀請已產生",
     toastGenerateFailed: "產生失敗",
     toastCopied: "已複製",
+    toastLoadInviteFailed: "載入邀請紀錄失敗",
+    toastNoExternalLink: "目前沒有可複製的外部連結",
+    toastInviteRevoked: "邀請已撤回",
+    toastInviteActionFailed: "邀請操作失敗",
 
-    inviteCodeLabel: "邀請碼",
-    inviteLinkLabel: "邀請連結",
     btnCopyLink: "複製連結",
     btnShare: "分享",
-    hintShare: "請私下分享此連結給受邀者。邀請碼僅可使用一次。",
+    btnRevokeInvite: "撤回邀請",
 
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",
 
     confirmTitle: "確認",
-    confirmDeleteBodyPrefix: "刪除管理員："
+    confirmDeleteBodyPrefix: "刪除管理員：",
+    confirmRevokeInvite: "確定要撤回此邀請嗎？",
+
+    shareInviteTitle: "管理員邀請",
+
+    statusPending: "待開啟",
+    statusActivated: "待回覆",
+    statusAccepted: "已接受"
   },
 
   adminDocs: {
