@@ -510,3 +510,14 @@
   min-width: 0;
   flex: 1;
 }
+
+/* Markdown align */
+.aeg-md-align-left { text-align: left; }
+.aeg-md-align-center { text-align: center; }
+.aeg-md-align-right { text-align: right; }
+.aeg-md-align-justify { text-align: justify; text-justify: inter-word; }
+
+.aeg-md-list.aeg-md-align-left .aeg-md-list-content { text-align: left; }
+.aeg-md-list.aeg-md-align-center .aeg-md-list-content { text-align: center; }
+.aeg-md-list.aeg-md-align-right .aeg-md-list-content { text-align: right; }
+.aeg-md-list.aeg-md-align-justify .aeg-md-list-content { text-align: justify; text-justify: inter-word; }

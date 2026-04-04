@@ -820,6 +820,10 @@ function buildI18n(namespace) {
         blockLabel: t("adminEntryGuide.blockLabel"),
         blockTitle: t("adminEntryGuide.blockTitle"),
         blockTitlePh: t("adminEntryGuide.blockTitlePh"),
+        blockTitleOptional: t("adminEntryGuide.blockTitleOptional"),
+        blockTitleOptionalPh: t("adminEntryGuide.blockTitleOptionalPh"),
+
+        markdownHint: t("adminEntryGuide.markdownHint"),
 
         itemText: t("adminEntryGuide.itemText"),
         itemImage: t("adminEntryGuide.itemImage"),

@@ -702,6 +702,10 @@ module.exports = {
     blockLabel: "Block",
     blockTitle: "Block title",
     blockTitlePh: "Enter block title",
+    blockTitleOptional: "Block title (optional)",
+    blockTitleOptionalPh: "Optional internal title for this block",
+
+    markdownHint: "Markdown supported. Example: # Title, **bold**, - list, [link](https://...). Alignment: :::center / :::right / :::justify / :::left",
 
     itemText: "Text",
     itemImage: "Image",

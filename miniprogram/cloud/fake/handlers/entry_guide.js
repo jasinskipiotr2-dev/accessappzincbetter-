@@ -1,15 +1,9 @@
 // miniprogram/cloud/fake/handlers/entry_guide.js
-const { genId, findMe } = require("../db");
 const { ROLE } = require("../constants");
+const { genId, findMe } = require("../db");
 const { now, ensureAllowedRole } = require("../utils");
 const { requireAdmin } = require("../validators");
-const {
-  safeStr,
-  safeArr,
-  getContentLangCodes,
-  normalizeLangTextMap,
-  makeEmptyLangTextMap
-} = require("./_content_lang");
+const { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
 const { basenameFromPathLike, fnv1a32 } = require("./_filekit");
 
 function getStore(db) {
@@ -182,7 +176,6 @@ async function entryGuideGet(ctx) {
 
   if (!guide) {
     guide = await createGuideIfMissing(store, role, "system");
-    applyFakeDemoGuideIfEmpty(guide, role);
     guide.updated_at = now();
   }
 
@@ -202,7 +195,6 @@ async function adminEntryGuideGet(ctx) {
 
   if (!guide) {
     guide = await createGuideIfMissing(store, role, requesterOpenid);
-    applyFakeDemoGuideIfEmpty(guide, role);
     guide.updated_at = now();
   }
 
@@ -234,125 +226,12 @@ async function adminEntryGuideSave(ctx) {
 /* =========================
  * FAKE-only helpers
  * - local array storage shape
- * - demo guide bootstrap content
- * - keep for fake/dev parity needs
+ * - demo guide content is seeded in seed.js
  * ========================= */
 
 function ensureFakeEntryGuideDbShape(db) {
   db[COL_ENTRY_GUIDES] = db[COL_ENTRY_GUIDES] || [];
   return db;
-}
-
-function applyFakeDemoGuideIfEmpty(guide, role) {
-  if (!guide) return;
-  if (safeArr(guide.blocks).length > 0) return;
-
-  const demo = makeFakeDemoGuide(role);
-  guide.defaultLang = safeStr(demo && demo.defaultLang) || guide.defaultLang || "eng";
-  guide.blocks = normalizeGuideBlocksForStorage((demo && demo.blocks) || []);
-}
-
-function makeFakeDemoGuide(role) {
-  const title = (eng, chs, cht) => {
-    const out = makeEmptyLangTextMap();
-    if (Object.prototype.hasOwnProperty.call(out, "eng")) out.eng = eng || "";
-    if (Object.prototype.hasOwnProperty.call(out, "chs")) out.chs = chs || "";
-    if (Object.prototype.hasOwnProperty.call(out, "cht")) out.cht = cht || "";
-    return out;
-  };
-
-  const textItem = (eng, chs, cht) => ({
-    _id: genId("egi"),
-    type: "text",
-    textByLang: title(eng, chs, cht)
-  });
-
-  const imageItem = (url) => ({
-    _id: genId("egi"),
-    type: "image",
-    url
-  });
-
-  const fileItem = (url, name) => ({
-    _id: genId("egi"),
-    type: "file",
-    url,
-    name
-  });
-
-  if (role === "logistics") {
-    return {
-      defaultLang: "cht",
-      blocks: [
-        {
-          _id: genId("egb"),
-          titleByLang: title("Entry Instruction", "入场说明", "入廠說明"),
-          items: [
-            textItem(
-              "Please enter through the logistics gate.",
-              "请由物流入口进场。",
-              "請由物流入口進場。"
-            ),
-            textItem(
-              "Show this approval page to the guard.",
-              "请向警卫出示本核准页面。",
-              "請向警衛出示本核准頁面。"
-            ),
-            imageItem("https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"),
-            fileItem("https://example.com/demo/logistics-entry-sop.pdf", "Logistics Entry SOP.pdf")
-          ]
-        }
-      ]
-    };
-  }
-
-  if (role === "supplier") {
-    return {
-      defaultLang: "cht",
-      blocks: [
-        {
-          _id: genId("egb"),
-          titleByLang: title("Entry Instruction", "入场说明", "入廠說明"),
-          items: [
-            textItem(
-              "Please enter through the supplier gate.",
-              "请由供应商入口进场。",
-              "請由供應商入口進場。"
-            ),
-            textItem(
-              "Inform the guard of your host and company.",
-              "请向警卫说明来访单位与受访人。",
-              "請向警衛說明來訪單位與受訪人。"
-            ),
-            imageItem("https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide")
-          ]
-        }
-      ]
-    };
-  }
-
-  return {
-    defaultLang: "cht",
-    blocks: [
-      {
-        _id: genId("egb"),
-        titleByLang: title("Entry Instruction", "入场说明", "入廠說明"),
-        items: [
-          textItem(
-            "Please enter through the visitor gate.",
-            "请由访客入口进场。",
-            "請由訪客入口進場。"
-          ),
-          textItem(
-            "Show this approval page and complete check-in.",
-            "请出示本核准页面并完成报到。",
-            "請出示本核准頁面並完成報到。"
-          ),
-          fileItem("https://example.com/demo/visitor-guide.pdf", "Visitor Guide.pdf")
-        ]
-      }
-    ]
-  };
 }
 
 module.exports = {

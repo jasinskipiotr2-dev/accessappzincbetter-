@@ -90,13 +90,13 @@
           </view>
 
           <view class="aeg-field">
-            <text class="aeg-label2">{{i18n.blockTitle}} ({{editLangLabel}})</text>
+            <text class="aeg-label2">{{i18n.blockTitleOptional}} ({{editLangLabel}})</text>
             <input
               class="aeg-input"
               value="{{block.titleByLang[editLang] || ''}}"
               data-index="{{blockIndex}}"
               bindinput="onInputBlockTitle"
-              placeholder="{{i18n.blockTitlePh}}"
+              placeholder="{{i18n.blockTitleOptionalPh}}"
             />
           </view>
 
@@ -154,7 +154,10 @@
                   <block wx:for="{{subItem.markdownBlocks}}" wx:key="mdIndex" wx:for-item="mdBlock" wx:for-index="mdIndex">
 
                     <!-- paragraph -->
-                    <view wx:if="{{mdBlock.type === 'paragraph'}}" class="aeg-md-paragraph">
+                    <view
+                      wx:if="{{mdBlock.type === 'paragraph'}}"
+                      class="aeg-md-paragraph aeg-md-align-{{mdBlock.align || 'left'}}"
+                    >
                       <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
                         <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
                           <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
@@ -178,7 +181,10 @@
                     </view>
 
                     <!-- heading -->
-                    <view wx:elif="{{mdBlock.type === 'heading'}}" class="aeg-md-heading aeg-md-heading-{{mdBlock.level}}">
+                    <view
+                      wx:elif="{{mdBlock.type === 'heading'}}"
+                      class="aeg-md-heading aeg-md-heading-{{mdBlock.level}} aeg-md-align-{{mdBlock.align || 'left'}}"
+                    >
                       <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
                         <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
                           <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
@@ -202,7 +208,10 @@
                     </view>
 
                     <!-- quote -->
-                    <view wx:elif="{{mdBlock.type === 'quote'}}" class="aeg-md-quote">
+                    <view
+                      wx:elif="{{mdBlock.type === 'quote'}}"
+                      class="aeg-md-quote aeg-md-align-{{mdBlock.align || 'left'}}"
+                    >
                       <block wx:for="{{mdBlock.lines}}" wx:key="lineIndex" wx:for-item="mdLine" wx:for-index="lineIndex">
                         <view class="aeg-md-line {{lineIndex > 0 ? 'aeg-md-line-gap' : ''}}">
                           <block wx:for="{{mdLine.tokens}}" wx:key="tkIndex" wx:for-item="tk" wx:for-index="tkIndex">
@@ -226,15 +235,24 @@
                     </view>
 
                     <!-- code -->
-                    <view wx:elif="{{mdBlock.type === 'code'}}" class="aeg-md-code-block">
+                    <view
+                      wx:elif="{{mdBlock.type === 'code'}}"
+                      class="aeg-md-code-block aeg-md-align-{{mdBlock.align || 'left'}}"
+                    >
                       <text selectable="{{true}}" class="aeg-md-code-block-text">{{mdBlock.text}}</text>
                     </view>
 
                     <!-- hr -->
-                    <view wx:elif="{{mdBlock.type === 'hr'}}" class="aeg-md-hr"></view>
+                    <view
+                      wx:elif="{{mdBlock.type === 'hr'}}"
+                      class="aeg-md-hr aeg-md-align-{{mdBlock.align || 'left'}}"
+                    ></view>
 
                     <!-- list -->
-                    <view wx:elif="{{mdBlock.type === 'list'}}" class="aeg-md-list">
+                    <view
+                      wx:elif="{{mdBlock.type === 'list'}}"
+                      class="aeg-md-list aeg-md-align-{{mdBlock.align || 'left'}}"
+                    >
                       <block wx:for="{{mdBlock.items}}" wx:key="liIndex" wx:for-item="listItem" wx:for-index="liIndex">
                         <view class="aeg-md-list-item" style="padding-left: {{listItem.indentRpx}}rpx;">
                           <text class="aeg-md-list-marker">{{listItem.marker}}</text>

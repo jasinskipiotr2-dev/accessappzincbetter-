@@ -697,6 +697,10 @@ module.exports = {
     blockLabel: "區塊",
     blockTitle: "區塊標題",
     blockTitlePh: "請輸入區塊標題",
+    blockTitleOptional: "區塊標題（選填）",
+    blockTitleOptionalPh: "可填寫便於管理的內部標題",
+
+    markdownHint: "支援 Markdown，例如：# 標題、**粗體**、- 清單、[連結](https://...)。對齊：:::center / :::right / :::justify / :::left",
 
     itemText: "文字",
     itemImage: "圖片",

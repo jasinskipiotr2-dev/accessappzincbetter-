@@ -49,21 +49,10 @@
   box-sizing: border-box;
 }
 
-.ei-hero-badge.ok {
-  border-color: rgba(26, 127, 55, 0.22);
-}
-
-.ei-hero-badge.pending {
-  border-color: rgba(178, 106, 0, 0.24);
-}
-
-.ei-hero-badge.reject {
-  border-color: rgba(180, 35, 24, 0.22);
-}
-
-.ei-hero-badge.cancel {
-  border-color: rgba(102, 112, 133, 0.22);
-}
+.ei-hero-badge.ok { border-color: rgba(26, 127, 55, 0.22); }
+.ei-hero-badge.pending { border-color: rgba(178, 106, 0, 0.24); }
+.ei-hero-badge.reject { border-color: rgba(180, 35, 24, 0.22); }
+.ei-hero-badge.cancel { border-color: rgba(102, 112, 133, 0.22); }
 
 .ei-hero-badge-mark {
   font-size: 96rpx;
@@ -181,20 +170,6 @@
   color: rgba(20, 83, 45, 0.72);
 }
 
-/* Section */
-.ei-section {
-  margin-bottom: 18rpx;
-}
-
-.ei-section-title {
-  display: block;
-  margin: 0 4rpx 16rpx;
-  font-size: 40rpx;
-  line-height: 1.25;
-  font-weight: 750;
-  color: #1f2937;
-}
-
 .ei-card {
   margin-bottom: 18rpx;
   padding: 22rpx;
@@ -204,6 +179,8 @@
   box-shadow: 0 8rpx 20rpx rgba(15, 23, 42, 0.04);
 }
 
+.ei-card:last-of-type { margin-bottom: 0; }
+
 .ei-card-title {
   display: block;
   margin-bottom: 10rpx;
@@ -212,9 +189,7 @@
   color: #111827;
 }
 
-.ei-card-markdown-wrap + .ei-card-markdown-wrap {
-  margin-top: 12rpx;
-}
+.ei-card-markdown-wrap + .ei-card-markdown-wrap { margin-top: 12rpx; }
 
 .ei-card-markdown-wrap + .ei-image-item,
 .ei-card-markdown-wrap + .ei-file-item,
@@ -320,9 +295,7 @@
   vertical-align: baseline;
 }
 
-.ei-md-line-gap {
-  margin-top: 8rpx;
-}
+.ei-md-line-gap { margin-top: 8rpx; }
 
 .ei-md-text {
   font-size: 32rpx;
@@ -451,9 +424,7 @@
   margin-bottom: 10rpx;
 }
 
-.ei-md-list-item:last-child {
-  margin-bottom: 0;
-}
+.ei-md-list-item:last-child { margin-bottom: 0; }
 
 .ei-md-list-marker {
   flex: 0 0 auto;
@@ -467,3 +438,14 @@
   min-width: 0;
   flex: 1;
 }
+
+/* Markdown align */
+.ei-md-align-left { text-align: left; }
+.ei-md-align-center { text-align: center; }
+.ei-md-align-right { text-align: right; }
+.ei-md-align-justify { text-align: justify; text-justify: inter-word; }
+
+.ei-md-list.ei-md-align-left .ei-md-list-content { text-align: left; }
+.ei-md-list.ei-md-align-center .ei-md-list-content { text-align: center; }
+.ei-md-list.ei-md-align-right .ei-md-list-content { text-align: right; }
+.ei-md-list.ei-md-align-justify .ei-md-list-content { text-align: justify; text-justify: inter-word; }

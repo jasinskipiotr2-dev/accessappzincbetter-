@@ -697,6 +697,10 @@ module.exports = {
     blockLabel: "区块",
     blockTitle: "区块标题",
     blockTitlePh: "请输入区块标题",
+    blockTitleOptional: "区块标题（选填）",
+    blockTitleOptionalPh: "可填写便于管理的内部标题",
+
+    markdownHint: "支持 Markdown，例如：# 标题、**粗体**、- 列表、[链接](https://...)。对齐：:::center / :::right / :::justify / :::left",
 
     itemText: "文字",
     itemImage: "图片",
