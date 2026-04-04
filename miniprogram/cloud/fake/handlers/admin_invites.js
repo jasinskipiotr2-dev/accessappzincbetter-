@@ -60,9 +60,26 @@ function isInviteUsableStatus(status) {
   return s === "pending" || s === "activated";
 }
 
+function shouldDeleteInvite(inv) {
+  if (!inv) return false;
+
+  const status = String(inv.status || "");
+  const redeemedBy = safeTrim(inv.redeemed_by);
+  const redeemedAt = Number(inv.redeemed_at || 0);
+
+  if (status === "revoked" && !redeemedBy && !redeemedAt) return true;
+
+  if (isInviteExpired(inv) && !redeemedBy && !redeemedAt) return true;
+
+  return false;
+}
+
+function purgeDeletedInvites(store) {
+  store.admin_invites = (store.admin_invites || []).filter((inv) => !shouldDeleteInvite(inv));
+}
+
 function isInviteVisibleForHistory(inv) {
   if (!inv) return false;
-  if (isInviteExpired(inv)) return false;
 
   const s = String(inv.status || "");
   return s === "pending" || s === "activated" || s === "accepted";
@@ -70,6 +87,8 @@ function isInviteVisibleForHistory(inv) {
 
 async function findUsableInviteByCode(db, inviteCode) {
   const store = getStore(db);
+  purgeDeletedInvites(store);
+
   const inv = (store.admin_invites || []).find(
     (x) => x && normalizeCode(x.invite_code) === inviteCode
   );
@@ -121,6 +140,8 @@ function toInviteListItem(inv) {
 async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
+
+  purgeDeletedInvites(store);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
@@ -185,8 +206,11 @@ async function adminInviteCreate(ctx) {
 }
 
 async function adminInviteList(ctx) {
-  const { db, requesterOpenid } = ctx;
+  const { db, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
+
+  purgeDeletedInvites(store);
+  setDb(store);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
@@ -206,6 +230,8 @@ async function adminInviteList(ctx) {
 async function adminInviteRevoke(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
+
+  purgeDeletedInvites(store);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
@@ -228,6 +254,8 @@ async function adminInviteRevoke(ctx) {
 
   inv.status = "revoked";
   inv.updated_at = now();
+
+  purgeDeletedInvites(store);
   setDb(store);
 
   return { ok: true, status: "revoked" };
@@ -239,6 +267,9 @@ async function inviteGetByCode(ctx) {
   const invite_code = normalizeCode(payload.invite_code);
 
   if (!invite_code) throw new Error("Missing invite_code");
+
+  purgeDeletedInvites(db);
+  setDb(db);
 
   let inv = await findUsableInviteByCode(db, invite_code);
   if (!inv) return { ok: true, found: false };
@@ -260,6 +291,8 @@ async function inviteGetByCode(ctx) {
 async function inviteRedeemCode(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
+
+  purgeDeletedInvites(store);
 
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);

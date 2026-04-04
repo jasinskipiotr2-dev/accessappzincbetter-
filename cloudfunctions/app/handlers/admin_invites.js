@@ -107,10 +107,32 @@ function isInviteUsableStatus(status) {
   return s === "pending" || s === "activated";
 }
 
+function shouldDeleteInvite(inv) {
+  if (!inv) return false;
+
+  const status = String(inv.status || "");
+  const redeemedBy = safeTrim(inv.redeemed_by);
+  const redeemedAt = Number(inv.redeemed_at || 0);
+
+  if (status === "revoked" && !redeemedBy && !redeemedAt) return true;
+  if (isInviteExpired(inv) && !redeemedBy && !redeemedAt) return true;
+
+  return false;
+}
+
+async function purgeDeletedInvites(db) {
+  const store = getStore(db);
+  const q = await store.collection("admin_invites").get();
+  const rows = (q && q.data) || [];
+
+  const targets = rows.filter(shouldDeleteInvite);
+  for (const inv of targets) {
+    await store.collection("admin_invites").doc(inv._id).remove();
+  }
+}
+
 function isInviteVisibleForHistory(inv) {
   if (!inv) return false;
-  if (isInviteExpired(inv)) return false;
-
   const s = String(inv.status || "");
   return s === "pending" || s === "activated" || s === "accepted";
 }
@@ -177,6 +199,8 @@ async function adminInviteCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
 
+  await purgeDeletedInvites(db);
+
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
@@ -239,6 +263,8 @@ async function adminInviteList(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
 
+  await purgeDeletedInvites(db);
+
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
@@ -259,6 +285,8 @@ async function adminInviteList(ctx) {
 async function adminInviteRevoke(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
+
+  await purgeDeletedInvites(db);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
@@ -288,6 +316,8 @@ async function adminInviteRevoke(ctx) {
     }
   });
 
+  await purgeDeletedInvites(db);
+
   return { ok: true, status: "revoked" };
 }
 
@@ -297,6 +327,8 @@ async function inviteGetByCode(ctx) {
   const invite_code = normalizeCode(payload.invite_code);
 
   if (!invite_code) throw new Error("Missing invite_code");
+
+  await purgeDeletedInvites(db);
 
   let inv = await findUsableInviteByCode(db, invite_code);
   if (!inv) return { ok: true, found: false };
@@ -318,6 +350,8 @@ async function inviteGetByCode(ctx) {
 async function inviteRedeemCode(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
+
+  await purgeDeletedInvites(db);
 
   const payload = data || {};
   const invite_code = normalizeCode(payload.invite_code);
