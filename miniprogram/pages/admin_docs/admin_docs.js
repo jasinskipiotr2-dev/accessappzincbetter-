@@ -42,5 +42,9 @@ Page({
 
   openEntryGuide() {
     wx.navigateTo({ url: "/pages/admin_entry_guide/admin_entry_guide?role=logistics" });
+  },
+
+  openPrivacyDocs() {
+    wx.navigateTo({ url: "/pages/admin_privacy_docs/admin_privacy_docs" });
   }
 });

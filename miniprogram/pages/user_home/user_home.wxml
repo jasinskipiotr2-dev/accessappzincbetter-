@@ -42,5 +42,11 @@
         <text class="uh-emergency-arrow">›</text>
       </view>
     </view>
+
+    <view class="uh-bottom-links">
+      <text class="uh-link" bindtap="openTermsDoc">{{privacyI18n.termsLabel}}</text>
+      <text class="uh-link-divider"> | </text>
+      <text class="uh-link" bindtap="openPrivacyDoc">{{privacyI18n.privacyLabel}}</text>
+    </view>
   </view>
 </view>

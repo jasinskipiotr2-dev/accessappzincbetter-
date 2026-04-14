@@ -1,0 +1,129 @@
+/* miniprogram/pages/admin_privacy_docs/admin_privacy_docs.wxss */
+
+.apd-page { min-height: 100vh; background: #f7f7f7; }
+.apd-spacer { height: 98px; }
+.apd-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
+
+.apd-tabs { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
+.apd-tab { flex: 1; border-radius: 16rpx; background: #fff; color: #111; }
+.apd-tab.on { background: #111; color: #fff; }
+
+.apd-card {
+  margin-bottom: 20rpx; padding: 24rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+}
+
+.apd-card-head { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; }
+.apd-label { display: block; font-size: 28rpx; font-weight: 700; color: #111; }
+.apd-meta { display: block; margin-top: 6rpx; font-size: 24rpx; color: #777; }
+.apd-tip { margin-top: 16rpx; font-size: 26rpx; color: #777; }
+
+.apd-header-right { display: flex; align-items: center; gap: 12rpx; }
+.apd-switch-wrap { display: flex; align-items: center; gap: 8rpx; }
+.apd-switch-text { font-size: 24rpx; color: #111; }
+
+.apd-version-list {
+  margin-top: 16rpx; overflow: hidden;
+  border: 1rpx solid #eee; border-radius: 16rpx; background: #fff;
+}
+.apd-version-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 12rpx;
+  padding: 16rpx 18rpx; border-top: 1rpx solid #f0f0f0;
+}
+.apd-version-item:first-child { border-top: none; }
+.apd-version-item.on { background: #fafafa; }
+
+.apd-version-left { flex: 1; min-width: 0; }
+.apd-version-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; }
+.apd-version-title { font-size: 28rpx; color: #111; }
+.apd-version-meta { display: block; margin-top: 4rpx; font-size: 22rpx; color: #888; }
+
+.apd-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4rpx 12rpx; border-radius: 999rpx;
+  font-size: 20rpx; color: #0a7a2f; background: #e9f8ef;
+}
+.apd-archived-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4rpx 12rpx; border-radius: 999rpx;
+  font-size: 20rpx; color: #8a6d3b; background: #fff6df;
+}
+
+.apd-version-right,
+.apd-lang-right { flex: 0 0 auto; display: flex; gap: 10rpx; }
+
+.apd-more-btn,
+.apd-mini-btn {
+  min-width: 88rpx; height: 60rpx; padding: 0 18rpx;
+  border-radius: 999rpx; line-height: 60rpx; font-size: 24rpx;
+}
+.apd-more-btn::after,
+.apd-mini-btn::after { border-radius: 999rpx; }
+
+.apd-more-toggle-wrap { margin-top: 14rpx; text-align: center; }
+.apd-more-toggle { font-size: 26rpx; color: #2563eb; }
+
+.apd-create-btn {
+  margin-top: 18rpx;
+  background: #16a34a; color: #fff; border-radius: 18rpx;
+  font-size: 30rpx; font-weight: 700;
+}
+.apd-create-btn::after { border-radius: 18rpx; border: none; }
+
+.apd-lang-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 16rpx;
+  padding: 16rpx 0; border-top: 1rpx solid #eee;
+}
+.apd-lang-item:first-of-type { margin-top: 16rpx; }
+
+.apd-lang-left { flex: 1; min-width: 0; }
+.apd-lang-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; }
+.apd-lang-title { font-size: 28rpx; font-weight: 650; color: #111; }
+
+.apd-default-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4rpx 12rpx; border-radius: 999rpx;
+  font-size: 20rpx; color: #111; background: #f3f4f6; border: 1rpx solid #d1d5db;
+}
+
+.apd-lang-file {
+  display: block; margin-top: 6rpx;
+  font-size: 24rpx; color: #777; word-break: break-all;
+}
+
+.apd-save {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 92rpx; margin-top: 18rpx;
+  border-radius: 18rpx; font-size: 34rpx; font-weight: 700;
+}
+.apd-save::after { border-radius: 18rpx; }
+
+.apd-mask {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.28);
+}
+
+.apd-sheet {
+  width: 560rpx; max-width: calc(100vw - 64rpx);
+  background: #fff; border-radius: 20rpx; padding: 16rpx;
+}
+
+.apd-sheet-btn {
+  width: 100%; margin-top: 12rpx;
+  background: #fff; color: #111; border-radius: 14rpx;
+  font-size: 28rpx;
+}
+.apd-sheet-btn:first-child { margin-top: 0; }
+.apd-sheet-btn.danger { color: #d9534f; }
+
+.apd-sheet-btn[disabled] {
+  color: #bdbdbd !important;
+  background: #f5f5f5 !important;
+}
+
+.apd-sheet-cancel {
+  width: 100%; margin-top: 16rpx;
+  background: #f5f5f5; color: #111; border-radius: 14rpx;
+  font-size: 28rpx;
+}

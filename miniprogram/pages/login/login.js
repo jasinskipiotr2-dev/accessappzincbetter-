@@ -240,7 +240,7 @@ Page({
 
         try {
           // ✅ 1) delete in fake DB (must succeed)
-          const r = await callFunction({ name: "devDeleteUserOpenid", data: { openid } });
+          await callFunction({ name: "devDeleteUserOpenid", data: { openid } });
 
           // ✅ 2) remove from local list too
           const users = loadLocalDevUsers().filter((u) => String(u) !== openid);
@@ -255,9 +255,9 @@ Page({
           // ✅ 4) reload FROM SERVER to ensure menu is accurate
           const devOpenidItems = await this.reloadDevOpenidItems(true);
 
-          // ✅ 5) additionally "sync local fake-user cache" to server result (avoid ghost ids)
-          const serverOpenids = devOpenidItems.map(x => x.openid);
-          const nextLocal = loadLocalDevUsers().filter(x => serverOpenids.includes(String(x)));
+          // ✅ 5) additionally sync local fake-user cache to server result
+          const serverOpenids = devOpenidItems.map((x) => x.openid);
+          const nextLocal = loadLocalDevUsers().filter((x) => serverOpenids.includes(String(x)));
           saveLocalDevUsers(nextLocal);
 
           this.setData({
@@ -267,9 +267,6 @@ Page({
           });
 
           wx.showToast({ title: "Deleted", icon: "success" });
-
-          // optional: for debugging
-          // console.log("[devDeleteUserOpenid] removed:", r && r.removed);
         } catch (err) {
           wx.showToast({ title: err.message || "Delete failed", icon: "none" });
         }
@@ -305,15 +302,24 @@ Page({
       app.globalData.openid = res.openid;
       app.globalData.auth = res;
 
-      wx.hideLoading();
-
       // ✅ invite bridge (priority)
       if (res && res.pendingInvite) {
+        wx.hideLoading();
         wx.redirectTo({ url: "/pages/admin_invite_accept/admin_invite_accept" });
         return;
       }
 
-      // ✅ ONLY redirect once
+      // ✅ consent check
+      const status = await callFunction({ name: "privacyConsentStatusGet", data: {} });
+      wx.hideLoading();
+
+      if (status && status.consentRequired) {
+        wx.redirectTo({
+          url: `/pages/privacy_consent/privacy_consent?mode=consent&fromLogin=1`
+        });
+        return;
+      }
+
       wx.redirectTo({
         url: res.isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
       });

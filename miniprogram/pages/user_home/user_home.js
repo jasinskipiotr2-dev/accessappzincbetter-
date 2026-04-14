@@ -1,6 +1,11 @@
 // miniprogram/pages/user_home/user_home.js
-const { buildI18n } = require("../../i18n/index");
+import { callFunction } from "../../cloud/index";
+const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  getTempUrlByFileId,
+  openDocumentFile
+} = require("../../utils/draft-upload");
 
 function clearDraftByRole(role) {
   // onboarding flags
@@ -19,6 +24,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("user_home"),
     common: buildI18n("common"),
+    privacyI18n: buildI18n("privacy_consent"),
     emergencyPhone: ""
   },
 
@@ -27,6 +33,7 @@ Page({
     this.setData({
       i18n,
       common: buildI18n("common"),
+      privacyI18n: buildI18n("privacy_consent"),
       emergencyPhone: i18n.emergencyPhone || ""
     });
   },
@@ -45,11 +52,11 @@ Page({
     this.setData({
       i18n,
       common: buildI18n("common"),
+      privacyI18n: buildI18n("privacy_consent"),
       emergencyPhone: i18n.emergencyPhone || ""
     });
   },
 
-  // top-bar logout 會清 auth + 清 drafts；這裡保留你原本的 hook
   onLogout() {
     ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
   },
@@ -58,6 +65,44 @@ Page({
     const phone = this.data.emergencyPhone || "";
     if (!phone) return;
     wx.makePhoneCall({ phoneNumber: phone });
+  },
+
+  async openPolicyDoc(docKey) {
+    try {
+      const lang = getLang() || "eng";
+      const r = await callFunction({ name: "privacyConsentGetCurrent", data: { lang } });
+      const docs = Array.isArray(r && r.docs) ? r.docs : [];
+      const item = docs.find((x) => String((x && x.docKey) || "").trim() === String(docKey || "").trim());
+
+      if (!item) {
+        wx.showToast({ title: this.data.privacyI18n.noDocs, icon: "none" });
+        return;
+      }
+
+      if (item.fileId) {
+        const tempUrl = await getTempUrlByFileId(item.fileId);
+        if (!tempUrl) throw new Error(this.data.privacyI18n.openFail);
+        await openDocumentFile(tempUrl, "pdf");
+        return;
+      }
+
+      if (item.localPath) {
+        await openDocumentFile(item.localPath, "pdf");
+        return;
+      }
+
+      wx.showToast({ title: this.data.privacyI18n.noAttachment, icon: "none" });
+    } catch (e) {
+      wx.showToast({ title: e.message || this.data.privacyI18n.openFail, icon: "none" });
+    }
+  },
+
+  openTermsDoc() {
+    this.openPolicyDoc("terms");
+  },
+
+  openPrivacyDoc() {
+    this.openPolicyDoc("privacy");
   },
 
   goLogistics() {

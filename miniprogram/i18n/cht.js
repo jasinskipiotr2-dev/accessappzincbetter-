@@ -14,15 +14,46 @@ module.exports = {
     loggingIn: "登入中..."
   },
 
+  privacyConsent: {
+    topBarTitle: "服務協議與隱私政策",
+    loading: "載入中...",
+    loadFail: "文件載入失敗",
+    noDocs: "尚未發布文件",
+    noAttachment: "暫無 PDF",
+    openPdf: "開啟 PDF",
+    openFail: "開啟 PDF 失敗",
+    readDone: "已完成全部閱讀",
+    readTodo: "請先閱讀全部文件",
+    readDoneShort: "已閱讀",
+    readTodoShort: "未閱讀",
+    mustReadBoth: "請先閱讀全部 PDF",
+    mustAgree: "請先勾選同意",
+    submit: "同意並繼續",
+    submitting: "提交中...",
+    submitted: "已同意",
+    submitFail: "提交失敗",
+    termsLabel: "用戶服務協議",
+    privacyLabel: "隱私政策",
+    versionLabel: "版本",
+    cardHint: "點擊開啟 PDF",
+    currentStatus: "狀態",
+    rulesTitle: "文件",
+    agreeText: "我已閱讀並同意《用戶服務協議》及《隱私政策》",
+    agreeDisabled: "請先閱讀全部文件後再勾選"
+  },
+
   userHome: {
-    topBarTitle: "選擇身分",
+    topBarTitle: "進廠管理",
     logistics: "物流",
     supplier: "供應商",
     visitor: "訪客",
-  
     emergencyTitle: "緊急聯絡人",
     emergencyDesc: "點擊撥打",
-    emergencyPhone: "18695630504"
+    emergencyPhone: "18695630504", 
+    consentTitle: "服務協議與隱私政策",
+    consentVersionLabel: "版本",
+    consentNotAgreed: "尚未同意",
+    consentUnavailable: "無法取得"
   },
 
   onboarding: {
@@ -139,8 +170,11 @@ module.exports = {
   
     rulesTitle: "安全事項",
   
+    openPdf: "開啟 PDF",
     readTodo: "請滑到最底部後繼續",
     readDone: "已閱讀全部內容",
+    readTodoShort: "未閱讀",
+    readDoneShort: "已閱讀",
   
     agreeText: "我同意以上安全事項",
     agreeDisabled: "請先滑到最底部後才能勾選同意",
@@ -671,10 +705,12 @@ module.exports = {
 
   adminDocs: {
     topBarTitle: "文件管理",
-    safetyRulesTitle: "安全規範",
-    safetyRulesDesc: "針對不同身份建立版本、發布並管理安全規範內容。",
-    entryGuideTitle: "入廠指引",
-    entryGuideDesc: "管理 entry_info 頁面顯示的區塊內容。"
+    safetyRulesTitle: "安全守則",
+    safetyRulesDesc: "管理已發布的安全守則文件",
+    entryGuideTitle: "進廠指南",
+    entryGuideDesc: "依角色與語言管理進廠指南",
+    privacyDocsTitle: "服務協議與隱私政策",
+    privacyDocsDesc: "管理用戶服務協議與隱私政策"
   },
 
   adminEntryGuide: {
@@ -1051,5 +1087,51 @@ module.exports = {
     plate: "車牌",
     eventId: "事件 ID",
     unknown: "未知"
+  },
+
+  adminPrivacyDocs: {
+    topBarTitle: "協議與隱私文件",
+    termsDoc: "服務協議",
+    privacyDoc: "隱私政策",
+    createVersion: "新增版本",
+    versionLabel: "版本號",
+    editItemLabel: "編輯項目",
+    publishedBadge: "已發布",
+    archivedBadge: "已封存",
+    publish: "發布",
+    published: "已發布",
+    publishFail: "發布失敗",
+    defaultLang: "預設語言",
+    defaultShort: "默認",
+    setDefault: "設為默認",
+    uploadPdf: "上傳 PDF",
+    previewPdf: "預覽",
+    noAttachment: "暫無附件",
+    openFail: "開啟文件失敗",
+    pickFail: "選擇文件失敗",
+    save: "儲存",
+    saved: "已儲存",
+    saveFail: "儲存失敗",
+    created: "版本已建立",
+    createFail: "建立失敗",
+    loadFail: "載入失敗",
+    noVersion: "尚未選擇版本",
+    more: "更多",
+    showArchived: "顯示封存",
+    showMore: "顯示更多",
+    showLess: "顯示較少",
+    archive: "封存",
+    archived: "已封存",
+    archiveFail: "封存失敗",
+    unarchive: "取消封存",
+    unarchived: "已取消封存",
+    delete: "刪除",
+    deleted: "已刪除",
+    deleteFail: "刪除失敗",
+    deleteFile: "刪除檔案",
+    empty: "空",
+    deleteConfirmTitle: "確認刪除",
+    deleteVersionConfirm: "確定要刪除這個版本嗎？",
+    cancel: "取消"
   }
 };

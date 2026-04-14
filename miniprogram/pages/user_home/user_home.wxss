@@ -3,7 +3,13 @@
 .uh-page { min-height: 100vh; background: #f7f7f7; }
 .uh-spacer { height: 98px; }
 /* 給 fixed top-bar 留空間 */
-.uh-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
+.uh-content {
+  min-height: calc(100vh - 98px);
+  padding: 120rpx 22rpx 40rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
 
 .uh-cards {
   display: flex; flex-direction: column; gap: 20rpx;
@@ -39,3 +45,12 @@
 .uh-emergency-right { display: flex; align-items: center; gap: 10rpx; flex: 0 0 auto; }
 .uh-emergency-phone { font-size: 30rpx; font-weight: 650; color: #111; }
 .uh-emergency-arrow { font-size: 36rpx; line-height: 1; color: #999; }
+
+.uh-bottom-links { margin-top: auto; padding-top: 32rpx; text-align: center; line-height: 1.8; }
+
+.uh-link,
+.uh-link-divider { display: inline; font-size: 26rpx; }
+
+.uh-link { color: #2563eb; }
+.uh-link:active { opacity: 0.65; }
+.uh-link-divider { color: #9ca3af; margin: 0 8rpx; }

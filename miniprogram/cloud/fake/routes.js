@@ -12,12 +12,29 @@ const Exit = require("./handlers/exit");
 const Waybill = require("./handlers/waybill");
 const AdminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
 const AdminAuditAnalytics = require("./handlers/admin_audit_analytics");
+const PrivacyDocs = require("./handlers/privacy_docs");
 
 const ROUTES = {
   authLogin: Auth.authLogin,
   devListLoginOpenids: Auth.devListLoginOpenids,
   devGenerateUserOpenid: Auth.devGenerateUserOpenid,
   devDeleteUserOpenid: Auth.devDeleteUserOpenid,
+
+  // Privacy consent (user)
+  privacyConsentStatusGet: PrivacyDocs.privacyConsentStatusGet,
+  privacyConsentGetCurrent: PrivacyDocs.privacyConsentGetCurrent,
+  privacyConsentSubmit: PrivacyDocs.privacyConsentSubmit,
+
+  // Privacy docs (admin)
+  adminPrivacyDocsGet: PrivacyDocs.adminPrivacyDocsGet,
+  adminPrivacyDocVersionCreate: PrivacyDocs.adminPrivacyDocVersionCreate,
+  adminPrivacyDocVersionUpdateContent: PrivacyDocs.adminPrivacyDocVersionUpdateContent,
+  adminPrivacyDocVersionUpsertLangFile: PrivacyDocs.adminPrivacyDocVersionUpsertLangFile,
+  adminPrivacyDocPublishSet: PrivacyDocs.adminPrivacyDocPublishSet,
+  adminPrivacyDocVersionSetDefaultLang: PrivacyDocs.adminPrivacyDocVersionSetDefaultLang,
+  adminPrivacyDocVersionDeleteLangFile: PrivacyDocs.adminPrivacyDocVersionDeleteLangFile,
+  adminPrivacyDocVersionSetArchived: PrivacyDocs.adminPrivacyDocVersionSetArchived,
+  adminPrivacyDocVersionDelete: PrivacyDocs.adminPrivacyDocVersionDelete,
 
   adminListUsers: AdminUsers.adminListUsers,
   adminCreateUser: AdminUsers.adminCreateUser,

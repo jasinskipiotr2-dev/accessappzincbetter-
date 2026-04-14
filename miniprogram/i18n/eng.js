@@ -14,15 +14,46 @@ module.exports = {
     loggingIn: "Logging in..."
   },
 
+  privacyConsent: {
+    topBarTitle: "Agreement & Privacy",
+    loading: "Loading...",
+    loadFail: "Failed to load documents",
+    noDocs: "No published documents yet",
+    noAttachment: "No PDF available",
+    openPdf: "Open PDF",
+    openFail: "Failed to open PDF",
+    readDone: "All documents read",
+    readTodo: "Please read all documents",
+    readDoneShort: "Read",
+    readTodoShort: "Unread",
+    mustReadBoth: "Please read all PDFs first",
+    mustAgree: "Please check the agreement box",
+    submit: "Agree and Continue",
+    submitting: "Submitting...",
+    submitted: "Agreed",
+    submitFail: "Failed to submit",
+    termsLabel: "Terms of Service",
+    privacyLabel: "Privacy Policy",
+    versionLabel: "Version",
+    cardHint: "Tap to open PDF",
+    currentStatus: "Status",
+    rulesTitle: "Documents",
+    agreeText: "I have read and agree to the Terms of Service and Privacy Policy",
+    agreeDisabled: "Read all documents to enable agreement"
+  },
+
   userHome: {
-    topBarTitle: "Select Role",
+    topBarTitle: "Access Management",
     logistics: "Logistics",
     supplier: "Supplier",
     visitor: "Visitor",
-  
     emergencyTitle: "Emergency Contact",
     emergencyDesc: "Tap to call",
-    emergencyPhone: "18695630504"
+    emergencyPhone: "18695630504",
+    consentTitle: "Agreement & Privacy",
+    consentVersionLabel: "Version",
+    consentNotAgreed: "Not agreed yet",
+    consentUnavailable: "Unavailable"
   },
 
   onboarding: {
@@ -140,8 +171,11 @@ module.exports = {
   
     rulesTitle: "Safety Rules",
   
+    openPdf: "Open PDF",
     readTodo: "Scroll to the bottom to continue",
     readDone: "You have read all rules",
+    readTodoShort: "Unread",
+    readDoneShort: "Read",
   
     agreeText: "I agree to the safety rules above",
     agreeDisabled: "Please scroll to the bottom to enable agreement",
@@ -675,11 +709,13 @@ module.exports = {
   },
 
   adminDocs: {
-    topBarTitle: "Docs",
+    topBarTitle: "Documents",
     safetyRulesTitle: "Safety Rules",
-    safetyRulesDesc: "Create versions, publish, and manage safety rules for each role.",
+    safetyRulesDesc: "Manage published safety rule documents",
     entryGuideTitle: "Entry Guide",
-    entryGuideDesc: "Manage the blocks shown on the entry information page."
+    entryGuideDesc: "Manage entry guide by role and language",
+    privacyDocsTitle: "Agreement & Privacy",
+    privacyDocsDesc: "Manage Terms of Service and Privacy Policy"
   },
 
   adminEntryGuide: {
@@ -1056,5 +1092,51 @@ module.exports = {
     plate: "Plate",
     eventId: "Event ID",
     unknown: "Unknown"
+  },
+
+  adminPrivacyDocs: {
+    topBarTitle: "Agreement & Privacy Docs",
+    termsDoc: "Terms",
+    privacyDoc: "Privacy",
+    createVersion: "New Version",
+    versionLabel: "Version",
+    editItemLabel: "Edit item",
+    publishedBadge: "Published",
+    archivedBadge: "Archived",
+    publish: "Publish",
+    published: "Published",
+    publishFail: "Publish failed",
+    defaultLang: "Default language",
+    defaultShort: "Default",
+    setDefault: "Set as default",
+    uploadPdf: "Upload PDF",
+    previewPdf: "Preview",
+    noAttachment: "No attachment",
+    openFail: "Failed to open file",
+    pickFail: "Failed to pick file",
+    save: "Save",
+    saved: "Saved",
+    saveFail: "Save failed",
+    created: "Version created",
+    createFail: "Create failed",
+    loadFail: "Load failed",
+    noVersion: "No version selected",
+    more: "More",
+    showArchived: "Show archived",
+    showMore: "Show more",
+    showLess: "Show less",
+    archive: "Archive",
+    archived: "Archived",
+    archiveFail: "Archive failed",
+    unarchive: "Unarchive",
+    unarchived: "Unarchived",
+    delete: "Delete",
+    deleted: "Deleted",
+    deleteFail: "Delete failed",
+    deleteFile: "Delete file",
+    empty: "Empty",
+    deleteConfirmTitle: "Confirm delete",
+    deleteVersionConfirm: "Delete this version?",
+    cancel: "Cancel"
   }
 };

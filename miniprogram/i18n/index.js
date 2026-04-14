@@ -92,6 +92,8 @@ function buildI18n(namespace) {
     namespace === "admin_audit_analytics" ? "adminAuditAnalytics" :
     namespace === "admin_audit_analytics_detail" ? "adminAuditAnalyticsDetail" :
     namespace === "admin_entry_guide" ? "adminEntryGuide" :
+    namespace === "privacy_consent" ? "privacyConsent" :
+    namespace === "admin_privacy_docs" ? "adminPrivacyDocs" :
     namespace;
 
   switch (ns) {
@@ -110,6 +112,35 @@ function buildI18n(namespace) {
         loginButton: t("login.button"),
         loggingIn: t("login.loggingIn") || "Logging in."
       };
+    
+    case "privacyConsent":
+      return {
+        topBarTitle: t("privacyConsent.topBarTitle"),
+        loading: t("privacyConsent.loading"),
+        loadFail: t("privacyConsent.loadFail"),
+        noDocs: t("privacyConsent.noDocs"),
+        noAttachment: t("privacyConsent.noAttachment"),
+        openPdf: t("privacyConsent.openPdf"),
+        openFail: t("privacyConsent.openFail"),
+        readDone: t("privacyConsent.readDone"),
+        readTodo: t("privacyConsent.readTodo"),
+        readDoneShort: t("privacyConsent.readDoneShort"),
+        readTodoShort: t("privacyConsent.readTodoShort"),
+        mustReadBoth: t("privacyConsent.mustReadBoth"),
+        mustAgree: t("privacyConsent.mustAgree"),
+        submit: t("privacyConsent.submit"),
+        submitting: t("privacyConsent.submitting"),
+        submitted: t("privacyConsent.submitted"),
+        submitFail: t("privacyConsent.submitFail"),
+        termsLabel: t("privacyConsent.termsLabel"),
+        privacyLabel: t("privacyConsent.privacyLabel"),
+        versionLabel: t("privacyConsent.versionLabel"),
+        cardHint: t("privacyConsent.cardHint"),
+        currentStatus: t("privacyConsent.currentStatus"),
+        rulesTitle: t("privacyConsent.rulesTitle"),
+        agreeText: t("privacyConsent.agreeText"),
+        agreeDisabled: t("privacyConsent.agreeDisabled")
+      };
 
     case "userHome":
       return {
@@ -117,6 +148,11 @@ function buildI18n(namespace) {
         logistics: t("userHome.logistics"),
         supplier: t("userHome.supplier"),
         visitor: t("userHome.visitor"),
+
+        consentTitle: t("userHome.consentTitle"),
+        consentVersionLabel: t("userHome.consentVersionLabel"),
+        consentNotAgreed: t("userHome.consentNotAgreed"),
+        consentUnavailable: t("userHome.consentUnavailable"),
     
         emergencyTitle: t("userHome.emergencyTitle"),
         emergencyDesc: t("userHome.emergencyDesc"),
@@ -232,8 +268,11 @@ function buildI18n(namespace) {
 
         rulesTitle: t("safetyAgreement.rulesTitle"),
 
+        openPdf: t("safetyAgreement.openPdf"),
         readTodo: t("safetyAgreement.readTodo"),
         readDone: t("safetyAgreement.readDone"),
+        readTodoShort: t("safetyAgreement.readTodoShort"),
+        readDoneShort: t("safetyAgreement.readDoneShort"),
 
         agreeText: t("safetyAgreement.agreeText"),
         agreeDisabled: t("safetyAgreement.agreeDisabled"),
@@ -796,7 +835,9 @@ function buildI18n(namespace) {
         safetyRulesTitle: t("adminDocs.safetyRulesTitle"),
         safetyRulesDesc: t("adminDocs.safetyRulesDesc"),
         entryGuideTitle: t("adminDocs.entryGuideTitle"),
-        entryGuideDesc: t("adminDocs.entryGuideDesc")
+        entryGuideDesc: t("adminDocs.entryGuideDesc"),
+        privacyDocsTitle: t("adminDocs.privacyDocsTitle"),
+        privacyDocsDesc: t("adminDocs.privacyDocsDesc")
       };
 
     case "adminEntryGuide":
@@ -1209,6 +1250,53 @@ function buildI18n(namespace) {
         eventId: t("adminAuditAnalyticsDetail.eventId"),
 
         unknown: t("adminAuditAnalyticsDetail.unknown")
+      };
+    
+    case "adminPrivacyDocs":
+      return {
+        topBarTitle: t("adminPrivacyDocs.topBarTitle"),
+        termsDoc: t("adminPrivacyDocs.termsDoc"),
+        privacyDoc: t("adminPrivacyDocs.privacyDoc"),
+        createVersion: t("adminPrivacyDocs.createVersion"),
+        versionLabel: t("adminPrivacyDocs.versionLabel"),
+        editItemLabel: t("adminPrivacyDocs.editItemLabel"),
+        publishedBadge: t("adminPrivacyDocs.publishedBadge"),
+        archivedBadge: t("adminPrivacyDocs.archivedBadge"),
+        publish: t("adminPrivacyDocs.publish"),
+        published: t("adminPrivacyDocs.published"),
+        publishFail: t("adminPrivacyDocs.publishFail"),
+        defaultLang: t("adminPrivacyDocs.defaultLang"),
+        defaultShort: t("adminPrivacyDocs.defaultShort"),
+        setDefault: t("adminPrivacyDocs.setDefault"),
+        uploadPdf: t("adminPrivacyDocs.uploadPdf"),
+        previewPdf: t("adminPrivacyDocs.previewPdf"),
+        noAttachment: t("adminPrivacyDocs.noAttachment"),
+        openFail: t("adminPrivacyDocs.openFail"),
+        pickFail: t("adminPrivacyDocs.pickFail"),
+        save: t("adminPrivacyDocs.save"),
+        saved: t("adminPrivacyDocs.saved"),
+        saveFail: t("adminPrivacyDocs.saveFail"),
+        created: t("adminPrivacyDocs.created"),
+        createFail: t("adminPrivacyDocs.createFail"),
+        loadFail: t("adminPrivacyDocs.loadFail"),
+        noVersion: t("adminPrivacyDocs.noVersion"),
+        more: t("adminPrivacyDocs.more"),
+        showArchived: t("adminPrivacyDocs.showArchived"),
+        showMore: t("adminPrivacyDocs.showMore"),
+        showLess: t("adminPrivacyDocs.showLess"),
+        archive: t("adminPrivacyDocs.archive"),
+        archived: t("adminPrivacyDocs.archived"),
+        archiveFail: t("adminPrivacyDocs.archiveFail"),
+        unarchive: t("adminPrivacyDocs.unarchive"),
+        unarchived: t("adminPrivacyDocs.unarchived"),
+        delete: t("adminPrivacyDocs.delete"),
+        deleted: t("adminPrivacyDocs.deleted"),
+        deleteFail: t("adminPrivacyDocs.deleteFail"),
+        deleteFile: t("adminPrivacyDocs.deleteFile"),
+        empty: t("adminPrivacyDocs.empty"),
+        deleteConfirmTitle: t("adminPrivacyDocs.deleteConfirmTitle"),
+        deleteVersionConfirm: t("adminPrivacyDocs.deleteVersionConfirm"),
+        cancel: t("adminPrivacyDocs.cancel")
       };
 
     default:

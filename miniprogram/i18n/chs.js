@@ -14,16 +14,47 @@ module.exports = {
     loggingIn: "正在登录..."
   },
 
+  privacyConsent: {
+    topBarTitle: "服务协议与隐私政策",
+    loading: "加载中...",
+    loadFail: "文件加载失败",
+    noDocs: "尚未发布文件",
+    noAttachment: "暂无 PDF",
+    openPdf: "打开 PDF",
+    openFail: "打开 PDF 失败",
+    readDone: "已完成全部阅读",
+    readTodo: "请先阅读全部文件",
+    readDoneShort: "已阅读",
+    readTodoShort: "未阅读",
+    mustReadBoth: "请先阅读全部 PDF",
+    mustAgree: "请先勾选同意",
+    submit: "同意并继续",
+    submitting: "提交中...",
+    submitted: "已同意",
+    submitFail: "提交失败",
+    termsLabel: "用户服务协议",
+    privacyLabel: "隐私政策",
+    versionLabel: "版本",
+    cardHint: "点击打开 PDF",
+    currentStatus: "状态",
+    rulesTitle: "文件",
+    agreeText: "我已阅读并同意《用户服务协议》及《隐私政策》",
+    agreeDisabled: "请先阅读全部文件后再勾选"
+  },
+
   userHome: {
-    topBarTitle: "选择身份",
+    topBarTitle: "进厂管理",
     logistics: "物流",
     supplier: "供应商",
     visitor: "访客",
-  
     emergencyTitle: "紧急联系人",
     emergencyDesc: "点击拨打",
-    emergencyPhone: "18695630504"
-  },
+    emergencyPhone: "18695630504",
+    consentTitle: "服务协议与隐私政策",
+    consentVersionLabel: "版本",
+    consentNotAgreed: "尚未同意",
+    consentUnavailable: "无法取得"
+  },  
 
   onboarding: {
     topBarTitle: "入场流程",
@@ -139,8 +170,11 @@ module.exports = {
   
     rulesTitle: "安全事项",
   
+    openPdf: "打开 PDF",
     readTodo: "请滑到最底部后继续",
     readDone: "已阅读全部内容",
+    readTodoShort: "未阅读",
+    readDoneShort: "已阅读",
   
     agreeText: "我同意以上安全事项",
     agreeDisabled: "请先滑到最底部后才能勾选同意",
@@ -670,11 +704,13 @@ module.exports = {
   },
 
   adminDocs: {
-    topBarTitle: "文档管理",
-    safetyRulesTitle: "安全规范",
-    safetyRulesDesc: "为不同身份建立版本、发布并管理安全规范内容。",
-    entryGuideTitle: "入场指引",
-    entryGuideDesc: "管理 entry_info 页面显示的区块内容。"
+    topBarTitle: "文件管理",
+    safetyRulesTitle: "安全守则",
+    safetyRulesDesc: "管理已发布的安全守则文件",
+    entryGuideTitle: "进厂指南",
+    entryGuideDesc: "按角色与语言管理进厂指南",
+    privacyDocsTitle: "服务协议与隐私政策",
+    privacyDocsDesc: "管理用户服务协议与隐私政策"
   },
 
   adminEntryGuide: {
@@ -1051,5 +1087,51 @@ module.exports = {
     plate: "车牌",
     eventId: "事件 ID",
     unknown: "未知"
+  },
+
+  adminPrivacyDocs: {
+    topBarTitle: "协议与隐私文件",
+    termsDoc: "服务协议",
+    privacyDoc: "隐私政策",
+    createVersion: "新建版本",
+    versionLabel: "版本号",
+    editItemLabel: "编辑项目",
+    publishedBadge: "已发布",
+    archivedBadge: "已封存",
+    publish: "发布",
+    published: "已发布",
+    publishFail: "发布失败",
+    defaultLang: "默认语言",
+    defaultShort: "默认",
+    setDefault: "设为默认",
+    uploadPdf: "上传 PDF",
+    previewPdf: "预览",
+    noAttachment: "暂无附件",
+    openFail: "打开文件失败",
+    pickFail: "选择文件失败",
+    save: "保存",
+    saved: "已保存",
+    saveFail: "保存失败",
+    created: "版本已建立",
+    createFail: "建立失败",
+    loadFail: "加载失败",
+    noVersion: "尚未选择版本",
+    more: "更多",
+    showArchived: "显示封存",
+    showMore: "显示更多",
+    showLess: "显示较少",
+    archive: "封存",
+    archived: "已封存",
+    archiveFail: "封存失败",
+    unarchive: "取消封存",
+    unarchived: "已取消封存",
+    delete: "删除",
+    deleted: "已删除",
+    deleteFail: "删除失败",
+    deleteFile: "删除文件",
+    empty: "空",
+    deleteConfirmTitle: "确认删除",
+    deleteVersionConfirm: "确定要删除这个版本吗？",
+    cancel: "取消"
   }
 };

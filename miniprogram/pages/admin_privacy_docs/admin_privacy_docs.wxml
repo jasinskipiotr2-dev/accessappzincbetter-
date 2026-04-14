@@ -1,0 +1,153 @@
+<!-- miniprogram/pages/admin_privacy_docs/admin_privacy_docs.wxml -->
+<view class="apd-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{true}}"
+    backFallbackUrl="/pages/admin_docs/admin_docs"
+    bind:langchange="onLangChange"
+    bind:layoutchange="onTopbarLayoutChange"
+  />
+
+  <view class="apd-spacer" style="height: {{topbarHeightPx}}px;"></view>
+
+  <view class="apd-content">
+    <view class="apd-tabs">
+      <button class="apd-tab {{activeDocKey==='terms'?'on':''}}" data-doc-key="terms" bindtap="switchDoc">
+        {{i18n.termsDoc}}
+      </button>
+      <button class="apd-tab {{activeDocKey==='privacy'?'on':''}}" data-doc-key="privacy" bindtap="switchDoc">
+        {{i18n.privacyDoc}}
+      </button>
+    </view>
+
+    <view class="apd-card">
+      <view class="apd-card-head">
+        <text class="apd-label">{{i18n.versionLabel}}</text>
+
+        <view class="apd-header-right">
+          <view class="apd-switch-wrap">
+            <text class="apd-switch-text">{{i18n.showArchived}}</text>
+            <switch checked="{{showArchived}}" bindchange="toggleShowArchived" />
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{visibleVersions.length===0}}" class="apd-tip">{{i18n.empty}}</view>
+
+      <view wx:else class="apd-version-list">
+        <view
+          wx:for="{{visibleVersions}}"
+          wx:key="_id"
+          class="apd-version-item {{editVersionId===item._id?'on':''}}"
+          bindtap="selectVersion"
+          data-version-id="{{item._id}}"
+        >
+          <view class="apd-version-left">
+            <view class="apd-version-top">
+              <text class="apd-version-title">{{item.versionName}}</text>
+              <text wx:if="{{item._isPublished}}" class="apd-badge">{{i18n.publishedBadge}}</text>
+              <text wx:if="{{item.isArchived}}" class="apd-archived-badge">{{i18n.archivedBadge}}</text>
+            </view>
+            <text class="apd-version-meta">{{fmtTime(item.created_at)}}</text>
+          </view>
+
+          <view class="apd-version-right">
+            <button
+              class="apd-more-btn"
+              size="mini"
+              data-version-id="{{item._id}}"
+              catchtap="openVersionMenu"
+            >
+              ···
+            </button>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{hasMoreVersions}}" class="apd-more-toggle-wrap">
+        <text class="apd-more-toggle" bindtap="toggleVersionListExpanded">
+          {{versionListExpanded ? i18n.showLess : i18n.showMore}}
+        </text>
+      </view>
+
+      <button class="apd-create-btn" bindtap="createVersion">{{i18n.createVersion}}</button>
+    </view>
+
+    <view wx:if="{{editVersion}}" class="apd-card">
+      <view class="apd-card-head">
+        <view>
+          <text class="apd-label">{{i18n.editItemLabel}}</text>
+          <text class="apd-meta">{{editVersion.versionName}}</text>
+        </view>
+      </view>
+
+      <view wx:for="{{langOptions}}" wx:key="code" class="apd-lang-item">
+        <view class="apd-lang-left">
+          <view class="apd-lang-top">
+            <text class="apd-lang-title">{{item.label}}</text>
+            <text wx:if="{{editVersion.defaultLang===item.code}}" class="apd-default-badge">{{i18n.defaultShort}}</text>
+          </view>
+
+          <text class="apd-lang-file">
+            {{(editVersion.filesByLang && editVersion.filesByLang[item.code] && editVersion.filesByLang[item.code].fileName) || i18n.empty}}
+          </text>
+        </view>
+
+        <view class="apd-lang-right">
+          <button
+            class="apd-mini-btn"
+            size="mini"
+            data-lang="{{item.code}}"
+            bindtap="previewPdf"
+          >
+            {{i18n.previewPdf}}
+          </button>
+
+          <button
+            class="apd-more-btn"
+            size="mini"
+            data-lang="{{item.code}}"
+            catchtap="openLangMenu"
+          >
+            ···
+          </button>
+        </view>
+      </view>
+
+      <button class="apd-save" type="primary" loading="{{saving}}" bindtap="saveVersion">
+        {{i18n.save}}
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{versionMenuOpen}}" class="apd-mask" bindtap="closeVersionMenu">
+    <view class="apd-sheet" catchtap="noop">
+      <button class="apd-sheet-btn" bindtap="publishVersionFromMenu" disabled="{{!versionMenuTarget._canPublish}}">
+        {{i18n.publish}}
+      </button>
+      <button class="apd-sheet-btn danger" bindtap="archiveVersionFromMenu" disabled="{{!versionMenuTarget._canArchive}}">
+        {{versionMenuTarget.isArchived ? i18n.unarchive : i18n.archive}}
+      </button>
+      <button class="apd-sheet-btn danger" bindtap="deleteVersionFromMenu" disabled="{{!versionMenuTarget._canDelete}}">
+        {{i18n.delete}}
+      </button>
+      <button class="apd-sheet-cancel" bindtap="closeVersionMenu">{{i18n.cancel}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{langMenuOpen}}" class="apd-mask" bindtap="closeLangMenu">
+    <view class="apd-sheet" catchtap="noop">
+      <button class="apd-sheet-btn" bindtap="setDefaultLangFromMenu" disabled="{{!langMenuTarget._canSetDefault}}">
+        {{i18n.setDefault}}
+      </button>
+      <button class="apd-sheet-btn" bindtap="uploadPdfFromMenu">
+        {{i18n.uploadPdf}}
+      </button>
+      <button class="apd-sheet-btn danger" bindtap="deleteLangFileFromMenu" disabled="{{!langMenuTarget._canDeleteFile}}">
+        {{i18n.deleteFile}}
+      </button>
+      <button class="apd-sheet-cancel" bindtap="closeLangMenu">{{i18n.cancel}}</button>
+    </view>
+  </view>
+</view>

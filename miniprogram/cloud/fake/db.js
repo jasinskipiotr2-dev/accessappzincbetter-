@@ -13,6 +13,14 @@ const KEY = "FAKE_DB_V1";
 
 function buildEmptyDb() {
   return {
+    privacy_doc_versions: [],
+    privacy_docs_current: {
+      termsVersionId: "",
+      privacyVersionId: "",
+      updated_at: 0
+    },
+    user_privacy_consents: [],
+    
     admin_users: [],
     admin_invites: [],
     user_profiles: [],
@@ -39,6 +47,13 @@ function buildEmptyDb() {
 function ensureDbShape(db) {
   const next = db || buildEmptyDb();
 
+  next.privacy_doc_versions = Array.isArray(next.privacy_doc_versions) ? next.privacy_doc_versions : [];
+  next.privacy_docs_current = next.privacy_docs_current || {
+    termsVersionId: "",
+    privacyVersionId: "",
+    updated_at: 0
+  };
+  next.user_privacy_consents = Array.isArray(next.user_privacy_consents) ? next.user_privacy_consents : [];
   next.admin_users = next.admin_users || [];
   next.admin_invites = next.admin_invites || [];
   next.user_profiles = next.user_profiles || [];

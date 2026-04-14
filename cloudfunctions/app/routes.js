@@ -12,11 +12,28 @@ const adminManage = require("./handlers/admin_manage");
 const waybill = require("./handlers/waybill");
 const adminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
 const adminAuditAnalytics = require("./handlers/admin_audit_analytics");
+const privacyDocs = require("./handlers/privacy_docs");
 
 // action -> handler
 const ROUTES = {
   // Auth
   authLogin: auth.authLogin,
+
+  // Privacy consent (user)
+  privacyConsentStatusGet: privacyDocs.privacyConsentStatusGet,
+  privacyConsentGetCurrent: privacyDocs.privacyConsentGetCurrent,
+  privacyConsentSubmit: privacyDocs.privacyConsentSubmit,
+
+  // Privacy docs (admin)
+  adminPrivacyDocsGet: privacyDocs.adminPrivacyDocsGet,
+  adminPrivacyDocVersionCreate: privacyDocs.adminPrivacyDocVersionCreate,
+  adminPrivacyDocVersionUpdateContent: privacyDocs.adminPrivacyDocVersionUpdateContent,
+  adminPrivacyDocVersionUpsertLangFile: privacyDocs.adminPrivacyDocVersionUpsertLangFile,
+  adminPrivacyDocPublishSet: privacyDocs.adminPrivacyDocPublishSet,
+  adminPrivacyDocVersionSetDefaultLang: privacyDocs.adminPrivacyDocVersionSetDefaultLang,
+  adminPrivacyDocVersionDeleteLangFile: privacyDocs.adminPrivacyDocVersionDeleteLangFile,
+  adminPrivacyDocVersionSetArchived: privacyDocs.adminPrivacyDocVersionSetArchived,
+  adminPrivacyDocVersionDelete: privacyDocs.adminPrivacyDocVersionDelete,
 
   // Basic form
   basicSubmit: basic.basicSubmit,

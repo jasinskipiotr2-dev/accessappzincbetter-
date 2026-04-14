@@ -1,0 +1,87 @@
+<!-- miniprogram/pages/privacy_consent/privacy_consent.wxml -->
+<view class="pc-page">
+  <top-bar
+    id="topbar"
+    title="{{i18n.topBarTitle}}"
+    showBack="{{mode==='view'}}"
+    backFallbackUrl="/pages/user_home/user_home"
+    bind:langchange="onLangChange"
+    bind:layoutchange="onTopbarLayoutChange"
+  />
+
+  <view class="pc-spacer" style="height: {{topbarHeightPx}}px;"></view>
+
+  <view class="pc-content">
+    <view wx:if="{{loading}}" class="pc-tip">{{i18n.loading}}</view>
+
+    <block wx:else>
+      <view wx:if="{{docs.length===0}}" class="pc-section">
+        <view class="pc-empty">
+          <text class="pc-empty-text">{{i18n.noDocs}}</text>
+        </view>
+      </view>
+
+      <block wx:else>
+        <view class="pc-section">
+          <text class="pc-section-title">{{i18n.rulesTitle || i18n.topBarTitle}}</text>
+
+          <view class="pc-doc-list">
+            <view wx:for="{{docs}}" wx:key="docKey" class="pc-doc-item">
+              <view class="pc-doc-left">
+                <text class="{{item._titleClass}}">{{item._titleText}}</text>
+              </view>
+
+              <view class="pc-doc-right">
+                <button
+                  class="pc-doc-btn"
+                  size="mini"
+                  data-item="{{item}}"
+                  bindtap="openPdf"
+                >
+                  {{i18n.openPdf}}
+                </button>
+
+                <text class="pc-doc-read {{readMap[item.docKey] ? 'ok' : 'todo'}}">
+                  {{readMap[item.docKey] ? (i18n.readDoneShort || i18n.readDone) : (i18n.readTodoShort || i18n.readTodo)}}
+                </text>
+              </view>
+            </view>
+          </view>
+
+          <view wx:if="{{mode==='consent'}}" class="pc-read-hint {{hasRead ? 'ok' : 'todo'}}">
+            <text class="pc-read-dot"></text>
+            <text class="pc-read-text">
+              {{hasRead ? (i18n.readDone || 'All documents read') : (i18n.readTodo || 'Please read all documents')}}
+            </text>
+          </view>
+        </view>
+
+        <view wx:if="{{mode==='consent' && hasDocs}}" class="pc-section">
+          <checkbox-group bindchange="onAgreeChange">
+            <label class="pc-agree-row">
+              <checkbox
+                value="agree"
+                checked="{{agreeChecked}}"
+                disabled="{{!hasRead}}"
+              />
+              <text class="pc-agree-text">
+                {{hasRead ? (i18n.agreeText || i18n.submit) : (i18n.agreeDisabled || i18n.mustReadBoth)}}
+              </text>
+            </label>
+          </checkbox-group>
+        </view>
+
+        <button
+          wx:if="{{mode==='consent'}}"
+          class="pc-submit"
+          type="primary"
+          loading="{{saving}}"
+          disabled="{{saving}}"
+          bindtap="submitConsent"
+        >
+          {{i18n.submit}}
+        </button>
+      </block>
+    </block>
+  </view>
+</view>
