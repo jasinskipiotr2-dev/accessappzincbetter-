@@ -783,7 +783,6 @@ Page({
             localPath: saved.localPath
           };
   
-          // ✅ 如果原本完全沒有檔案，第一個上傳的語言自動設為默認
           if (wasEmptyBeforePick) {
             editVersion.defaultLang = lang;
           }
@@ -793,10 +792,7 @@ Page({
             hasDirty: computeHasDirty(originalEditVersion, editVersion)
           });
   
-          wx.showToast({
-            title: this.data.i18n.pickSuccess || this.data.i18n.saved,
-            icon: "success"
-          });
+          wx.showToast({ title: this.data.i18n.pickSuccess, icon: "success" });
         } catch (err) {
           wx.showToast({ title: err.message || this.data.i18n.pickFail, icon: "none" });
         }

@@ -5,6 +5,7 @@ const { now, safeStr } = require("../utils");
 const { getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
 
 const db = cloud.database();
+const _ = db.command;
 
 const COL_VERSIONS = "privacy_doc_versions";
 const COL_CURRENT = "privacy_docs_current";
@@ -458,7 +459,8 @@ async function adminPrivacyDocVersionUpsertLangFile(ctx) {
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
-      filesByLang,
+      // ✅ 用 set 整體覆蓋，避免 chs:null 這類舊值造成深層欄位更新失敗
+      filesByLang: _.set(filesByLang),
       updated_at: now()
     }
   });
@@ -509,7 +511,8 @@ async function adminPrivacyDocVersionDeleteLangFile(ctx) {
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
-      filesByLang,
+      // ✅ 同樣用 set 整體覆蓋
+      filesByLang: _.set(filesByLang),
       updated_at: now()
     }
   });

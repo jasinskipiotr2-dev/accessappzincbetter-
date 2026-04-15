@@ -1273,6 +1273,7 @@ function buildI18n(namespace) {
         noAttachment: t("adminPrivacyDocs.noAttachment"),
         openFail: t("adminPrivacyDocs.openFail"),
         pickFail: t("adminPrivacyDocs.pickFail"),
+        pickSuccess: t("adminPrivacyDocs.pickSuccess"),
         save: t("adminPrivacyDocs.save"),
         saved: t("adminPrivacyDocs.saved"),
         saveFail: t("adminPrivacyDocs.saveFail"),

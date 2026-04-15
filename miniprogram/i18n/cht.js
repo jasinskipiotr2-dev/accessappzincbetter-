@@ -1109,6 +1109,7 @@ module.exports = {
     noAttachment: "暫無附件",
     openFail: "開啟文件失敗",
     pickFail: "選擇文件失敗",
+    pickSuccess: "已加入暫存",
     save: "儲存",
     saved: "已儲存",
     saveFail: "儲存失敗",

@@ -1114,6 +1114,7 @@ module.exports = {
     noAttachment: "No attachment",
     openFail: "Failed to open file",
     pickFail: "Failed to pick file",
+    pickSuccess: "Added to draft",
     save: "Save",
     saved: "Saved",
     saveFail: "Save failed",
