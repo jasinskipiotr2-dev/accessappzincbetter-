@@ -14,6 +14,7 @@
 }
 
 .apd-card-head { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; }
+.apd-edit-head { align-items: flex-start; }
 .apd-label { display: block; font-size: 28rpx; font-weight: 700; color: #111; }
 .apd-meta { display: block; margin-top: 6rpx; font-size: 24rpx; color: #777; }
 .apd-tip { margin-top: 16rpx; font-size: 26rpx; color: #777; }
@@ -21,6 +22,15 @@
 .apd-header-right { display: flex; align-items: center; gap: 12rpx; }
 .apd-switch-wrap { display: flex; align-items: center; gap: 8rpx; }
 .apd-switch-text { font-size: 24rpx; color: #111; }
+
+.apd-head-more-btn,
+.apd-head-action-btn {
+  min-width: 88rpx; height: 60rpx; padding: 0 18rpx;
+  border-radius: 999rpx; line-height: 60rpx; font-size: 24rpx;
+}
+.apd-head-more-btn::after,
+.apd-head-action-btn::after { border-radius: 999rpx; }
+.apd-head-action-btn.done { color: #16a34a; }
 
 .apd-version-list {
   margin-top: 16rpx; overflow: hidden;
@@ -38,10 +48,15 @@
 .apd-version-title { font-size: 28rpx; color: #111; }
 .apd-version-meta { display: block; margin-top: 4rpx; font-size: 22rpx; color: #888; }
 
-.apd-badge {
+.apd-badge-current {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 4rpx 12rpx; border-radius: 999rpx;
   font-size: 20rpx; color: #0a7a2f; background: #e9f8ef;
+}
+.apd-badge-history {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4rpx 12rpx; border-radius: 999rpx;
+  font-size: 20rpx; color: #111; background: #f3f4f6;
 }
 .apd-archived-badge {
   display: inline-flex; align-items: center; justify-content: center;
@@ -50,15 +65,18 @@
 }
 
 .apd-version-right,
-.apd-lang-right { flex: 0 0 auto; display: flex; gap: 10rpx; }
+.apd-lang-right,
+.apd-edit-badges { flex: 0 0 auto; display: flex; gap: 10rpx; align-items: center; }
 
 .apd-more-btn,
-.apd-mini-btn {
+.apd-mini-btn,
+.apd-order-btn {
   min-width: 88rpx; height: 60rpx; padding: 0 18rpx;
   border-radius: 999rpx; line-height: 60rpx; font-size: 24rpx;
 }
 .apd-more-btn::after,
-.apd-mini-btn::after { border-radius: 999rpx; }
+.apd-mini-btn::after,
+.apd-order-btn::after { border-radius: 999rpx; }
 
 .apd-more-toggle-wrap { margin-top: 14rpx; text-align: center; }
 .apd-more-toggle { font-size: 26rpx; color: #2563eb; }
@@ -91,12 +109,15 @@
   font-size: 24rpx; color: #777; word-break: break-all;
 }
 
+.apd-edit-actions { display: flex; gap: 14rpx; margin-top: 18rpx; }
+.apd-cancel-edit-btn,
 .apd-save {
   display: flex; align-items: center; justify-content: center;
-  width: 100%; height: 92rpx; margin-top: 18rpx;
-  border-radius: 18rpx; font-size: 34rpx; font-weight: 700;
+  flex: 1; height: 92rpx; border-radius: 18rpx; font-size: 34rpx; font-weight: 700;
 }
-.apd-save::after { border-radius: 18rpx; }
+.apd-save::after,
+.apd-cancel-edit-btn::after { border-radius: 18rpx; }
+.apd-cancel-edit-btn { background: #f5f5f5; color: #111; }
 
 .apd-mask {
   position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 9999;
@@ -117,7 +138,15 @@
 .apd-sheet-btn:first-child { margin-top: 0; }
 .apd-sheet-btn.danger { color: #d9534f; }
 
-.apd-sheet-btn[disabled] {
+.apd-sheet-btn[disabled],
+.apd-more-btn[disabled],
+.apd-mini-btn[disabled],
+.apd-order-btn[disabled],
+.apd-head-more-btn[disabled],
+.apd-head-action-btn[disabled],
+.apd-create-btn[disabled],
+.apd-save[disabled],
+.apd-cancel-edit-btn[disabled] {
   color: #bdbdbd !important;
   background: #f5f5f5 !important;
 }

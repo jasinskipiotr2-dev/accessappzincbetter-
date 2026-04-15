@@ -1296,7 +1296,11 @@ function buildI18n(namespace) {
         empty: t("adminPrivacyDocs.empty"),
         deleteConfirmTitle: t("adminPrivacyDocs.deleteConfirmTitle"),
         deleteVersionConfirm: t("adminPrivacyDocs.deleteVersionConfirm"),
-        cancel: t("adminPrivacyDocs.cancel")
+        cancel: t("adminPrivacyDocs.cancel"),
+        currentPublishedBadge: t("adminPrivacyDocs.currentPublishedBadge"),
+        historyPublishedBadge: t("adminPrivacyDocs.historyPublishedBadge"),
+        reorder: t("adminPrivacyDocs.reorder"),
+        done: t("adminPrivacyDocs.done"),
       };
 
     default:

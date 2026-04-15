@@ -87,6 +87,20 @@ function pickFile(filesByLang, lang, fallbackLang) {
   return null;
 }
 
+function normalizeOrderIndex(x, fallback) {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function sortVersions(rows) {
+  return rows.slice().sort((a, b) => {
+    const ao = normalizeOrderIndex(a.orderIndex, Number.MAX_SAFE_INTEGER);
+    const bo = normalizeOrderIndex(b.orderIndex, Number.MAX_SAFE_INTEGER);
+    if (ao !== bo) return ao - bo;
+    return Number(b.created_at || 0) - Number(a.created_at || 0);
+  });
+}
+
 async function listAll(collectionName, store) {
   const db = ensureFakePrivacyDbShape(store);
 
@@ -117,9 +131,9 @@ async function setCurrentRecord(store, next) {
 
 async function getAllVersions(store) {
   const rows = await listAll(COL_VERSIONS, store);
-  return rows
-    .filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey)))
-    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+  return sortVersions(
+    rows.filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey)))
+  );
 }
 
 async function getVersionById(store, versionId) {
@@ -127,10 +141,18 @@ async function getVersionById(store, versionId) {
   return rows.find((x) => safeStr(x._id) === safeStr(versionId)) || null;
 }
 
-function buildVersionsByDoc(rows) {
+function isCurrentPublishedByCurrent(current, versionId) {
+  const vid = safeStr(versionId);
+  return (
+    safeStr(current && current.termsVersionId) === vid ||
+    safeStr(current && current.privacyVersionId) === vid
+  );
+}
+
+function buildVersionsByDoc(rows, current) {
   const out = { terms: [], privacy: [] };
 
-  rows.forEach((x) => {
+  sortVersions(rows).forEach((x) => {
     const docKey = safeStr(x.docKey);
     if (!DOC_KEYS.includes(docKey)) return;
 
@@ -143,6 +165,11 @@ function buildVersionsByDoc(rows) {
       contentByLang: normalizeLangTextMap(x.contentByLang || {}),
       filesByLang: normalizeFilesByLang(x.filesByLang || {}),
       isArchived: !!x.isArchived,
+      hasEverPublished: !!x.hasEverPublished,
+      isCurrentPublished: isCurrentPublishedByCurrent(current, x._id),
+      firstPublishedAt: Number(x.firstPublishedAt || 0),
+      lastPublishedAt: Number(x.lastPublishedAt || 0),
+      orderIndex: normalizeOrderIndex(x.orderIndex, Number.MAX_SAFE_INTEGER),
       created_at: Number(x.created_at || 0),
       updated_at: Number(x.updated_at || 0)
     });
@@ -157,6 +184,18 @@ function buildVersionName(rows, docKey) {
   const exists = rows.filter((x) => safeStr(x.docKey) === docKey && safeStr(x.versionName).startsWith(base));
   if (!exists.length) return base;
   return `${base}-${exists.length + 1}`;
+}
+
+function getNextOrderIndex(rows, docKey) {
+  const scoped = rows.filter((x) => safeStr(x.docKey) === safeStr(docKey));
+  if (!scoped.length) return 1;
+
+  let max = 0;
+  scoped.forEach((x) => {
+    const n = normalizeOrderIndex(x.orderIndex, 0);
+    if (n > max) max = n;
+  });
+  return max + 1;
 }
 
 async function assertAdmin(openid, store) {
@@ -178,11 +217,15 @@ async function assertVersionExists(store, versionId) {
 
 async function isPublishedVersion(store, versionId) {
   const current = await getCurrentRecord(store);
-  const vid = safeStr(versionId);
-  return (
-    safeStr(current && current.termsVersionId) === vid ||
-    safeStr(current && current.privacyVersionId) === vid
-  );
+  return isCurrentPublishedByCurrent(current, versionId);
+}
+
+async function assertVersionEditable(store, versionId) {
+  const row = await assertVersionExists(store, versionId);
+  if (!!row.hasEverPublished) {
+    throw new Error("Published version is read-only");
+  }
+  return row;
 }
 
 /* =========================
@@ -327,7 +370,7 @@ async function adminPrivacyDocsGet(ctx) {
       privacyVersionId: safeStr(current && current.privacyVersionId),
       updated_at: Number((current && current.updated_at) || 0)
     },
-    versionsByDoc: buildVersionsByDoc(versions)
+    versionsByDoc: buildVersionsByDoc(versions, current)
   };
 }
 
@@ -355,6 +398,10 @@ async function adminPrivacyDocVersionCreate(ctx) {
     contentByLang: normalizeLangTextMap(latest && latest.contentByLang),
     filesByLang: buildEmptyFilesByLang(),
     isArchived: false,
+    hasEverPublished: false,
+    firstPublishedAt: 0,
+    lastPublishedAt: 0,
+    orderIndex: getNextOrderIndex(versions, docKey),
     created_at: t,
     updated_at: t,
     created_by: safeStr(requesterOpenid)
@@ -374,7 +421,7 @@ async function adminPrivacyDocVersionUpdateContent(ctx) {
   await assertAdmin(requesterOpenid, store);
 
   const versionId = safeStr(data && data.versionId);
-  const row = await assertVersionExists(store, versionId);
+  const row = await assertVersionEditable(store, versionId);
 
   row.defaultLang = safeStr(data.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
   row.updated_at = now();
@@ -395,7 +442,7 @@ async function adminPrivacyDocVersionUpsertLangFile(ctx) {
   const lang = safeStr(data && data.lang);
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(store, versionId);
+  const row = await assertVersionEditable(store, versionId);
 
   row.filesByLang = normalizeFilesByLang(row.filesByLang || {});
   row.filesByLang[lang] = {
@@ -424,7 +471,7 @@ async function adminPrivacyDocVersionSetDefaultLang(ctx) {
   if (!versionId) throw new Error("Missing versionId");
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(store, versionId);
+  const row = await assertVersionEditable(store, versionId);
   if (!versionHasFileAtLang(row, lang)) {
     throw new Error("Default language must have a file");
   }
@@ -449,7 +496,7 @@ async function adminPrivacyDocVersionDeleteLangFile(ctx) {
   if (!versionId) throw new Error("Missing versionId");
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(store, versionId);
+  const row = await assertVersionEditable(store, versionId);
   if (safeStr(row.defaultLang) === lang) {
     throw new Error("Default language file cannot be deleted");
   }
@@ -474,8 +521,8 @@ async function adminPrivacyDocVersionSetArchived(ctx) {
   if (!versionId) throw new Error("Missing versionId");
 
   const row = await assertVersionExists(store, versionId);
-  if (await isPublishedVersion(store, row._id)) {
-    throw new Error("Published version cannot be archived");
+  if (isCurrentPublishedByCurrent(await getCurrentRecord(store), row._id)) {
+    throw new Error("Current published version cannot be archived");
   }
 
   row.isArchived = !!data.isArchived;
@@ -496,10 +543,13 @@ async function adminPrivacyDocVersionDelete(ctx) {
   const versionId = safeStr(data && data.versionId);
   if (!versionId) throw new Error("Missing versionId");
 
-  await assertVersionExists(store, versionId);
+  const row = await assertVersionExists(store, versionId);
 
-  if (await isPublishedVersion(store, versionId)) {
-    throw new Error("Published version cannot be deleted");
+  if (isCurrentPublishedByCurrent(await getCurrentRecord(store), row._id)) {
+    throw new Error("Current published version cannot be deleted");
+  }
+  if (!!row.hasEverPublished) {
+    throw new Error("Published history version cannot be deleted");
   }
 
   store.privacy_doc_versions = (store.privacy_doc_versions || []).filter(
@@ -527,6 +577,35 @@ async function adminPrivacyDocPublishSet(ctx) {
   if (!!ver.isArchived) throw new Error("Archived version cannot be published");
 
   const current = await getCurrentRecord(store);
+  const prevCurrentId = docKey === "terms"
+    ? safeStr(current && current.termsVersionId)
+    : safeStr(current && current.privacyVersionId);
+
+  const t = now();
+  ver.hasEverPublished = true;
+  ver.firstPublishedAt = Number(ver.firstPublishedAt || 0) || t;
+  ver.lastPublishedAt = t;
+  ver.updated_at = t;
+
+  const allVersions = await getAllVersions(store);
+  const scoped = allVersions.filter((x) => safeStr(x.docKey) === docKey);
+
+  const orderedIds = [
+    versionId,
+    ...(prevCurrentId && prevCurrentId !== versionId ? [prevCurrentId] : []),
+    ...scoped
+      .map((x) => safeStr(x._id))
+      .filter((id) => id && id !== versionId && id !== prevCurrentId)
+  ];
+
+  orderedIds.forEach((id, idx) => {
+    const hit = (store.privacy_doc_versions || []).find((x) => safeStr(x._id) === id);
+    if (hit) {
+      hit.orderIndex = idx + 1;
+      hit.updated_at = now();
+    }
+  });
+
   const next = {
     termsVersionId: safeStr(current && current.termsVersionId),
     privacyVersionId: safeStr(current && current.privacyVersionId),
@@ -537,6 +616,42 @@ async function adminPrivacyDocPublishSet(ctx) {
   if (docKey === "privacy") next.privacyVersionId = versionId;
 
   await setCurrentRecord(store, next);
+  setDb(store);
+  return { ok: true };
+}
+
+async function adminPrivacyDocVersionsReorder(ctx) {
+  const { db, requesterOpenid, setDb, data } = ctx;
+  const store = ensureFakePrivacyDbShape(db);
+  const changed = await seedIfEmpty(store);
+  if (changed && setDb) setDb(store);
+
+  await assertAdmin(requesterOpenid, store);
+
+  const docKey = safeStr(data && data.docKey);
+  const orderedVersionIds = Array.isArray(data.orderedVersionIds) ? data.orderedVersionIds.map((x) => safeStr(x)).filter(Boolean) : [];
+
+  if (!DOC_KEYS.includes(docKey)) throw new Error("Invalid docKey");
+  if (!orderedVersionIds.length) throw new Error("orderedVersionIds required");
+
+  const versions = await getAllVersions(store);
+  const scoped = versions.filter((x) => safeStr(x.docKey) === docKey);
+  const scopedIds = scoped.map((x) => safeStr(x._id)).sort();
+  const inputIds = orderedVersionIds.slice().sort();
+
+  if (scopedIds.length !== inputIds.length) throw new Error("Version list mismatch");
+  for (let i = 0; i < scopedIds.length; i += 1) {
+    if (scopedIds[i] !== inputIds[i]) throw new Error("Version list mismatch");
+  }
+
+  orderedVersionIds.forEach((id, idx) => {
+    const hit = (store.privacy_doc_versions || []).find((x) => safeStr(x._id) === id);
+    if (hit) {
+      hit.orderIndex = idx + 1;
+      hit.updated_at = now();
+    }
+  });
+
   setDb(store);
   return { ok: true };
 }
@@ -553,7 +668,8 @@ module.exports = {
   adminPrivacyDocVersionDeleteLangFile,
   adminPrivacyDocVersionSetArchived,
   adminPrivacyDocVersionDelete,
-  adminPrivacyDocPublishSet
+  adminPrivacyDocPublishSet,
+  adminPrivacyDocVersionsReorder
 };
 
 /* =========================
@@ -629,6 +745,10 @@ async function seedIfEmpty(store) {
     filesByLang: sharedTermsFiles,
     isArchived: false,
     isDemoSeed: true,
+    hasEverPublished: true,
+    firstPublishedAt: t,
+    lastPublishedAt: t,
+    orderIndex: 1,
     created_at: t,
     updated_at: t,
     created_by: "seed"
@@ -644,6 +764,10 @@ async function seedIfEmpty(store) {
     filesByLang: sharedPrivacyFiles,
     isArchived: false,
     isDemoSeed: true,
+    hasEverPublished: true,
+    firstPublishedAt: t,
+    lastPublishedAt: t,
+    orderIndex: 1,
     created_at: t,
     updated_at: t,
     created_by: "seed"
@@ -698,7 +822,7 @@ async function ensurePrivacyDemoPdfLinked(store) {
 }
 
 function getTermsDemoPdfBase64() {
-  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChUZXJtcyBTYW1wbGUgUERGKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbi AKMDAwMDAwMDMzNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQwNQolJUVPRgo=";
+  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChUZXJtcyBTYW1wbGUgUERGKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbi AKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMzNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQwNQolJUVPRgo=";
 }
 
 function getPrivacyDemoPdfBase64() {

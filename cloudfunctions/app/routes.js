@@ -34,6 +34,7 @@ const ROUTES = {
   adminPrivacyDocVersionDeleteLangFile: privacyDocs.adminPrivacyDocVersionDeleteLangFile,
   adminPrivacyDocVersionSetArchived: privacyDocs.adminPrivacyDocVersionSetArchived,
   adminPrivacyDocVersionDelete: privacyDocs.adminPrivacyDocVersionDelete,
+  adminPrivacyDocVersionsReorder: privacyDocs.adminPrivacyDocVersionsReorder,
 
   // Basic form
   basicSubmit: basic.basicSubmit,

@@ -1137,6 +1137,10 @@ module.exports = {
     empty: "Empty",
     deleteConfirmTitle: "Confirm delete",
     deleteVersionConfirm: "Delete this version?",
-    cancel: "Cancel"
+    cancel: "Cancel",
+    currentPublishedBadge: "Current",
+    historyPublishedBadge: "Published",
+    reorder: "Reorder",
+    done: "Done"
   }
 };

@@ -35,6 +35,7 @@ const ROUTES = {
   adminPrivacyDocVersionDeleteLangFile: PrivacyDocs.adminPrivacyDocVersionDeleteLangFile,
   adminPrivacyDocVersionSetArchived: PrivacyDocs.adminPrivacyDocVersionSetArchived,
   adminPrivacyDocVersionDelete: PrivacyDocs.adminPrivacyDocVersionDelete,
+  adminPrivacyDocVersionsReorder: PrivacyDocs.adminPrivacyDocVersionsReorder,
 
   adminListUsers: AdminUsers.adminListUsers,
   adminCreateUser: AdminUsers.adminCreateUser,

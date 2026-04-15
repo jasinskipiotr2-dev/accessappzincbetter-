@@ -89,6 +89,20 @@ function pickFile(filesByLang, lang, fallbackLang) {
   return null;
 }
 
+function normalizeOrderIndex(x, fallback) {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function sortVersions(rows) {
+  return rows.slice().sort((a, b) => {
+    const ao = normalizeOrderIndex(a.orderIndex, Number.MAX_SAFE_INTEGER);
+    const bo = normalizeOrderIndex(b.orderIndex, Number.MAX_SAFE_INTEGER);
+    if (ao !== bo) return ao - bo;
+    return Number(b.created_at || 0) - Number(a.created_at || 0);
+  });
+}
+
 async function listAll(collectionName) {
   try {
     const r = await db.collection(collectionName).get();
@@ -129,9 +143,9 @@ async function setCurrentRecord(next) {
 
 async function getAllVersions() {
   const rows = await listAll(COL_VERSIONS);
-  return rows
-    .filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey)))
-    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+  return sortVersions(
+    rows.filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey)))
+  );
 }
 
 async function getVersionById(versionId) {
@@ -143,10 +157,18 @@ async function getVersionById(versionId) {
   }
 }
 
-function buildVersionsByDoc(rows) {
+function isCurrentPublishedByCurrent(current, versionId) {
+  const vid = safeStr(versionId);
+  return (
+    safeStr(current && current.termsVersionId) === vid ||
+    safeStr(current && current.privacyVersionId) === vid
+  );
+}
+
+function buildVersionsByDoc(rows, current) {
   const out = { terms: [], privacy: [] };
 
-  rows.forEach((x) => {
+  sortVersions(rows).forEach((x) => {
     const docKey = safeStr(x.docKey);
     if (!DOC_KEYS.includes(docKey)) return;
 
@@ -159,6 +181,11 @@ function buildVersionsByDoc(rows) {
       contentByLang: normalizeLangTextMap(x.contentByLang || {}),
       filesByLang: normalizeFilesByLang(x.filesByLang || {}),
       isArchived: !!x.isArchived,
+      hasEverPublished: !!x.hasEverPublished,
+      isCurrentPublished: isCurrentPublishedByCurrent(current, x._id),
+      firstPublishedAt: Number(x.firstPublishedAt || 0),
+      lastPublishedAt: Number(x.lastPublishedAt || 0),
+      orderIndex: normalizeOrderIndex(x.orderIndex, Number.MAX_SAFE_INTEGER),
       created_at: Number(x.created_at || 0),
       updated_at: Number(x.updated_at || 0)
     });
@@ -173,6 +200,18 @@ function buildVersionName(rows, docKey) {
   const exists = rows.filter((x) => safeStr(x.docKey) === docKey && safeStr(x.versionName).startsWith(base));
   if (!exists.length) return base;
   return `${base}-${exists.length + 1}`;
+}
+
+function getNextOrderIndex(rows, docKey) {
+  const scoped = rows.filter((x) => safeStr(x.docKey) === safeStr(docKey));
+  if (!scoped.length) return 1;
+
+  let max = 0;
+  scoped.forEach((x) => {
+    const n = normalizeOrderIndex(x.orderIndex, 0);
+    if (n > max) max = n;
+  });
+  return max + 1;
 }
 
 async function assertAdmin(openid) {
@@ -198,11 +237,21 @@ async function assertVersionExists(versionId) {
 
 async function isPublishedVersion(versionId) {
   const current = await getCurrentRecord();
-  const vid = safeStr(versionId);
-  return (
-    safeStr(current && current.termsVersionId) === vid ||
-    safeStr(current && current.privacyVersionId) === vid
-  );
+  return isCurrentPublishedByCurrent(current, versionId);
+}
+
+async function assertVersionEditable(versionId) {
+  const row = await assertVersionExists(versionId);
+  if (!!row.hasEverPublished) {
+    throw new Error("Published version is read-only");
+  }
+  return row;
+}
+
+async function assertVersionNotCurrentPublished(versionId) {
+  if (await isPublishedVersion(versionId)) {
+    throw new Error("Current published version cannot be changed");
+  }
 }
 
 /* =========================
@@ -334,7 +383,7 @@ async function adminPrivacyDocsGet(ctx) {
       privacyVersionId: safeStr(current && current.privacyVersionId),
       updated_at: Number((current && current.updated_at) || 0)
     },
-    versionsByDoc: buildVersionsByDoc(versions)
+    versionsByDoc: buildVersionsByDoc(versions, current)
   };
 }
 
@@ -356,6 +405,10 @@ async function adminPrivacyDocVersionCreate(ctx) {
     contentByLang: normalizeLangTextMap(latest && latest.contentByLang),
     filesByLang: buildEmptyFilesByLang(),
     isArchived: false,
+    hasEverPublished: false,
+    firstPublishedAt: 0,
+    lastPublishedAt: 0,
+    orderIndex: getNextOrderIndex(versions, docKey),
     created_at: t,
     updated_at: t,
     created_by: safeStr(ctx.requesterOpenid)
@@ -372,7 +425,7 @@ async function adminPrivacyDocVersionUpdateContent(ctx) {
   const versionId = safeStr(data.versionId);
   if (!versionId) throw new Error("Missing versionId");
 
-  await assertVersionExists(versionId);
+  await assertVersionEditable(versionId);
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
@@ -392,7 +445,7 @@ async function adminPrivacyDocVersionUpsertLangFile(ctx) {
   const lang = safeStr(data.lang);
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(versionId);
+  const row = await assertVersionEditable(versionId);
 
   const filesByLang = normalizeFilesByLang(row.filesByLang || {});
   filesByLang[lang] = {
@@ -422,7 +475,7 @@ async function adminPrivacyDocVersionSetDefaultLang(ctx) {
   if (!versionId) throw new Error("Missing versionId");
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(versionId);
+  const row = await assertVersionEditable(versionId);
   if (!versionHasFileAtLang(row, lang)) {
     throw new Error("Default language must have a file");
   }
@@ -446,7 +499,7 @@ async function adminPrivacyDocVersionDeleteLangFile(ctx) {
   if (!versionId) throw new Error("Missing versionId");
   if (!(getContentLangCodes() || []).includes(lang)) throw new Error("Invalid lang");
 
-  const row = await assertVersionExists(versionId);
+  const row = await assertVersionEditable(versionId);
   if (safeStr(row.defaultLang) === lang) {
     throw new Error("Default language file cannot be deleted");
   }
@@ -471,9 +524,9 @@ async function adminPrivacyDocVersionSetArchived(ctx) {
   const versionId = safeStr(data.versionId);
   if (!versionId) throw new Error("Missing versionId");
 
-  await assertVersionExists(versionId);
-  if (await isPublishedVersion(versionId)) {
-    throw new Error("Published version cannot be archived");
+  const row = await assertVersionExists(versionId);
+  if (isCurrentPublishedByCurrent(await getCurrentRecord(), row._id)) {
+    throw new Error("Current published version cannot be archived");
   }
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
@@ -493,10 +546,13 @@ async function adminPrivacyDocVersionDelete(ctx) {
   const versionId = safeStr(data.versionId);
   if (!versionId) throw new Error("Missing versionId");
 
-  await assertVersionExists(versionId);
+  const row = await assertVersionExists(versionId);
 
-  if (await isPublishedVersion(versionId)) {
-    throw new Error("Published version cannot be deleted");
+  if (isCurrentPublishedByCurrent(await getCurrentRecord(), row._id)) {
+    throw new Error("Current published version cannot be deleted");
+  }
+  if (!!row.hasEverPublished) {
+    throw new Error("Published history version cannot be deleted");
   }
 
   await db.collection(COL_VERSIONS).doc(versionId).remove();
@@ -517,6 +573,42 @@ async function adminPrivacyDocPublishSet(ctx) {
   if (!!ver.isArchived) throw new Error("Archived version cannot be published");
 
   const current = await getCurrentRecord();
+  const prevCurrentId = docKey === "terms"
+    ? safeStr(current && current.termsVersionId)
+    : safeStr(current && current.privacyVersionId);
+
+  const t = now();
+  await db.collection(COL_VERSIONS).doc(versionId).update({
+    data: {
+      hasEverPublished: true,
+      firstPublishedAt: Number(ver.firstPublishedAt || 0) || t,
+      lastPublishedAt: t,
+      updated_at: t
+    }
+  });
+
+  const allVersions = await getAllVersions();
+  const scoped = allVersions.filter((x) => safeStr(x.docKey) === docKey);
+
+  const orderedIds = [
+    versionId,
+    ...(prevCurrentId && prevCurrentId !== versionId ? [prevCurrentId] : []),
+    ...scoped
+      .map((x) => safeStr(x._id))
+      .filter((id) => id && id !== versionId && id !== prevCurrentId)
+  ];
+
+  await Promise.all(
+    orderedIds.map((id, idx) =>
+      db.collection(COL_VERSIONS).doc(id).update({
+        data: {
+          orderIndex: idx + 1,
+          updated_at: now()
+        }
+      })
+    )
+  );
+
   const next = {
     termsVersionId: safeStr(current && current.termsVersionId),
     privacyVersionId: safeStr(current && current.privacyVersionId),
@@ -527,6 +619,39 @@ async function adminPrivacyDocPublishSet(ctx) {
   if (docKey === "privacy") next.privacyVersionId = versionId;
 
   await setCurrentRecord(next);
+  return { ok: true };
+}
+
+async function adminPrivacyDocVersionsReorder(ctx) {
+  await assertAdmin(ctx.requesterOpenid);
+
+  const data = (ctx && ctx.data) || {};
+  const docKey = safeStr(data.docKey);
+  const orderedVersionIds = Array.isArray(data.orderedVersionIds) ? data.orderedVersionIds.map((x) => safeStr(x)).filter(Boolean) : [];
+
+  if (!DOC_KEYS.includes(docKey)) throw new Error("Invalid docKey");
+  if (!orderedVersionIds.length) throw new Error("orderedVersionIds required");
+
+  const versions = await getAllVersions();
+  const scoped = versions.filter((x) => safeStr(x.docKey) === docKey);
+  const scopedIds = scoped.map((x) => safeStr(x._id)).sort();
+  const inputIds = orderedVersionIds.slice().sort();
+
+  if (scopedIds.length !== inputIds.length) throw new Error("Version list mismatch");
+  for (let i = 0; i < scopedIds.length; i += 1) {
+    if (scopedIds[i] !== inputIds[i]) throw new Error("Version list mismatch");
+  }
+
+  const tasks = orderedVersionIds.map((id, idx) =>
+    db.collection(COL_VERSIONS).doc(id).update({
+      data: {
+        orderIndex: idx + 1,
+        updated_at: now()
+      }
+    })
+  );
+
+  await Promise.all(tasks);
   return { ok: true };
 }
 
@@ -542,5 +667,6 @@ module.exports = {
   adminPrivacyDocVersionDeleteLangFile,
   adminPrivacyDocVersionSetArchived,
   adminPrivacyDocVersionDelete,
-  adminPrivacyDocPublishSet
+  adminPrivacyDocPublishSet,
+  adminPrivacyDocVersionsReorder
 };

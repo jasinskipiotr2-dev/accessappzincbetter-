@@ -1132,6 +1132,10 @@ module.exports = {
     empty: "空",
     deleteConfirmTitle: "确认删除",
     deleteVersionConfirm: "确定要删除这个版本吗？",
-    cancel: "取消"
+    cancel: "取消",
+    currentPublishedBadge: "当前发布",
+    historyPublishedBadge: "已发布",
+    reorder: "调整顺序",
+    done: "完成"
   }
 };

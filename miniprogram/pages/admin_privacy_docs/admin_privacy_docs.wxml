@@ -28,8 +28,21 @@
         <view class="apd-header-right">
           <view class="apd-switch-wrap">
             <text class="apd-switch-text">{{i18n.showArchived}}</text>
-            <switch checked="{{showArchived}}" bindchange="toggleShowArchived" />
+            <switch checked="{{showArchived}}" bindchange="toggleShowArchived" disabled="{{reorderMode}}" />
           </view>
+
+          <block wx:if="{{!reorderMode}}">
+            <button class="apd-head-more-btn" size="mini" bindtap="openHeaderMenu">···</button>
+          </block>
+
+          <block wx:else>
+            <button class="apd-head-action-btn" size="mini" bindtap="cancelReorderMode">
+              {{i18n.cancel}}
+            </button>
+            <button class="apd-head-action-btn done" size="mini" bindtap="finishReorderMode">
+              {{i18n.done}}
+            </button>
+          </block>
         </view>
       </view>
 
@@ -46,39 +59,70 @@
           <view class="apd-version-left">
             <view class="apd-version-top">
               <text class="apd-version-title">{{item.versionName}}</text>
-              <text wx:if="{{item._isPublished}}" class="apd-badge">{{i18n.publishedBadge}}</text>
+              <text wx:if="{{item.isCurrentPublished}}" class="apd-badge-current">{{i18n.currentPublishedBadge}}</text>
+              <text wx:if="{{!item.isCurrentPublished && item.hasEverPublished}}" class="apd-badge-history">{{i18n.historyPublishedBadge}}</text>
               <text wx:if="{{item.isArchived}}" class="apd-archived-badge">{{i18n.archivedBadge}}</text>
             </view>
             <text class="apd-version-meta">{{fmtTime(item.created_at)}}</text>
           </view>
 
           <view class="apd-version-right">
-            <button
-              class="apd-more-btn"
-              size="mini"
-              data-version-id="{{item._id}}"
-              catchtap="openVersionMenu"
-            >
-              ···
-            </button>
+            <block wx:if="{{reorderMode}}">
+              <button
+                class="apd-order-btn"
+                size="mini"
+                data-version-id="{{item._id}}"
+                catchtap="moveVersionUp"
+                disabled="{{item.isCurrentPublished || index===0 || (visibleVersions[0] && visibleVersions[0].isCurrentPublished && index===1)}}"
+              >
+                ↑
+              </button>
+              <button
+                class="apd-order-btn"
+                size="mini"
+                data-version-id="{{item._id}}"
+                catchtap="moveVersionDown"
+                disabled="{{item.isCurrentPublished || index===visibleVersions.length-1}}"
+              >
+                ↓
+              </button>
+            </block>
+
+            <block wx:else>
+              <button
+                class="apd-more-btn"
+                size="mini"
+                data-version-id="{{item._id}}"
+                catchtap="openVersionMenu"
+              >
+                ···
+              </button>
+            </block>
           </view>
         </view>
       </view>
 
-      <view wx:if="{{hasMoreVersions}}" class="apd-more-toggle-wrap">
+      <view wx:if="{{hasMoreVersions && !reorderMode}}" class="apd-more-toggle-wrap">
         <text class="apd-more-toggle" bindtap="toggleVersionListExpanded">
           {{versionListExpanded ? i18n.showLess : i18n.showMore}}
         </text>
       </view>
 
-      <button class="apd-create-btn" bindtap="createVersion">{{i18n.createVersion}}</button>
+      <button class="apd-create-btn" bindtap="createVersion" disabled="{{reorderMode}}">
+        {{i18n.createVersion}}
+      </button>
     </view>
 
     <view wx:if="{{editVersion}}" class="apd-card">
-      <view class="apd-card-head">
+      <view class="apd-card-head apd-edit-head">
         <view>
           <text class="apd-label">{{i18n.editItemLabel}}</text>
           <text class="apd-meta">{{editVersion.versionName}}</text>
+        </view>
+
+        <view class="apd-edit-badges">
+          <text wx:if="{{editVersion.isCurrentPublished}}" class="apd-badge-current">{{i18n.currentPublishedBadge}}</text>
+          <text wx:if="{{!editVersion.isCurrentPublished && editVersion.hasEverPublished}}" class="apd-badge-history">{{i18n.historyPublishedBadge}}</text>
         </view>
       </view>
 
@@ -86,7 +130,7 @@
         <view class="apd-lang-left">
           <view class="apd-lang-top">
             <text class="apd-lang-title">{{item.label}}</text>
-            <text wx:if="{{editVersion.defaultLang===item.code}}" class="apd-default-badge">{{i18n.defaultShort}}</text>
+            <text wx:if="{{editVersion.defaultLang===item.code && editVersion.filesByLang && editVersion.filesByLang[item.code] && editVersion.filesByLang[item.code].fileName}}" class="apd-default-badge">{{i18n.defaultShort}}</text>
           </view>
 
           <text class="apd-lang-file">
@@ -109,15 +153,40 @@
             size="mini"
             data-lang="{{item.code}}"
             catchtap="openLangMenu"
+            disabled="{{editVersion.hasEverPublished}}"
           >
             ···
           </button>
         </view>
       </view>
 
-      <button class="apd-save" type="primary" loading="{{saving}}" bindtap="saveVersion">
-        {{i18n.save}}
-      </button>
+      <view class="apd-edit-actions">
+        <button
+          class="apd-cancel-edit-btn"
+          size="default"
+          bindtap="cancelEditChanges"
+          disabled="{{!hasDirty || editVersion.hasEverPublished}}"
+        >
+          {{i18n.cancel}}
+        </button>
+
+        <button
+          class="apd-save"
+          type="primary"
+          loading="{{saving}}"
+          disabled="{{!hasDirty || saving || editVersion.hasEverPublished}}"
+          bindtap="saveVersion"
+        >
+          {{i18n.save}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{headerMenuOpen}}" class="apd-mask" bindtap="closeHeaderMenu">
+    <view class="apd-sheet" catchtap="noop">
+      <button class="apd-sheet-btn" bindtap="beginReorderMode">{{i18n.reorder}}</button>
+      <button class="apd-sheet-cancel" bindtap="closeHeaderMenu">{{i18n.cancel}}</button>
     </view>
   </view>
 
@@ -141,7 +210,7 @@
       <button class="apd-sheet-btn" bindtap="setDefaultLangFromMenu" disabled="{{!langMenuTarget._canSetDefault}}">
         {{i18n.setDefault}}
       </button>
-      <button class="apd-sheet-btn" bindtap="uploadPdfFromMenu">
+      <button class="apd-sheet-btn" bindtap="uploadPdfFromMenu" disabled="{{!langMenuTarget._canUpload}}">
         {{i18n.uploadPdf}}
       </button>
       <button class="apd-sheet-btn danger" bindtap="deleteLangFileFromMenu" disabled="{{!langMenuTarget._canDeleteFile}}">
