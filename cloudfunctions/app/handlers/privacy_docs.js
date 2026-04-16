@@ -3,6 +3,14 @@ const cloud = require("wx-server-sdk");
 const { findMe } = require("../db");
 const { now, safeStr } = require("../utils");
 const { getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
+const {
+  filePresent,
+  makeEmptyFileRef,
+  ensureFilesByLangAllKeys,
+  pickFileSmart,
+  normalizeFileRef,
+  pickDefaultLangForCreate
+} = require("./_filekit");
 
 const db = cloud.database();
 const _ = db.command;
@@ -15,16 +23,7 @@ const DOC_KEYS = ["terms", "privacy"];
 function normalizeFilesByLang(input) {
   const out = {};
   (getContentLangCodes() || []).forEach((lang) => {
-    const f = input && input[lang];
-    out[lang] = f
-      ? {
-          fileId: safeStr(f.fileId),
-          cloudPath: safeStr(f.cloudPath),
-          fileName: safeStr(f.fileName),
-          fileHash: safeStr(f.fileHash),
-          localPath: safeStr(f.localPath)
-        }
-      : null;
+    out[lang] = normalizeFileRef((input && input[lang]) || makeEmptyFileRef());
   });
   return out;
 }
@@ -32,26 +31,19 @@ function normalizeFilesByLang(input) {
 function buildEmptyFilesByLang() {
   const out = {};
   (getContentLangCodes() || []).forEach((lang) => {
-    out[lang] = null;
+    out[lang] = makeEmptyFileRef();
   });
   return out;
 }
 
-function fileExists(file) {
-  return !!(
-    file &&
-    (
-      safeStr(file.fileId) ||
-      safeStr(file.cloudPath) ||
-      safeStr(file.localPath) ||
-      safeStr(file.fileName)
-    )
-  );
+function versionHasAnyFile(ver) {
+  const files = (ver && ver.filesByLang) || {};
+  return Object.keys(files).some((k) => filePresent(files[k]));
 }
 
 function versionHasFileAtLang(ver, lang) {
   const filesByLang = normalizeFilesByLang((ver && ver.filesByLang) || {});
-  return fileExists(filesByLang[safeStr(lang)]);
+  return filePresent(filesByLang[safeStr(lang)]);
 }
 
 function pickLangValue(map, lang, fallbackLang) {
@@ -70,24 +62,6 @@ function pickLangValue(map, lang, fallbackLang) {
     if (value) return value;
   }
   return "";
-}
-
-function pickFile(filesByLang, lang, fallbackLang) {
-  const ordered = [];
-  const seen = new Set();
-
-  [lang, fallbackLang, ...(getContentLangCodes() || [])].forEach((code) => {
-    const key = safeStr(code);
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    ordered.push(key);
-  });
-
-  for (const code of ordered) {
-    const file = filesByLang && filesByLang[code];
-    if (file && (file.fileId || file.localPath)) return file;
-  }
-  return null;
 }
 
 function normalizeOrderIndex(x, fallback) {
@@ -144,9 +118,7 @@ async function setCurrentRecord(next) {
 
 async function getAllVersions() {
   const rows = await listAll(COL_VERSIONS);
-  return sortVersions(
-    rows.filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey)))
-  );
+  return sortVersions(rows.filter((x) => x && DOC_KEYS.includes(safeStr(x.docKey))));
 }
 
 async function getVersionById(versionId) {
@@ -173,22 +145,29 @@ function buildVersionsByDoc(rows, current) {
     const docKey = safeStr(x.docKey);
     if (!DOC_KEYS.includes(docKey)) return;
 
-    out[docKey].push({
-      _id: x._id,
-      docKey,
-      versionName: safeStr(x.versionName),
-      defaultLang: safeStr(x.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+    const ver = {
+      ...x,
       titleByLang: normalizeLangTextMap(x.titleByLang || {}),
-      contentByLang: normalizeLangTextMap(x.contentByLang || {}),
-      filesByLang: normalizeFilesByLang(x.filesByLang || {}),
-      isArchived: !!x.isArchived,
-      hasEverPublished: !!x.hasEverPublished,
-      isCurrentPublished: isCurrentPublishedByCurrent(current, x._id),
-      firstPublishedAt: Number(x.firstPublishedAt || 0),
-      lastPublishedAt: Number(x.lastPublishedAt || 0),
-      orderIndex: normalizeOrderIndex(x.orderIndex, Number.MAX_SAFE_INTEGER),
-      created_at: Number(x.created_at || 0),
-      updated_at: Number(x.updated_at || 0)
+      filesByLang: normalizeFilesByLang(x.filesByLang || {})
+    };
+    ensureFilesByLangAllKeys(ver, getContentLangCodes());
+
+    out[docKey].push({
+      _id: ver._id,
+      docKey,
+      versionName: safeStr(ver.versionName),
+      defaultLang: safeStr(ver.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+      titleByLang: ver.titleByLang || {},
+      contentByLang: normalizeLangTextMap(ver.contentByLang || {}),
+      filesByLang: ver.filesByLang || {},
+      isArchived: !!ver.isArchived,
+      hasEverPublished: !!ver.hasEverPublished,
+      isCurrentPublished: isCurrentPublishedByCurrent(current, ver._id),
+      firstPublishedAt: Number(ver.firstPublishedAt || 0),
+      lastPublishedAt: Number(ver.lastPublishedAt || 0),
+      orderIndex: normalizeOrderIndex(ver.orderIndex, Number.MAX_SAFE_INTEGER),
+      created_at: Number(ver.created_at || 0),
+      updated_at: Number(ver.updated_at || 0)
     });
   });
 
@@ -249,12 +228,6 @@ async function assertVersionEditable(versionId) {
   return row;
 }
 
-async function assertVersionNotCurrentPublished(versionId) {
-  if (await isPublishedVersion(versionId)) {
-    throw new Error("Current published version cannot be changed");
-  }
-}
-
 /* =========================
  * USER
  * ========================= */
@@ -296,20 +269,30 @@ async function privacyConsentGetCurrent(ctx) {
 
   const docs = [terms, privacy]
     .filter(Boolean)
-    .map((x) => {
-      const defaultLang = safeStr(x.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
-      const title = pickLangValue(x.titleByLang || {}, lang, defaultLang);
-      const file = pickFile(normalizeFilesByLang(x.filesByLang || {}), lang, defaultLang) || null;
+    .map((raw) => {
+      const ver = {
+        ...raw,
+        titleByLang: normalizeLangTextMap(raw.titleByLang || {}),
+        filesByLang: normalizeFilesByLang(raw.filesByLang || {})
+      };
+      ensureFilesByLangAllKeys(ver, getContentLangCodes());
+
+      const defaultLang = safeStr(ver.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
+      const title = pickLangValue(ver.titleByLang || {}, lang, defaultLang);
+      const picked = pickFileSmart(ver, lang);
+      const file = picked.file || makeEmptyFileRef();
 
       return {
-        docKey: safeStr(x.docKey),
-        versionId: safeStr(x._id),
+        docKey: safeStr(ver.docKey),
+        versionId: safeStr(ver._id),
         title,
         content: "",
-        fileId: safeStr(file && file.fileId),
-        cloudPath: safeStr(file && file.cloudPath),
-        fileName: safeStr(file && file.fileName),
-        localPath: safeStr(file && file.localPath)
+        fileId: safeStr(file.fileId),
+        cloudPath: safeStr(file.cloudPath),
+        fileName: safeStr(file.fileName),
+        fileHash: safeStr(file.fileHash),
+        localPath: "",
+        localKey: ""
       };
     });
 
@@ -397,11 +380,15 @@ async function adminPrivacyDocVersionCreate(ctx) {
   const versions = await getAllVersions();
   const latest = versions.find((x) => safeStr(x.docKey) === docKey) || null;
 
+  const latestFiles = latest ? normalizeFilesByLang(latest.filesByLang || {}) : buildEmptyFilesByLang();
+  const defaultLang = pickDefaultLangForCreate(latestFiles, latest && latest.defaultLang) ||
+    safeStr((getContentLangCodes() || [])[0]);
+
   const t = now();
   const row = {
     docKey,
     versionName: buildVersionName(versions, docKey),
-    defaultLang: safeStr(latest && latest.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+    defaultLang,
     titleByLang: normalizeLangTextMap(latest && latest.titleByLang),
     contentByLang: normalizeLangTextMap(latest && latest.contentByLang),
     filesByLang: buildEmptyFilesByLang(),
@@ -426,11 +413,16 @@ async function adminPrivacyDocVersionUpdateContent(ctx) {
   const versionId = safeStr(data.versionId);
   if (!versionId) throw new Error("Missing versionId");
 
-  await assertVersionEditable(versionId);
+  const row = await assertVersionEditable(versionId);
+  const nextDefaultLang = safeStr(data.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
+
+  if (versionHasAnyFile(row) && !versionHasFileAtLang(row, nextDefaultLang)) {
+    throw new Error("Default language must have a file");
+  }
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
-      defaultLang: safeStr(data.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+      defaultLang: nextDefaultLang,
       updated_at: now()
     }
   });
@@ -449,17 +441,16 @@ async function adminPrivacyDocVersionUpsertLangFile(ctx) {
   const row = await assertVersionEditable(versionId);
 
   const filesByLang = normalizeFilesByLang(row.filesByLang || {});
-  filesByLang[lang] = {
+  filesByLang[lang] = normalizeFileRef({
     fileId: safeStr(data.fileId),
     cloudPath: safeStr(data.cloudPath),
     fileName: safeStr(data.fileName),
     fileHash: safeStr(data.fileHash),
-    localPath: safeStr(data.localPath)
-  };
+    localPath: ""
+  });
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
-      // ✅ 用 set 整體覆蓋，避免 chs:null 這類舊值造成深層欄位更新失敗
       filesByLang: _.set(filesByLang),
       updated_at: now()
     }
@@ -507,11 +498,10 @@ async function adminPrivacyDocVersionDeleteLangFile(ctx) {
   }
 
   const filesByLang = normalizeFilesByLang(row.filesByLang || {});
-  filesByLang[lang] = null;
+  filesByLang[lang] = makeEmptyFileRef();
 
   await db.collection(COL_VERSIONS).doc(versionId).update({
     data: {
-      // ✅ 同樣用 set 整體覆蓋
       filesByLang: _.set(filesByLang),
       updated_at: now()
     }
@@ -574,6 +564,7 @@ async function adminPrivacyDocPublishSet(ctx) {
 
   const ver = await assertVersionExists(versionId);
   if (!!ver.isArchived) throw new Error("Archived version cannot be published");
+  if (!versionHasAnyFile(ver)) throw new Error("Cannot publish empty version");
 
   const current = await getCurrentRecord();
   const prevCurrentId = docKey === "terms"
@@ -630,7 +621,9 @@ async function adminPrivacyDocVersionsReorder(ctx) {
 
   const data = (ctx && ctx.data) || {};
   const docKey = safeStr(data.docKey);
-  const orderedVersionIds = Array.isArray(data.orderedVersionIds) ? data.orderedVersionIds.map((x) => safeStr(x)).filter(Boolean) : [];
+  const orderedVersionIds = Array.isArray(data.orderedVersionIds)
+    ? data.orderedVersionIds.map((x) => safeStr(x)).filter(Boolean)
+    : [];
 
   if (!DOC_KEYS.includes(docKey)) throw new Error("Invalid docKey");
   if (!orderedVersionIds.length) throw new Error("orderedVersionIds required");
@@ -645,16 +638,17 @@ async function adminPrivacyDocVersionsReorder(ctx) {
     if (scopedIds[i] !== inputIds[i]) throw new Error("Version list mismatch");
   }
 
-  const tasks = orderedVersionIds.map((id, idx) =>
-    db.collection(COL_VERSIONS).doc(id).update({
-      data: {
-        orderIndex: idx + 1,
-        updated_at: now()
-      }
-    })
+  await Promise.all(
+    orderedVersionIds.map((id, idx) =>
+      db.collection(COL_VERSIONS).doc(id).update({
+        data: {
+          orderIndex: idx + 1,
+          updated_at: now()
+        }
+      })
+    )
   );
 
-  await Promise.all(tasks);
   return { ok: true };
 }
 

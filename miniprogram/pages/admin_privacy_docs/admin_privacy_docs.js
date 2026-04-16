@@ -7,6 +7,7 @@ const {
   uploadLocalFileToCloud,
   getTempUrlByFileId,
   hashLocalFile,
+  downloadToTempFile,
   openDocumentFile
 } = require("../../utils/draft-upload");
 
@@ -216,6 +217,37 @@ function savePickedPdfToDraftLocal(tempPath, fileName) {
     localPath: src,
     fileName: name
   });
+}
+
+async function uploadPdfToCloud(localPath, docKey, versionId, lang, fileName) {
+  const p = String(localPath || "").trim();
+  if (!p) throw new Error("Missing pdf path");
+
+  const safeDocKey = String(docKey || "doc").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeVersionId = String(versionId || "ver").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeLang = String(lang || "eng").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const finalName = String(fileName || `${safeLang}.pdf`).trim() || `${safeLang}.pdf`;
+
+  if (!canUseWxCloudUpload()) {
+    return {
+      fileId: "",
+      cloudPath: "",
+      localOnly: true,
+      localPath: p,
+      fileName: finalName
+    };
+  }
+
+  const cloudPath = `admin/privacy_docs/${safeDocKey}/${safeVersionId}/${Date.now()}_${safeLang}_${finalName}`;
+  const fileId = await uploadLocalFileToCloud(p, cloudPath);
+
+  return {
+    fileId: String(fileId || "").trim(),
+    cloudPath,
+    localOnly: false,
+    localPath: "",
+    fileName: finalName
+  };
 }
 
 function versionHasAnyFile(version) {
@@ -812,18 +844,21 @@ Page({
       wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
       return;
     }
-
+  
     try {
       if (file.fileId) {
-        const url = await getTempUrlByFileId(file.fileId);
-        if (!url) throw new Error(this.data.i18n.openFail);
-        await openDocumentFile(url, file.fileName || "document.pdf");
+        const tempUrl = await getTempUrlByFileId(file.fileId);
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, "pdf");
         return;
       }
-
+  
       if (file.localPath) {
-        await openDocumentFile(file.localPath, file.fileName || "document.pdf");
+        await openDocumentFile(file.localPath, "pdf");
+        return;
       }
+  
+      wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
     } catch (e2) {
       wx.showToast({ title: e2.message || this.data.i18n.openFail, icon: "none" });
     }
@@ -912,7 +947,6 @@ Page({
         }
   
         if (op.type === "upload") {
-          // ✅ 真正上傳移到保存這一步
           const localFile = op.file || {};
           const localPath = String(localFile.localPath || "").trim();
           const fileName = String(localFile.fileName || "document.pdf").trim() || "document.pdf";
@@ -922,21 +956,24 @@ Page({
           }
   
           const fileHash = await hashLocalFile(localPath);
+          const upload = await uploadPdfToCloud(
+            localPath,
+            this.data.activeDocKey,
+            editVersion._id,
+            lang,
+            fileName
+          );
+  
           const payload = {
             docKey: this.data.activeDocKey,
             versionId: editVersion._id,
             lang,
-            fileName,
+            fileName: upload.fileName || fileName,
             fileHash: fileHash || "",
-            localPath
+            fileId: upload.fileId || "",
+            cloudPath: upload.cloudPath || "",
+            localPath: upload.localOnly ? localPath : ""
           };
-  
-          if (canUseWxCloudUpload()) {
-            const cloudPath = `privacy_docs/${this.data.activeDocKey}/${editVersion._id}/${lang}/${Date.now()}_${fileName}`;
-            const upload = await uploadLocalFileToCloud(localPath, cloudPath);
-            payload.fileId = upload.fileID || "";
-            payload.cloudPath = cloudPath;
-          }
   
           await callFunction({
             name: "adminPrivacyDocVersionUpsertLangFile",

@@ -2,7 +2,17 @@
 const { findMe, genId } = require("../db");
 const { now, safeStr } = require("../utils");
 const { getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
-const { hasWx, ensureDir, buildUserDataPath } = require("./_filekit");
+const {
+  filePresent,
+  makeEmptyFileRef,
+  ensureFilesByLangAllKeys,
+  pickFileSmart,
+  normalizeFileRef,
+  pickDefaultLangForCreate,
+  hasWx,
+  ensureDir,
+  buildUserDataPath
+} = require("./_filekit");
 
 const COL_VERSIONS = "privacy_doc_versions";
 const COL_CURRENT = "privacy_docs_current";
@@ -12,16 +22,7 @@ const DOC_KEYS = ["terms", "privacy"];
 function normalizeFilesByLang(input) {
   const out = {};
   (getContentLangCodes() || []).forEach((lang) => {
-    const f = input && input[lang];
-    out[lang] = f
-      ? {
-          fileId: safeStr(f.fileId),
-          cloudPath: safeStr(f.cloudPath),
-          fileName: safeStr(f.fileName),
-          fileHash: safeStr(f.fileHash),
-          localPath: safeStr(f.localPath)
-        }
-      : null;
+    out[lang] = normalizeFileRef((input && input[lang]) || makeEmptyFileRef());
   });
   return out;
 }
@@ -29,26 +30,19 @@ function normalizeFilesByLang(input) {
 function buildEmptyFilesByLang() {
   const out = {};
   (getContentLangCodes() || []).forEach((lang) => {
-    out[lang] = null;
+    out[lang] = makeEmptyFileRef();
   });
   return out;
 }
 
-function fileExists(file) {
-  return !!(
-    file &&
-    (
-      safeStr(file.fileId) ||
-      safeStr(file.cloudPath) ||
-      safeStr(file.localPath) ||
-      safeStr(file.fileName)
-    )
-  );
+function versionHasAnyFile(ver) {
+  const files = (ver && ver.filesByLang) || {};
+  return Object.keys(files).some((k) => filePresent(files[k]));
 }
 
 function versionHasFileAtLang(ver, lang) {
   const filesByLang = normalizeFilesByLang((ver && ver.filesByLang) || {});
-  return fileExists(filesByLang[safeStr(lang)]);
+  return filePresent(filesByLang[safeStr(lang)]);
 }
 
 function pickLangValue(map, lang, fallbackLang) {
@@ -67,24 +61,6 @@ function pickLangValue(map, lang, fallbackLang) {
     if (value) return value;
   }
   return "";
-}
-
-function pickFile(filesByLang, lang, fallbackLang) {
-  const ordered = [];
-  const seen = new Set();
-
-  [lang, fallbackLang, ...(getContentLangCodes() || [])].forEach((code) => {
-    const key = safeStr(code);
-    if (!key || seen.has(key)) return;
-    seen.add(key);
-    ordered.push(key);
-  });
-
-  for (const code of ordered) {
-    const file = filesByLang && filesByLang[code];
-    if (file && (file.fileId || file.localPath)) return file;
-  }
-  return null;
 }
 
 function normalizeOrderIndex(x, fallback) {
@@ -156,22 +132,29 @@ function buildVersionsByDoc(rows, current) {
     const docKey = safeStr(x.docKey);
     if (!DOC_KEYS.includes(docKey)) return;
 
-    out[docKey].push({
-      _id: x._id,
-      docKey,
-      versionName: safeStr(x.versionName),
-      defaultLang: safeStr(x.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+    const ver = {
+      ...x,
       titleByLang: normalizeLangTextMap(x.titleByLang || {}),
-      contentByLang: normalizeLangTextMap(x.contentByLang || {}),
-      filesByLang: normalizeFilesByLang(x.filesByLang || {}),
-      isArchived: !!x.isArchived,
-      hasEverPublished: !!x.hasEverPublished,
-      isCurrentPublished: isCurrentPublishedByCurrent(current, x._id),
-      firstPublishedAt: Number(x.firstPublishedAt || 0),
-      lastPublishedAt: Number(x.lastPublishedAt || 0),
-      orderIndex: normalizeOrderIndex(x.orderIndex, Number.MAX_SAFE_INTEGER),
-      created_at: Number(x.created_at || 0),
-      updated_at: Number(x.updated_at || 0)
+      filesByLang: normalizeFilesByLang(x.filesByLang || {})
+    };
+    ensureFilesByLangAllKeys(ver, getContentLangCodes());
+
+    out[docKey].push({
+      _id: ver._id,
+      docKey,
+      versionName: safeStr(ver.versionName),
+      defaultLang: safeStr(ver.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+      titleByLang: ver.titleByLang || {},
+      contentByLang: normalizeLangTextMap(ver.contentByLang || {}),
+      filesByLang: ver.filesByLang || {},
+      isArchived: !!ver.isArchived,
+      hasEverPublished: !!ver.hasEverPublished,
+      isCurrentPublished: isCurrentPublishedByCurrent(current, ver._id),
+      firstPublishedAt: Number(ver.firstPublishedAt || 0),
+      lastPublishedAt: Number(ver.lastPublishedAt || 0),
+      orderIndex: normalizeOrderIndex(ver.orderIndex, Number.MAX_SAFE_INTEGER),
+      created_at: Number(ver.created_at || 0),
+      updated_at: Number(ver.updated_at || 0)
     });
   });
 
@@ -278,20 +261,30 @@ async function privacyConsentGetCurrent(ctx) {
 
   const docs = [terms, privacy]
     .filter(Boolean)
-    .map((x) => {
-      const defaultLang = safeStr(x.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
-      const title = pickLangValue(x.titleByLang || {}, lang, defaultLang);
-      const file = pickFile(normalizeFilesByLang(x.filesByLang || {}), lang, defaultLang) || null;
+    .map((raw) => {
+      const ver = {
+        ...raw,
+        titleByLang: normalizeLangTextMap(raw.titleByLang || {}),
+        filesByLang: normalizeFilesByLang(raw.filesByLang || {})
+      };
+      ensureFilesByLangAllKeys(ver, getContentLangCodes());
+
+      const defaultLang = safeStr(ver.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
+      const title = pickLangValue(ver.titleByLang || {}, lang, defaultLang);
+      const picked = pickFileSmart(ver, lang);
+      const file = picked.file || makeEmptyFileRef();
 
       return {
-        docKey: safeStr(x.docKey),
-        versionId: safeStr(x._id),
+        docKey: safeStr(ver.docKey),
+        versionId: safeStr(ver._id),
         title,
         content: "",
-        fileId: safeStr(file && file.fileId),
-        cloudPath: safeStr(file && file.cloudPath),
-        fileName: safeStr(file && file.fileName),
-        localPath: safeStr(file && file.localPath)
+        fileId: safeStr(file.fileId),
+        cloudPath: safeStr(file.cloudPath),
+        fileName: safeStr(file.fileName),
+        fileHash: safeStr(file.fileHash),
+        localPath: safeStr(file.localPath),
+        localKey: safeStr(file.localKey)
       };
     });
 
@@ -388,12 +381,16 @@ async function adminPrivacyDocVersionCreate(ctx) {
   const versions = await getAllVersions(store);
   const latest = versions.find((x) => safeStr(x.docKey) === docKey) || null;
 
+  const latestFiles = latest ? normalizeFilesByLang(latest.filesByLang || {}) : buildEmptyFilesByLang();
+  const defaultLang = pickDefaultLangForCreate(latestFiles, latest && latest.defaultLang) ||
+    safeStr((getContentLangCodes() || [])[0]);
+
   const t = now();
   const row = {
     _id: genId("privacy_ver"),
     docKey,
     versionName: buildVersionName(versions, docKey),
-    defaultLang: safeStr(latest && latest.defaultLang) || safeStr((getContentLangCodes() || [])[0]),
+    defaultLang,
     titleByLang: normalizeLangTextMap(latest && latest.titleByLang),
     contentByLang: normalizeLangTextMap(latest && latest.contentByLang),
     filesByLang: buildEmptyFilesByLang(),
@@ -422,8 +419,13 @@ async function adminPrivacyDocVersionUpdateContent(ctx) {
 
   const versionId = safeStr(data && data.versionId);
   const row = await assertVersionEditable(store, versionId);
+  const nextDefaultLang = safeStr(data.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
 
-  row.defaultLang = safeStr(data.defaultLang) || safeStr((getContentLangCodes() || [])[0]);
+  if (versionHasAnyFile(row) && !versionHasFileAtLang(row, nextDefaultLang)) {
+    throw new Error("Default language must have a file");
+  }
+
+  row.defaultLang = nextDefaultLang;
   row.updated_at = now();
 
   setDb(store);
@@ -445,13 +447,13 @@ async function adminPrivacyDocVersionUpsertLangFile(ctx) {
   const row = await assertVersionEditable(store, versionId);
 
   row.filesByLang = normalizeFilesByLang(row.filesByLang || {});
-  row.filesByLang[lang] = {
+  row.filesByLang[lang] = normalizeFileRef({
     fileId: safeStr(data.fileId),
     cloudPath: safeStr(data.cloudPath),
     fileName: safeStr(data.fileName),
     fileHash: safeStr(data.fileHash),
     localPath: safeStr(data.localPath)
-  };
+  });
   row.updated_at = now();
 
   setDb(store);
@@ -502,7 +504,7 @@ async function adminPrivacyDocVersionDeleteLangFile(ctx) {
   }
 
   row.filesByLang = normalizeFilesByLang(row.filesByLang || {});
-  row.filesByLang[lang] = null;
+  row.filesByLang[lang] = makeEmptyFileRef();
   row.updated_at = now();
 
   setDb(store);
@@ -575,6 +577,7 @@ async function adminPrivacyDocPublishSet(ctx) {
 
   const ver = await assertVersionExists(store, versionId);
   if (!!ver.isArchived) throw new Error("Archived version cannot be published");
+  if (!versionHasAnyFile(ver)) throw new Error("Cannot publish empty version");
 
   const current = await getCurrentRecord(store);
   const prevCurrentId = docKey === "terms"
@@ -718,21 +721,21 @@ async function seedIfEmpty(store) {
     termsTitleByLang[code] = termsTitleValues[idx] || termsTitleValues[0];
     privacyTitleByLang[code] = privacyTitleValues[idx] || privacyTitleValues[0];
 
-    sharedTermsFiles[code] = {
+    sharedTermsFiles[code] = normalizeFileRef({
       fileId: "",
       cloudPath: "",
       fileName: "demo_terms_sample.pdf",
       fileHash: "demo_terms_sample_pdf",
       localPath: termsPdfPath
-    };
+    });
 
-    sharedPrivacyFiles[code] = {
+    sharedPrivacyFiles[code] = normalizeFileRef({
       fileId: "",
       cloudPath: "",
       fileName: "demo_privacy_sample.pdf",
       fileHash: "demo_privacy_sample_pdf",
       localPath: privacyPdfPath
-    };
+    });
   });
 
   store.privacy_doc_versions.push({
@@ -798,6 +801,7 @@ async function ensurePrivacyDemoPdfLinked(store) {
     if (!row || !row.isDemoSeed || !DOC_KEYS.includes(safeStr(row.docKey))) return;
 
     row.filesByLang = normalizeFilesByLang(row.filesByLang || {});
+    ensureFilesByLangAllKeys(row, getContentLangCodes());
 
     const targetPath = safeStr(row.docKey) === "terms" ? termsPdfPath : privacyPdfPath;
     const targetName = safeStr(row.docKey) === "terms" ? "demo_terms_sample.pdf" : "demo_privacy_sample.pdf";
@@ -807,13 +811,13 @@ async function ensurePrivacyDemoPdfLinked(store) {
       const current = row.filesByLang[code];
       if (current && safeStr(current.localPath)) return;
 
-      row.filesByLang[code] = {
+      row.filesByLang[code] = normalizeFileRef({
         fileId: safeStr(current && current.fileId),
         cloudPath: safeStr(current && current.cloudPath),
         fileName: safeStr(current && current.fileName) || targetName,
         fileHash: safeStr(current && current.fileHash) || targetHash,
         localPath: targetPath
-      };
+      });
       changed = true;
     });
   });
@@ -822,11 +826,11 @@ async function ensurePrivacyDemoPdfLinked(store) {
 }
 
 function getTermsDemoPdfBase64() {
-  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChUZXJtcyBTYW1wbGUgUERGKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbi AKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMzNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQwNQolJUVPRgo=";
+  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChUZXJtcyBTYW1wbGUgUERGKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbi AKMDAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbi AKMDAwMDAwMDMzNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQwNQolJUVPRgo=";
 }
 
 function getPrivacyDemoPdfBase64() {
-  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChQcml2YWN5IFNhbXBsZSBQREYpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbi AKMDAwMDAwMDI0MSAwMDAwMCBu IAowMDAwMDAwMzM1IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDA1CiUlRU9GCg==";
+  return "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMTQ0XSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0NCA+PgpzdHJlYW0KQlQgL0YxIDE4IFRmIDM2IDkwIFRkIChQcml2YWN5IFNhbXBsZSBQREYpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbi AKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzM1IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDA1CiUlRU9GCg==";
 }
 
 function getDemoPdfDir() {

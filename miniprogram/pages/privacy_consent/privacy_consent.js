@@ -4,13 +4,14 @@ const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   getTempUrlByFileId,
+  downloadToTempFile,
   openDocumentFile
 } = require("../../utils/draft-upload");
 
 function buildReadStateMap(docs, prevMap) {
   const next = {};
   (docs || []).forEach((doc) => {
-    const key = String(doc && doc.docKey || "").trim();
+    const key = String((doc && doc.docKey) || "").trim();
     if (!key) return;
     next[key] = !!(prevMap && prevMap[key]);
   });
@@ -148,17 +149,21 @@ Page({
   },
 
   async openPdf(e) {
-    const item = e.currentTarget.dataset.item || {};
-    const docKey = String(item.docKey || "").trim();
+    const item = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.item) || {};
+    const docKey = String((item && item.docKey) || "").trim();
 
     try {
-      if (item.fileId) {
-        const url = await getTempUrlByFileId(item.fileId);
-        if (!url) throw new Error(this.data.i18n.openFail);
+      const fileId = String((item && item.fileId) || "").trim();
+      const localPath = String((item && item.localPath) || "").trim();
 
-        await openDocumentFile(url, "pdf");
-      } else if (item.localPath) {
-        await openDocumentFile(item.localPath, "pdf");
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        if (!tempUrl) throw new Error(this.data.i18n.openFail);
+
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, "pdf");
+      } else if (localPath) {
+        await openDocumentFile(localPath, "pdf");
       } else {
         wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
         return;
