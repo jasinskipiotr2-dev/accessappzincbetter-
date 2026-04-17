@@ -4,6 +4,7 @@ const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   getTempUrlByFileId,
+  downloadToTempFile,
   openDocumentFile
 } = require("../../utils/draft-upload");
 
@@ -79,15 +80,20 @@ Page({
         return;
       }
 
-      if (item.fileId) {
-        const tempUrl = await getTempUrlByFileId(item.fileId);
+      const fileId = String((item && item.fileId) || "").trim();
+      const localPath = String((item && item.localPath) || "").trim();
+
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
         if (!tempUrl) throw new Error(this.data.privacyI18n.openFail);
-        await openDocumentFile(tempUrl, "pdf");
+
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, "pdf");
         return;
       }
 
-      if (item.localPath) {
-        await openDocumentFile(item.localPath, "pdf");
+      if (localPath) {
+        await openDocumentFile(localPath, "pdf");
         return;
       }
 

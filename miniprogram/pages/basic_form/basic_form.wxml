@@ -143,9 +143,15 @@
         </view>
 
         <view wx:if="{{(form[att.key] && form[att.key].length)}}" class="bf-file-list">
-          <view wx:for="{{form[att.key]}}" wx:key="index" class="bf-file-item">
+          <view
+            wx:for="{{form[att.key]}}"
+            wx:key="index"
+            class="bf-file-item"
+            data-k="{{att.key}}"
+            data-idx="{{index}}"
+            bindtap="previewAttachment"
+          >
             <text class="bf-file-name">{{item.name}}</text>
-            <text class="bf-file-type">{{item.type}}</text>
 
             <text
               wx:if="{{!readOnly}}"

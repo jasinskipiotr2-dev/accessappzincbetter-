@@ -6,7 +6,13 @@ const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_p
 const {
   readJsonStorage,
   writeJsonStorage,
-  removeStorage
+  removeStorage,
+  getTempUrlByFileId,
+  downloadToTempFile,
+  openDocumentFile,
+  openImageUrl,
+  inferFileExt,
+  isImageExt
 } = require("../../utils/draft-upload");
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
@@ -112,6 +118,37 @@ function buildPlateHint(i18n, provinceCode, letter) {
   const t = i18n || {};
   if (!provinceCode || !letter) return "";
   return (t.plateHint || "Selected: {{prefix}}").replace("{{prefix}}", `${provinceCode}${letter}`);
+}
+
+function isCloudFileId(s) {
+  return /^cloud:\/\//.test(String(s || "").trim());
+}
+
+function pickAttachmentPath(item) {
+  const it = item || {};
+  return String(
+    it.url ||
+    it.path ||
+    it.tempFilePath ||
+    it.localPath ||
+    ""
+  ).trim();
+}
+
+function pickAttachmentFileId(item) {
+  const it = item || {};
+  const direct = String(it.fileId || it.fileID || "").trim();
+  if (direct) return direct;
+
+  const url = String(it.url || "").trim();
+  if (isCloudFileId(url)) return url;
+
+  return "";
+}
+
+function pickAttachmentName(item, fallbackKey) {
+  const it = item || {};
+  return String(it.name || it.fileName || `${fallbackKey || "file"}-${Date.now()}`).trim();
 }
 
 Page({
@@ -398,6 +435,56 @@ Page({
       const cur = safeArr(this.data.form && this.data.form[k]);
       this.setData({ [`form.${k}`]: cur.concat(files) });
     } catch (_) {}
+  },
+
+  async previewAttachment(e) {
+    const k = e.currentTarget.dataset.k;
+    const idx = Number(e.currentTarget.dataset.idx);
+    const arr = safeArr(this.data.form && this.data.form[k]);
+    const item = arr[idx] || null;
+    if (!item) return;
+
+    try {
+      const fileId = pickAttachmentFileId(item);
+      const localPath = pickAttachmentPath(item);
+      const name = pickAttachmentName(item, k);
+      const ext = inferFileExt(name || localPath || fileId);
+      const isImage = String(item.type || "").trim() === "image" || isImageExt(ext);
+
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        if (!tempUrl) throw new Error(this.data.i18n.openFail || "Open failed");
+
+        if (isImage) {
+          await openImageUrl(tempUrl, [tempUrl]);
+          return;
+        }
+
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, ext || "");
+        return;
+      }
+
+      if (localPath) {
+        if (isImage) {
+          await openImageUrl(localPath, [localPath]);
+          return;
+        }
+
+        await openDocumentFile(localPath, ext || "");
+        return;
+      }
+
+      wx.showToast({
+        title: this.data.i18n.noAttachment || this.data.i18n.openFail || "Open failed",
+        icon: "none"
+      });
+    } catch (err) {
+      wx.showToast({
+        title: (err && err.message) || this.data.i18n.openFail || "Open failed",
+        icon: "none"
+      });
+    }
   },
 
   removeAttachment(e) {

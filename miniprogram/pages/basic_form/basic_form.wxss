@@ -81,11 +81,6 @@
   font-size: 30rpx; color: #111;
 }
 
-.bf-file-type {
-  flex: 0 0 auto; margin-left: 12rpx;
-  font-size: 24rpx; color: #666;
-}
-
 .bf-file-del {
   margin-left: 12rpx; padding: 0 12rpx;
   font-size: 40rpx; line-height: 1; color: #d9534f;
