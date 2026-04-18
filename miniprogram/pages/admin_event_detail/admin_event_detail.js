@@ -185,8 +185,26 @@ function langLabelOf(code) {
   return hit ? String(hit.label || c) : c;
 }
 
+function pickCloudRef() {
+  for (let i = 0; i < arguments.length; i++) {
+    const v = String(arguments[i] || "").trim();
+    if (!v) continue;
+    if (/^cloud:\/\//.test(v)) return v;
+  }
+  return "";
+}
+
 function normalizeAttachment(item, fallbackName) {
   const x = item || {};
+
+  const cloudRef = pickCloudRef(
+    x.fileId,
+    x.fileID,
+    x.cloudPath,
+    x.localKey,
+    x.url
+  );
+
   return {
     name: String(x.name || x.fileName || x.title || fallbackName || "file"),
     type: String(
@@ -195,10 +213,11 @@ function normalizeAttachment(item, fallbackName) {
       "file"
     ),
     url: String(x.url || "").trim(),
-    fileId: String(x.fileId || x.fileID || "").trim(),
-    fileID: String(x.fileID || x.fileId || "").trim(),
+    fileId: String(x.fileId || x.fileID || cloudRef || "").trim(),
+    fileID: String(x.fileID || x.fileId || cloudRef || "").trim(),
     tempFileURL: String(x.tempFileURL || x.tempFileUrl || "").trim(),
-    cloudPath: String(x.cloudPath || "").trim(),
+    cloudPath: String(x.cloudPath || x.localKey || "").trim(),
+    localKey: String(x.localKey || x.cloudPath || "").trim(),
     localPath: String(x.localPath || x.localFilePath || "").trim(),
     localFilePath: String(x.localFilePath || x.localPath || "").trim(),
     lang: String(x.lang || x.langUsed || x.defaultLang || "").trim(),
@@ -216,7 +235,7 @@ async function openLocalAttachment(localPath, nameOrUrl) {
     return;
   }
 
-  await openDocumentFile(p);
+  await openDocumentFile(p, "pdf");
 }
 
 async function openCloudAttachmentRobust(att, i18n) {
@@ -227,8 +246,9 @@ async function openCloudAttachmentRobust(att, i18n) {
   const fileId = String(item.fileID || item.fileId || "").trim();
   const cachedTempUrl = String(item.tempFileURL || item.url || "").trim();
   const localPath = String(item.localFilePath || item.localPath || "").trim();
+  const cloudPath = String(item.cloudPath || item.localKey || "").trim();
   const fileName = String(item.name || "").trim();
-  const ext = inferFileExt(fileName || cachedTempUrl || localPath);
+  const ext = inferFileExt(fileName || cachedTempUrl || localPath || cloudPath);
 
   if (localPath) {
     await openLocalAttachment(localPath, fileName || localPath);
@@ -239,9 +259,13 @@ async function openCloudAttachmentRobust(att, i18n) {
     try {
       let freshUrl = "";
 
+      // ✅ 先吃 fileId；若沒有則把 cloudPath/localKey 當作 cloud file ref
       if (fileId) {
         freshUrl = await getTempUrlByFileId(fileId);
+      } else if (/^cloud:\/\//.test(cloudPath)) {
+        freshUrl = await getTempUrlByFileId(cloudPath);
       }
+
       if (!freshUrl) {
         freshUrl = cachedTempUrl;
       }
@@ -255,7 +279,7 @@ async function openCloudAttachmentRobust(att, i18n) {
       }
 
       const tempPath = await downloadToTempFile(freshUrl);
-      await openDocumentFile(tempPath);
+      await openDocumentFile(tempPath, "pdf");
       return;
     } catch (e) {
       lastErr = e;
@@ -935,7 +959,7 @@ Page({
           if (r && r.ok && r.ready && localPath) {
             const size = await statLocalFileSize(localPath);
             if (size > 0 && size < 500) throw new Error(`Downloaded file is too small (${size} bytes)`);
-            await openDocumentFile(localPath);
+            await openDocumentFile(localPath, "pdf");
 
             this.setData({
               waybillLocalFilePath: localPath,
@@ -957,7 +981,7 @@ Page({
           if (r && r.ok && r.ready && url) {
             wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
             const tempPath = await downloadToTempFile(url);
-            await openDocumentFile(tempPath);
+            await openDocumentFile(tempPath, "pdf");
             wx.hideLoading();
             return;
           }

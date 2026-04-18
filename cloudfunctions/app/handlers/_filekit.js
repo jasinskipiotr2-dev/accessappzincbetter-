@@ -15,6 +15,15 @@ function isCloudFileId(s) {
   return /^cloud:\/\//.test(safeStr(s));
 }
 
+function pickCloudRef() {
+  for (let i = 0; i < arguments.length; i++) {
+    const v = safeStr(arguments[i]);
+    if (!v) continue;
+    if (isCloudFileId(v)) return v;
+  }
+  return "";
+}
+
 function basenameFromPathLike(s) {
   const raw = safeStr(s);
   if (!raw) return "";
@@ -209,6 +218,7 @@ function pickDefaultLangForCreate(filesByLang, requestedDefault) {
 module.exports = {
   fnv1a32,
   isCloudFileId,
+  pickCloudRef,
   basenameFromPathLike,
   extFromPathLike,
   hasWx,

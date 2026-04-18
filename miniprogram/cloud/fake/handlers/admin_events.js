@@ -8,6 +8,7 @@ const {
 } = require("../db");
 const { now, safeStr, safeTrim } = require("../utils");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
+const { pickCloudRef } = require("./_filekit");
 
 function getStore(db) {
   return db;
@@ -192,18 +193,64 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
     const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
     const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
 
+    // ✅ 對齊 real：兼容舊 docsSnapshot 與新 filesByLang
+    const currentFileId = safeTrim(file.fileId || file.fileID);
+    const currentCloudRef = pickCloudRef(file.cloudPath, file.localKey);
+
+    const snapshotFileId = safeTrim(item && (item.fileId || item.fileID));
+    const snapshotCloudRef = pickCloudRef(
+      item && item.cloudPath,
+      item && item.localKey
+    );
+
+    const snapshotTempUrl = safeTrim(
+      item && (item.tempFileURL || item.tempFileUrl || item.url)
+    );
+
+    const snapshotLocalPath = safeTrim(
+      item && (item.localPath || item.localFilePath)
+    );
+
+    const finalFileId =
+      currentFileId ||
+      currentCloudRef ||
+      snapshotFileId ||
+      snapshotCloudRef;
+
+    const finalCloudPath =
+      currentCloudRef ||
+      snapshotCloudRef;
+
+    const finalFileName =
+      safeTrim(file.fileName) ||
+      safeTrim(item && item.fileName);
+
+    const finalFileHash =
+      safeTrim(file.fileHash) ||
+      safeTrim(item && item.fileHash);
+
+    const finalLocalPath =
+      resolveFakeSeedLocalPath({
+        ...file,
+        localPath: snapshotLocalPath || file.localPath || file.localFilePath,
+        localKey: finalCloudPath || file.localKey || file.cloudPath
+      }) ||
+      snapshotLocalPath ||
+      resolveFakeSeedLocalPath(file);
+
     return {
       docId,
       versionId,
       lang: langUsed,
       langUsed,
-      title: title || "",
-      fileId: safeTrim(file.fileId || file.fileID),
-      fileName: safeTrim(file.fileName),
-      fileHash: safeTrim(file.fileHash),
-      localKey: safeTrim(file.localKey || file.cloudPath || ""),
-      cloudPath: safeTrim(file.cloudPath || file.localKey || ""),
-      localPath: resolveFakeSeedLocalPath(file)
+      title: title || safeTrim(item && item.title) || "",
+      fileId: finalFileId,
+      fileName: finalFileName,
+      fileHash: finalFileHash,
+      localKey: finalCloudPath,
+      cloudPath: finalCloudPath,
+      tempFileURL: snapshotTempUrl,
+      localPath: finalLocalPath
     };
   }).filter((x) => x.docId && x.versionId);
 }
