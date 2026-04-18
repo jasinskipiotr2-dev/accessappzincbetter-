@@ -33,6 +33,50 @@ async function persistSignatureFile(tempPath, role, eventId) {
   );
 }
 
+function normalizeDocs(arr) {
+  return Array.isArray(arr) ? arr.filter((x) => x && x.docId) : [];
+}
+
+function buildReadMapFromDocs(docs, srcMap) {
+  const out = {};
+  const map = srcMap || {};
+  normalizeDocs(docs).forEach((d) => {
+    out[String(d.docId)] = !!map[String(d.docId)];
+  });
+  return out;
+}
+
+function computeHasRead(docs, readMap) {
+  const list = normalizeDocs(docs);
+  if (!list.length) return true;
+  return list.every((d) => !!(readMap && readMap[d.docId]));
+}
+
+function pickSignatureFileIdFromRecord(rec) {
+  return String(
+    (rec && (
+      rec.signatureFileId ||
+      rec.signature_file_id ||
+      (rec.signature && (
+        rec.signature.fileId ||
+        rec.signature.fileID ||
+        (rec.signature.type === "cloudFileID" ? rec.signature.value : "")
+      ))
+    )) || ""
+  ).trim();
+}
+
+function pickSignaturePathFromRecord(rec) {
+  const direct = String((rec && (rec.signaturePath || rec.signature_path)) || "").trim();
+  if (direct) return direct;
+
+  const sig = rec && rec.signature;
+  if (sig && String(sig.type || "").trim() === "localTempPath") {
+    return String(sig.value || "").trim();
+  }
+  return "";
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -52,6 +96,7 @@ Page({
     agreeChecked: false,
     signaturePath: "",
     signatureFileId: "",
+    signaturePreviewUrl: "",
 
     signPadOpen: false,
 
@@ -79,6 +124,7 @@ Page({
 
     await this.restoreDraft();
     await this.loadRules();
+    await this.ensureSignaturePreview();
   },
 
   onShow() {
@@ -94,9 +140,10 @@ Page({
     applyTopbarLayout(this, e);
   },
 
-  onLangChange() {
+  async onLangChange() {
     this.setData({ i18n: buildI18n("safetyAgreement") });
-    this.loadRules();
+    await this.loadRules();
+    await this.ensureSignaturePreview();
   },
 
   /* ================= Docs Load ================= */
@@ -110,7 +157,7 @@ Page({
 
       const res = (raw && raw.result) ? raw.result : raw;
 
-      const docs = (Array.isArray(res && res.docs) ? res.docs : []).map((d) => {
+      const docs = normalizeDocs(Array.isArray(res && res.docs) ? res.docs : []).map((d) => {
         const title = String((d && (d.title || d.fileName || d.docId)) || "");
         let titleClass = "sa-doc-title";
 
@@ -119,14 +166,14 @@ Page({
 
         return { ...d, _titleText: title, _titleClass: titleClass };
       });
+
       const bundleHash = String((res && res.bundleHash) || "");
       const hasDocs = docs.length > 0;
 
       const oldReadMap = this.data.readMap || {};
-      const nextMap = {};
-      docs.forEach((d) => { nextMap[d.docId] = !!oldReadMap[d.docId]; });
+      const nextMap = buildReadMapFromDocs(docs, oldReadMap);
 
-      const hasRead = hasDocs ? docs.every((d) => !!nextMap[d.docId]) : true;
+      const hasRead = hasDocs ? computeHasRead(docs, nextMap) : true;
       const agreeChecked = hasDocs ? !!this.data.agreeChecked : true;
 
       this.setData({
@@ -153,7 +200,7 @@ Page({
     const docs = this.data.docs || [];
     const readMap = this.data.readMap || {};
     const hasDocs = docs.length > 0;
-    const hasRead = hasDocs ? docs.every((d) => !!readMap[d.docId]) : true;
+    const hasRead = hasDocs ? computeHasRead(docs, readMap) : true;
 
     this.setData({
       hasDocs,
@@ -226,15 +273,15 @@ Page({
     const d = readJsonStorage(draftKey(this.data.role, this.data.eventId));
     if (!d) return;
 
+    const docs = normalizeDocs(d.docs);
+    const readMap = buildReadMapFromDocs(docs, d.readMap || {});
+    const bundleHash = String(d.bundleHash || "").trim();
+
     const signaturePath = String(d.signaturePath || "").trim();
     const signatureFileId = String(d.signatureFileId || "").trim();
 
-    const docs = Array.isArray(d.docs) ? d.docs : [];
-    const readMap = d.readMap || {};
-    const bundleHash = String(d.bundleHash || "").trim();
-
     const hasDocs = docs.length > 0;
-    const hasRead = hasDocs ? docs.every((x) => x && x.docId && readMap[x.docId]) : true;
+    const hasRead = hasDocs ? computeHasRead(docs, readMap) : true;
     const agreeChecked = hasDocs ? !!d.agreeChecked : true;
 
     this.setData({
@@ -245,7 +292,8 @@ Page({
       hasRead,
       agreeChecked,
       signaturePath,
-      signatureFileId
+      signatureFileId,
+      signaturePreviewUrl: ""
     });
   },
 
@@ -268,6 +316,28 @@ Page({
 
   onUnload() {
     if (!this.data._submitting) this.saveDraft();
+  },
+
+  async ensureSignaturePreview() {
+    const signaturePath = String(this.data.signaturePath || "").trim();
+    const signatureFileId = String(this.data.signatureFileId || "").trim();
+
+    if (signaturePath) {
+      if (this.data.signaturePreviewUrl) this.setData({ signaturePreviewUrl: "" });
+      return;
+    }
+
+    if (!signatureFileId) {
+      if (this.data.signaturePreviewUrl) this.setData({ signaturePreviewUrl: "" });
+      return;
+    }
+
+    try {
+      const url = await getTempUrlByFileId(signatureFileId);
+      this.setData({ signaturePreviewUrl: String(url || "").trim() });
+    } catch (_) {
+      this.setData({ signaturePreviewUrl: "" });
+    }
   },
 
   /* ================= Signature ================= */
@@ -336,23 +406,21 @@ Page({
       {
         canvasId: "signCanvas",
         success: async (res) => {
-          const persisted = await persistSignatureFile(
-            res.tempFilePath,
-            this.data.role,
-            this.data.eventId
-          );
+          try {
+            const saved = await persistSignatureFile(res.tempFilePath, this.data.role, this.data.eventId);
+            this.setData({
+              signaturePath: saved,
+              signatureFileId: "",
+              signaturePreviewUrl: ""
+            }, () => this.saveDraft());
 
-          this.setData({
-            signaturePath: persisted,
-            signatureFileId: "",
-            signPadOpen: false
-          });
-
-          this.saveDraft();
-          wx.showToast({ title: i18n.signSaved || "Saved", icon: "success" });
+            this.closeSignPad();
+          } catch (e) {
+            wx.showToast({ title: e.message || i18n.signSaveFail || "Save failed", icon: "none" });
+          }
         },
-        fail: () => {
-          wx.showToast({ title: i18n.signSaveFail || "Save failed", icon: "none" });
+        fail: (e) => {
+          wx.showToast({ title: (e && e.errMsg) || i18n.signSaveFail || "Save failed", icon: "none" });
         }
       },
       this
@@ -361,66 +429,53 @@ Page({
 
   clearSignature() {
     if (this.data.readonly) return;
-
-    this.setData({ signaturePath: "", signatureFileId: "" });
-    this.saveDraft();
+    this.setData({
+      signaturePath: "",
+      signatureFileId: "",
+      signaturePreviewUrl: ""
+    }, () => this.saveDraft());
   },
 
   /* ================= Submit ================= */
 
   async submit() {
-    const i18n = this.data.i18n || {};
+    if (this.data.readonly) return;
     if (this.data._submitting) return;
 
-    if (this.data.readonly) {
-      wx.showToast({ title: i18n.readonlyHint || "Read-only during review", icon: "none" });
+    const i18n = this.data.i18n || {};
+
+    if (this.data.hasDocs && !this.data.hasRead) {
+      wx.showToast({ title: i18n.readTodo || "Please read all documents", icon: "none" });
       return;
     }
 
-    const hasDocs = !!this.data.hasDocs;
-
-    if (hasDocs && !this.data.hasRead) {
-      wx.showToast({ title: i18n.errNeedRead || "Please read all documents", icon: "none" });
-      return;
-    }
-    if (hasDocs && !this.data.agreeChecked) {
-      wx.showToast({ title: i18n.errNeedAgree || "Please agree", icon: "none" });
+    if (this.data.hasDocs && !this.data.agreeChecked) {
+      wx.showToast({ title: i18n.agreeDisabled || "Read all documents to enable", icon: "none" });
       return;
     }
 
     if (!this.data.signaturePath && !this.data.signatureFileId) {
-      wx.showToast({ title: i18n.errNeedSign || "Signature required", icon: "none" });
-      return;
-    }
-
-    if (hasDocs && !this.data.bundleHash) {
-      wx.showToast({ title: i18n.noDocsTip || "No safety documents have been published yet.", icon: "none" });
+      wx.showToast({ title: i18n.signatureRequired || "Please sign first", icon: "none" });
       return;
     }
 
     this.setData({ _submitting: true });
 
     try {
-      if (this.data.signaturePath) {
-        const persisted = await persistSignatureFile(
-          this.data.signaturePath,
-          this.data.role,
-          this.data.eventId
-        );
-        this.setData({ signaturePath: persisted });
-      }
-
       this.saveDraft();
 
       wx.setStorageSync(doneKey(this.data.role, this.data.eventId), true);
-      removeStorage(recordIdKey(this.data.role, this.data.eventId));
+      wx.removeStorageSync(recordIdKey(this.data.role, this.data.eventId));
 
-      if (this.data.eventId) wx.setStorageSync(dirtyKey(this.data.eventId), true);
+      if (this.data.eventId) {
+        wx.setStorageSync(dirtyKey(this.data.eventId), true);
+      }
 
-      wx.showToast({ title: i18n.savedOk || i18n.submitted || "Saved", icon: "success" });
+      wx.showToast({ title: i18n.savedOk || "Saved", icon: "success" });
       setTimeout(() => wx.navigateBack({ delta: 1 }), 250);
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || (i18n.errSubmitFail || "Save failed"), icon: "none" });
+      wx.showToast({ title: e.message || "Save failed", icon: "none" });
+    } finally {
       this.setData({ _submitting: false });
     }
   }

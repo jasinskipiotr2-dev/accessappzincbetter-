@@ -74,24 +74,54 @@ function setSafetyDraft(role, eventId, safetyRecord) {
         (safetyRecord.signature && (
           safetyRecord.signature.fileId ||
           safetyRecord.signature.fileID ||
-          safetyRecord.signature.value
+          (safetyRecord.signature.type === "cloudFileID" ? safetyRecord.signature.value : "")
         ))
       )) || ""
     ).trim();
 
   const signaturePath =
-    String((safetyRecord && (safetyRecord.signaturePath || "")) || "").trim();
+    String(
+      (safetyRecord && (
+        safetyRecord.signaturePath ||
+        (safetyRecord.signature &&
+          safetyRecord.signature.type === "localTempPath" &&
+          safetyRecord.signature.value)
+      )) || ""
+    ).trim();
+
+  const docs =
+    Array.isArray(safetyRecord && safetyRecord.docsSnapshot)
+      ? safetyRecord.docsSnapshot
+          .filter((x) => x && x.docId)
+          .map((x) => ({
+            docId: String(x.docId || "").trim(),
+            versionId: String(x.versionId || "").trim(),
+            versionName: String(x.versionName || "").trim(),
+            defaultLang: String(x.defaultLang || "").trim(),
+            langUsed: String(x.langUsed || "").trim(),
+            title: String(x.title || "").trim(),
+            fileName: String(x.fileName || "").trim(),
+            fileHash: String(x.fileHash || "").trim(),
+            fileId: String(x.fileId || "").trim(),
+            localPath: ""
+          }))
+      : [];
+
+  const readMap = {};
+  docs.forEach((d) => {
+    readMap[d.docId] = true;
+  });
 
   writeJsonStorage(keySafetyDraft(role, eventId), {
+    docs,
+    readMap,
+    bundleHash: String((safetyRecord && safetyRecord.bundleHash) || "").trim(),
+
     hasRead: true,
     agreeChecked: true,
+
     signatureFileId: sigFileId,
-    signaturePath: sigFileId ? "" : signaturePath,
-    safetyRuleVersionId: String((safetyRecord && safetyRecord.safetyRuleVersionId) || "").trim(),
-    safetyRuleHash: String((safetyRecord && safetyRecord.safetyRuleHash) || "").trim(),
-    rulesFormat: String((safetyRecord && safetyRecord.rulesFormat) || "md"),
-    rulesContent: String((safetyRecord && safetyRecord.rulesContent) || ""),
-    title: String((safetyRecord && safetyRecord.title) || "")
+    signaturePath: sigFileId ? "" : signaturePath
   });
 }
 
