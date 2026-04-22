@@ -1,4 +1,5 @@
 // miniprogram/pages/basic_form/basic_form.js
+import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("./schema");
@@ -27,6 +28,10 @@ function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
   if (parsed.form && typeof parsed.form === "object") return parsed.form;
   return parsed;
+}
+
+function basicFormResSafe(res) {
+  return (res && (res.basicForm || res.record)) || null;
 }
 
 function buildDefaultForm(schema) {
@@ -236,8 +241,13 @@ Page({
     });
   },
 
-  onShow() {
+  async onShow() {
     this.refreshI18nAndSchema();
+
+    if (this.data.isExistingEvent) {
+      await this.hydrateSubmittedBasicFormIfNeeded();
+      return;
+    }
 
     try {
       const schema = getSchema(this.data.role);
@@ -253,6 +263,7 @@ Page({
   onHide() {
     if (!this.data.isExistingEvent) this.saveDraftNow();
   },
+
   onUnload() {
     if (!this.data.isExistingEvent) this.saveDraftNow();
   },
@@ -304,6 +315,83 @@ Page({
       return { ...defaultForm, ...(obj || {}) };
     } catch (_) {
       return { ...defaultForm };
+    }
+  },
+
+  async hydrateSubmittedBasicFormIfNeeded() {
+    const role = String(this.data.role || "").trim();
+    const eventId = String(this.data.eventId || "").trim();
+    if (!eventId) return;
+
+    try {
+      let basicId = String(wx.getStorageSync(recordIdKey(role, eventId)) || "").trim();
+
+      const evRes = await callFunction({
+        name: "eventGet",
+        data: { role, eventId }
+      });
+
+      const ev = evRes && evRes.event;
+      const st = String((ev && ev.status) || "").trim();
+
+      const isRejectedEditable = (st === "entry_rejected");
+      const readOnly = !!st && !isRejectedEditable;
+      const showActions = !readOnly;
+
+      this.setData({
+        eventStatus: st,
+        isExistingEvent: true,
+        readOnly,
+        showActions
+      });
+
+      if (!basicId) {
+        basicId = String((ev && ev.basicFormId) || "").trim();
+      }
+
+      if (!basicId) {
+        const schema = getSchema(role);
+        const defaultForm = buildDefaultForm(schema);
+        const loaded = this.loadDraft(role, eventId, defaultForm);
+        this.setData({ form: { ...defaultForm, ...loaded } }, () => {
+          this.syncPlateUIFromForm();
+        });
+        return;
+      }
+
+      const formRes = await callFunction({
+        name: "basicGet",
+        data: { role, id: basicId }
+      });
+
+      const basic = basicFormResSafe(formRes);
+      const cloudForm =
+        (basic && basic.form && typeof basic.form === "object")
+          ? basic.form
+          : (basic || null);
+
+      if (!cloudForm) return;
+
+      const schema = getSchema(role);
+      const defaultForm = buildDefaultForm(schema);
+      const merged = { ...defaultForm, ...cloudForm };
+
+      writeJsonStorage(draftKey(role, eventId), merged);
+      wx.setStorageSync(recordIdKey(role, eventId), basicId);
+      wx.setStorageSync(doneKey(role, eventId), true);
+
+      this.setData({
+        form: merged,
+        invalidMap: {}
+      }, () => {
+        this.syncPlateUIFromForm();
+
+        const nextInvalid = {};
+        if (safeTrim(merged.phone) && !isPhone11(merged.phone)) nextInvalid.phone = true;
+        this.setData({ invalidMap: nextInvalid });
+      });
+    } catch (e) {
+      wx.showToast({ title: e.message || this.data.i18n.loadFail || "Load failed", icon: "none" });
     }
   },
 

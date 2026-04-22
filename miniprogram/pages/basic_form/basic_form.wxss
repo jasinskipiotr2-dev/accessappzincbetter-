@@ -70,10 +70,21 @@
 }
 
 .bf-file-item {
-  display: flex; align-items: center;
-  padding: 14rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  transition: transform 0.12s ease, background-color 0.12s ease;
 }
 .bf-file-item:first-child { border-top: 0; }
+
+.bf-file-item-active {
+  background: #f7f7f7;
+  transform: scale(0.995);
+}
+
+.bf-file-main {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center;
+}
 
 .bf-file-name {
   flex: 1; min-width: 0;
@@ -81,8 +92,18 @@
   font-size: 30rpx; color: #111;
 }
 
+.bf-file-actions {
+  flex: 0 0 auto;
+  display: flex; align-items: center;
+  margin-left: 12rpx;
+}
+
+.bf-file-arrow {
+  font-size: 34rpx; line-height: 1; color: #999;
+}
+
 .bf-file-del {
-  margin-left: 12rpx; padding: 0 12rpx;
+  margin-left: 10rpx; padding: 0 12rpx;
   font-size: 40rpx; line-height: 1; color: #d9534f;
 }
 
@@ -94,7 +115,6 @@
 }
 .bf-submit::after { border-radius: 18rpx; }
 
-/* ✅ Reset button */
 .bf-reset {
   display: flex; align-items: center; justify-content: center;
   width: 100%; height: 88rpx; margin-top: 14rpx; padding: 0 16rpx;
@@ -103,25 +123,20 @@
 }
 .bf-reset::after { border-radius: 18rpx; }
 
-/* ✅ invalid red border */
 .bf-input-invalid { border-color: #d9534f !important; }
 
-/* ✅ disabled look (input/plate pill) */
 .bf-disabled { opacity: 0.75; }
 
-/* ✅ phone warning text */
 .bf-warn {
   display: block; margin-top: 10rpx;
   font-size: 26rpx; color: #d9534f;
 }
 
-/* ✅ plate UI */
 .bf-plate-row {
   display: flex; align-items: center; gap: 14rpx;
   flex-wrap: wrap;
 }
 
-/* picker 不變 */
 .bf-plate-picker { flex: 0 0 auto; }
 
 .bf-plate-pill {
@@ -131,14 +146,18 @@
   font-size: 34rpx; color: #111;
 }
 
-/* ✅ suffix forced to next line and full width */
 .bf-plate-suffix {
   flex: 0 0 100%; width: 100%;
   box-sizing: border-box;
 }
 
-/* hint 不變 */
 .bf-plate-hint {
   display: block; margin-top: 10rpx;
   font-size: 26rpx; color: #888;
+}
+
+.bf-locked-hint {
+  margin-top: 18rpx; padding: 18rpx;
+  background: #fff7ed; border: 1rpx solid #fed7aa; border-radius: 16rpx;
+  font-size: 28rpx; color: #9a3412; line-height: 1.45;
 }

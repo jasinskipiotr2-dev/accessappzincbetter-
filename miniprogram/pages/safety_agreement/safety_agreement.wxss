@@ -102,6 +102,12 @@
 }
 .sa-submit::after { border-radius: 18rpx; }
 
+.sa-locked-hint {
+  margin-top: 18rpx; padding: 18rpx;
+  background: #fff7ed; border: 1rpx solid #fed7aa; border-radius: 16rpx;
+  font-size: 28rpx; color: #9a3412; line-height: 1.45;
+}
+
 /* sign pad */
 .sa-mask {
   position: fixed;

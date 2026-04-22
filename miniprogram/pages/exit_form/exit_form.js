@@ -1,4 +1,5 @@
 // miniprogram/pages/exit_form/exit_form.js
+import { callFunction } from "../../cloud/index";
 import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
@@ -7,8 +8,12 @@ const {
   readJsonStorage,
   writeJsonStorage,
   removeStorage,
+  getTempUrlByFileId,
+  downloadToTempFile,
   openDocumentFile,
-  openImageUrl
+  openImageUrl,
+  inferFileExt,
+  isImageExt
 } = require("../../utils/draft-upload");
 
 function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
@@ -85,12 +90,52 @@ function validateByExitSchema(schema, form, i18n) {
   return "";
 }
 
+function isCloudFileId(s) {
+  return /^cloud:\/\//.test(String(s || "").trim());
+}
+
+function pickAttachmentPath(item) {
+  const it = item || {};
+  return String(
+    it.url ||
+    it.path ||
+    it.tempFilePath ||
+    it.localPath ||
+    ""
+  ).trim();
+}
+
+function pickAttachmentFileId(item) {
+  const it = item || {};
+  const direct = String(it.fileId || it.fileID || "").trim();
+  if (direct) return direct;
+
+  const url = String(it.url || "").trim();
+  if (isCloudFileId(url)) return url;
+
+  return "";
+}
+
+function pickAttachmentName(item, fallbackKey) {
+  const it = item || {};
+  return String(it.name || it.fileName || `${fallbackKey || "file"}-${Date.now()}`).trim();
+}
+
+function exitFormResSafe(res) {
+  return (res && (res.exitForm || res.record)) || null;
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
 
     role: "logistics",
     eventId: "",
+    isExistingEvent: false,
+
+    readOnly: false,
+    showActions: true,
+
     i18n: buildI18n("exitForm"),
 
     schema: null,
@@ -108,20 +153,31 @@ Page({
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
-
+    const eventStatus = String(options.eventStatus || "").trim();
+  
+    const isExistingEvent = !!eventId;
+    const isRejectedEditable = (eventStatus === "exit_rejected");
+    const readOnly = isExistingEvent ? !isRejectedEditable : false;
+    const showActions = !readOnly;
+  
     const schema = getExitSchema(role);
     const i18n = buildI18n("exitForm");
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
-
+  
     const merged = { ...defaultForm, ...loaded };
     Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
       if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
     });
-
+  
     this.setData({
       role,
       eventId,
+      eventStatus,
+      isExistingEvent,
+      readOnly,
+      showActions,
+  
       i18n,
       schema,
       schemaFields: buildRenderFields(schema, i18n),
@@ -131,16 +187,41 @@ Page({
       form: merged,
       fieldInvalid: {}
     });
-
+  
     this.recomputeInvalidFlags(merged);
   },
 
-  onShow() {
+  async onShow() {
     this.refreshI18nAndSchema();
+  
+    if (this.data.isExistingEvent) {
+      await this.hydrateSubmittedExitFormIfNeeded();
+      return;
+    }
+  
+    try {
+      const schema = getExitSchema(this.data.role);
+      const defaultForm = buildDefaultForm(schema);
+      const loaded = this.loadDraft(this.data.role, this.data.eventId, defaultForm);
+  
+      const merged = { ...defaultForm, ...loaded };
+      Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
+        if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
+      });
+  
+      this.setData({ form: merged }, () => {
+        this.recomputeInvalidFlags(merged);
+      });
+    } catch (_) {}
   },
 
-  onHide() { this.saveDraftNow(); },
-  onUnload() { this.saveDraftNow(); },
+  onHide() {
+    if (!this.data.readOnly) this.saveDraftNow();
+  },
+  
+  onUnload() {
+    if (!this.data.readOnly) this.saveDraftNow();
+  },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
@@ -182,6 +263,81 @@ Page({
     }
   },
 
+  async hydrateSubmittedExitFormIfNeeded() {
+    const role = String(this.data.role || "").trim();
+    const eventId = String(this.data.eventId || "").trim();
+    if (!eventId) return;
+  
+    try {
+      const evRes = await callFunction({
+        name: "eventGet",
+        data: { role, eventId }
+      });
+  
+      const ev = evRes && evRes.event;
+      const st = String((ev && ev.status) || "").trim();
+  
+      const isRejectedEditable = (st === "exit_rejected");
+      const readOnly = !!st && !isRejectedEditable;
+      const showActions = !readOnly;
+  
+      this.setData({
+        eventStatus: st,
+        isExistingEvent: true,
+        readOnly,
+        showActions
+      });
+  
+      const exitFormId = String((ev && ev.exitFormId) || "").trim();
+  
+      // 沒有已提交 exit form 時，退回本地草稿
+      if (!exitFormId) {
+        const schema = getExitSchema(role);
+        const defaultForm = buildDefaultForm(schema);
+        const loaded = this.loadDraft(role, eventId, defaultForm);
+        const merged = { ...defaultForm, ...loaded };
+  
+        Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
+          if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
+        });
+  
+        this.setData({ form: merged }, () => {
+          this.recomputeInvalidFlags(merged);
+        });
+        return;
+      }
+  
+      const formRes = await callFunction({
+        name: "exitFormGet",
+        data: { role, id: exitFormId }
+      });
+  
+      const exitForm = formRes && exitFormResSafe(formRes);
+      const cloudForm =
+        (exitForm && exitForm.form && typeof exitForm.form === "object")
+          ? exitForm.form
+          : null;
+  
+      if (!cloudForm) return;
+  
+      const schema = getExitSchema(role);
+      const defaultForm = buildDefaultForm(schema);
+      const merged = { ...defaultForm, ...cloudForm };
+  
+      Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
+        if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
+      });
+  
+      writeJsonStorage(exitDraftKey(role, eventId), merged);
+  
+      this.setData({ form: merged }, () => {
+        this.recomputeInvalidFlags(merged);
+      });
+    } catch (e) {
+      wx.showToast({ title: e.message || this.data.i18n.loadFail || "Load failed", icon: "none" });
+    }
+  },
+
   queueAutosave() {
     if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
     this._autosaveTimer = setTimeout(() => {
@@ -216,6 +372,8 @@ Page({
   },
 
   onInput(e) {
+    if (this.data.readOnly) return;
+
     const k = e.currentTarget.dataset.k;
     const v = e.detail.value;
 
@@ -232,6 +390,8 @@ Page({
   },
 
   async pickImage() {
+    if (this.data.readOnly) return;
+
     const remain = this.getRemainingSlots();
     if (remain <= 0) {
       wx.showToast({ title: this.data.i18n.errAttachmentsMax || "Up to 5 files", icon: "none" });
@@ -257,6 +417,8 @@ Page({
   },
 
   async pickFile() {
+    if (this.data.readOnly) return;
+
     const remain = this.getRemainingSlots();
     if (remain <= 0) {
       wx.showToast({ title: this.data.i18n.errAttachmentsMax || "Up to 5 files", icon: "none" });
@@ -278,6 +440,8 @@ Page({
   },
 
   removeFile(e) {
+    if (this.data.readOnly) return;
+
     const idx = Number(e.currentTarget.dataset.idx);
     const arr = safeArr(this.data.form.attachments).slice();
     if (idx >= 0 && idx < arr.length) arr.splice(idx, 1);
@@ -289,30 +453,63 @@ Page({
     const idx = Number(e.currentTarget.dataset.idx);
     const files = safeArr(this.data.form.attachments);
     const f = files[idx];
-    if (!f || !f.url) return;
-
-    const url = String(f.url || "");
-    const isLocal = url.startsWith("wxfile://") || url.startsWith("/") || url.startsWith("file://") || url.indexOf(":\\") > 0;
+    if (!f) return;
 
     try {
-      if (f.type === "image") {
-        const imgs = files.filter((x) => x && x.type === "image" && x.url).map((x) => x.url);
-        await openImageUrl(f.url, imgs.length ? imgs : [f.url]);
+      const fileId = pickAttachmentFileId(f);
+      const localPath = pickAttachmentPath(f);
+      const name = pickAttachmentName(f, "exit_file");
+      const ext = inferFileExt(name || localPath || fileId);
+      const isImage = String(f.type || "").trim() === "image" || isImageExt(ext);
+
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        if (!tempUrl) throw new Error(this.data.i18n.previewNotSupported || "Preview not supported");
+
+        if (isImage) {
+          await openImageUrl(tempUrl, [tempUrl]);
+          return;
+        }
+
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, ext || "");
         return;
       }
 
-      if (!isLocal) {
-        wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" });
+      if (localPath) {
+        if (isImage) {
+          const imgs = files
+            .filter((x) => {
+              const xPath = pickAttachmentPath(x);
+              const xName = pickAttachmentName(x, "exit_file");
+              const xExt = inferFileExt(xName || xPath);
+              return x && (String(x.type || "").trim() === "image" || isImageExt(xExt)) && xPath;
+            })
+            .map((x) => pickAttachmentPath(x));
+
+          await openImageUrl(localPath, imgs.length ? imgs : [localPath]);
+          return;
+        }
+
+        await openDocumentFile(localPath, ext || "");
         return;
       }
 
-      await openDocumentFile(f.url);
+      wx.showToast({
+        title: this.data.i18n.previewNotSupported || "Preview not supported",
+        icon: "none"
+      });
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.previewNotSupported || "Preview not supported", icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.previewNotSupported || "Preview not supported",
+        icon: "none"
+      });
     }
   },
 
   async submit() {
+    if (this.data.readOnly) return;
+
     if (this.data.submitting) return;
     if (this.data.role !== "logistics") return;
 
@@ -343,6 +540,8 @@ Page({
   },
 
   resetPage() {
+    if (this.data.readOnly) return;
+
     const i18n = this.data.i18n || {};
     wx.showModal({
       title: i18n.resetTitle || "Reset",

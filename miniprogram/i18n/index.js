@@ -609,6 +609,8 @@ function buildI18n(namespace) {
         errAttachmentsMax: t("exitForm.errAttachmentsMax"),
         attachHint: t("exitForm.attachHint"),
         previewNotSupported: t("exitForm.previewNotSupported"),
+
+        readonlyHint: t("exitForm.readonlyHint"),
     
         // validation
         phoneInvalid: t("exitForm.phoneInvalid"),

@@ -14,13 +14,6 @@
 
   <view class="sa-content">
 
-    <view wx:if="{{readonly}}" class="sa-section">
-      <view class="sa-read-hint todo">
-        <text class="sa-read-dot"></text>
-        <text class="sa-read-text">{{i18n.readonlyHint || 'Read-only during review'}}</text>
-      </view>
-    </view>
-
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.rulesTitle || 'Documents'}}</text>
 
@@ -116,6 +109,10 @@
     >
       {{i18n.submit || 'Submit'}}
     </button>
+
+    <view wx:if="{{readonly}}" class="sa-locked-hint">
+      <text>{{i18n.readonlyHint || 'Read-only during review'}}</text>
+    </view>
   </view>
 
   <view wx:if="{{signPadOpen}}" class="sa-mask" bindtap="closeSignPad">

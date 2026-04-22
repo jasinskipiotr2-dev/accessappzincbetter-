@@ -147,29 +147,30 @@
             wx:for="{{form[att.key]}}"
             wx:key="index"
             class="bf-file-item"
+            hover-class="bf-file-item-active"
             data-k="{{att.key}}"
             data-idx="{{index}}"
             bindtap="previewAttachment"
           >
-            <text class="bf-file-name">{{item.name}}</text>
+            <view class="bf-file-main">
+              <text class="bf-file-name">{{item.name}}</text>
+            </view>
 
-            <text
-              wx:if="{{!readOnly}}"
-              class="bf-file-del"
-              data-k="{{att.key}}"
-              data-idx="{{index}}"
-              bindtap="removeAttachment"
-            >
-              ×
-            </text>
+            <view class="bf-file-actions">
+              <text class="bf-file-arrow">›</text>
+              <text
+                wx:if="{{!readOnly}}"
+                class="bf-file-del"
+                data-k="{{att.key}}"
+                data-idx="{{index}}"
+                catchtap="removeAttachment"
+              >
+                ×
+              </text>
+            </view>
           </view>
         </view>
       </block>
-    </view>
-
-    <!-- locked hint -->
-    <view wx:if="{{readOnly}}" class="bf-locked-hint">
-      <text>{{i18n.readonlyHint}}</text>
     </view>
 
     <button
@@ -190,5 +191,10 @@
     >
       {{i18n.reset}}
     </button>
+
+    <!-- locked hint -->
+    <view wx:if="{{readOnly}}" class="bf-locked-hint">
+      <text>{{i18n.readonlyHint}}</text>
+    </view>
   </view>
 </view>

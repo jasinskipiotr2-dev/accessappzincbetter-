@@ -5,7 +5,6 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   readJsonStorage,
   writeJsonStorage,
-  removeStorage,
   getTempUrlByFileId,
   downloadToTempFile,
   openDocumentFile,
@@ -77,6 +76,38 @@ function pickSignaturePathFromRecord(rec) {
   return "";
 }
 
+function buildDraftFromSafetyRecord(rec) {
+  const docs = Array.isArray(rec && rec.docsSnapshot)
+    ? rec.docsSnapshot
+        .filter((x) => x && x.docId)
+        .map((x) => ({
+          docId: String(x.docId || "").trim(),
+          versionId: String(x.versionId || "").trim(),
+          versionName: String(x.versionName || "").trim(),
+          defaultLang: String(x.defaultLang || "").trim(),
+          langUsed: String(x.langUsed || "").trim(),
+          title: String(x.title || "").trim(),
+          fileName: String(x.fileName || "").trim(),
+          fileHash: String(x.fileHash || "").trim(),
+          fileId: String(x.fileId || "").trim(),
+          localPath: ""
+        }))
+    : [];
+
+  const readMap = {};
+  docs.forEach((d) => { readMap[d.docId] = true; });
+
+  return {
+    docs,
+    readMap,
+    bundleHash: String((rec && rec.bundleHash) || "").trim(),
+    hasRead: true,
+    agreeChecked: true,
+    signatureFileId: pickSignatureFileIdFromRecord(rec),
+    signaturePath: pickSignaturePathFromRecord(rec)
+  };
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -123,12 +154,16 @@ Page({
     });
 
     await this.restoreDraft();
+    await this.hydrateExistingSafetyRecordIfNeeded();
     await this.loadRules();
     await this.ensureSignaturePreview();
   },
 
-  onShow() {
+  async onShow() {
     this.setData({ i18n: buildI18n("safetyAgreement") });
+    await this.hydrateExistingSafetyRecordIfNeeded();
+    await this.loadRules();
+    await this.ensureSignaturePreview();
   },
 
   onPageScroll(e) {
@@ -142,8 +177,58 @@ Page({
 
   async onLangChange() {
     this.setData({ i18n: buildI18n("safetyAgreement") });
+    await this.hydrateExistingSafetyRecordIfNeeded();
     await this.loadRules();
     await this.ensureSignaturePreview();
+  },
+
+  /* ================= Existing record hydration ================= */
+
+  async hydrateExistingSafetyRecordIfNeeded() {
+    const role = String(this.data.role || "").trim();
+    const eventId = String(this.data.eventId || "").trim();
+    if (!eventId) return;
+
+    try {
+      let safetyId = String(wx.getStorageSync(recordIdKey(role, eventId)) || "").trim();
+
+      if (!safetyId) {
+        const evRes = await callFunction({
+          name: "eventGet",
+          data: { role, eventId }
+        });
+
+        const ev = evRes && evRes.event;
+        safetyId = String((ev && ev.safetyAgreementId) || "").trim();
+      }
+
+      if (!safetyId) return;
+
+      const recRes = await callFunction({
+        name: "safetyGet",
+        data: { role, id: safetyId }
+      });
+
+      const rec = (recRes && (recRes.safetyAgreement || recRes.record)) || null;
+      if (!rec) return;
+
+      const draft = buildDraftFromSafetyRecord(rec);
+      writeJsonStorage(draftKey(role, eventId), draft);
+      wx.setStorageSync(recordIdKey(role, eventId), safetyId);
+      wx.setStorageSync(doneKey(role, eventId), true);
+
+      this.setData({
+        docs: draft.docs,
+        readMap: draft.readMap,
+        bundleHash: draft.bundleHash,
+        hasDocs: draft.docs.length > 0,
+        hasRead: !!draft.hasRead,
+        agreeChecked: !!draft.agreeChecked,
+        signaturePath: draft.signaturePath,
+        signatureFileId: draft.signatureFileId,
+        signaturePreviewUrl: ""
+      });
+    } catch (_) {}
   },
 
   /* ================= Docs Load ================= */
@@ -173,8 +258,15 @@ Page({
       const oldReadMap = this.data.readMap || {};
       const nextMap = buildReadMapFromDocs(docs, oldReadMap);
 
-      const hasRead = hasDocs ? computeHasRead(docs, nextMap) : true;
-      const agreeChecked = hasDocs ? !!this.data.agreeChecked : true;
+      const hasRead =
+        hasDocs
+          ? (this.data.hasRead || computeHasRead(docs, nextMap))
+          : true;
+
+      const agreeChecked =
+        hasDocs
+          ? (this.data.agreeChecked || hasRead)
+          : true;
 
       this.setData({
         docs,
@@ -305,9 +397,7 @@ Page({
       readMap: this.data.readMap || {},
       bundleHash: this.data.bundleHash || "",
       hasRead: hasDocs ? !!this.data.hasRead : true,
-
       agreeChecked: hasDocs ? !!this.data.agreeChecked : true,
-
       signaturePath: this.data.signaturePath || "",
       signatureFileId: this.data.signatureFileId || ""
     };

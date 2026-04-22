@@ -550,7 +550,9 @@ module.exports = {
     resetConfirm: "Reset all fields on this page?",
     resetOk: "Reset",
     resetCancel: "Cancel",
-    resetDone: "Reset"
+    resetDone: "Reset",
+
+    readonlyHint: "Submitted for review. Editing is temporarily locked."
   },  
 
   exitInfo: {

@@ -545,7 +545,9 @@ module.exports = {
     resetConfirm: "确认重置本页所有内容？",
     resetOk: "重置",
     resetCancel: "取消",
-    resetDone: "已重置"
+    resetDone: "已重置",
+
+    readonlyHint: "已提交审核，暂时无法修改。"
   },  
 
   exitInfo: {

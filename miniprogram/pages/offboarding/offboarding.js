@@ -275,7 +275,22 @@ Page({
       }
 
       const st = String(ev.status || "");
-      const exitDone = this.readExitDoneLocal();
+      const exitFormId = String((ev && ev.exitFormId) || "").trim();
+      const exitDirty = !!wx.getStorageSync(exitDirtyKey(eventId));
+
+      let exitDone = false;
+
+      if (role !== "logistics") {
+        exitDone = true;
+      } else if (st === "exit_pending" || st === "exit_approved") {
+        exitDone = true;
+      } else if (exitFormId && !exitDirty) {
+        wx.setStorageSync(exitRecordIdKey(role, eventId), exitFormId);
+        wx.setStorageSync(exitDoneKey(role, eventId), true);
+        exitDone = true;
+      } else {
+        exitDone = this.readExitDoneLocal();
+      }
 
       const canEdit = (st === "entry_approved" || st === "exit_rejected");
       const isPending = (st === "exit_pending");
@@ -320,7 +335,7 @@ Page({
     if (!eventId) return;
 
     wx.navigateTo({
-      url: `/pages/exit_form/exit_form?role=${role}&eventId=${eventId}`
+      url: `/pages/exit_form/exit_form?role=${role}&eventId=${eventId}&eventStatus=${encodeURIComponent(this.data.eventStatus || "")}`
     });
   },
 
@@ -345,21 +360,28 @@ Page({
       let exitFormId = "";
       if (role === "logistics") {
         exitFormId = await submitExitFormToDB(role, eventId, openid, this.data.i18n);
+        wx.setStorageSync(exitRecordIdKey(role, eventId), exitFormId);
       }
 
+      const actionName = this.data.eventStatus === "exit_rejected"
+        ? "eventExitResubmit"
+        : "eventExitSubmit";
+
       await callFunction({
-        name: "eventRequestExit",
+        name: actionName,
         data: { role, eventId, exitFormId }
       });
 
-      wx.setStorageSync(exitDoneKey(role, eventId), false);
+      wx.setStorageSync(exitDoneKey(role, eventId), true);
       removeStorage(exitDirtyKey(eventId));
+
+      this.setData({ exitDone: true, canSubmit: false });
 
       wx.showToast({ title: this.data.i18n.submitted || "Submitted", icon: "success" });
 
-      wx.redirectTo({
-        url: `/pages/entry_info/entry_info?role=${role}&eventId=${eventId}`
-      });
+      setTimeout(() => {
+        backToEventsOrFallback(role);
+      }, 300);
     } catch (e) {
       wx.showToast({
         title: (e && (e.message || e.errMsg)) || (this.data.i18n.submitFailed || "Submit failed"),

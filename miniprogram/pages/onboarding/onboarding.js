@@ -489,52 +489,35 @@ Page({
       const basicDirty = !!wx.getStorageSync(keyBasicDirty(eventId));
       const safetyDirty = !!wx.getStorageSync(keySafetyDirty(eventId));
 
-      let basicOk = false;
-      let safetyOk = false;
+      let basicDone = false;
+      let safetyDone = false;
 
-      if (evBasicId) {
-        if (!basicDirty) {
-          try {
-            const r = await callFunction({ name: "basicGet", data: { role, id: evBasicId } });
-            const basic = (r && (r.basicForm || r.record)) || null;
-            if (basic) {
-              wx.setStorageSync(keyBasicRecordId(role, eventId), evBasicId);
-              setBasicDraft(role, eventId, basic);
-              wx.setStorageSync(keyBasicDone(role, eventId), true);
-              basicOk = true;
-            }
-          } catch (_) {}
-        } else {
-          basicOk = !!getLocalBasicDraft(role, eventId);
-          if (basicOk) wx.setStorageSync(keyBasicDone(role, eventId), true);
-        }
+      if (evBasicId && !basicDirty) {
+        wx.setStorageSync(keyBasicRecordId(role, eventId), evBasicId);
+        wx.setStorageSync(keyBasicDone(role, eventId), true);
+        basicDone = true;
+      } else if (basicDirty) {
+        basicDone = !!getLocalBasicDraft(role, eventId);
+        if (basicDone) wx.setStorageSync(keyBasicDone(role, eventId), true);
+      } else {
+        basicDone = !!wx.getStorageSync(keyBasicDone(role, eventId));
       }
 
-      if (evSafetyId) {
-        if (!safetyDirty) {
-          try {
-            const r = await callFunction({ name: "safetyGet", data: { role, id: evSafetyId } });
-            const safety = (r && (r.safetyAgreement || r.record)) || null;
-            if (safety) {
-              wx.setStorageSync(keySafetyRecordId(role, eventId), evSafetyId);
-              setSafetyDraft(role, eventId, safety);
-              wx.setStorageSync(keySafetyDone(role, eventId), true);
-              safetyOk = true;
-            }
-          } catch (_) {}
-        } else {
-          safetyOk = !!getLocalSafetyDraft(role, eventId);
-          if (safetyOk) wx.setStorageSync(keySafetyDone(role, eventId), true);
-        }
+      if (evSafetyId && !safetyDirty) {
+        wx.setStorageSync(keySafetyRecordId(role, eventId), evSafetyId);
+        wx.setStorageSync(keySafetyDone(role, eventId), true);
+        safetyDone = true;
+      } else if (safetyDirty) {
+        safetyDone = !!getLocalSafetyDraft(role, eventId);
+        if (safetyDone) wx.setStorageSync(keySafetyDone(role, eventId), true);
+      } else {
+        safetyDone = !!wx.getStorageSync(keySafetyDone(role, eventId));
       }
-
-      const doneBasic = basicOk || !!wx.getStorageSync(keyBasicDone(role, eventId));
-      const doneSafety = safetyOk || !!wx.getStorageSync(keySafetyDone(role, eventId));
 
       this.setData({
-        basicDone: doneBasic,
-        safetyDone: doneSafety,
-        canSubmit: canResubmit ? (doneBasic && doneSafety) : false
+        basicDone,
+        safetyDone,
+        canSubmit: canResubmit ? (basicDone && safetyDone) : false
       });
     } catch (e) {
       wx.showToast({ title: e.message || "Load event failed", icon: "none" });
@@ -653,7 +636,9 @@ Page({
         clearOnboardingFlagsOnly(role, eventId);
 
         wx.showToast({ title: i18n.resubmitted || i18n.submitted || "Submitted", icon: "success" });
-        backToEventsOrFallback(role);
+        setTimeout(() => {
+          backToEventsOrFallback(role);
+        }, 300);
         return;
       }
 

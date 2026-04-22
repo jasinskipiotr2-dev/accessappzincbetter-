@@ -37,6 +37,7 @@
             placeholder="{{item.placeholder}}"
             placeholder-class="xf-ph"
             maxlength="{{item.maxLen || 140}}"
+            disabled="{{readOnly}}"
           />
 
           <textarea
@@ -48,11 +49,12 @@
             placeholder="{{item.placeholder}}"
             placeholder-class="xf-ph"
             maxlength="{{item.maxLen || 800}}"
+            disabled="{{readOnly}}"
           />
         </view>
       </block>
 
-      <!-- ✅ attachments block (schema-driven) -->
+      <!-- ✅ attachments block -->
       <view class="xf-field">
         <text class="xf-label">
           {{attachmentsLabel}}
@@ -60,8 +62,8 @@
         </text>
 
         <view class="xf-upload-row">
-          <button class="xf-upload-btn" bindtap="pickImage">{{i18n.uploadPhoto}}</button>
-          <button class="xf-upload-btn" bindtap="pickFile">{{i18n.uploadFile}}</button>
+          <button class="xf-upload-btn" bindtap="pickImage" disabled="{{readOnly}}">{{i18n.uploadPhoto}}</button>
+          <button class="xf-upload-btn" bindtap="pickFile" disabled="{{readOnly}}">{{i18n.uploadFile}}</button>
         </view>
 
         <text class="xf-attach-hint">{{i18n.attachHint}}</text>
@@ -69,14 +71,27 @@
         <view wx:if="{{(form.attachments && form.attachments.length)}}" class="xf-file-list">
           <view
             wx:for="{{form.attachments}}"
-            wx:key="url"
+            wx:key="index"
             class="xf-file-item"
+            hover-class="xf-file-item-active"
             data-idx="{{index}}"
             bindtap="previewFile"
           >
-            <text class="xf-file-name">{{item.name}}</text>
-            <text class="xf-file-type">{{item.type}}</text>
-            <text class="xf-file-del" data-idx="{{index}}" catchtap="removeFile">×</text>
+            <view class="xf-file-main">
+              <text class="xf-file-name">{{item.name}}</text>
+            </view>
+
+            <view class="xf-file-actions">
+              <text class="xf-file-arrow">›</text>
+              <text
+                wx:if="{{!readOnly}}"
+                class="xf-file-del"
+                data-idx="{{index}}"
+                catchtap="removeFile"
+              >
+                ×
+              </text>
+            </view>
           </view>
         </view>
       </view>
@@ -85,7 +100,7 @@
         class="xf-submit"
         type="primary"
         loading="{{submitting}}"
-        disabled="{{submitting}}"
+        disabled="{{submitting || readOnly}}"
         bindtap="submit"
       >
         {{i18n.submit}}
@@ -95,10 +110,14 @@
         class="xf-reset"
         type="default"
         bindtap="resetPage"
-        disabled="{{submitting}}"
+        disabled="{{submitting || readOnly}}"
       >
         {{i18n.reset}}
       </button>
+    </view>
+
+    <view wx:if="{{readOnly}}" class="xf-locked-hint">
+      <text>{{i18n.readonlyHint}}</text>
     </view>
   </view>
 </view>

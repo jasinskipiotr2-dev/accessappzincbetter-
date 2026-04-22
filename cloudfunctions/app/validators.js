@@ -107,9 +107,10 @@ function validateBySchema(role, form) {
  * - 目前僅 logistics 需要 exit form
  */
 function validateExitForm(role, form) {
-  if (role !== ROLE.LOGISTICS) throw new Error("Exit form not required for this role");
+  const r = safeTrim(role);
+  if (r !== "logistics") throw new Error("Exit form not required for this role");
 
-  const schema = getExitSchema(role);
+  const schema = getExitSchema(r);
   if (!schema) throw new Error("Exit schema not found");
 
   const f = form || {};

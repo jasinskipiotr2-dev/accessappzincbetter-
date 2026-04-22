@@ -46,13 +46,11 @@
   font-size: 34rpx; line-height: 1.6; color: #111;
 }
 
-/* ✅ upload row */
 .xf-upload-row {
   display: flex; align-items: stretch; gap: 14rpx;
   flex-wrap: nowrap;
 }
 
-/* ✅ upload button */
 .xf-upload-btn {
   display: flex; align-items: center; justify-content: center; flex: 1;
   box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
@@ -71,23 +69,42 @@
   margin-top: 14rpx; overflow: hidden;
   background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
 }
+
 .xf-file-item {
-  display: flex; align-items: center;
-  padding: 14rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  transition: transform 0.12s ease, background-color 0.12s ease;
 }
 .xf-file-item:first-child { border-top: 0; }
+
+.xf-file-item-active {
+  background: #f7f7f7;
+  transform: scale(0.995);
+}
+
+.xf-file-main {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center;
+}
 
 .xf-file-name {
   flex: 1; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 30rpx; color: #111;
 }
-.xf-file-type {
-  flex: 0 0 auto; margin-left: 12rpx;
-  font-size: 24rpx; color: #666;
+
+.xf-file-actions {
+  flex: 0 0 auto;
+  display: flex; align-items: center;
+  margin-left: 12rpx;
 }
+
+.xf-file-arrow {
+  font-size: 34rpx; line-height: 1; color: #999;
+}
+
 .xf-file-del {
-  margin-left: 12rpx; padding: 0 12rpx;
+  margin-left: 10rpx; padding: 0 12rpx;
   font-size: 40rpx; line-height: 1; color: #d9534f;
 }
 
@@ -106,3 +123,11 @@
   font-size: 34rpx; font-weight: 700; line-height: 1;
 }
 .xf-reset::after { border-radius: 18rpx; }
+
+.xf-disabled { opacity: 0.75; }
+
+.xf-locked-hint {
+  margin-top: 18rpx; padding: 18rpx;
+  background: #fff7ed; border: 1rpx solid #fed7aa; border-radius: 16rpx;
+  font-size: 28rpx; color: #9a3412; line-height: 1.45;
+}
