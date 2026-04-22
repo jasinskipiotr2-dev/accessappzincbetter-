@@ -90,14 +90,26 @@
               </block>
 
               <view wx:if="{{exitAttachmentBlocks && exitAttachmentBlocks.length}}" class="subblock">
-                <block wx:for="{{exitAttachmentBlocks}}" wx:key="key">
-                  <text class="subttl">{{item.label}}</text>
+                <block wx:for="{{exitAttachmentBlocks}}" wx:for-item="block" wx:for-index="blockIndex" wx:key="key">
+                  <text class="subttl">{{block.label}}</text>
 
-                  <view wx:if="{{item.files && item.files.length}}">
-                    <block wx:for="{{item.files}}" wx:key="name">
+                  <view wx:if="{{block.files && block.files.length}}">
+                    <block wx:for="{{block.files}}" wx:for-item="file" wx:for-index="fileIndex" wx:key="name">
                       <view class="att">
-                        <text class="att-name">{{item.name}}</text>
-                        <text class="att-type">{{item.type}}</text>
+                        <view class="att-main">
+                          <text class="att-name">{{file.name}}</text>
+                          <text class="att-type">{{file.type}}</text>
+                        </view>
+
+                        <button
+                          class="att-open-btn"
+                          size="mini"
+                          data-block-idx="{{blockIndex}}"
+                          data-file-idx="{{fileIndex}}"
+                          bindtap="onOpenExitAttachment"
+                        >
+                          {{i18n.openFile || 'Open'}}
+                        </button>
                       </view>
                     </block>
                   </view>
@@ -153,7 +165,7 @@
                 bindtap="onWaybillOpen"
                 disabled="{{waybillOpening}}"
               >
-                {{waybillOpening ? (i18n.opening || 'Opening...') : (i18n.openWaybill || 'Open waybill')}}
+                {{waybillOpening ? (i18n.opening || 'Opening...') : (i18n.openFile || 'Open waybill')}}
               </button>
             </view>
 
@@ -198,7 +210,7 @@
                     data-idx="{{index}}"
                     bindtap="onOpenBasicAttachment"
                   >
-                    {{i18n.openWaybill || 'Open'}}
+                    {{i18n.openFile || 'Open'}}
                   </button>
                 </view>
               </block>
