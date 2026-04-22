@@ -349,6 +349,7 @@
                   <text
                     class="aeg-file-link"
                     data-url="{{subItem.url}}"
+                    data-fileid="{{subItem.fileId}}"
                     data-name="{{subItem.name}}"
                     bindtap="openDraftFile"
                   >

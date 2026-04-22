@@ -3,6 +3,14 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
+const {
+  getTempUrlByFileId,
+  downloadToTempFile,
+  openDocumentFile,
+  openImageUrl,
+  inferFileExt,
+  isImageExt
+} = require("../../utils/draft-upload");
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -37,12 +45,12 @@ function fmtLiveClock(ts) {
 function statusMeta(status, i18n) {
   const map = {
     entry_pending:  { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved",       class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review",  class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved",        class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected",       class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected",        class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled",            class: "cancel" },
+    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
+    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review", class: "pending" },
+    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
+    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
+    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
     submitted:      { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" }
   };
   return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
@@ -82,30 +90,63 @@ function normalizeContents(contents) {
   return s ? [s] : [];
 }
 
+function pickItemFileId(it) {
+  return safeStr(
+    (it && (
+      it.fileId ||
+      it.fileID
+    )) || ""
+  );
+}
+
+function pickItemName(it, fallback) {
+  return safeStr(
+    (it && (
+      it.name ||
+      it.fileName ||
+      it.title
+    )) || fallback || ""
+  );
+}
+
 function normalizeImageItems(items) {
   return safeArr(items)
     .map((it) => {
-      if (typeof it === "string") return { url: safeStr(it) };
+      if (typeof it === "string") {
+        return {
+          url: safeStr(it),
+          fileId: "",
+          name: ""
+        };
+      }
       return {
         url: safeStr(it && it.url),
-        name: safeStr(it && it.name),
+        fileId: pickItemFileId(it),
+        name: pickItemName(it, ""),
         desc: safeStr(it && it.desc)
       };
     })
-    .filter((it) => it.url);
+    .filter((it) => it.url || it.fileId);
 }
 
 function normalizeFileItems(items) {
   return safeArr(items)
     .map((it) => {
-      if (typeof it === "string") return { url: safeStr(it), name: safeStr(it) };
+      if (typeof it === "string") {
+        return {
+          url: safeStr(it),
+          fileId: "",
+          name: safeStr(it)
+        };
+      }
       return {
         url: safeStr(it && it.url),
-        name: safeStr(it && it.name),
+        fileId: pickItemFileId(it),
+        name: pickItemName(it, safeStr(it && it.url)),
         desc: safeStr(it && it.desc)
       };
     })
-    .filter((it) => it.url);
+    .filter((it) => it.url || it.fileId);
 }
 
 function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
@@ -135,6 +176,7 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
           _id: `${blockId}_image_${idx}`,
           type: "image",
           url: it.url,
+          fileId: it.fileId,
           name: it.name,
           desc: it.desc
         }));
@@ -148,6 +190,7 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
           _id: `${blockId}_file_${idx}`,
           type: "file",
           url: it.url,
+          fileId: it.fileId,
           name: it.name,
           desc: it.desc
         }));
@@ -201,14 +244,33 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
 
       if (type === "image") {
         const url = safeStr(it && it.url);
-        if (url) items.push({ _id: safeStr(it && it._id), type: "image", url });
+        const fileId = pickItemFileId(it);
+        const name = pickItemName(it, "");
+        if (url || fileId) {
+          items.push({
+            _id: safeStr(it && it._id),
+            type: "image",
+            url,
+            fileId,
+            name
+          });
+        }
         return;
       }
 
       if (type === "file") {
         const url = safeStr(it && it.url);
-        const name = safeStr(it && it.name);
-        if (url) items.push({ _id: safeStr(it && it._id), type: "file", url, name });
+        const fileId = pickItemFileId(it);
+        const name = pickItemName(it, url);
+        if (url || fileId) {
+          items.push({
+            _id: safeStr(it && it._id),
+            type: "file",
+            url,
+            fileId,
+            name
+          });
+        }
       }
     });
 
@@ -262,7 +324,7 @@ function buildFallbackBlocks(ev, i18n) {
       _id: `fb_${Date.now()}_3`,
       title: i18n.mapTitle || "Map",
       items: [
-        { _id: `fbi_${Date.now()}_3`, type: "image", url: ev.entryMapUrl }
+        { _id: `fbi_${Date.now()}_3`, type: "image", url: ev.entryMapUrl, fileId: "", name: "" }
       ]
     });
   }
@@ -489,45 +551,78 @@ Page({
     }
   },
 
-  onTapFile(e) {
+  async onTapFile(e) {
     const url = safeStr(e.currentTarget.dataset.url);
-    if (!url) return;
+    const fileId = safeStr(e.currentTarget.dataset.fileid);
+    const name = safeStr(e.currentTarget.dataset.name);
 
-    if (
-      url.indexOf("http://") === 0 ||
-      url.indexOf("https://") === 0 ||
-      url.indexOf(wx.env.USER_DATA_PATH) === 0 ||
-      url.indexOf("wxfile://") === 0
-    ) {
-      wx.openDocument({
-        filePath: url,
-        showMenu: true,
-        fail: () => {
-          wx.setClipboardData({
-            data: url,
-            success: () => {
-              const i18n = this.data.i18n || {};
-              wx.showToast({
-                title: i18n.fileLinkCopied || "Link copied",
-                icon: "none"
-              });
-            }
-          });
-        }
-      });
-      return;
-    }
+    try {
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, inferFileExt(name || tempUrl || "pdf") || "pdf");
+        return;
+      }
 
-    wx.setClipboardData({
-      data: url,
-      success: () => {
-        const i18n = this.data.i18n || {};
-        wx.showToast({
-          title: i18n.fileLinkCopied || "Link copied",
-          icon: "none"
+      if (
+        url.indexOf("http://") === 0 ||
+        url.indexOf("https://") === 0 ||
+        url.indexOf(wx.env.USER_DATA_PATH) === 0 ||
+        url.indexOf("wxfile://") === 0
+      ) {
+        await openDocumentFile(url, inferFileExt(name || url || "pdf") || "pdf");
+        return;
+      }
+
+      if (url) {
+        wx.setClipboardData({
+          data: url,
+          success: () => {
+            const i18n = this.data.i18n || {};
+            wx.showToast({
+              title: i18n.fileLinkCopied || "Link copied",
+              icon: "none"
+            });
+          }
         });
       }
-    });
+    } catch (_) {
+      const i18n = this.data.i18n || {};
+      wx.showToast({
+        title: i18n.openFail || "Open failed",
+        icon: "none"
+      });
+    }
+  },
+
+  async onPreviewImage(e) {
+    const url = safeStr(e.currentTarget.dataset.url);
+    const fileId = safeStr(e.currentTarget.dataset.fileid);
+    const name = safeStr(e.currentTarget.dataset.name);
+
+    try {
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        await openImageUrl(tempUrl, [tempUrl]);
+        return;
+      }
+
+      if (url) {
+        const ext = inferFileExt(name || url);
+        if (isImageExt(ext) || /^https?:\/\//i.test(url) || url.indexOf("wxfile://") === 0 || url.indexOf(wx.env.USER_DATA_PATH) === 0) {
+          await openImageUrl(url, [url]);
+          return;
+        }
+      }
+
+      throw new Error("Open failed");
+    } catch (_) {
+      const i18n = this.data.i18n || {};
+      wx.showToast({
+        title: i18n.openFail || "Open failed",
+        icon: "none"
+      });
+    }
   },
 
   openMarkdownLink(rawUrl) {

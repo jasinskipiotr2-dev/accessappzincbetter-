@@ -213,6 +213,10 @@
               class="ei-image-item"
               src="{{item.url}}"
               mode="widthFix"
+              data-url="{{item.url}}"
+              data-fileid="{{item.fileId}}"
+              data-name="{{item.name}}"
+              bindtap="onPreviewImage"
             />
 
             <!-- file item -->
@@ -220,6 +224,8 @@
               wx:elif="{{item.type === 'file'}}"
               class="ei-file-item"
               data-url="{{item.url}}"
+              data-fileid="{{item.fileId}}"
+              data-name="{{item.name}}"
               bindtap="onTapFile"
             >
               <view class="ei-file-icon">📄</view>

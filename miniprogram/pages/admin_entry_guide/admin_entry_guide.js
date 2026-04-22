@@ -1055,14 +1055,14 @@ Page({
     const url = String(e.currentTarget.dataset.url || "").trim();
     const fileId = String(e.currentTarget.dataset.fileid || "").trim();
     if (!url && !fileId) return;
-
+  
     try {
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
         await openImageUrl(tempUrl, [tempUrl]);
         return;
       }
-
+  
       await openImageUrl(url, [url]);
     } catch (_) {
       wx.showToast({ title: this.data.i18n.openImageFail || "Open image failed", icon: "none" });
@@ -1073,7 +1073,7 @@ Page({
     const url = String(e.currentTarget.dataset.url || "").trim();
     const fileId = String(e.currentTarget.dataset.fileid || "").trim();
     if (!url && !fileId) return;
-
+  
     try {
       if (fileId || isCloudFileId(url)) {
         const realFileId = fileId || url;
@@ -1082,7 +1082,7 @@ Page({
         await openDocumentFile(tempPath);
         return;
       }
-
+  
       await openDocumentFile(url);
     } catch (_) {
       wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
