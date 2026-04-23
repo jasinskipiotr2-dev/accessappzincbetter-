@@ -1,35 +1,19 @@
 /* miniprogram/pages/login/login.wxss */
 
-page {
-  height: 100%;
-  overflow: hidden;
-  background: #eef4f9;
-}
+page { height: 100%; overflow: hidden; background: #eef4f9; }
 
-.lg-page {
-  position: relative;
-  height: 100vh;
-  min-height: 100vh;
-  overflow: hidden;
-  background: #eef4f9;
-}
+.lg-page { position: relative; height: 100vh; min-height: 100vh; overflow: hidden; background: #eef4f9; }
 
 .lg-bg {
   position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; top: 0; right: 0; bottom: 0;
   z-index: 0;
   overflow: hidden;
 }
 
 .lg-bg-gradient {
   position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; top: 0; right: 0; bottom: 0;
   background:
     radial-gradient(900rpx 700rpx at 16% 16%, rgba(96, 165, 250, 0.16), rgba(255, 255, 255, 0) 60%),
     radial-gradient(960rpx 720rpx at 84% 20%, rgba(56, 189, 248, 0.12), rgba(255, 255, 255, 0) 58%),
@@ -37,133 +21,63 @@ page {
     linear-gradient(180deg, #f6f9fc 0%, #eef4f9 46%, #e7eff6 100%);
 }
 
-.lg-bg-orbit {
-  position: absolute;
-  border-radius: 9999rpx;
-  border: 1rpx solid rgba(71, 85, 105, 0.10);
-  opacity: 0.9;
-}
-
-.lg-bg-orbit-1 {
-  width: 760rpx;
-  height: 760rpx;
-  right: -220rpx;
-  top: -160rpx;
-}
-
-.lg-bg-orbit-2 {
-  width: 920rpx;
-  height: 920rpx;
-  left: -320rpx;
-  bottom: -360rpx;
-}
+.lg-bg-orbit { position: absolute; border-radius: 9999rpx; border: 1rpx solid rgba(71, 85, 105, 0.10); opacity: 0.9; }
+.lg-bg-orbit-1 { width: 760rpx; height: 760rpx; right: -220rpx; top: -160rpx; }
+.lg-bg-orbit-2 { width: 920rpx; height: 920rpx; left: -320rpx; bottom: -360rpx; }
 
 .lg-bg-factory {
   position: absolute;
-  left: 48rpx;
-  right: 48rpx;
-  top: 20%;
-  bottom: 12%;
+  left: 48rpx; right: 48rpx;
+  top: 20%; bottom: 12%;
   pointer-events: none;
 }
 
 .lg-factory-band {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 0; right: 0;
   height: 2rpx;
   background: linear-gradient(90deg, rgba(100, 116, 139, 0.00) 0%, rgba(100, 116, 139, 0.14) 18%, rgba(37, 99, 235, 0.22) 50%, rgba(100, 116, 139, 0.14) 82%, rgba(100, 116, 139, 0.00) 100%);
 }
 
-.lg-factory-band-1 {
-  top: 12%;
-}
-
-.lg-factory-band-2 {
-  top: 50%;
-}
-
-.lg-factory-band-3 {
-  bottom: 14%;
-}
+.lg-factory-band-1 { top: 12%; }
+.lg-factory-band-2 { top: 50%; }
+.lg-factory-band-3 { bottom: 14%; }
 
 .lg-factory-node {
   position: absolute;
-  width: 18rpx;
-  height: 18rpx;
+  width: 18rpx; height: 18rpx;
   border-radius: 50%;
   background: rgba(37, 99, 235, 0.88);
   box-shadow: 0 0 0 6rpx rgba(37, 99, 235, 0.08);
 }
 
-.lg-factory-node-1 {
-  left: 12%;
-  top: calc(12% - 8rpx);
-}
-
-.lg-factory-node-2 {
-  right: 18%;
-  top: calc(50% - 8rpx);
-}
-
-.lg-factory-node-3 {
-  left: 34%;
-  bottom: calc(14% - 8rpx);
-}
-
-.lg-factory-node-4 {
-  right: 8%;
-  bottom: calc(14% - 8rpx);
-}
+.lg-factory-node-1 { left: 12%; top: calc(12% - 8rpx); }
+.lg-factory-node-2 { right: 18%; top: calc(50% - 8rpx); }
+.lg-factory-node-3 { left: 34%; bottom: calc(14% - 8rpx); }
+.lg-factory-node-4 { right: 8%; bottom: calc(14% - 8rpx); }
 
 .lg-bg-corner {
   position: absolute;
-  width: 76rpx;
-  height: 76rpx;
+  width: 76rpx; height: 76rpx;
   border-color: rgba(37, 99, 235, 0.16);
   border-style: solid;
 }
 
-.lg-bg-corner-tl {
-  left: 28rpx;
-  top: 140rpx;
-  border-width: 3rpx 0 0 3rpx;
-}
+.lg-bg-corner-tl { left: 28rpx; top: 140rpx; border-width: 3rpx 0 0 3rpx; }
+.lg-bg-corner-tr { right: 28rpx; top: 140rpx; border-width: 3rpx 3rpx 0 0; }
+.lg-bg-corner-bl { left: 28rpx; bottom: 72rpx; border-width: 0 0 3rpx 3rpx; }
+.lg-bg-corner-br { right: 28rpx; bottom: 72rpx; border-width: 0 3rpx 3rpx 0; }
 
-.lg-bg-corner-tr {
-  right: 28rpx;
-  top: 140rpx;
-  border-width: 3rpx 3rpx 0 0;
-}
-
-.lg-bg-corner-bl {
-  left: 28rpx;
-  bottom: 72rpx;
-  border-width: 0 0 3rpx 3rpx;
-}
-
-.lg-bg-corner-br {
-  right: 28rpx;
-  bottom: 72rpx;
-  border-width: 0 3rpx 3rpx 0;
-}
-
-.lg-spacer {
-  height: 98px;
-}
+.lg-spacer { height: 98px; }
 
 /* ✅ login 不使用 top-bar 元件，但仍對齊 custom navigation 頁面的上方安全區 */
 .lg-topbar {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 0; left: 0; right: 0;
   z-index: 60; /* ✅ 要高於 mask，否則 menu 會被 mask 擋住 */
-
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
-
   padding: 32rpx 22rpx 0;
   gap: 16rpx;
   box-sizing: border-box;
@@ -171,9 +85,7 @@ page {
 }
 
 /* DEV area */
-.lg-dev {
-  position: relative;
-}
+.lg-dev { position: relative; }
 
 .lg-dev-label {
   font-size: 26rpx;
@@ -190,9 +102,7 @@ page {
 /* ✅ dev-menu 建議靠右對齊（避免寬度 520rpx 往右溢出） */
 .lg-dev-menu {
   position: absolute;
-  top: 72rpx;
-  right: 0;
-  left: auto;
+  top: 72rpx; right: 0; left: auto;
   width: 520rpx;
   max-height: 520rpx;
   overflow: auto;
@@ -205,21 +115,11 @@ page {
   box-shadow: 0 18rpx 42rpx rgba(15, 23, 42, 0.12);
 }
 
-.lg-dev-menu.open {
-  display: block;
-}
+.lg-dev-menu.open { display: block; }
 
 /* One row: openid left, delete icon right */
-.lg-dev-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16rpx 18rpx;
-}
-
-.lg-dev-row:active {
-  background: rgba(37, 99, 235, 0.05);
-}
+.lg-dev-row { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 18rpx; }
+.lg-dev-row:active { background: rgba(37, 99, 235, 0.05); }
 
 .lg-dev-openid {
   flex: 1;
@@ -230,35 +130,17 @@ page {
   color: #0f172a;
 }
 
-.lg-dev-del-icon {
-  width: 28rpx;
-  height: 28rpx;
-  flex: 0 0 28rpx;
-  opacity: 0.85;
-}
+.lg-dev-del-icon { width: 28rpx; height: 28rpx; flex: 0 0 28rpx; opacity: 0.85; }
+.lg-dev-del-icon:active { opacity: 0.6; }
 
-.lg-dev-del-icon:active {
-  opacity: 0.6;
-}
-
-.lg-dev-item {
-  padding: 16rpx 18rpx;
-  font-size: 28rpx;
-  color: #0f172a;
-}
-
-.lg-dev-item:active {
-  background: rgba(37, 99, 235, 0.05);
-}
+.lg-dev-item { padding: 16rpx 18rpx; font-size: 28rpx; color: #0f172a; }
+.lg-dev-item:active { background: rgba(37, 99, 235, 0.05); }
 
 /* Language area */
-.lg-lang {
-  position: relative;
-}
+.lg-lang { position: relative; }
 
 .lg-lang-icon {
-  width: 38rpx;
-  height: 38rpx;
+  width: 38rpx; height: 38rpx;
   padding: 10rpx;
   border-radius: 16rpx;
   background: rgba(255, 255, 255, 0.76);
@@ -270,8 +152,7 @@ page {
 /* ✅ lang-menu 本來就 right:0，配合 topbar 靠右後就永遠不會出螢幕 */
 .lg-lang-menu {
   position: absolute;
-  top: 64rpx;
-  right: 0;
+  top: 64rpx; right: 0;
   width: 260rpx;
   background: rgba(255, 255, 255, 0.98);
   border: 1rpx solid rgba(100, 116, 139, 0.12);
@@ -282,27 +163,15 @@ page {
   box-shadow: 0 18rpx 42rpx rgba(15, 23, 42, 0.12);
 }
 
-.lg-lang-menu.open {
-  display: block;
-}
+.lg-lang-menu.open { display: block; }
 
-.lg-lang-item {
-  padding: 16rpx 18rpx;
-  font-size: 28rpx;
-  color: #0f172a;
-}
-
-.lg-lang-item:active {
-  background: rgba(37, 99, 235, 0.05);
-}
+.lg-lang-item { padding: 16rpx 18rpx; font-size: 28rpx; color: #0f172a; }
+.lg-lang-item:active { background: rgba(37, 99, 235, 0.05); }
 
 .lg-container {
   position: fixed;
   z-index: 10;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
+  left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -327,10 +196,8 @@ page {
 .lg-panel::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 8rpx;
+  left: 0; top: 0;
+  width: 100%; height: 8rpx;
   border-radius: 28rpx 28rpx 0 0;
   background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 50%, #38bdf8 100%);
 }
@@ -338,25 +205,15 @@ page {
 .lg-panel::after {
   content: "";
   position: absolute;
-  right: 24rpx;
-  top: 24rpx;
-  width: 88rpx;
-  height: 18rpx;
+  right: 24rpx; top: 24rpx;
+  width: 88rpx; height: 18rpx;
   border-radius: 999rpx;
   background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(56, 189, 248, 0.08) 100%);
 }
 
-.lg-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 22rpx;
-}
+.lg-panel-head { display: flex; align-items: center; gap: 22rpx; }
 
-.lg-logo {
-  width: 112rpx;
-  height: 112rpx;
-  flex: 0 0 112rpx;
-}
+.lg-logo { width: 112rpx; height: 112rpx; flex: 0 0 112rpx; }
 
 .lg-title-wrap {
   flex: 1;
@@ -366,46 +223,21 @@ page {
   gap: 10rpx;
 }
 
-.lg-brand {
-  font-size: 56rpx;
-  line-height: 1.12;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: 1rpx;
-}
+.lg-brand { font-size: 56rpx; line-height: 1.12; font-weight: 800; color: #0f172a; letter-spacing: 1rpx; }
 
-.lg-brand-meta {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  height: 18rpx;
-}
+.lg-brand-meta { display: flex; align-items: center; gap: 12rpx; height: 18rpx; }
 
-.lg-meta-line {
-  width: 120rpx;
-  height: 4rpx;
-  border-radius: 999rpx;
-  background: rgba(59, 130, 246, 0.22);
-}
-
-.lg-meta-line.short {
-  width: 64rpx;
-}
+.lg-meta-line { width: 120rpx; height: 4rpx; border-radius: 999rpx; background: rgba(59, 130, 246, 0.22); }
+.lg-meta-line.short { width: 64rpx; }
 
 .lg-meta-chip {
-  width: 18rpx;
-  height: 18rpx;
+  width: 18rpx; height: 18rpx;
   border-radius: 50%;
   background: #3b82f6;
   box-shadow: 0 0 0 6rpx rgba(59, 130, 246, 0.08);
 }
 
-.lg-system-bar {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-top: 30rpx;
-}
+.lg-system-bar { display: flex; align-items: center; gap: 12rpx; margin-top: 30rpx; }
 
 .lg-system-seg {
   flex: 1;
@@ -427,10 +259,7 @@ page {
   background: linear-gradient(90deg, rgba(100, 116, 139, 0.20) 0%, rgba(100, 116, 139, 0.04) 100%);
 }
 
-.lg-login-wrap {
-  display: flex;
-  justify-content: center;
-}
+.lg-login-wrap { display: flex; justify-content: center; }
 
 .lg-login-btn {
   width: 100%;
@@ -440,28 +269,22 @@ page {
   border-radius: 18rpx;
   background: linear-gradient(180deg, #1f9d53 0%, #168845 100%);
   box-shadow: 0 12rpx 26rpx rgba(22, 136, 69, 0.18);
+  transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
 }
 
-.lg-login-btn::after {
-  border: none;
+.lg-login-btn::after { border: none; }
+
+.lg-login-btn:active {
+  transform: scale(0.985);
+  opacity: 0.96;
+  box-shadow: 0 8rpx 18rpx rgba(22, 136, 69, 0.16);
 }
 
-.lg-login-btn[disabled] {
-  opacity: 0.72;
-}
+.lg-login-btn[disabled] { opacity: 0.72; }
 
-.lg-login-btn-inner {
-  height: 92rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16rpx;
-}
+.lg-login-btn-inner { height: 92rpx; display: flex; align-items: center; justify-content: center; gap: 16rpx; }
 
-.lg-login-icon {
-  width: 48rpx;
-  height: 48rpx;
-}
+.lg-login-icon { width: 48rpx; height: 48rpx; }
 
 .lg-login-text {
   font-size: 32rpx;
@@ -473,9 +296,6 @@ page {
 
 .lg-mask {
   position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; top: 0; right: 0; bottom: 0;
   z-index: 50; /* ✅ 低於 topbar / menu，但高於頁面內容 */
 }

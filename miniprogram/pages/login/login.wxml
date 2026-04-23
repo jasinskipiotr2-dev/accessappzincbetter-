@@ -109,7 +109,6 @@
       <view class="lg-login-wrap">
         <button
           class="lg-login-btn"
-          loading="{{loading}}"
           disabled="{{loading}}"
           bindtap="handleLogin"
         >
