@@ -1,5 +1,28 @@
 <!-- miniprogram/pages/login/login.wxml -->
 <view class="lg-page">
+  <view class="lg-bg">
+    <view class="lg-bg-gradient"></view>
+
+    <view class="lg-bg-orbit lg-bg-orbit-1"></view>
+    <view class="lg-bg-orbit lg-bg-orbit-2"></view>
+
+    <view class="lg-bg-factory">
+      <view class="lg-factory-band lg-factory-band-1"></view>
+      <view class="lg-factory-band lg-factory-band-2"></view>
+      <view class="lg-factory-band lg-factory-band-3"></view>
+
+      <view class="lg-factory-node lg-factory-node-1"></view>
+      <view class="lg-factory-node lg-factory-node-2"></view>
+      <view class="lg-factory-node lg-factory-node-3"></view>
+      <view class="lg-factory-node lg-factory-node-4"></view>
+    </view>
+
+    <view class="lg-bg-corner lg-bg-corner-tl"></view>
+    <view class="lg-bg-corner lg-bg-corner-tr"></view>
+    <view class="lg-bg-corner lg-bg-corner-bl"></view>
+    <view class="lg-bg-corner lg-bg-corner-br"></view>
+  </view>
+
   <view class="lg-spacer" style="height: {{topbarHeightPx + topSafeInsetPx}}px;"></view>
 
   <view class="lg-topbar" style="top: {{topSafeInsetPx}}px;">
@@ -59,9 +82,44 @@
   </view>
 
   <view class="lg-container">
-    <button type="primary" loading="{{loading}}" disabled="{{loading}}" bindtap="handleLogin">
-      {{i18n.loginButton}}
-    </button>
+    <view class="lg-panel">
+      <view class="lg-panel-head">
+        <image class="lg-logo" src="/images/app_logo.png" mode="aspectFit"></image>
+
+        <view class="lg-title-wrap">
+          <view class="lg-brand">ZincBetter</view>
+          <view class="lg-brand-meta">
+            <view class="lg-meta-line"></view>
+            <view class="lg-meta-chip"></view>
+            <view class="lg-meta-line short"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="lg-system-bar">
+        <view class="lg-system-seg on"></view>
+        <view class="lg-system-seg"></view>
+        <view class="lg-system-seg on"></view>
+        <view class="lg-system-seg"></view>
+        <view class="lg-system-seg on"></view>
+      </view>
+
+      <view class="lg-divider"></view>
+
+      <view class="lg-login-wrap">
+        <button
+          class="lg-login-btn"
+          loading="{{loading}}"
+          disabled="{{loading}}"
+          bindtap="handleLogin"
+        >
+          <view class="lg-login-btn-inner">
+            <image class="lg-login-icon" src="/assets/icons/wechat_reverse.png" mode="aspectFit" />
+            <text class="lg-login-text">{{i18n.loginButton}}</text>
+          </view>
+        </button>
+      </view>
+    </view>
   </view>
 
   <view wx:if="{{langMenuOpen || devMenuOpen}}" class="lg-mask" bindtap="closeAllMenus"></view>
