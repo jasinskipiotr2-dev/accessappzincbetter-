@@ -165,7 +165,7 @@
                 bindtap="onWaybillOpen"
                 disabled="{{waybillOpening}}"
               >
-                {{waybillOpening ? (i18n.opening || 'Opening...') : (i18n.openFile || 'Open waybill')}}
+                {{waybillOpening ? (i18n.opening || 'Opening...') : (i18n.openWaybill || 'Open waybill')}}
               </button>
             </view>
 

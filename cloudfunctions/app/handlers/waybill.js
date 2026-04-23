@@ -1,9 +1,8 @@
 // cloudfunctions/app/handlers/waybill.js
 const { cloud } = require("../bootstrap");
 const { db: cloudDb, findMe, safeGetOneById } = require("../db");
-const { now } = require("../utils");
+const { now, safeStr, normalizeText } = require("../utils");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { safeStr, normalizeText } = require("./_filekit");
 
 const { PDFDocument, rgb } = require("pdf-lib");
 const fontkit = require("@pdf-lib/fontkit");
@@ -104,7 +103,6 @@ function getLogisticsExitSchema() {
       { key: "cargoWeight", type: "text", required: false },
       { key: "cargoValue", type: "text", required: false },
 
-      { key: "shippingMethod", type: "text", required: true },
       { key: "eta", type: "text", required: false },
       { key: "shippingFee", type: "text", required: false },
 
@@ -120,7 +118,7 @@ function groupKey(key) {
   if (k === "trackingNumber") return "tracking";
   if (k.startsWith("sender")) return "sender";
   if (k.startsWith("receiver")) return "receiver";
-  if (k === "shippingMethod" || k === "eta" || k === "shippingFee" || k === "hsCode" || k === "specialMarks") {
+  if (k === "eta" || k === "shippingFee" || k === "hsCode" || k === "specialMarks") {
     return "shipping";
   }
   if (k.startsWith("cargo")) return "cargo";

@@ -74,7 +74,6 @@ function groupKey(key) {
   if (k.startsWith("sender")) return "sender";
   if (k.startsWith("receiver")) return "receiver";
   if (
-    k === "shippingMethod" ||
     k === "eta" ||
     k === "shippingFee" ||
     k === "hsCode" ||
