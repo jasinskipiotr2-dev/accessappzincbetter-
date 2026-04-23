@@ -15,17 +15,17 @@
   <view class="uh-content">
     <view class="uh-cards">
       <view class="uh-card" bindtap="goLogistics">
-        <image class="uh-card-img" src="/images/logistics.png" mode="aspectFit" />
+        <image class="uh-card-img" src="/assets/icons/logistics.png" mode="aspectFit" />
         <text class="uh-card-text">{{i18n.logistics}}</text>
       </view>
 
       <view class="uh-card" bindtap="goSupplier">
-        <image class="uh-card-img" src="/images/supplier.png" mode="aspectFit" />
+        <image class="uh-card-img" src="/assets/icons/supplier.png" mode="aspectFit" />
         <text class="uh-card-text">{{i18n.supplier}}</text>
       </view>
 
       <view class="uh-card" bindtap="goVisitor">
-        <image class="uh-card-img" src="/images/visitor.png" mode="aspectFit" />
+        <image class="uh-card-img" src="/assets/icons/visitor.png" mode="aspectFit" />
         <text class="uh-card-text">{{i18n.visitor}}</text>
       </view>
     </view>
