@@ -151,16 +151,18 @@ Page({
   async openPdf(e) {
     const item = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.item) || {};
     const docKey = String((item && item.docKey) || "").trim();
-
+  
     try {
+      const tempUrl = String((item && item.tempUrl) || "").trim();
       const fileId = String((item && item.fileId) || "").trim();
       const localPath = String((item && item.localPath) || "").trim();
-
-      if (fileId) {
-        const tempUrl = await getTempUrlByFileId(fileId);
-        if (!tempUrl) throw new Error(this.data.i18n.openFail);
-
+  
+      if (tempUrl) {
         const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, "pdf");
+      } else if (fileId) {
+        const url = await getTempUrlByFileId(fileId);
+        const tempPath = await downloadToTempFile(url);
         await openDocumentFile(tempPath, "pdf");
       } else if (localPath) {
         await openDocumentFile(localPath, "pdf");
@@ -168,7 +170,7 @@ Page({
         wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
         return;
       }
-
+  
       if (this.data.mode === "consent" && docKey) {
         const readMap = { ...this.data.readMap, [docKey]: true };
         this.setData({ readMap });

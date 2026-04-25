@@ -55,9 +55,15 @@ async function getTempUrlByFileId(fileId) {
 
   const r = await wx.cloud.getTempFileURL({ fileList: [fid] });
   const list = (r && r.fileList) || [];
-  const url = String((list[0] && (list[0].tempFileURL || list[0].tempFileUrl)) || "");
-  if (!url) throw new Error("No temp url");
-  return url;
+  const first = list[0] || {};
+
+  const url = String((first && (first.tempFileURL || first.tempFileUrl)) || "");
+  if (url) return url;
+
+  const status = first && first.status != null ? `status=${first.status}` : "status=unknown";
+  const errMsg = String((first && (first.errMsg || first.errmsg)) || "").trim();
+
+  throw new Error(errMsg ? `No temp url (${status}, ${errMsg})` : `No temp url (${status})`);
 }
 
 /* =========================

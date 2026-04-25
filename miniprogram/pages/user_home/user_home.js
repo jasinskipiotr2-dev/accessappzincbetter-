@@ -199,29 +199,34 @@ Page({
       const r = await callFunction({ name: "privacyConsentGetCurrent", data: { lang } });
       const docs = Array.isArray(r && r.docs) ? r.docs : [];
       const item = docs.find((x) => String((x && x.docKey) || "").trim() === String(docKey || "").trim());
-
+  
       if (!item) {
         wx.showToast({ title: this.data.privacyI18n.noDocs, icon: "none" });
         return;
       }
-
+  
+      const tempUrl = String((item && item.tempUrl) || "").trim();
       const fileId = String((item && item.fileId) || "").trim();
       const localPath = String((item && item.localPath) || "").trim();
-
-      if (fileId) {
-        const tempUrl = await getTempUrlByFileId(fileId);
-        if (!tempUrl) throw new Error(this.data.privacyI18n.openFail);
-
+  
+      if (tempUrl) {
         const tempPath = await downloadToTempFile(tempUrl);
         await openDocumentFile(tempPath, "pdf");
         return;
       }
-
+  
+      if (fileId) {
+        const url = await getTempUrlByFileId(fileId);
+        const tempPath = await downloadToTempFile(url);
+        await openDocumentFile(tempPath, "pdf");
+        return;
+      }
+  
       if (localPath) {
         await openDocumentFile(localPath, "pdf");
         return;
       }
-
+  
       wx.showToast({ title: this.data.privacyI18n.noAttachment, icon: "none" });
     } catch (e) {
       wx.showToast({ title: e.message || this.data.privacyI18n.openFail, icon: "none" });

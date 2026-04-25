@@ -64,6 +64,51 @@ function pickLangValue(map, lang, fallbackLang) {
   return "";
 }
 
+async function getTempUrlMapByFileIds(fileIds) {
+  const ids = Array.from(new Set((fileIds || []).map((x) => safeStr(x)).filter(Boolean)));
+  const out = {};
+
+  if (!ids.length) return out;
+
+  try {
+    const r = await cloud.getTempFileURL({
+      fileList: ids
+    });
+
+    const list = (r && r.fileList) || [];
+    list.forEach((x) => {
+      const fileId = safeStr(x && (x.fileID || x.fileId || x.fileid));
+      const tempUrl = safeStr(x && (x.tempFileURL || x.tempFileUrl));
+      const status = Number((x && x.status) || 0);
+      const errMsg = safeStr(x && (x.errMsg || x.errmsg));
+
+      if (fileId) {
+        out[fileId] = {
+          tempUrl,
+          status,
+          errMsg
+        };
+      }
+    });
+  } catch (e) {
+    console.error("[privacy_docs] getTempFileURL failed:", e);
+  }
+
+  return out;
+}
+
+function getTempUrlInfo(tempUrlMap, fileId) {
+  const fid = safeStr(fileId);
+  if (!fid) return { tempUrl: "", tempUrlStatus: 0, tempUrlError: "" };
+
+  const item = tempUrlMap[fid] || {};
+  return {
+    tempUrl: safeStr(item.tempUrl),
+    tempUrlStatus: Number(item.status || 0),
+    tempUrlError: safeStr(item.errMsg)
+  };
+}
+
 function normalizeOrderIndex(x, fallback) {
   const n = Number(x);
   return Number.isFinite(n) ? n : fallback;
@@ -267,7 +312,7 @@ async function privacyConsentGetCurrent(ctx) {
   const terms = versions.find((x) => x && x._id === safeStr(current && current.termsVersionId)) || null;
   const privacy = versions.find((x) => x && x._id === safeStr(current && current.privacyVersionId)) || null;
 
-  const docs = [terms, privacy]
+  const pickedDocs = [terms, privacy]
     .filter(Boolean)
     .map((raw) => {
       const ver = {
@@ -295,6 +340,13 @@ async function privacyConsentGetCurrent(ctx) {
         localKey: ""
       };
     });
+
+  const tempUrlMap = await getTempUrlMapByFileIds(pickedDocs.map((x) => x.fileId));
+
+  const docs = pickedDocs.map((doc) => ({
+    ...doc,
+    ...getTempUrlInfo(tempUrlMap, doc.fileId)
+  }));
 
   return {
     ok: true,

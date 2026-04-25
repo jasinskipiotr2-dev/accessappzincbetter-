@@ -284,7 +284,10 @@ async function privacyConsentGetCurrent(ctx) {
         fileName: safeStr(file.fileName),
         fileHash: safeStr(file.fileHash),
         localPath: safeStr(file.localPath),
-        localKey: safeStr(file.localKey)
+        localKey: safeStr(file.localKey),
+        tempUrl: "",
+        tempUrlStatus: 0,
+        tempUrlError: ""
       };
     });
 
