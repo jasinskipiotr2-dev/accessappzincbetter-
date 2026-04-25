@@ -555,43 +555,26 @@ Page({
     const url = safeStr(e.currentTarget.dataset.url);
     const fileId = safeStr(e.currentTarget.dataset.fileid);
     const name = safeStr(e.currentTarget.dataset.name);
-
+  
     try {
+      // ✅ entryGuideGet 已由雲函數回傳可讀 temp url，所以先用 url
+      if (url) {
+        const tempPath = await downloadToTempFile(url);
+        await openDocumentFile(tempPath, inferFileExt(name || url || "") || "");
+        return;
+      }
+  
+      // fallback only
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
         const tempPath = await downloadToTempFile(tempUrl);
-        await openDocumentFile(tempPath, inferFileExt(name || tempUrl || "pdf") || "pdf");
+        await openDocumentFile(tempPath, inferFileExt(name || tempUrl || "") || "");
         return;
       }
-
-      if (
-        url.indexOf("http://") === 0 ||
-        url.indexOf("https://") === 0 ||
-        url.indexOf(wx.env.USER_DATA_PATH) === 0 ||
-        url.indexOf("wxfile://") === 0
-      ) {
-        await openDocumentFile(url, inferFileExt(name || url || "pdf") || "pdf");
-        return;
-      }
-
-      if (url) {
-        wx.setClipboardData({
-          data: url,
-          success: () => {
-            const i18n = this.data.i18n || {};
-            wx.showToast({
-              title: i18n.fileLinkCopied || "Link copied",
-              icon: "none"
-            });
-          }
-        });
-      }
-    } catch (_) {
-      const i18n = this.data.i18n || {};
-      wx.showToast({
-        title: i18n.openFail || "Open failed",
-        icon: "none"
-      });
+  
+      wx.showToast({ title: this.data.i18n.openFail || "Open failed", icon: "none" });
+    } catch (e2) {
+      wx.showToast({ title: e2.message || this.data.i18n.openFail || "Open failed", icon: "none" });
     }
   },
 
