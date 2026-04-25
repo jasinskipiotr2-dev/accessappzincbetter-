@@ -267,7 +267,10 @@ async function safetyGetContent(ctx) {
       fileHash: String(file.fileHash || ""),
       fileId: String(file.fileId || ""),
       localPath: String(file.localPath || ""),
-      localKey: String(file.localKey || "")
+      localKey: String(file.localKey || ""),
+      tempUrl: "",
+      tempUrlStatus: 0,
+      tempUrlError: ""
     };
   });
 

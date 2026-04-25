@@ -304,32 +304,29 @@ Page({
   async openDoc(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
     if (!docId) return;
-
+  
     const doc = (this.data.docs || []).find((x) => x && x.docId === docId);
     if (!doc) return;
-
+  
     const i18n = this.data.i18n || {};
-
+  
     try {
-      const app = getApp();
-      const useFake = !!(app && app.globalData && app.globalData.useFakeCloud);
-
-      if (useFake) {
-        const p = String(doc.localPath || "").trim();
-        if (!p) {
-          wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
-          return;
-        }
-        await openDocumentFile(p, "pdf");
-      } else {
-        const fileId = String(doc.fileId || "").trim();
-        if (!fileId) {
-          wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
-          return;
-        }
+      const tempUrl = String(doc.tempUrl || "").trim();
+      const fileId = String(doc.fileId || "").trim();
+      const localPath = String(doc.localPath || "").trim();
+  
+      if (tempUrl) {
+        const tempPath = await downloadToTempFile(tempUrl);
+        await openDocumentFile(tempPath, "pdf");
+      } else if (localPath) {
+        await openDocumentFile(localPath, "pdf");
+      } else if (fileId) {
         await this.openPdfByFileId(fileId);
+      } else {
+        wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
+        return;
       }
-
+  
       const readMap = { ...(this.data.readMap || {}) };
       readMap[docId] = true;
       this.setData({ readMap });

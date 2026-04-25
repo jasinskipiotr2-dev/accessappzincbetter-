@@ -1,4 +1,5 @@
 // cloudfunctions/app/handlers/safety.js
+const cloud = require("wx-server-sdk");
 const { ROLE, ALLOWED_ROLES } = require("../constants");
 const { db: cloudDb, safeGetOneById, findMe } = require("../db");
 const { requireAdmin } = require("../validators");
@@ -96,6 +97,51 @@ function pickTitleSmart(_doc, ver, requestedLang, langUsed) {
   if (c) return c;
 
   return "";
+}
+
+async function getTempUrlMapByFileIds(fileIds) {
+  const ids = Array.from(new Set((fileIds || []).map((x) => safeStr(x)).filter(Boolean)));
+  const out = {};
+
+  if (!ids.length) return out;
+
+  try {
+    const r = await cloud.getTempFileURL({
+      fileList: ids
+    });
+
+    const list = (r && r.fileList) || [];
+    list.forEach((x) => {
+      const fileId = safeStr(x && (x.fileID || x.fileId || x.fileid));
+      const tempUrl = safeStr(x && (x.tempFileURL || x.tempFileUrl));
+      const status = Number((x && x.status) || 0);
+      const errMsg = safeStr(x && (x.errMsg || x.errmsg));
+
+      if (fileId) {
+        out[fileId] = {
+          tempUrl,
+          status,
+          errMsg
+        };
+      }
+    });
+  } catch (e) {
+    console.error("[safety] getTempFileURL failed:", e);
+  }
+
+  return out;
+}
+
+function getTempUrlInfo(tempUrlMap, fileId) {
+  const fid = safeStr(fileId);
+  if (!fid) return { tempUrl: "", tempUrlStatus: 0, tempUrlError: "" };
+
+  const item = tempUrlMap[fid] || {};
+  return {
+    tempUrl: safeStr(item.tempUrl),
+    tempUrlStatus: Number(item.status || 0),
+    tempUrlError: safeStr(item.errMsg)
+  };
 }
 
 function computeBundleHash(publishedPairs, lang) {
@@ -263,7 +309,8 @@ async function safetyGetContent(ctx) {
   const lang = safeStr((data && data.lang) || "eng") || "eng";
 
   const published = await listPublishedDocsForRole(db, role);
-  const docs = published.map(({ doc, ver }) => {
+
+  const pickedDocs = published.map(({ doc, ver }) => {
     ensureFilesByLangAllKeys(ver, getContentLangCodes());
     ensureTitleByLangAllKeys(ver);
 
@@ -286,6 +333,13 @@ async function safetyGetContent(ctx) {
       localKey: ""
     };
   });
+
+  const tempUrlMap = await getTempUrlMapByFileIds(pickedDocs.map((x) => x.fileId));
+
+  const docs = pickedDocs.map((doc) => ({
+    ...doc,
+    ...getTempUrlInfo(tempUrlMap, doc.fileId)
+  }));
 
   const bundleHash = computeBundleHash(published, lang);
   return { ok: true, role, lang, docs, bundleHash };
