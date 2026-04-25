@@ -285,3 +285,23 @@
   font-weight: 700;
   letter-spacing: 1rpx;
 }
+
+.am-input {
+  width: 100%;
+  min-height: 88rpx;
+  padding: 0 18rpx;
+  background: #fafafa;
+  border: 1rpx solid #eee;
+  border-radius: 14rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: #111;
+}
+
+.am-input-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.4;
+  color: #888;
+}

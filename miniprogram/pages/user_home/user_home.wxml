@@ -98,11 +98,11 @@
         <button
           size="mini"
           type="primary"
-          bindtap="acceptInviteCode"
+          bindtap="verifyInviteCode"
           loading="{{inviteChecking}}"
           disabled="{{inviteChecking}}"
         >
-          {{i18n.btnAcceptInvite}}
+          {{i18n.btnVerifyInvite}}
         </button>
       </view>
     </view>

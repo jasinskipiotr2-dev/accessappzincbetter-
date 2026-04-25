@@ -47,33 +47,35 @@ module.exports = {
 
   userHome: {
     topBarTitle: "Select Role",
+  
     logistics: "Logistics",
     supplier: "Supplier",
     visitor: "Visitor",
-
+  
     emergencyTitle: "Emergency Contact",
     emergencyDesc: "Tap to call",
     emergencyPhone: "18695630504",
+  
     consentTitle: "Agreement & Privacy",
     consentVersionLabel: "Version",
     consentNotAgreed: "Not agreed yet",
     consentUnavailable: "Unavailable",
-
+  
     aboutTitle: "About",
     aboutVersionLabel: "Version",
     aboutDesc: "Factory access and approval management system",
-    modalClose: "Close",
-    modalCancel: "Cancel",
-
+  
     inviteAcceptTitle: "Admin Invitation",
     inviteCodeLabel: "Invite Code",
     inviteCodePlaceholder: "Enter admin invite code",
-    btnAcceptInvite: "Accept Invite",
-
+  
+    modalClose: "Close",
+    modalCancel: "Cancel",
+    btnVerifyInvite: "Verify Code",
+  
     toastMissingInviteCode: "Please enter invite code",
     toastInviteInvalid: "Invalid or expired invite code",
-    toastInviteAccepted: "Invite accepted",
-    toastInviteAcceptFailed: "Failed to accept invite"
+    toastInviteVerifyFailed: "Failed to verify invite"
   },
 
   onboarding: {
@@ -650,54 +652,56 @@ module.exports = {
 
   adminManage: {
     topBarTitle: "Permission Management",
-
-    btnInvite: "Invite Admin",
-
+  
+    invitePanelTitle: "Invite Admin",
+    invitePanelSubtitle: "Create a new admin invitation and view active or accepted invitation records.",
+    inviteHistoryTitle: "Invitation History",
+    inviteEmptyText: "No invitation records to show",
+    inviteModalTitle: "Invite Admin",
+    inviteRole: "Invite Role",
+    inviteManaged: "Managed Roles",
+    invitePickerPlaceholder: "Select",
+    inviteExpireDaysLabel: "Valid Days",
+    inviteExpireDaysPlaceholder: "Enter days",
+    inviteExpireDaysHint: "1 to 30 days. Default is 1 day.",
+    inviteGenerate: "Generate Invite",
+    inviteGeneratedHint: "Use Share to send the invitation. You can also copy the invite code.",
+  
+    inviteTargetRoleLabel: "Invite Role",
+    inviteManagedLabel: "Managed Roles",
+    inviteStatusLabel: "Status",
+    inviteCreatedLabel: "Created At",
+    inviteExpiresLabel: "Expires At",
+    inviteCodeLabel: "Invite Code",
+    inviteLinkLabel: "Invite Link",
+    inviteLinkUnavailable: "No external link is available. Please use Share.",
+    inviteAcceptedByLabel: "Accepted By",
+    inviteAcceptedAtLabel: "Accepted At",
+  
+    permissionSectionTitle: "Permission Management",
     hintEditable: "Only admins below your level are editable.",
     emptyText: "No admins",
-
+  
     labelWechatId: "Wechat ID",
     labelOpenid: "OpenID",
     labelRole: "Role",
     labelManaged: "Managed Roles",
     labelCreatedBy: "Created By",
-
-    btnEdit: "Edit",
-    btnDelete: "Delete",
-
+  
     modalTitle: "Edit Admin",
     modalRole: "Role",
     modalManaged: "Managed Roles",
     modalCancel: "Cancel",
     modalSave: "Save",
-
-    inviteModalTitle: "Invite Admin",
-    inviteRole: "Invite Role",
-    inviteManaged: "Managed Roles",
-    invitePickerPlaceholder: "Select",
-    inviteGenerate: "Generate Invite",
-
-    inviteCodeLabel: "Invite Code",
+  
+    btnInvite: "Invite Admin",
+    btnEdit: "Edit",
+    btnDelete: "Delete",
     btnCopyCode: "Copy Code",
-    toastNoInviteCode: "No invite code",
-
-    invitePanelTitle: "Invite Admin",
-    invitePanelSubtitle: "Create a new admin invitation and view active or accepted invitation records.",
-    inviteHistoryTitle: "Invitation History",
-    inviteEmptyText: "No invitation records to show",
-    inviteStatusLabel: "Status",
-    inviteCreatedLabel: "Created At",
-    inviteExpiresLabel: "Expires At",
-    inviteAcceptedByLabel: "Accepted By",
-    inviteAcceptedAtLabel: "Accepted At",
-    inviteTargetRoleLabel: "Invite Role",
-    inviteManagedLabel: "Managed Roles",
-    inviteLinkLabel: "Invite Link",
-    inviteLinkUnavailable: "No external link is available. Please use Share.",
-    inviteGeneratedHint: "Use Share to send the invitation. If an external link is available, you can also copy it.",
-
-    permissionSectionTitle: "Permission Management",
-
+    btnCopyLink: "Copy Link",
+    btnShare: "Share",
+    btnRevokeInvite: "Revoke Invitation",
+  
     toastLoadFailed: "Load failed",
     toastSaved: "Saved",
     toastSaveFailed: "Save failed",
@@ -711,27 +715,29 @@ module.exports = {
     toastGenerateFailed: "Generate failed",
     toastCopied: "Copied",
     toastLoadInviteFailed: "Failed to load invitation history",
+    toastNoInviteCode: "No invite code",
     toastNoExternalLink: "No external link is available",
     toastInviteRevoked: "Invitation revoked",
     toastInviteActionFailed: "Invitation action failed",
-
-    btnCopyLink: "Copy Link",
-    btnShare: "Share",
-    btnRevokeInvite: "Revoke Invitation",
-
+    toastInvalidExpireDays: "Valid days must be 1-30",
+  
+    roleAdmin: "Admin",
+    roleSeniorAdmin: "Senior Admin",
     roleLogistics: "Logistics",
     roleSupplier: "Supplier",
     roleVisitor: "Visitor",
-
+  
     confirmTitle: "Confirm",
     confirmDeleteBodyPrefix: "Delete admin: ",
     confirmRevokeInvite: "Are you sure you want to revoke this invitation?",
-
+  
     shareInviteTitle: "Admin Invitation",
-
+  
+    loading: "Loading...",
     statusPending: "Pending",
     statusActivated: "Awaiting Response",
-    statusAccepted: "Accepted"
+    statusAccepted: "Accepted",
+    statusExpired: "Expired"
   },
 
   adminDocs: {

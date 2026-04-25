@@ -47,33 +47,35 @@ module.exports = {
 
   userHome: {
     topBarTitle: "選擇身分",
+  
     logistics: "物流",
     supplier: "供應商",
     visitor: "訪客",
-
+  
     emergencyTitle: "緊急聯絡人",
     emergencyDesc: "點擊撥打",
-    emergencyPhone: "18695630504", 
+    emergencyPhone: "18695630504",
+  
     consentTitle: "服務協議與隱私政策",
     consentVersionLabel: "版本",
     consentNotAgreed: "尚未同意",
     consentUnavailable: "無法取得",
-
+  
     aboutTitle: "關於",
     aboutVersionLabel: "版本",
     aboutDesc: "入廠訪問與審批管理系統",
-    modalClose: "關閉",
-    modalCancel: "取消",
-
+  
     inviteAcceptTitle: "管理員邀請",
     inviteCodeLabel: "邀請碼",
     inviteCodePlaceholder: "請輸入管理員邀請碼",
-    btnAcceptInvite: "接受邀請",
-
+  
+    modalClose: "關閉",
+    modalCancel: "取消",
+    btnVerifyInvite: "驗證邀請碼",
+  
     toastMissingInviteCode: "請輸入邀請碼",
     toastInviteInvalid: "邀請碼無效或已過期",
-    toastInviteAccepted: "已接受邀請",
-    toastInviteAcceptFailed: "接受邀請失敗"
+    toastInviteVerifyFailed: "驗證邀請碼失敗"
   },
 
   onboarding: {
@@ -645,54 +647,56 @@ module.exports = {
 
   adminManage: {
     topBarTitle: "權限管理",
-
-    btnInvite: "邀請管理員",
-
+  
+    invitePanelTitle: "邀請管理員",
+    invitePanelSubtitle: "建立新的管理員邀請，並查看目前仍有效或已接受的邀請紀錄。",
+    inviteHistoryTitle: "邀請紀錄",
+    inviteEmptyText: "目前沒有可顯示的邀請紀錄",
+    inviteModalTitle: "邀請管理員",
+    inviteRole: "邀請身分",
+    inviteManaged: "負責管理身分",
+    invitePickerPlaceholder: "請選擇",
+    inviteExpireDaysLabel: "有效天數",
+    inviteExpireDaysPlaceholder: "請輸入天數",
+    inviteExpireDaysHint: "可設定 1 至 30 天，預設 1 天。",
+    inviteGenerate: "產生邀請",
+    inviteGeneratedHint: "可直接使用分享按鈕送出邀請，也可以複製邀請碼。",
+  
+    inviteTargetRoleLabel: "邀請身分",
+    inviteManagedLabel: "管理範圍",
+    inviteStatusLabel: "狀態",
+    inviteCreatedLabel: "建立時間",
+    inviteExpiresLabel: "到期時間",
+    inviteCodeLabel: "邀請碼",
+    inviteLinkLabel: "邀請連結",
+    inviteLinkUnavailable: "目前沒有可直接複製的外部連結，請使用分享按鈕。",
+    inviteAcceptedByLabel: "接受者",
+    inviteAcceptedAtLabel: "接受時間",
+  
+    permissionSectionTitle: "權限管理",
     hintEditable: "僅可編輯你權限等級以下的管理員。",
     emptyText: "沒有管理員",
-
+  
     labelWechatId: "微信號",
     labelOpenid: "OpenID",
     labelRole: "角色",
     labelManaged: "管理範圍",
     labelCreatedBy: "建立者",
-
-    btnEdit: "編輯",
-    btnDelete: "刪除",
-
+  
     modalTitle: "編輯管理員",
     modalRole: "角色",
     modalManaged: "負責管理身分",
     modalCancel: "取消",
     modalSave: "儲存",
-
-    inviteModalTitle: "邀請管理員",
-    inviteRole: "邀請身分",
-    inviteManaged: "負責管理身分",
-    invitePickerPlaceholder: "請選擇",
-    inviteGenerate: "產生邀請",
-
-    inviteCodeLabel: "邀請碼",
-    btnCopyCode: "複製代碼",
-    toastNoInviteCode: "沒有邀請碼",
-
-    invitePanelTitle: "邀請管理員",
-    invitePanelSubtitle: "建立新的管理員邀請，並查看目前仍有效或已接受的邀請紀錄。",
-    inviteHistoryTitle: "邀請紀錄",
-    inviteEmptyText: "目前沒有可顯示的邀請紀錄",
-    inviteStatusLabel: "狀態",
-    inviteCreatedLabel: "建立時間",
-    inviteExpiresLabel: "到期時間",
-    inviteAcceptedByLabel: "接受者",
-    inviteAcceptedAtLabel: "接受時間",
-    inviteTargetRoleLabel: "邀請身分",
-    inviteManagedLabel: "管理範圍",
-    inviteLinkLabel: "邀請連結",
-    inviteLinkUnavailable: "目前沒有可直接複製的外部連結，請使用分享按鈕。",
-    inviteGeneratedHint: "可直接使用分享按鈕送出邀請；若系統成功生成外部連結，也可額外複製。",
-
-    permissionSectionTitle: "權限管理",
-
+  
+    btnInvite: "邀請管理員",
+    btnEdit: "編輯",
+    btnDelete: "刪除",
+    btnCopyCode: "複製邀請碼",
+    btnCopyLink: "複製連結",
+    btnShare: "分享",
+    btnRevokeInvite: "撤回邀請",
+  
     toastLoadFailed: "載入失敗",
     toastSaved: "已儲存",
     toastSaveFailed: "儲存失敗",
@@ -706,27 +710,29 @@ module.exports = {
     toastGenerateFailed: "產生失敗",
     toastCopied: "已複製",
     toastLoadInviteFailed: "載入邀請紀錄失敗",
+    toastNoInviteCode: "沒有邀請碼",
     toastNoExternalLink: "目前沒有可複製的外部連結",
     toastInviteRevoked: "邀請已撤回",
     toastInviteActionFailed: "邀請操作失敗",
-
-    btnCopyLink: "複製連結",
-    btnShare: "分享",
-    btnRevokeInvite: "撤回邀請",
-
+    toastInvalidExpireDays: "有效天數必須為 1 至 30 天",
+  
+    roleAdmin: "管理員",
+    roleSeniorAdmin: "高級管理員",
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",
-
+  
     confirmTitle: "確認",
     confirmDeleteBodyPrefix: "刪除管理員：",
     confirmRevokeInvite: "確定要撤回此邀請嗎？",
-
+  
     shareInviteTitle: "管理員邀請",
-
+  
+    loading: "載入中...",
     statusPending: "待開啟",
     statusActivated: "待回覆",
-    statusAccepted: "已接受"
+    statusAccepted: "已接受",
+    statusExpired: "已過期"
   },
 
   adminDocs: {

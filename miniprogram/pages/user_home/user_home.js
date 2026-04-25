@@ -11,24 +11,12 @@ const {
 const APP_VERSION = "v1.0.0";
 
 function clearDraftByRole(role) {
-  // onboarding flags
   wx.removeStorageSync(`OB_BASIC_DONE_V1_${role}`);
   wx.removeStorageSync(`OB_SAFETY_DONE_V1_${role}`);
   wx.removeStorageSync(`OB_BASIC_RECORD_ID_V1_${role}`);
   wx.removeStorageSync(`OB_SAFETY_RECORD_ID_V1_${role}`);
-
-  // drafts
   wx.removeStorageSync(`BF_DRAFT_V1_${role}`);
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
-}
-
-function syncAuthToGlobal(auth) {
-  try {
-    const app = getApp();
-    app.globalData = app.globalData || {};
-    app.globalData.openid = auth && auth.openid;
-    app.globalData.auth = auth || null;
-  } catch (_) {}
 }
 
 function isAdminFromAuth(auth) {
@@ -53,7 +41,7 @@ Page({
     canSwitchAdmin: false,
 
     aboutOpen: false,
-    aboutMode: "info", // info | invite
+    aboutMode: "info",
     aboutTapCount: 0,
     appVersion: APP_VERSION,
 
@@ -151,7 +139,7 @@ Page({
     });
   },
 
-  async acceptInviteCode() {
+  async verifyInviteCode() {
     if (this.data.inviteChecking) return;
 
     const i18n = this.data.i18n || {};
@@ -177,26 +165,20 @@ Page({
         throw new Error(i18n.toastInviteInvalid || "Invalid or expired invite code");
       }
 
-      await callFunction({
-        name: "inviteRedeemCode",
-        data: { invite_code, decision: "accept" }
+      this.setData({
+        inviteChecking: false,
+        aboutOpen: false,
+        aboutMode: "info",
+        aboutTapCount: 0,
+        inviteCode: ""
       });
 
-      const auth = await callFunction({ name: "authLogin", data: {} });
-      wx.setStorageSync("auth", auth);
-      syncAuthToGlobal(auth);
-
-      wx.showToast({
-        title: i18n.toastInviteAccepted || "Invite accepted",
-        icon: "success"
-      });
-
-      wx.redirectTo({
-        url: isAdminFromAuth(auth) ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
+      wx.navigateTo({
+        url: `/pages/admin_invite_accept/admin_invite_accept?ic=${encodeURIComponent(invite_code)}`
       });
     } catch (e) {
       wx.showToast({
-        title: (e && e.message) || i18n.toastInviteAcceptFailed || "Failed to accept invite",
+        title: (e && e.message) || i18n.toastInviteVerifyFailed || "Failed to verify invite",
         icon: "none"
       });
       this.setData({ inviteChecking: false });

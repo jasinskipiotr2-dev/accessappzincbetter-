@@ -50,11 +50,6 @@
           </view>
 
           <view class="am-row">
-            <text class="am-label">{{i18n.inviteCodeLabel}}</text>
-            <text class="am-value am-mono" user-select="true">{{item.invite_code_text}}</text>
-          </view>
-
-          <view class="am-row">
             <text class="am-label">{{i18n.inviteManagedLabel}}</text>
             <text class="am-value">{{item.managed_roles_text}}</text>
           </view>
@@ -82,6 +77,11 @@
           <view wx:if="{{item.status!=='accepted'}}" class="am-row">
             <text class="am-label">{{i18n.inviteExpiresLabel}}</text>
             <text class="am-value">{{item.expires_at_text}}</text>
+          </view>
+
+          <view wx:if="{{item.status!=='accepted'}}" class="am-row">
+            <text class="am-label">{{i18n.inviteCodeLabel}}</text>
+            <text class="am-value am-mono" user-select="true">{{item.invite_code_text}}</text>
           </view>
 
           <view wx:if="{{item.status!=='accepted'}}" class="am-row">
@@ -169,21 +169,10 @@
       </view>
 
       <view class="am-ops">
-        <button
-          size="mini"
-          bindtap="openEdit"
-          data-openid="{{item.openid}}"
-          disabled="{{!item.canEdit}}"
-        >
+        <button size="mini" bindtap="openEdit" data-openid="{{item.openid}}" disabled="{{!item.canEdit}}">
           {{i18n.btnEdit}}
         </button>
-        <button
-          size="mini"
-          type="warn"
-          bindtap="deleteAdmin"
-          data-openid="{{item.openid}}"
-          disabled="{{!item.canDelete}}"
-        >
+        <button size="mini" type="warn" bindtap="deleteAdmin" data-openid="{{item.openid}}" disabled="{{!item.canDelete}}">
           {{i18n.btnDelete}}
         </button>
       </view>
@@ -282,6 +271,18 @@
       </checkbox-group>
     </view>
 
+    <view class="am-modal-row">
+      <text class="am-modal-label">{{i18n.inviteExpireDaysLabel}}</text>
+      <input
+        class="am-input"
+        type="number"
+        value="{{inviteExpireDays}}"
+        placeholder="{{i18n.inviteExpireDaysPlaceholder}}"
+        bindinput="onInviteExpireDaysInput"
+      />
+      <text class="am-input-hint">{{i18n.inviteExpireDaysHint}}</text>
+    </view>
+
     <view class="am-modal-actions">
       <button
         size="mini"
@@ -309,28 +310,15 @@
       </view>
 
       <view class="am-modal-actions">
-        <button
-          wx:if="{{inviteCode}}"
-          size="mini"
-          bindtap="copyInviteCode"
-        >
+        <button wx:if="{{inviteCode}}" size="mini" bindtap="copyInviteCode">
           {{i18n.btnCopyCode}}
         </button>
 
-        <button
-          wx:if="{{inviteUrlLink}}"
-          size="mini"
-          bindtap="copyInviteLink"
-        >
+        <button wx:if="{{inviteUrlLink}}" size="mini" bindtap="copyInviteLink">
           {{i18n.btnCopyLink}}
         </button>
 
-        <button
-          size="mini"
-          type="primary"
-          open-type="share"
-          data-path="{{invitePath}}"
-        >
+        <button size="mini" type="primary" open-type="share" data-path="{{invitePath}}">
           {{i18n.btnShare}}
         </button>
       </view>

@@ -40,6 +40,7 @@ function formatStatus(status, i18n) {
   if (s === "pending") return i18n.statusPending || "Pending";
   if (s === "activated") return i18n.statusActivated || "Awaiting Response";
   if (s === "accepted") return i18n.statusAccepted || "Accepted";
+  if (s === "expired") return i18n.statusExpired || "Expired";
   return s || "-";
 }
 
@@ -57,6 +58,12 @@ function formatTime(ts) {
   } catch (_) {
     return "-";
   }
+}
+
+function normalizeDaysInput(v) {
+  const n = Math.floor(Number(v || 0));
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(30, Math.max(1, n));
 }
 
 Page({
@@ -80,6 +87,7 @@ Page({
     inviteRoleIndex: 0,
     inviteRoleDropdownOpen: false,
     inviteManagedRoleOptions: [],
+    inviteExpireDays: "1",
     generatingInvite: false,
     inviteReady: false,
     inviteCode: "",
@@ -216,7 +224,8 @@ Page({
     this.setData({
       inviteRoleIndex: 0,
       inviteRoleDropdownOpen: false,
-      inviteManagedRoleOptions
+      inviteManagedRoleOptions,
+      inviteExpireDays: "1"
     });
   },
 
@@ -225,6 +234,7 @@ Page({
       inviteOpen: false,
       inviteRoleIndex: 0,
       inviteRoleDropdownOpen: false,
+      inviteExpireDays: "1",
       generatingInvite: false,
       inviteReady: false,
       inviteCode: "",
@@ -364,6 +374,11 @@ Page({
     });
   },
 
+  onInviteExpireDaysInput(e) {
+    const raw = String((e && e.detail && e.detail.value) || "").replace(/[^\d]/g, "");
+    this.setData({ inviteExpireDays: raw });
+  },
+
   toggleEditRoleDropdown() {
     const roleOptions = this.data.roleOptions || [];
     if (!roleOptions.length) return;
@@ -417,12 +432,13 @@ Page({
       return;
     }
 
-    this.setData({ generatingInvite: true });
+    const expires_days = normalizeDaysInput(this.data.inviteExpireDays);
+    this.setData({ generatingInvite: true, inviteExpireDays: String(expires_days) });
 
     try {
       const r = await callFunction({
         name: "adminInviteCreate",
-        data: { target_role, managed_roles }
+        data: { target_role, managed_roles, expires_days }
       });
 
       const inviteCode = String((r && (r.invite_code || (r.invite && r.invite.invite_code))) || "");

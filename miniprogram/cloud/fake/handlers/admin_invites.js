@@ -20,18 +20,32 @@ const {
   isSubsetRoles
 } = require("../validators");
 
-const INVITE_EXPIRE_MS = 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_INVITE_EXPIRE_DAYS = 1;
+const MAX_INVITE_EXPIRE_DAYS = 30;
 
 function getStore(db) {
   return db;
+}
+
+function parseExpireDays(v) {
+  const raw = String(v || "").trim();
+  if (!raw) return DEFAULT_INVITE_EXPIRE_DAYS;
+
+  const n = Math.floor(Number(raw));
+  if (!Number.isFinite(n) || n < DEFAULT_INVITE_EXPIRE_DAYS || n > MAX_INVITE_EXPIRE_DAYS) {
+    throw new Error(`expires_days must be between ${DEFAULT_INVITE_EXPIRE_DAYS} and ${MAX_INVITE_EXPIRE_DAYS}`);
+  }
+
+  return n;
 }
 
 function buildInvitePagePath(inviteCode) {
   return `/pages/admin_invite_accept/admin_invite_accept?ic=${inviteCode}`;
 }
 
-async function buildInviteUrlResult(inviteCode) {
-  return buildFakeInviteUrlResult(inviteCode);
+async function buildInviteUrlResult(inviteCode, expiresDays) {
+  return buildFakeInviteUrlResult(inviteCode, expiresDays);
 }
 
 async function generateUniqueInviteCode(db) {
@@ -60,6 +74,17 @@ function isInviteUsableStatus(status) {
   return s === "pending" || s === "activated";
 }
 
+function isAdminUser(me) {
+  if (!me) return false;
+  if (me.isAdmin === true || me.is_admin === true) return true;
+
+  const role = String(me.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SENIOR_ADMIN" || role === "SUPER_ADMIN") return true;
+
+  const roles = Array.isArray(me.roles) ? me.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
+
 function shouldDeleteInvite(inv) {
   if (!inv) return false;
 
@@ -68,7 +93,6 @@ function shouldDeleteInvite(inv) {
   const redeemedAt = Number(inv.redeemed_at || 0);
 
   if (status === "revoked" && !redeemedBy && !redeemedAt) return true;
-
   if (isInviteExpired(inv) && !redeemedBy && !redeemedAt) return true;
 
   return false;
@@ -124,6 +148,7 @@ function toInviteListItem(inv) {
     created_at: Number(inv.created_at || 0),
     updated_at: Number(inv.updated_at || 0),
     expires_at: Number(inv.expires_at || 0),
+    expires_days: Number(inv.expires_days || DEFAULT_INVITE_EXPIRE_DAYS),
     activated_at: Number(inv.activated_at || 0),
     responded_at: Number(inv.responded_at || 0),
     redeemed_by: safeTrim(inv.redeemed_by),
@@ -151,6 +176,7 @@ async function adminInviteCreate(ctx) {
   const managed_roles_raw = Array.isArray(payload.managed_roles)
     ? payload.managed_roles.map(String)
     : [];
+  const expires_days = parseExpireDays(payload.expires_days);
 
   if (!target_role) throw new Error("Missing target_role");
   if (!canManageRoleForInvite(me, target_role)) throw new Error("Permission denied");
@@ -164,7 +190,7 @@ async function adminInviteCreate(ctx) {
 
   const invite_code = await generateUniqueInviteCode(db);
   const t = now();
-  const urlResult = await buildInviteUrlResult(invite_code);
+  const urlResult = await buildInviteUrlResult(invite_code, expires_days);
 
   store.admin_invites = store.admin_invites || [];
 
@@ -185,7 +211,8 @@ async function adminInviteCreate(ctx) {
     redeemed_by: "",
     redeemed_at: 0,
 
-    expires_at: t + INVITE_EXPIRE_MS,
+    expires_days,
+    expires_at: t + expires_days * ONE_DAY_MS,
 
     path: urlResult.path,
     url_link: urlResult.url_link,
@@ -197,6 +224,7 @@ async function adminInviteCreate(ctx) {
 
   return {
     ok: true,
+    invite_code: record.invite_code,
     path: record.path,
     url_link: record.url_link,
     url_link_error: record.url_link_error,
@@ -312,13 +340,28 @@ async function inviteRedeemCode(ctx) {
 
   const t = now();
 
-  inv.updated_at = t;
-  inv.responded_at = t;
-  inv.redeemed_by = String(requesterOpenid || "");
-  inv.redeemed_at = t;
-  inv.status = decision === "accept" ? "accepted" : "rejected";
+  if (decision === "reject") {
+    inv.updated_at = t;
+    inv.last_rejected_by = String(requesterOpenid || "");
+    inv.last_rejected_at = t;
+    inv.reject_count = Number(inv.reject_count || 0) + 1;
+
+    setDb(store);
+    return { ok: true, status: "rejected" };
+  }
 
   if (decision === "accept") {
+    const existingUser = await findMe(db, requesterOpenid);
+    if (isAdminUser(existingUser)) {
+      throw new Error("Already an admin");
+    }
+
+    inv.updated_at = t;
+    inv.responded_at = t;
+    inv.redeemed_by = String(requesterOpenid || "");
+    inv.redeemed_at = t;
+    inv.status = "accepted";
+
     const managed_roles = normalizeManagedRoles(inv.managed_roles || []);
     if (managed_roles.length === 0) throw new Error("Invite managed_roles invalid");
 
@@ -340,10 +383,12 @@ async function inviteRedeemCode(ctx) {
       openid: requesterOpenid,
       wechatId: `wx_${requesterOpenid}`
     });
+
+    setDb(store);
+    return { ok: true, status: "accepted" };
   }
 
-  setDb(store);
-  return { ok: true, status: decision === "accept" ? "accepted" : "rejected" };
+  throw new Error("Invalid decision");
 }
 
 /* =========================
@@ -351,13 +396,14 @@ async function inviteRedeemCode(ctx) {
  * - fake env cannot generate real clickable url_link
  * - frontend should fallback to share path
  * ========================= */
-async function buildFakeInviteUrlResult(inviteCode) {
+async function buildFakeInviteUrlResult(inviteCode, expiresDays) {
   const path = buildInvitePagePath(inviteCode);
 
   return {
     path,
     url_link: "",
     url_link_error: "",
+    expires_days: parseExpireDays(expiresDays),
     __source: "fake"
   };
 }
