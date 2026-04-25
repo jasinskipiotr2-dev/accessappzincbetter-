@@ -255,6 +255,56 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
   }).filter((x) => x.docId && x.versionId);
 }
 
+function attachEmptyTempFieldsDeep(value) {
+  if (!value) return value;
+
+  if (Array.isArray(value)) {
+    return value.map((x) => attachEmptyTempFieldsDeep(x));
+  }
+
+  if (typeof value !== "object") return value;
+
+  const out = { ...value };
+
+  const hasFileRef = safeTrim(
+    out.fileId ||
+    out.fileID ||
+    out.cloudPath ||
+    out.localKey ||
+    out.localPath ||
+    out.localFilePath
+  );
+
+  if (hasFileRef) {
+    out.tempFileURL = safeTrim(out.tempFileURL || out.tempFileUrl || out.url);
+    out.tempFileUrl = out.tempFileURL;
+    out.tempUrlStatus = 0;
+    out.tempUrlError = "";
+  }
+
+  Object.keys(out).forEach((k) => {
+    out[k] = attachEmptyTempFieldsDeep(out[k]);
+  });
+
+  return out;
+}
+
+function attachEmptySignatureTempUrl(agreement) {
+  if (!agreement || !agreement.signature) return agreement;
+
+  const sig = attachEmptyTempFieldsDeep(agreement.signature);
+
+  return {
+    ...agreement,
+    signature: sig,
+    signatureTempFileURL: safeTrim(
+      agreement.signatureTempFileURL ||
+      sig.tempFileURL ||
+      sig.tempFileUrl
+    )
+  };
+}
+
 async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
@@ -325,7 +375,7 @@ async function adminEventGetDetail(ctx) {
 
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
-  const basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
+  let basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
 
   let safetyAgreement = ev.safetyAgreementId
     ? await safeGetOneById(db, "safety_agreements", ev.safetyAgreementId)
@@ -342,7 +392,12 @@ async function adminEventGetDetail(ctx) {
     };
   }
 
-  const exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
+  let exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
+
+  basicForm = attachEmptyTempFieldsDeep(basicForm);
+  safetyAgreement = attachEmptyTempFieldsDeep(safetyAgreement);
+  safetyAgreement = attachEmptySignatureTempUrl(safetyAgreement);
+  exitForm = attachEmptyTempFieldsDeep(exitForm);
 
   const adminMeta = {
     reviewedBy: ev.reviewed_by || "",

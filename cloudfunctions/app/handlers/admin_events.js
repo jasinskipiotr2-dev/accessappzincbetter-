@@ -1,4 +1,5 @@
 // cloudfunctions/app/handlers/admin_events.js
+const cloud = require("wx-server-sdk");
 const { TAB_STATUS, DB_CAP } = require("../constants");
 const {
   db: cloudDb,
@@ -262,6 +263,113 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
   }).filter((x) => x.docId && x.versionId);
 }
 
+async function getTempUrlMapByFileIds(fileIds) {
+  const ids = Array.from(new Set((fileIds || []).map((x) => safeTrim(x)).filter(Boolean)));
+  const out = {};
+
+  if (!ids.length) return out;
+
+  try {
+    const r = await cloud.getTempFileURL({ fileList: ids });
+    const list = (r && r.fileList) || [];
+
+    list.forEach((x) => {
+      const fileId = safeTrim(x && (x.fileID || x.fileId || x.fileid));
+      const tempUrl = safeTrim(x && (x.tempFileURL || x.tempFileUrl));
+      const status = Number((x && x.status) || 0);
+      const errMsg = safeTrim(x && (x.errMsg || x.errmsg));
+
+      if (fileId) {
+        out[fileId] = {
+          tempFileURL: tempUrl,
+          tempFileUrl: tempUrl,
+          tempUrlStatus: status,
+          tempUrlError: errMsg
+        };
+      }
+    });
+  } catch (e) {
+    console.error("[admin_events] getTempFileURL failed:", e);
+  }
+
+  return out;
+}
+
+function collectFileIdsDeep(value, out) {
+  if (!value) return;
+
+  if (Array.isArray(value)) {
+    value.forEach((x) => collectFileIdsDeep(x, out));
+    return;
+  }
+
+  if (typeof value !== "object") return;
+
+  const direct = safeTrim(value.fileId || value.fileID);
+  if (direct) out.push(direct);
+
+  const sig = value.signature;
+  if (sig && String(sig.type || "").trim() === "cloudFileID") {
+    const sigId = safeTrim(sig.value || sig.fileId || sig.fileID);
+    if (sigId) out.push(sigId);
+  }
+
+  Object.keys(value).forEach((k) => {
+    collectFileIdsDeep(value[k], out);
+  });
+}
+
+function attachTempUrlsDeep(value, tempMap) {
+  if (!value) return value;
+
+  if (Array.isArray(value)) {
+    return value.map((x) => attachTempUrlsDeep(x, tempMap));
+  }
+
+  if (typeof value !== "object") return value;
+
+  const out = { ...value };
+  const fileId = safeTrim(out.fileId || out.fileID);
+  const info = fileId ? tempMap[fileId] : null;
+
+  if (info && info.tempFileURL) {
+    out.tempFileURL = info.tempFileURL;
+    out.tempFileUrl = info.tempFileUrl;
+    out.tempUrlStatus = info.tempUrlStatus;
+    out.tempUrlError = info.tempUrlError;
+  }
+
+  Object.keys(out).forEach((k) => {
+    out[k] = attachTempUrlsDeep(out[k], tempMap);
+  });
+
+  return out;
+}
+
+function attachSignatureTempUrl(agreement, tempMap) {
+  if (!agreement || !agreement.signature) return agreement;
+
+  const sig = agreement.signature || {};
+  if (String(sig.type || "").trim() !== "cloudFileID") return agreement;
+
+  const fileId = safeTrim(sig.value || sig.fileId || sig.fileID);
+  const info = fileId ? tempMap[fileId] : null;
+
+  if (!info || !info.tempFileURL) return agreement;
+
+  return {
+    ...agreement,
+    signature: {
+      ...sig,
+      tempFileURL: info.tempFileURL,
+      tempFileUrl: info.tempFileUrl,
+      tempUrlStatus: info.tempUrlStatus,
+      tempUrlError: info.tempUrlError
+    },
+    signatureTempFileURL: info.tempFileURL
+  };
+}
+
 async function adminEventsList(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
@@ -354,7 +462,7 @@ async function adminEventGetDetail(ctx) {
 
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
-  const basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
+  let basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
 
   let safetyAgreement = ev.safetyAgreementId
     ? await safeGetOneById(db, "safety_agreements", ev.safetyAgreementId)
@@ -371,7 +479,19 @@ async function adminEventGetDetail(ctx) {
     };
   }
 
-  const exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
+  let exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
+
+  const fileIds = [];
+  collectFileIdsDeep(basicForm, fileIds);
+  collectFileIdsDeep(safetyAgreement, fileIds);
+  collectFileIdsDeep(exitForm, fileIds);
+
+  const tempMap = await getTempUrlMapByFileIds(fileIds);
+
+  basicForm = attachTempUrlsDeep(basicForm, tempMap);
+  safetyAgreement = attachTempUrlsDeep(safetyAgreement, tempMap);
+  safetyAgreement = attachSignatureTempUrl(safetyAgreement, tempMap);
+  exitForm = attachTempUrlsDeep(exitForm, tempMap);
 
   const adminMeta = {
     reviewedBy: ev.reviewed_by || "",

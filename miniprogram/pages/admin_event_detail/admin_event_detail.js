@@ -255,20 +255,30 @@ async function openCloudAttachmentRobust(att, i18n) {
     return;
   }
 
+  // ✅ Important:
+  // If backend already returns tempFileURL, use it first.
+  // Do not call getTempUrlByFileId first, because cross-account fileId may fail.
+  if (cachedTempUrl) {
+    if (isImageExt(ext)) {
+      await openImageUrl(cachedTempUrl, [cachedTempUrl]);
+      return;
+    }
+
+    const tempPath = await downloadToTempFile(cachedTempUrl);
+    await openDocumentFile(tempPath, ext || "pdf");
+    return;
+  }
+
   for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     try {
       let freshUrl = "";
 
-      // ✅ 先吃 fileId；若沒有則把 cloudPath/localKey 當作 cloud file ref
       if (fileId) {
         freshUrl = await getTempUrlByFileId(fileId);
       } else if (/^cloud:\/\//.test(cloudPath)) {
         freshUrl = await getTempUrlByFileId(cloudPath);
       }
 
-      if (!freshUrl) {
-        freshUrl = cachedTempUrl;
-      }
       if (!freshUrl) {
         throw new Error((i18n && i18n.attachmentOpenFail) || "File is not ready yet.");
       }
@@ -279,7 +289,7 @@ async function openCloudAttachmentRobust(att, i18n) {
       }
 
       const tempPath = await downloadToTempFile(freshUrl);
-      await openDocumentFile(tempPath, "pdf");
+      await openDocumentFile(tempPath, ext || "pdf");
       return;
     } catch (e) {
       lastErr = e;
