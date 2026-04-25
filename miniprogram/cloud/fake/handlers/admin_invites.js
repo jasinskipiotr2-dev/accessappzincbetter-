@@ -353,7 +353,11 @@ async function inviteRedeemCode(ctx) {
   if (decision === "accept") {
     const existingUser = await findMe(db, requesterOpenid);
     if (isAdminUser(existingUser)) {
-      throw new Error("Already an admin");
+      return {
+        ok: false,
+        code: "ALREADY_ADMIN",
+        message: "Already an admin"
+      };
     }
 
     inv.updated_at = t;

@@ -144,26 +144,42 @@ Page({
 
   async act(decision) {
     if (this.data.acting) return;
-
+  
     const i18n = this.data.i18n || {};
     const invite_code = String(this.data.invite_code || "").trim();
     if (!invite_code) return;
-
+  
     this.setData({ acting: true });
-
+  
     try {
-      await callFunction({ name: "inviteRedeemCode", data: { invite_code, decision } });
-
+      const r = await callFunction({
+        name: "inviteRedeemCode",
+        data: { invite_code, decision }
+      });
+  
+      if (r && r.ok === false && r.code === "ALREADY_ADMIN") {
+        wx.showToast({
+          title: i18n.toastAlreadyAdmin || "Already an admin",
+          icon: "none"
+        });
+  
+        setTimeout(() => {
+          wx.reLaunch({ url: "/pages/admin_home/admin_home" });
+        }, 600);
+  
+        return;
+      }
+  
       const auth = await callFunction({ name: "authLogin", data: {} });
       wx.setStorageSync("auth", auth);
       syncAuthToGlobal(auth);
-
+  
       if (decision === "accept") {
         wx.showToast({ title: i18n.toastAccepted || "Accepted", icon: "success" });
       } else {
         wx.showToast({ title: i18n.toastRejected || "Rejected", icon: "success" });
       }
-
+  
       const isAdmin = isAdminFromAuth(auth);
       wx.reLaunch({
         url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
