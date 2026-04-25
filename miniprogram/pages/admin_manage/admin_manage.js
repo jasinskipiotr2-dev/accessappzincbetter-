@@ -82,8 +82,10 @@ Page({
     inviteManagedRoleOptions: [],
     generatingInvite: false,
     inviteReady: false,
+    inviteCode: "",
     invitePath: "",
     inviteUrlLink: "",
+    inviteLink: "",
 
     inviteRecords: [],
     inviteLoading: false,
@@ -117,6 +119,7 @@ Page({
   onLangChange() {
     setTimeout(() => {
       this.refreshI18n();
+      this.initRoleOptions();
     }, 0);
   },
 
@@ -131,16 +134,9 @@ Page({
     const pathFromButton = target && target.dataset ? String(target.dataset.path || "") : "";
     const path = pathFromButton || String(this.data.invitePath || "");
 
-    if (!path) {
-      return {
-        title: i18n.shareInviteTitle || "Admin Invitation",
-        path: "/pages/user_home/user_home"
-      };
-    }
-
     return {
       title: i18n.shareInviteTitle || "Admin Invitation",
-      path
+      path: path || "/pages/user_home/user_home"
     };
   },
 
@@ -166,18 +162,17 @@ Page({
   },
 
   initRoleOptions() {
+    const i18n = this.data.i18n || {};
     const meRole = this.data.meRole;
 
     let opts = [];
     if (meRole === "SUPER_ADMIN") {
       opts = [
-        { label: "ADMIN", value: "ADMIN" },
-        { label: "SENIOR_ADMIN", value: "SENIOR_ADMIN" }
+        { label: i18n.roleAdmin || "ADMIN", value: "ADMIN" },
+        { label: i18n.roleSeniorAdmin || "SENIOR_ADMIN", value: "SENIOR_ADMIN" }
       ];
     } else if (meRole === "SENIOR_ADMIN") {
-      opts = [{ label: "ADMIN", value: "ADMIN" }];
-    } else {
-      opts = [];
+      opts = [{ label: i18n.roleAdmin || "ADMIN", value: "ADMIN" }];
     }
 
     this.setData({
@@ -205,17 +200,11 @@ Page({
   },
 
   buildInviteManagedRoleOptions(i18n, checkedMap) {
-    const labels = {
-      logistics: i18n.roleLogistics || "Logistics",
-      supplier: i18n.roleSupplier || "Supplier",
-      visitor: i18n.roleVisitor || "Visitor"
-    };
-
     return ROLE_KEYS
       .filter((k) => (this.data.myManaged || []).includes(k))
       .map((k) => ({
         key: k,
-        label: labels[k] || k,
+        label: roleKeyToLabel(k, i18n || {}),
         checked: checkedMap ? !!checkedMap.get(k) : true
       }));
   },
@@ -238,8 +227,10 @@ Page({
       inviteRoleDropdownOpen: false,
       generatingInvite: false,
       inviteReady: false,
+      inviteCode: "",
       invitePath: "",
-      inviteUrlLink: ""
+      inviteUrlLink: "",
+      inviteLink: ""
     });
   },
 
@@ -259,7 +250,7 @@ Page({
 
       const admins = (r.admins || []).map((a) => {
         const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
-        const managed_roles_text = roles.length ? roles.join(", ") : "-";
+        const managed_roles_text = formatManagedRolesText(roles, i18n);
 
         let canEdit = a.openid !== myOpenid && canManageRole(meRole, a.role);
 
@@ -283,18 +274,30 @@ Page({
 
   decorateInviteRecords(records, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
-    return (records || []).map((x) => ({
-      ...x,
-      managed_roles_text: formatManagedRolesText(x.managed_roles, i18n),
-      status_text: formatStatus(x.status, i18n),
-      created_at_text: formatTime(x.created_at),
-      expires_at_text: formatTime(x.expires_at),
-      redeemed_at_text: formatTime(x.redeemed_at),
-      hasExternalLink: !!String(x.url_link || "").trim(),
-      invite_link_text:
-        String(x.url_link || "").trim() ||
-        (i18n.inviteLinkUnavailable || "No external link is available. Please use Share.")
-    }));
+    return (records || []).map((x) => {
+      const inviteCode = String(x.invite_code || x.code || "").trim();
+      const invitePath = String(x.path || "").trim();
+      const inviteUrlLink = String(x.url_link || x.urlLink || "").trim();
+      const inviteLink = inviteUrlLink || invitePath;
+
+      return {
+        ...x,
+        invite_code_text: inviteCode || "-",
+        path: invitePath,
+        url_link: inviteUrlLink,
+        inviteLink,
+        managed_roles_text: formatManagedRolesText(x.managed_roles, i18n),
+        status_text: formatStatus(x.status, i18n),
+        created_at_text: formatTime(x.created_at),
+        expires_at_text: formatTime(x.expires_at),
+        redeemed_at_text: formatTime(x.redeemed_at),
+        hasInviteCode: !!inviteCode,
+        hasExternalLink: !!inviteUrlLink,
+        invite_link_text:
+          inviteLink ||
+          (i18n.inviteLinkUnavailable || "No external link is available. Please use Share.")
+      };
+    });
   },
 
   async reloadInvites() {
@@ -422,16 +425,23 @@ Page({
         data: { target_role, managed_roles }
       });
 
-      const invitePath = String((r && r.path) || "");
-      const inviteUrlLink = String((r && (r.url_link || r.urlLink)) || "");
+      const inviteCode = String((r && (r.invite_code || (r.invite && r.invite.invite_code))) || "");
+      const invitePath = String((r && (r.path || (r.invite && r.invite.path))) || "");
+      const inviteUrlLink = String(
+        (r && (r.url_link || r.urlLink || (r.invite && (r.invite.url_link || r.invite.urlLink)))) || ""
+      );
 
-      if (!invitePath) throw new Error("Invalid invite response");
+      if (!inviteCode || !invitePath) throw new Error("Invalid invite response");
+
+      const inviteLink = inviteUrlLink || invitePath;
 
       this.setData({
         generatingInvite: false,
         inviteReady: true,
+        inviteCode,
         invitePath,
         inviteUrlLink,
+        inviteLink,
         inviteHistoryOpen: true
       });
 
@@ -451,9 +461,51 @@ Page({
     }
   },
 
+  copyInviteCode() {
+    const i18n = this.data.i18n || {};
+    const code = String(this.data.inviteCode || "").trim();
+
+    if (!code) {
+      wx.showToast({
+        title: i18n.toastNoInviteCode || "No invite code",
+        icon: "none"
+      });
+      return;
+    }
+
+    wx.setClipboardData({
+      data: code,
+      success: () => wx.showToast({
+        title: i18n.toastCopied || "Copied",
+        icon: "success"
+      })
+    });
+  },
+
+  copyHistoryInviteCode(e) {
+    const i18n = this.data.i18n || {};
+    const code = String((e.currentTarget.dataset.code) || "").trim();
+
+    if (!code) {
+      wx.showToast({
+        title: i18n.toastNoInviteCode || "No invite code",
+        icon: "none"
+      });
+      return;
+    }
+
+    wx.setClipboardData({
+      data: code,
+      success: () => wx.showToast({
+        title: i18n.toastCopied || "Copied",
+        icon: "success"
+      })
+    });
+  },
+
   copyInviteLink() {
     const i18n = this.data.i18n || {};
-    const link = String(this.data.inviteUrlLink || "").trim();
+    const link = String(this.data.inviteUrlLink || this.data.inviteLink || "").trim();
     if (!link) {
       wx.showToast({
         title: i18n.toastNoExternalLink || "No external link is available",

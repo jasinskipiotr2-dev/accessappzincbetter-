@@ -48,6 +48,24 @@
           </view>
         </view>
 
+        <!-- About -->
+        <view wx:if="{{showAbout}}" class="tb-item" bindtap="onAbout">
+          <image class="tb-item-icon" src="/assets/icons/about.png" mode="aspectFit" />
+          <text class="tb-item-text">{{i18n.settingsAbout || 'About'}}</text>
+        </view>
+
+        <!-- Switch to User -->
+        <view wx:if="{{showSwitchUser}}" class="tb-item" bindtap="onSwitchUser">
+          <image class="tb-item-icon" src="/assets/icons/user.png" mode="aspectFit" />
+          <text class="tb-item-text">{{i18n.settingsSwitchUser || 'User Home'}}</text>
+        </view>
+
+        <!-- Switch to Admin -->
+        <view wx:if="{{showSwitchAdmin}}" class="tb-item" bindtap="onSwitchAdmin">
+          <image class="tb-item-icon" src="/assets/icons/admin.png" mode="aspectFit" />
+          <text class="tb-item-text">{{i18n.settingsSwitchAdmin || 'Admin Home'}}</text>
+        </view>
+
         <!-- Logout -->
         <view class="tb-item tb-danger" bindtap="logout">
           <image class="tb-item-icon" src="/assets/icons/logout.png" mode="aspectFit" />

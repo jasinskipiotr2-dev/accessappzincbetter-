@@ -2,6 +2,9 @@
 module.exports = {
   common: {
     settingsLanguage: "语言",
+    settingsAbout: "关于",
+    settingsSwitchUser: "用户端",
+    settingsSwitchAdmin: "管理端",
     settingsLogout: "退出登录",
     logoutTitle: "退出登录",
     logoutConfirm: "确定要退出登录吗？",
@@ -43,18 +46,35 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "进厂管理",
+    topBarTitle: "选择身份",
     logistics: "物流",
     supplier: "供应商",
     visitor: "访客",
+
     emergencyTitle: "紧急联系人",
     emergencyDesc: "点击拨打",
     emergencyPhone: "18695630504",
     consentTitle: "服务协议与隐私政策",
     consentVersionLabel: "版本",
     consentNotAgreed: "尚未同意",
-    consentUnavailable: "无法取得"
-  },  
+    consentUnavailable: "无法取得",
+
+    aboutTitle: "关于",
+    aboutVersionLabel: "版本",
+    aboutDesc: "入厂访问与审批管理系统",
+    modalClose: "关闭",
+    modalCancel: "取消",
+
+    inviteAcceptTitle: "管理员邀请",
+    inviteCodeLabel: "邀请码",
+    inviteCodePlaceholder: "请输入管理员邀请码",
+    btnAcceptInvite: "接受邀请",
+
+    toastMissingInviteCode: "请输入邀请码",
+    toastInviteInvalid: "邀请码无效或已过期",
+    toastInviteAccepted: "已接受邀请",
+    toastInviteAcceptFailed: "接受邀请失败"
+  },
 
   onboarding: {
     topBarTitle: "入场流程",
@@ -651,6 +671,10 @@ module.exports = {
     inviteManaged: "负责管理身份",
     invitePickerPlaceholder: "请选择",
     inviteGenerate: "生成邀请",
+
+    inviteCodeLabel: "邀请码",
+    btnCopyCode: "复制代码",
+    toastNoInviteCode: "没有邀请码",
 
     invitePanelTitle: "邀请管理员",
     invitePanelSubtitle: "建立新的管理员邀请，并查看目前仍有效或已接受的邀请记录。",

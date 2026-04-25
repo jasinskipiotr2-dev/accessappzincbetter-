@@ -100,6 +100,9 @@ function buildI18n(namespace) {
     case "common":
       return {
         settingsLanguage: t("common.settingsLanguage"),
+        settingsAbout: t("common.settingsAbout"),
+        settingsSwitchUser: t("common.settingsSwitchUser"),
+        settingsSwitchAdmin: t("common.settingsSwitchAdmin"),
         settingsLogout: t("common.settingsLogout"),
         logoutTitle: t("common.logoutTitle"),
         logoutConfirm: t("common.logoutConfirm"),
@@ -148,15 +151,30 @@ function buildI18n(namespace) {
         logistics: t("userHome.logistics"),
         supplier: t("userHome.supplier"),
         visitor: t("userHome.visitor"),
-
         consentTitle: t("userHome.consentTitle"),
         consentVersionLabel: t("userHome.consentVersionLabel"),
         consentNotAgreed: t("userHome.consentNotAgreed"),
         consentUnavailable: t("userHome.consentUnavailable"),
-    
+
         emergencyTitle: t("userHome.emergencyTitle"),
         emergencyDesc: t("userHome.emergencyDesc"),
-        emergencyPhone: t("userHome.emergencyPhone")
+        emergencyPhone: t("userHome.emergencyPhone"),
+
+        aboutTitle: t("userHome.aboutTitle"),
+        aboutVersionLabel: t("userHome.aboutVersionLabel"),
+        aboutDesc: t("userHome.aboutDesc"),
+        modalClose: t("userHome.modalClose"),
+        modalCancel: t("userHome.modalCancel"),
+
+        inviteAcceptTitle: t("userHome.inviteAcceptTitle"),
+        inviteCodeLabel: t("userHome.inviteCodeLabel"),
+        inviteCodePlaceholder: t("userHome.inviteCodePlaceholder"),
+        btnAcceptInvite: t("userHome.btnAcceptInvite"),
+
+        toastMissingInviteCode: t("userHome.toastMissingInviteCode"),
+        toastInviteInvalid: t("userHome.toastInviteInvalid"),
+        toastInviteAccepted: t("userHome.toastInviteAccepted"),
+        toastInviteAcceptFailed: t("userHome.toastInviteAcceptFailed")
       };
 
     case "onboarding":

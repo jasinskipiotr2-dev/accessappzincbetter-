@@ -2,6 +2,9 @@
 module.exports = {
   common: {
     settingsLanguage: "語言",
+    settingsAbout: "關於",
+    settingsSwitchUser: "用戶端",
+    settingsSwitchAdmin: "管理端",
     settingsLogout: "登出",
     logoutTitle: "登出",
     logoutConfirm: "確定要登出嗎？",
@@ -43,17 +46,34 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "進廠管理",
+    topBarTitle: "選擇身分",
     logistics: "物流",
     supplier: "供應商",
     visitor: "訪客",
+
     emergencyTitle: "緊急聯絡人",
     emergencyDesc: "點擊撥打",
     emergencyPhone: "18695630504", 
     consentTitle: "服務協議與隱私政策",
     consentVersionLabel: "版本",
     consentNotAgreed: "尚未同意",
-    consentUnavailable: "無法取得"
+    consentUnavailable: "無法取得",
+
+    aboutTitle: "關於",
+    aboutVersionLabel: "版本",
+    aboutDesc: "入廠訪問與審批管理系統",
+    modalClose: "關閉",
+    modalCancel: "取消",
+
+    inviteAcceptTitle: "管理員邀請",
+    inviteCodeLabel: "邀請碼",
+    inviteCodePlaceholder: "請輸入管理員邀請碼",
+    btnAcceptInvite: "接受邀請",
+
+    toastMissingInviteCode: "請輸入邀請碼",
+    toastInviteInvalid: "邀請碼無效或已過期",
+    toastInviteAccepted: "已接受邀請",
+    toastInviteAcceptFailed: "接受邀請失敗"
   },
 
   onboarding: {
@@ -651,6 +671,10 @@ module.exports = {
     inviteManaged: "負責管理身分",
     invitePickerPlaceholder: "請選擇",
     inviteGenerate: "產生邀請",
+
+    inviteCodeLabel: "邀請碼",
+    btnCopyCode: "複製代碼",
+    toastNoInviteCode: "沒有邀請碼",
 
     invitePanelTitle: "邀請管理員",
     invitePanelSubtitle: "建立新的管理員邀請，並查看目前仍有效或已接受的邀請紀錄。",

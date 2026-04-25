@@ -279,3 +279,9 @@
   display: block; margin-top: 12rpx;
   font-size: 26rpx; line-height: 1.45; color: #888;
 }
+
+.am-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+}

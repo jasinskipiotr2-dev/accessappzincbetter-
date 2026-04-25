@@ -5,6 +5,10 @@
     title="{{i18n.topBarTitle}}"
     showHome="{{true}}"
     homeUrl="/pages/user_home/user_home"
+    showAbout="{{true}}"
+    showSwitchAdmin="{{canSwitchAdmin}}"
+    switchAdminUrl="/pages/admin_home/admin_home"
+    bind:about="onAbout"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
     bind:layoutchange="onTopbarLayoutChange"
@@ -47,6 +51,60 @@
       <text class="uh-link" bindtap="openTermsDoc">{{privacyI18n.termsLabel}}</text>
       <text class="uh-link-divider"> | </text>
       <text class="uh-link" bindtap="openPrivacyDoc">{{privacyI18n.privacyLabel}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{aboutOpen}}" class="uh-modal-mask" catchtap="closeAbout"></view>
+
+  <view wx:if="{{aboutOpen}}" class="uh-modal" catchtap="noop">
+    <view wx:if="{{aboutMode === 'info'}}">
+      <view class="uh-modal-title">{{i18n.aboutTitle}}</view>
+
+      <view class="uh-about-logo">
+        <image class="uh-about-logo-img" src="/images/app_logo.png" mode="aspectFit" />
+        <text class="uh-about-brand">ZincBetter</text>
+      </view>
+
+      <view class="uh-about-row">
+        <text class="uh-about-label">{{i18n.aboutVersionLabel}}</text>
+        <text class="uh-about-value" bindtap="onVersionTap">{{appVersion}}</text>
+      </view>
+
+      <view class="uh-about-desc">{{i18n.aboutDesc}}</view>
+
+      <view class="uh-modal-actions">
+        <button size="mini" bindtap="closeAbout">{{i18n.modalClose}}</button>
+      </view>
+    </view>
+
+    <view wx:if="{{aboutMode === 'invite'}}">
+      <view class="uh-modal-title">{{i18n.inviteAcceptTitle}}</view>
+
+      <view class="uh-modal-row">
+        <text class="uh-modal-label">{{i18n.inviteCodeLabel}}</text>
+        <input
+          class="uh-input"
+          value="{{inviteCode}}"
+          placeholder="{{i18n.inviteCodePlaceholder}}"
+          confirm-type="done"
+          bindinput="onInviteCodeInput"
+        />
+      </view>
+
+      <view class="uh-modal-actions">
+        <button size="mini" bindtap="backToAbout" disabled="{{inviteChecking}}">
+          {{i18n.modalCancel}}
+        </button>
+        <button
+          size="mini"
+          type="primary"
+          bindtap="acceptInviteCode"
+          loading="{{inviteChecking}}"
+          disabled="{{inviteChecking}}"
+        >
+          {{i18n.btnAcceptInvite}}
+        </button>
+      </view>
     </view>
   </view>
 </view>

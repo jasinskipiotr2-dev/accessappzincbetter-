@@ -25,9 +25,16 @@ Component({
     showBack: { type: Boolean, value: false },
     showHome: { type: Boolean, value: false },
 
+    // optional settings menu items
+    showAbout: { type: Boolean, value: false },
+    showSwitchUser: { type: Boolean, value: false },
+    showSwitchAdmin: { type: Boolean, value: false },
+
     // optional navigation targets
     homeUrl: { type: String, value: "/pages/user_home/user_home" },
-    backFallbackUrl: { type: String, value: "/pages/user_home/user_home" }
+    backFallbackUrl: { type: String, value: "/pages/user_home/user_home" },
+    switchUserUrl: { type: String, value: "/pages/user_home/user_home" },
+    switchAdminUrl: { type: String, value: "/pages/admin_home/admin_home" }
   },
 
   data: {
@@ -172,6 +179,23 @@ Component({
       }
 
       wx.redirectTo({ url: this.data.backFallbackUrl });
+    },
+
+    onAbout() {
+      this.closeMenus();
+      this.triggerEvent("about");
+    },
+
+    onSwitchUser() {
+      this.closeMenus();
+      this.triggerEvent("switchuser");
+      wx.redirectTo({ url: this.data.switchUserUrl });
+    },
+
+    onSwitchAdmin() {
+      this.closeMenus();
+      this.triggerEvent("switchadmin");
+      wx.redirectTo({ url: this.data.switchAdminUrl });
     },
 
     logout() {

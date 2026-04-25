@@ -36,7 +36,7 @@
 
       <view wx:if="{{inviteHistoryOpen}}" class="am-collapse-body">
         <view wx:if="{{inviteLoading}}" class="am-empty">
-          <text>{{i18n.loading || 'Loading...'}}</text>
+          <text>{{i18n.loading}}</text>
         </view>
 
         <view wx:elif="{{inviteRecords.length===0}}" class="am-empty">
@@ -47,6 +47,11 @@
           <view class="am-row">
             <text class="am-label">{{i18n.inviteTargetRoleLabel}}</text>
             <text class="am-value">{{item.target_role}}</text>
+          </view>
+
+          <view class="am-row">
+            <text class="am-label">{{i18n.inviteCodeLabel}}</text>
+            <text class="am-value am-mono" user-select="true">{{item.invite_code_text}}</text>
           </view>
 
           <view class="am-row">
@@ -86,6 +91,15 @@
 
           <view class="am-ops">
             <button
+              wx:if="{{item.hasInviteCode}}"
+              size="mini"
+              bindtap="copyHistoryInviteCode"
+              data-code="{{item.invite_code_text}}"
+            >
+              {{i18n.btnCopyCode}}
+            </button>
+
+            <button
               wx:if="{{item.can_share && item.hasExternalLink}}"
               size="mini"
               bindtap="copyHistoryInviteLink"
@@ -93,6 +107,7 @@
             >
               {{i18n.btnCopyLink}}
             </button>
+
             <button
               wx:if="{{item.can_share}}"
               size="mini"
@@ -102,6 +117,7 @@
             >
               {{i18n.btnShare}}
             </button>
+
             <button
               wx:if="{{item.can_revoke}}"
               size="mini"
@@ -281,6 +297,11 @@
 
     <view wx:if="{{inviteReady}}" class="am-invite-box">
       <view class="am-result-row">
+        <text class="am-result-label">{{i18n.inviteCodeLabel}}</text>
+        <text class="am-result-value am-mono" user-select="true">{{inviteCode}}</text>
+      </view>
+
+      <view class="am-result-row">
         <text class="am-result-label">{{i18n.inviteLinkLabel}}</text>
         <text class="am-result-value" user-select="true">
           {{inviteUrlLink || i18n.inviteLinkUnavailable}}
@@ -289,12 +310,21 @@
 
       <view class="am-modal-actions">
         <button
+          wx:if="{{inviteCode}}"
+          size="mini"
+          bindtap="copyInviteCode"
+        >
+          {{i18n.btnCopyCode}}
+        </button>
+
+        <button
           wx:if="{{inviteUrlLink}}"
           size="mini"
           bindtap="copyInviteLink"
         >
           {{i18n.btnCopyLink}}
         </button>
+
         <button
           size="mini"
           type="primary"

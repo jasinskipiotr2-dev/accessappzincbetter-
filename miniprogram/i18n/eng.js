@@ -2,6 +2,9 @@
 module.exports = {
   common: {
     settingsLanguage: "Language",
+    settingsAbout: "About",
+    settingsSwitchUser: "User Home",
+    settingsSwitchAdmin: "Admin Home",
     settingsLogout: "Log out",
     logoutTitle: "Logout",
     logoutConfirm: "Are you sure you want to log out?",
@@ -43,17 +46,34 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "Access Management",
+    topBarTitle: "Select Role",
     logistics: "Logistics",
     supplier: "Supplier",
     visitor: "Visitor",
+
     emergencyTitle: "Emergency Contact",
     emergencyDesc: "Tap to call",
     emergencyPhone: "18695630504",
     consentTitle: "Agreement & Privacy",
     consentVersionLabel: "Version",
     consentNotAgreed: "Not agreed yet",
-    consentUnavailable: "Unavailable"
+    consentUnavailable: "Unavailable",
+
+    aboutTitle: "About",
+    aboutVersionLabel: "Version",
+    aboutDesc: "Factory access and approval management system",
+    modalClose: "Close",
+    modalCancel: "Cancel",
+
+    inviteAcceptTitle: "Admin Invitation",
+    inviteCodeLabel: "Invite Code",
+    inviteCodePlaceholder: "Enter admin invite code",
+    btnAcceptInvite: "Accept Invite",
+
+    toastMissingInviteCode: "Please enter invite code",
+    toastInviteInvalid: "Invalid or expired invite code",
+    toastInviteAccepted: "Invite accepted",
+    toastInviteAcceptFailed: "Failed to accept invite"
   },
 
   onboarding: {
@@ -656,6 +676,10 @@ module.exports = {
     inviteManaged: "Managed Roles",
     invitePickerPlaceholder: "Select",
     inviteGenerate: "Generate Invite",
+
+    inviteCodeLabel: "Invite Code",
+    btnCopyCode: "Copy Code",
+    toastNoInviteCode: "No invite code",
 
     invitePanelTitle: "Invite Admin",
     invitePanelSubtitle: "Create a new admin invitation and view active or accepted invitation records.",

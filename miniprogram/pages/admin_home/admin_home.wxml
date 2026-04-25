@@ -5,6 +5,8 @@
     title="{{i18n.topBarTitle}}"
     showHome="{{true}}"
     homeUrl="/pages/admin_home/admin_home"
+    showSwitchUser="{{true}}"
+    switchUserUrl="/pages/user_home/user_home"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
     bind:layoutchange="onTopbarLayoutChange"
