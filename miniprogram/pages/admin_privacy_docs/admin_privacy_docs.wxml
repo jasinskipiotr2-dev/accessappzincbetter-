@@ -5,9 +5,16 @@
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
     backFallbackUrl="/pages/admin_docs/admin_docs"
+    showAbout="{{true}}"
+    showSwitchUser="{{true}}"
+    switchUserUrl="/pages/user_home/user_home"
+    bind:about="onAbout"
     bind:langchange="onLangChange"
+    bind:logout="onLogout"
     bind:layoutchange="onTopbarLayoutChange"
   />
+
+  <app-about-modal id="aboutModal" appVersion="{{appVersion}}" />
 
   <view class="apd-spacer" style="height: {{topbarHeightPx}}px;"></view>
 

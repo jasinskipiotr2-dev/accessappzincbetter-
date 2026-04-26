@@ -5,12 +5,18 @@
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
     backFallbackUrl="/pages/admin_audit_analytics/admin_audit_analytics"
+    showAbout="{{true}}"
+    showSwitchUser="{{true}}"
+    switchUserUrl="/pages/user_home/user_home"
+    bind:about="onAbout"
     bind:langchange="onLangChange"
     bind:logout="onLogout"
     bind:layoutchange="onTopbarLayoutChange"
   />
 
-  <view class="aaad-spacer"  style="height: {{topbarHeightPx}}px;"></view>
+  <app-about-modal id="aboutModal" appVersion="{{appVersion}}" />
+
+  <view class="aaad-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aaad-content">
     <view wx:if="{{loading}}" class="muted">{{i18n.loading}}</view>

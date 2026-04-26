@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_event_detail/admin_event_detail.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("../basic_form/schema");
 const { getExitSchema } = require("../exit_form/schema");
@@ -308,6 +309,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("adminEventDetail"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
     evI18n: buildI18n("events"),
     aecI18n: buildI18n("adminEventCenter"),
     basicI18n: buildI18n("basicForm"),
@@ -407,6 +409,7 @@ Page({
     this.setData({
       i18n,
       common: buildI18n("common"),
+      appVersion: APP_VERSION,
       evI18n: buildI18n("events"),
       aecI18n: buildI18n("adminEventCenter"),
       basicI18n: buildI18n("basicForm"),
@@ -416,6 +419,11 @@ Page({
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   toggleSec(e) {
     const k = e.currentTarget.dataset.k;

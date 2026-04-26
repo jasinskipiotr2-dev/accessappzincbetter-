@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_audit_analytics/admin_audit_analytics.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -31,6 +32,8 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_audit_analytics"),
     common: buildI18n("common"),
+
+    appVersion: APP_VERSION,
 
     loading: false,
     loadingMore: false,
@@ -98,6 +101,11 @@ Page({
 
   onLogout() {},
 
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
   refreshI18n() {
     const i18n = buildI18n("admin_audit_analytics");
     const nextItems = this.decorateItems(this.data.items || [], i18n);
@@ -105,6 +113,7 @@ Page({
     this.setData({
       i18n,
       common: buildI18n("common"),
+      appVersion: APP_VERSION,
 
       rangeOptions: [
         { key: "all", label: i18n.rangeAll || "All" },
@@ -128,7 +137,7 @@ Page({
         { key: "approve", label: i18n.decisionApprove || "Approve" },
         { key: "reject", label: i18n.decisionReject || "Reject" }
       ],
-      
+
       items: nextItems
     });
   },

@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -20,6 +21,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_visitor_analytics_detail"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
 
     loading: false,
     personKey: "",
@@ -96,11 +98,17 @@ Page({
   refreshI18n() {
     this.setData({
       i18n: buildI18n("admin_visitor_analytics_detail"),
-      common: buildI18n("common")
+      common: buildI18n("common"),
+      appVersion: APP_VERSION
     });
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   toggleAudit() {
     this.setData({ auditExpanded: !this.data.auditExpanded });

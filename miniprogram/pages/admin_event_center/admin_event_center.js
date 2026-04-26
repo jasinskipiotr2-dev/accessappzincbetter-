@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_event_detail/admin_event_center.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
@@ -104,6 +105,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("adminEventCenter"),
     evI18n: buildI18n("events"),
+    appVersion: APP_VERSION,
 
     tabs: [],
     currentKey: "pending",
@@ -163,13 +165,19 @@ Page({
   refreshI18n() {
     this.setData({
       i18n: buildI18n("adminEventCenter"),
-      evI18n: buildI18n("events")
+      evI18n: buildI18n("events"),
+      appVersion: APP_VERSION
     });
     this.initTabs(this.data.currentKey);
     this.remapVisibleLists();
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   initTabs(forceKey) {
     const i18n = this.data.i18n || {};
@@ -209,9 +217,11 @@ Page({
   getList(key) {
     return (this.data.lists && this.data.lists[key]) || [];
   },
+
   getLoading(key) {
     return !!(this.data.loading && this.data.loading[key]);
   },
+
   getNoMore(key) {
     return !!(this.data.noMore && this.data.noMore[key]);
   },

@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_manage/admin_manage.js
 const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const ROLE_KEYS = ["logistics", "supplier", "visitor"];
@@ -70,6 +71,7 @@ Page({
   data: {
     topbarHeightPx: 98,
     i18n: buildI18n("admin_manage"),
+    appVersion: APP_VERSION,
 
     admins: [],
     meRole: "ADMIN",
@@ -150,6 +152,11 @@ Page({
 
   onLogout() {},
 
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
   noop() {},
 
   refreshI18n() {
@@ -163,6 +170,7 @@ Page({
 
     this.setData({
       i18n,
+      appVersion: APP_VERSION,
       managedRoleOptions: this.buildEditManagedRoleOptions(editCheckedMap),
       inviteManagedRoleOptions: this.buildInviteManagedRoleOptions(i18n, inviteCheckedMap),
       inviteRecords: this.decorateInviteRecords(this.data.inviteRecords || [], i18n)

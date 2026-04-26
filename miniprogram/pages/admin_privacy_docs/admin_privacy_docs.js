@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_privacy_docs/admin_privacy_docs.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   canUseWxCloudUpload,
@@ -263,6 +264,7 @@ Page({
   data: {
     topbarHeightPx: 98,
     i18n: buildI18n("admin_privacy_docs"),
+    appVersion: APP_VERSION,
 
     loading: false,
     saving: false,
@@ -303,21 +305,17 @@ Page({
   },
 
   onLoad() {
-    this.setData({
-      langOptions: getContentLangOptions()
-    });
+    this.refreshI18n();
   },
 
   async onShow() {
-    this.setData({
-      i18n: buildI18n("admin_privacy_docs")
-    });
-
+    this.refreshI18n();
+  
     if (this._skipNextOnShowReload) {
       this._skipNextOnShowReload = false;
       return;
     }
-    
+  
     await this.load();
   },
 
@@ -326,8 +324,21 @@ Page({
   },
 
   onLangChange() {
+    this.refreshI18n();
+  },
+
+  onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
+  refreshI18n() {
     this.setData({
-      i18n: buildI18n("admin_privacy_docs")
+      i18n: buildI18n("admin_privacy_docs"),
+      appVersion: APP_VERSION,
+      langOptions: getContentLangOptions()
     });
   },
 

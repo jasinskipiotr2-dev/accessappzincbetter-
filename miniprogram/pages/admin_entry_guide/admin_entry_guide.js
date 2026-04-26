@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_entry_guide/admin_entry_guide.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
 const {
@@ -313,6 +314,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("adminEntryGuide"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
 
     contentLangOptions: buildContentLangOptionsSafe(),
 
@@ -344,6 +346,21 @@ Page({
     return attachMarkdownPreview(deepClone(blocks || []), lang || this.data.editLang);
   },
 
+  refreshI18n(extra = {}) {
+    const contentLangOptions = buildContentLangOptionsSafe();
+    const editLang = this.data.editLang || firstLangCode(contentLangOptions);
+    const hit = contentLangOptions.find((x) => x.code === editLang);
+  
+    this.setData({
+      i18n: buildI18n("adminEntryGuide"),
+      common: buildI18n("common"),
+      appVersion: APP_VERSION,
+      contentLangOptions,
+      editLangLabel: String((hit && hit.label) || editLang),
+      ...extra
+    });
+  },
+
   onLoad(options) {
     const contentLangOptions = buildContentLangOptionsSafe();
     const initLang = firstLangCode(contentLangOptions);
@@ -364,15 +381,9 @@ Page({
   async onShow() {
     const contentLangOptions = buildContentLangOptionsSafe();
     const editLang = this.data.editLang || firstLangCode(contentLangOptions);
-    const hit = contentLangOptions.find((x) => x.code === editLang);
-
-    this.setData({
-      i18n: buildI18n("adminEntryGuide"),
-      common: buildI18n("common"),
-      contentLangOptions,
-      editLangLabel: String((hit && hit.label) || editLang)
-    });
-
+  
+    this.refreshI18n();
+  
     if (!this._hasLoadedOnce) {
       await this.loadGuide();
       this._hasLoadedOnce = true;
@@ -396,19 +407,21 @@ Page({
   onLangChange() {
     const contentLangOptions = buildContentLangOptionsSafe();
     const editLang = this.data.editLang || firstLangCode(contentLangOptions);
-    const hit = contentLangOptions.find((x) => x.code === editLang);
-
-    this.setData({
-      i18n: buildI18n("adminEntryGuide"),
-      common: buildI18n("common"),
-      contentLangOptions,
-      editLangLabel: String((hit && hit.label) || editLang),
+  
+    this.refreshI18n({
       blocks: this.decorateBlocks(this.data.blocks, editLang)
     });
+  
     this.refreshLangRows();
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
   noop() {},
 
   recomputeBlockDirty() {

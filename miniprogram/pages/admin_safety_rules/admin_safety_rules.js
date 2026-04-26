@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_safety_rules/admin_safety_rules.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions, getLang: getUiLang } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   canUseWxCloudUpload,
@@ -143,6 +144,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_safety_rules"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
     contentLangOptions: buildContentLangOptions(),
 
     role: "logistics",
@@ -256,11 +258,7 @@ Page({
   },
 
   async onShow() {
-    this.setData({
-      i18n: buildI18n("admin_safety_rules"),
-      common: buildI18n("common"),
-      contentLangOptions: buildContentLangOptions()
-    });
+    this.refreshI18n();
     await this.load();
   },
 
@@ -274,14 +272,24 @@ Page({
   },
 
   onLangChange() {
-    this.setData({
-      i18n: buildI18n("admin_safety_rules"),
-      common: buildI18n("common"),
-      contentLangOptions: buildContentLangOptions()
-    });
+    this.refreshI18n();
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+  
+  refreshI18n() {
+    this.setData({
+      i18n: buildI18n("admin_safety_rules"),
+      common: buildI18n("common"),
+      appVersion: APP_VERSION,
+      contentLangOptions: buildContentLangOptions()
+    });
+  },
 
   async setRole(e) {
     const role = String(e.currentTarget.dataset.role || "").trim();

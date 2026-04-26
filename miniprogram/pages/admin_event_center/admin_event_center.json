@@ -1,7 +1,8 @@
 {
   "navigationStyle": "custom",
   "usingComponents": {
-    "top-bar": "/components/top-bar/top-bar"
+    "top-bar": "/components/top-bar/top-bar",
+    "app-about-modal": "/components/app-about-modal/app-about-modal"
   },
   "enablePullDownRefresh": false
 }

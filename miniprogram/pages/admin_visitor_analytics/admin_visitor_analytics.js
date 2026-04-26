@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_visitor_analytics/admin_visitor_analytics.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -20,6 +21,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_visitor_analytics"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
 
     loading: false,
     loadingMore: false,
@@ -119,6 +121,7 @@ Page({
     this.setData({
       i18n,
       common: buildI18n("common"),
+      appVersion: APP_VERSION,
       rangeOptions,
       roleOptions,
       statusOptions,
@@ -129,6 +132,11 @@ Page({
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   noop() {},
 

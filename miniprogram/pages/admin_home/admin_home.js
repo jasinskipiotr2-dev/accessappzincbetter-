@@ -1,6 +1,7 @@
 // miniprogram/pages/admin_home/admin_home.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function isSeniorPlus(role) {
@@ -34,6 +35,7 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_home"),
     common: buildI18n("common"),
+    appVersion: APP_VERSION,
 
     adminRole: "ADMIN",
     adminRoleText: "",
@@ -44,7 +46,7 @@ Page({
   onLoad() {},
 
   async onShow() {
-    const i18n = buildI18n("admin_home");
+    this.refreshI18n();
 
     try {
       const auth = await callFunction({ name: "authLogin", data: {} });
@@ -56,15 +58,7 @@ Page({
         return;
       }
 
-      const role = String(auth.role || "ADMIN");
-      this.setData({
-        i18n,
-        common: buildI18n("common"),
-        adminRole: role,
-        adminRoleText: roleToText(role, i18n),
-        adminRoleClass: roleToClass(role),
-        isSeniorPlus: isSeniorPlus(role)
-      });
+      this.applyAdminAuth(auth);
     } catch (e) {
       const auth = wx.getStorageSync("auth");
       if (!auth || !auth.isAdmin) {
@@ -72,15 +66,7 @@ Page({
         return;
       }
 
-      const role = String(auth.role || "ADMIN");
-      this.setData({
-        i18n,
-        common: buildI18n("common"),
-        adminRole: role,
-        adminRoleText: roleToText(role, i18n),
-        adminRoleClass: roleToClass(role),
-        isSeniorPlus: isSeniorPlus(role)
-      });
+      this.applyAdminAuth(auth);
     }
   },
 
@@ -94,17 +80,39 @@ Page({
   },
 
   onLangChange() {
+    this.refreshI18n();
+  },
+
+  refreshI18n() {
     const i18n = buildI18n("admin_home");
-    const role = this.data.adminRole;
+    const role = this.data.adminRole || "ADMIN";
 
     this.setData({
       i18n,
       common: buildI18n("common"),
+      appVersion: APP_VERSION,
       adminRoleText: roleToText(role, i18n)
     });
   },
 
+  applyAdminAuth(auth) {
+    const i18n = this.data.i18n || buildI18n("admin_home");
+    const role = String((auth && auth.role) || "ADMIN");
+
+    this.setData({
+      adminRole: role,
+      adminRoleText: roleToText(role, i18n),
+      adminRoleClass: roleToClass(role),
+      isSeniorPlus: isSeniorPlus(role)
+    });
+  },
+
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   openModule(e) {
     const key = e.currentTarget.dataset.key;
