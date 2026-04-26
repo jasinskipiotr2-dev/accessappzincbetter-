@@ -328,20 +328,16 @@ function buildI18n(namespace) {
     case "events":
       return {
         topBarTitle: t("events.topBarTitle"),
+    
+        loading: t("events.loading"),
+        noMore: t("events.noMore"),
         emptyTitle: t("events.emptyTitle"),
         emptyDesc: t("events.emptyDesc"),
-        addNew: t("events.addNew"),
-
-        entryTime: t("events.entryTime"),
-        reason: t("events.reason"),
-        status: t("events.status"),
-        statusSubmitted: t("events.statusSubmitted"),
-        viewDocs: t("events.viewDocs"),
-
-        createdJustNow: t("events.createdJustNow"),
+    
+        itemSummaryFallback: t("events.itemSummaryFallback"),
+        todoOpenDetail: t("events.todoOpenDetail"),
         loadFail: t("events.loadFail"),
-
-        // statusMeta 用
+    
         statusEntryPending: t("events.statusEntryPending"),
         statusEntryApproved: t("events.statusEntryApproved"),
         statusExitPending: t("events.statusExitPending"),

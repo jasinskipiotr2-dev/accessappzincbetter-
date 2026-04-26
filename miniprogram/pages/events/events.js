@@ -71,27 +71,12 @@ Page({
 
   onLoad(options) {
     const role = options.role || "logistics";
-    const auth = wx.getStorageSync("auth");
-
-    this.setData({
-      role,
-      i18n: buildI18n("events"),
-      common: buildI18n("common"),
-      canSwitchAdmin: isAdminFromAuth(auth),
-      appVersion: APP_VERSION
-    });
+    this.setData({ role });
+    this.refreshI18n();
   },
 
   onShow() {
-    const auth = wx.getStorageSync("auth");
-
-    this.setData({
-      i18n: buildI18n("events"),
-      common: buildI18n("common"),
-      canSwitchAdmin: isAdminFromAuth(auth),
-      appVersion: APP_VERSION
-    });
-
+    this.refreshI18n();
     this.resetAndLoad();
   },
 
@@ -105,6 +90,11 @@ Page({
   },
 
   onLangChange() {
+    this.refreshI18n();
+    this.resetAndLoad();
+  },
+
+  refreshI18n() {
     const auth = wx.getStorageSync("auth");
 
     this.setData({
@@ -113,8 +103,6 @@ Page({
       canSwitchAdmin: isAdminFromAuth(auth),
       appVersion: APP_VERSION
     });
-
-    this.resetAndLoad();
   },
 
   onLogout() {
@@ -155,7 +143,7 @@ Page({
       });
 
       const list = (res && res.events) || [];
-      const i18n = this.data.i18n;
+      const i18n = this.data.i18n || {};
 
       const mapped = list.map((ev) => {
         const st = String(ev.status || "entry_pending");
@@ -171,9 +159,7 @@ Page({
         };
       });
 
-      const newList = reset
-        ? mapped
-        : this.data.events.concat(mapped);
+      const newList = reset ? mapped : this.data.events.concat(mapped);
 
       this.setData({
         events: newList,
@@ -181,7 +167,10 @@ Page({
         noMore: mapped.length < PAGE_SIZE
       });
     } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.loadFail || "Load failed",
+        icon: "none"
+      });
     } finally {
       this.setData({ loading: false });
     }
@@ -223,7 +212,7 @@ Page({
     }
 
     wx.showToast({
-      title: this.data.i18n.todoOpenDetail || "此狀態暫不支援操作",
+      title: this.data.i18n.todoOpenDetail || "This status is not available yet",
       icon: "none"
     });
   }

@@ -115,15 +115,8 @@ module.exports = {
   
     logisticsCompany: "Logistics company name",
     cargoInfo: "Cargo information",
-  
-    // ❌ driverName removed
-  
     phone: "Phone number",
-  
-    // ❌ plateProvince / plateNumber removed
     plateNumberFull: "Plate number",
-  
-    // ✅ new
     phoneInvalid: "Phone number must be 11 digits",
     plateSuffixPh: "Plate number (exclude prefix), e.g. 12345",
     plateHint: "Selected: {{prefix}}",
@@ -157,9 +150,6 @@ module.exports = {
     errPhone: "Phone number is required",
     errLogCompany: "Logistics company is required",
     errCargoInfo: "Cargo information is required",
-  
-    // ❌ errDriverName removed
-    // ❌ errPlateProvince removed
     errPlateNumber: "Plate number is required",
     errLoadType: "Load type is required",
     errCompanyName: "Company name is required",
@@ -172,14 +162,8 @@ module.exports = {
   basicFormPH: {
     logisticsCompany: "e.g., ABC Logistics",
     cargoInfo: "Describe cargo details...",
-  
-    // ❌ driverName removed
-  
     phone: "e.g., 138xxxxxxxx",
-  
-    // ✅ keep this key because your buildI18n uses platePh mapped to it
     plateNumberFull: "Full plate number",
-  
     vehicleWeight: "Number only, e.g., 12000 (kg)",
     cargoWeight: "Number only, e.g., 8000 (kg)",
     name: "Full name",
@@ -230,20 +214,16 @@ module.exports = {
     signatureLoading: "Loading signature..."
   },
 
-  // ✅ NEW: events
   events: {
     topBarTitle: "Events",
+  
+    loading: "Loading...",
+    noMore: "No more records",
     emptyTitle: "No events yet",
     emptyDesc: "Tap + to start a new event",
-    addNew: "New",
   
-    entryTime: "Entry time",
-    reason: "Reason",
-    status: "Status",
-    statusSubmitted: "Submitted",
-    viewDocs: "Documents",
-  
-    createdJustNow: "Created",
+    itemSummaryFallback: "Tap to view details",
+    todoOpenDetail: "This status is not available yet",
     loadFail: "Failed to load events",
   
     statusEntryPending: "Entry pending review",
@@ -256,7 +236,6 @@ module.exports = {
     statusUnknown: "Unknown status"
   },
 
-  // ✅ NEW: adminHome
   adminHome: {
     topBarTitle: "Admin",
 
@@ -308,7 +287,6 @@ module.exports = {
     top: "Top",
     todoOpenDetail: "Detail page (todo)",
   
-    // ✅ NEW
     searchPlaceholder: "Search: name / phone / plate / event id",
     startDate: "Start date",
     endDate: "End date",

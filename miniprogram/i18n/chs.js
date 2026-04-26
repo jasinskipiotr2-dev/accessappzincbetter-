@@ -115,15 +115,8 @@ module.exports = {
   
     logisticsCompany: "物流公司名称",
     cargoInfo: "货物信息",
-  
-    // ❌ driverName removed
-  
     phone: "手机号",
-  
-    // ❌ plateProvince / plateNumber removed
     plateNumberFull: "车牌号",
-  
-    // ✅ new
     phoneInvalid: "手机号必须是11位",
     plateSuffixPh: "车牌号码（不含前缀），例如 12345",
     plateHint: "已选择：{{prefix}}",
@@ -157,9 +150,6 @@ module.exports = {
     errPhone: "请填写手机号",
     errLogCompany: "请填写物流公司名称",
     errCargoInfo: "请填写货物信息",
-  
-    // ❌ errDriverName removed
-    // ❌ errPlateProvince removed
     errPlateNumber: "请填写车牌号",
     errLoadType: "请选择装货/卸货",
     errCompanyName: "请填写公司名称",
@@ -172,13 +162,8 @@ module.exports = {
   basicFormPH: {
     logisticsCompany: "例如：XX物流",
     cargoInfo: "请描述货物信息...",
-  
-    // ❌ driverName removed
-  
     phone: "例如：138xxxxxxxx",
-  
     plateNumberFull: "请输入车牌号",
-  
     vehicleWeight: "数字，例如：12000（kg）",
     cargoWeight: "数字，例如：8000（kg）",
     name: "请输入姓名",
@@ -229,20 +214,16 @@ module.exports = {
     signatureLoading: "签名载入中..."
   },
 
-  // ✅ NEW: events
   events: {
     topBarTitle: "入场记录",
+  
+    loading: "加载中...",
+    noMore: "没有更多记录",
     emptyTitle: "暂无记录",
     emptyDesc: "点击右下角“+”创建新的入场事件",
-    addNew: "新增",
   
-    entryTime: "入场时间",
-    reason: "原因",
-    status: "状态",
-    statusSubmitted: "已提交",
-    viewDocs: "文件",
-  
-    createdJustNow: "已创建",
+    itemSummaryFallback: "点击查看详情",
+    todoOpenDetail: "当前状态暂不支持操作",
     loadFail: "加载记录失败",
   
     statusEntryPending: "入厂审核中",
@@ -255,7 +236,6 @@ module.exports = {
     statusUnknown: "未知状态"
   },
 
-  // ✅ NEW: adminHome
   adminHome: {
     topBarTitle: "管理后台",
 
@@ -307,7 +287,6 @@ module.exports = {
     top: "Top",
     todoOpenDetail: "详情页（待做）",
   
-    // ✅ NEW
     searchPlaceholder: "搜索：姓名 / 手机 / 车牌 / 事件ID",
     startDate: "开始日期",
     endDate: "结束日期",
