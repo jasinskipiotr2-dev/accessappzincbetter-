@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 import { EXIT_SENDER_DEFAULTS_ZH } from "../../data/exit_defaults";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("./schema");
 const {
@@ -23,6 +24,17 @@ function exitDirtyKey(eventId) { return `EX_DIRTY_EVT_V1_${eventId}`; }
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
 
 function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
@@ -138,6 +150,9 @@ Page({
 
     i18n: buildI18n("exitForm"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     schema: null,
     schemaFields: [],
     attachmentsLabel: "",
@@ -154,22 +169,23 @@ Page({
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
     const eventStatus = String(options.eventStatus || "").trim();
-  
+    const auth = wx.getStorageSync("auth");
+
     const isExistingEvent = !!eventId;
     const isRejectedEditable = (eventStatus === "exit_rejected");
     const readOnly = isExistingEvent ? !isRejectedEditable : false;
     const showActions = !readOnly;
-  
+
     const schema = getExitSchema(role);
     const i18n = buildI18n("exitForm");
     const defaultForm = buildDefaultForm(schema);
     const loaded = this.loadDraft(role, eventId, defaultForm);
-  
+
     const merged = { ...defaultForm, ...loaded };
     Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
       if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
     });
-  
+
     this.setData({
       role,
       eventId,
@@ -177,8 +193,11 @@ Page({
       isExistingEvent,
       readOnly,
       showActions,
-  
+
       i18n,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
+
       schema,
       schemaFields: buildRenderFields(schema, i18n),
       attachmentsLabel:
@@ -187,28 +206,35 @@ Page({
       form: merged,
       fieldInvalid: {}
     });
-  
+
     this.recomputeInvalidFlags(merged);
   },
 
   async onShow() {
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     this.refreshI18nAndSchema();
-  
+
     if (this.data.isExistingEvent) {
       await this.hydrateSubmittedExitFormIfNeeded();
       return;
     }
-  
+
     try {
       const schema = getExitSchema(this.data.role);
       const defaultForm = buildDefaultForm(schema);
       const loaded = this.loadDraft(this.data.role, this.data.eventId, defaultForm);
-  
+
       const merged = { ...defaultForm, ...loaded };
       Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
         if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
       });
-  
+
       this.setData({ form: merged }, () => {
         this.recomputeInvalidFlags(merged);
       });
@@ -218,7 +244,7 @@ Page({
   onHide() {
     if (!this.data.readOnly) this.saveDraftNow();
   },
-  
+
   onUnload() {
     if (!this.data.readOnly) this.saveDraftNow();
   },
@@ -233,6 +259,13 @@ Page({
   },
 
   onLangChange() {
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     this.refreshI18nAndSchema();
   },
 
@@ -252,6 +285,11 @@ Page({
 
   onLogout() {},
 
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
   loadDraft(role, eventId, defaultForm) {
     try {
       const parsed = readJsonStorage(exitDraftKey(role, eventId));
@@ -267,69 +305,69 @@ Page({
     const role = String(this.data.role || "").trim();
     const eventId = String(this.data.eventId || "").trim();
     if (!eventId) return;
-  
+
     try {
       const evRes = await callFunction({
         name: "eventGet",
         data: { role, eventId }
       });
-  
+
       const ev = evRes && evRes.event;
       const st = String((ev && ev.status) || "").trim();
-  
+
       const isRejectedEditable = (st === "exit_rejected");
       const readOnly = !!st && !isRejectedEditable;
       const showActions = !readOnly;
-  
+
       this.setData({
         eventStatus: st,
         isExistingEvent: true,
         readOnly,
         showActions
       });
-  
+
       const exitFormId = String((ev && ev.exitFormId) || "").trim();
-  
+
       // 沒有已提交 exit form 時，退回本地草稿
       if (!exitFormId) {
         const schema = getExitSchema(role);
         const defaultForm = buildDefaultForm(schema);
         const loaded = this.loadDraft(role, eventId, defaultForm);
         const merged = { ...defaultForm, ...loaded };
-  
+
         Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
           if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
         });
-  
+
         this.setData({ form: merged }, () => {
           this.recomputeInvalidFlags(merged);
         });
         return;
       }
-  
+
       const formRes = await callFunction({
         name: "exitFormGet",
         data: { role, id: exitFormId }
       });
-  
+
       const exitForm = formRes && exitFormResSafe(formRes);
       const cloudForm =
         (exitForm && exitForm.form && typeof exitForm.form === "object")
           ? exitForm.form
           : null;
-  
+
       if (!cloudForm) return;
-  
+
       const schema = getExitSchema(role);
       const defaultForm = buildDefaultForm(schema);
       const merged = { ...defaultForm, ...cloudForm };
-  
+
       Object.keys(EXIT_SENDER_DEFAULTS_ZH).forEach((k) => {
         if (!safeTrim(merged[k])) merged[k] = EXIT_SENDER_DEFAULTS_ZH[k];
       });
-  
+
       writeJsonStorage(exitDraftKey(role, eventId), merged);
-  
+
       this.setData({ form: merged }, () => {
         this.recomputeInvalidFlags(merged);
       });

@@ -1,0 +1,66 @@
+/* components/app-about-modal/app-about-modal.wxss */
+
+.aam-modal-mask {
+  position: fixed;
+  left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 1200;
+}
+
+.aam-modal {
+  position: fixed;
+  left: 24rpx; right: 24rpx; top: 50%;
+  transform: translateY(-50%);
+  max-width: 680rpx;
+  padding: 24rpx 24rpx;
+  background: #fff; border-radius: 20rpx;
+  box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.18);
+  z-index: 1300;
+  margin: 0 auto;
+}
+
+.aam-modal-title {
+  margin-bottom: 18rpx;
+  font-size: 34rpx; font-weight: 700; color: #111;
+}
+
+.aam-about-logo {
+  display: flex; align-items: center; gap: 18rpx;
+  padding: 18rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
+}
+
+.aam-about-logo-img { width: 72rpx; height: 72rpx; }
+.aam-about-brand { font-size: 34rpx; font-weight: 750; color: #111; }
+
+.aam-about-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
+  margin-top: 18rpx; padding: 16rpx 18rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
+}
+
+.aam-about-label { font-size: 28rpx; color: #666; }
+.aam-about-value { font-size: 30rpx; font-weight: 650; color: #111; }
+
+.aam-about-desc {
+  margin-top: 18rpx;
+  font-size: 28rpx; line-height: 1.5; color: #777;
+}
+
+.aam-modal-row { margin-bottom: 18rpx; }
+
+.aam-modal-label {
+  display: block; margin-bottom: 10rpx;
+  font-size: 28rpx; color: #666;
+}
+
+.aam-input {
+  padding: 18rpx 18rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
+  font-size: 30rpx; color: #111;
+}
+
+.aam-modal-actions {
+  display: flex; justify-content: flex-end; gap: 14rpx;
+  margin-top: 22rpx;
+}

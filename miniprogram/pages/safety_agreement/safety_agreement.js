@@ -1,6 +1,7 @@
 // miniprogram/pages/safety_agreement/safety_agreement.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   readJsonStorage,
@@ -18,6 +19,17 @@ function draftKey(role, eventId) { return eventId ? `SA_DRAFT_EVT_V1_${eventId}`
 function doneKey(role, eventId) { return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`; }
 function recordIdKey(role, eventId) { return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`; }
 function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
 
 async function persistSignatureFile(tempPath, role, eventId) {
   const p = String(tempPath || "").trim();
@@ -118,6 +130,9 @@ Page({
 
     i18n: buildI18n("safetyAgreement"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     docs: [],
     bundleHash: "",
     readMap: {},
@@ -145,12 +160,15 @@ Page({
 
     const lockFlag = String(options.lock || "").trim();
     const readonly = (lockFlag === "1");
+    const auth = wx.getStorageSync("auth");
 
     this.setData({
       role,
       eventId,
       readonly,
-      i18n: buildI18n("safetyAgreement")
+      i18n: buildI18n("safetyAgreement"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
     });
 
     await this.restoreDraft();
@@ -160,7 +178,14 @@ Page({
   },
 
   async onShow() {
-    this.setData({ i18n: buildI18n("safetyAgreement") });
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      i18n: buildI18n("safetyAgreement"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     await this.hydrateExistingSafetyRecordIfNeeded();
     await this.loadRules();
     await this.ensureSignaturePreview();
@@ -176,10 +201,24 @@ Page({
   },
 
   async onLangChange() {
-    this.setData({ i18n: buildI18n("safetyAgreement") });
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      i18n: buildI18n("safetyAgreement"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     await this.hydrateExistingSafetyRecordIfNeeded();
     await this.loadRules();
     await this.ensureSignaturePreview();
+  },
+
+  onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
   },
 
   /* ================= Existing record hydration ================= */
@@ -304,17 +343,17 @@ Page({
   async openDoc(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
     if (!docId) return;
-  
+
     const doc = (this.data.docs || []).find((x) => x && x.docId === docId);
     if (!doc) return;
-  
+
     const i18n = this.data.i18n || {};
-  
+
     try {
       const tempUrl = String(doc.tempUrl || "").trim();
       const fileId = String(doc.fileId || "").trim();
       const localPath = String(doc.localPath || "").trim();
-  
+
       if (tempUrl) {
         const tempPath = await downloadToTempFile(tempUrl);
         await openDocumentFile(tempPath, "pdf");
@@ -326,7 +365,7 @@ Page({
         wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
         return;
       }
-  
+
       const readMap = { ...(this.data.readMap || {}) };
       readMap[docId] = true;
       this.setData({ readMap });

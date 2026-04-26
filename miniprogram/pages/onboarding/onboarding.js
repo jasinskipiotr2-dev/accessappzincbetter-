@@ -1,6 +1,7 @@
 // miniprogram/pages/onboarding/onboarding.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   readJsonStorage,
@@ -11,6 +12,20 @@ const {
   uploadLocalFileToCloud,
   uploadDraftAttachmentList
 } = require("../../utils/draft-upload");
+
+/* =========================
+ * Auth helpers
+ * ========================= */
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
 
 /* =========================
  * Storage keys (event-scoped for existing event)
@@ -343,6 +358,9 @@ Page({
     i18n: buildI18n("onboarding"),
     common: buildI18n("common"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     basicDone: false,
     safetyDone: false,
     canSubmit: false,
@@ -370,6 +388,7 @@ Page({
 
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
+    const auth = wx.getStorageSync("auth");
 
     const isExistingEvent = !!eventId;
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
@@ -377,10 +396,16 @@ Page({
 
     if (isExistingEvent) {
       this.setData({
-        role, i18n, common,
+        role,
+        i18n,
+        common,
+        canSwitchAdmin: isAdminFromAuth(auth),
+        appVersion: APP_VERSION,
         isExistingEvent: true,
         eventId,
-        submitText, submitBtnFontSize, cancelEntryBtnFontSize,
+        submitText,
+        submitBtnFontSize,
+        cancelEntryBtnFontSize,
         canShowSubmit: true
       });
       return;
@@ -389,11 +414,17 @@ Page({
     if (isNew) clearDraftByRole(role);
 
     this.setData({
-      role, i18n, common,
+      role,
+      i18n,
+      common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       isExistingEvent: false,
       eventId: "",
       eventStatus: "",
-      submitText, submitBtnFontSize, cancelEntryBtnFontSize,
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize,
       canShowSubmit: true,
       canCancelEntry: false
     });
@@ -402,13 +433,19 @@ Page({
   async onShow() {
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
+    const auth = wx.getStorageSync("auth");
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
       computeBtnState(this.data.isExistingEvent, i18n);
 
     this.setData({
-      i18n, common,
+      i18n,
+      common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       _navigatingToChild: false,
-      submitText, submitBtnFontSize, cancelEntryBtnFontSize
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize
     });
 
     if (this.data.isExistingEvent) await this.refreshExistingEvent();
@@ -437,10 +474,19 @@ Page({
   onLangChange() {
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
+    const auth = wx.getStorageSync("auth");
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
       computeBtnState(this.data.isExistingEvent, i18n);
 
-    this.setData({ i18n, common, submitText, submitBtnFontSize, cancelEntryBtnFontSize });
+    this.setData({
+      i18n,
+      common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
+      submitText,
+      submitBtnFontSize,
+      cancelEntryBtnFontSize
+    });
 
     if (this.data.isExistingEvent) this.refreshExistingEvent();
     else this.refreshState();
@@ -448,12 +494,18 @@ Page({
 
   onLogout() {},
 
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
+
   refreshState() {
     const role = this.data.role;
     const basicDone = !!wx.getStorageSync(keyBasicDone(role, ""));
     const safetyDone = !!wx.getStorageSync(keySafetyDone(role, ""));
     this.setData({
-      basicDone, safetyDone,
+      basicDone,
+      safetyDone,
       canSubmit: basicDone && safetyDone,
       canShowSubmit: true,
       canCancelEntry: false

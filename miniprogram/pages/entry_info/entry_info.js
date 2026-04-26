@@ -1,6 +1,7 @@
 // miniprogram/pages/entry_info/entry_info.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
 const {
@@ -80,6 +81,17 @@ function safeStr(x) {
 
 function safeArr(x) {
   return Array.isArray(x) ? x : [];
+}
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 function normalizeContents(contents) {
@@ -357,6 +369,9 @@ Page({
     i18n: buildI18n("entryInfo"),
     eventsI18n: buildI18n("events"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     loading: false,
     event: null,
     entryBlocks: [],
@@ -378,12 +393,15 @@ Page({
     const eventId = String(options.eventId || "").trim();
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+    const auth = wx.getStorageSync("auth");
 
     this.setData({
       role,
       eventId,
       i18n,
       eventsI18n,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
 
@@ -393,10 +411,13 @@ Page({
   onShow() {
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+    const auth = wx.getStorageSync("auth");
 
     this.setData({
       i18n,
       eventsI18n,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
 
@@ -424,10 +445,13 @@ Page({
   onLangChange() {
     const i18n = buildI18n("entryInfo");
     const eventsI18n = buildI18n("events");
+    const auth = wx.getStorageSync("auth");
 
     this.setData({
       i18n,
       eventsI18n,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
     });
 
@@ -436,6 +460,11 @@ Page({
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   startClock() {
     this.stopClock();
@@ -555,7 +584,7 @@ Page({
     const url = safeStr(e.currentTarget.dataset.url);
     const fileId = safeStr(e.currentTarget.dataset.fileid);
     const name = safeStr(e.currentTarget.dataset.name);
-  
+
     try {
       // ✅ entryGuideGet 已由雲函數回傳可讀 temp url，所以先用 url
       if (url) {
@@ -563,7 +592,7 @@ Page({
         await openDocumentFile(tempPath, inferFileExt(name || url || "") || "");
         return;
       }
-  
+
       // fallback only
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
@@ -571,7 +600,7 @@ Page({
         await openDocumentFile(tempPath, inferFileExt(name || tempUrl || "") || "");
         return;
       }
-  
+
       wx.showToast({ title: this.data.i18n.openFail || "Open failed", icon: "none" });
     } catch (e2) {
       wx.showToast({ title: e2.message || this.data.i18n.openFail || "Open failed", icon: "none" });
@@ -584,18 +613,20 @@ Page({
     const name = safeStr(e.currentTarget.dataset.name);
 
     try {
-      if (fileId) {
-        const tempUrl = await getTempUrlByFileId(fileId);
-        await openImageUrl(tempUrl, [tempUrl]);
-        return;
-      }
-
+      // ✅ entryGuideGet 已由雲函數回傳可讀 temp url，所以先用 url
       if (url) {
         const ext = inferFileExt(name || url);
         if (isImageExt(ext) || /^https?:\/\//i.test(url) || url.indexOf("wxfile://") === 0 || url.indexOf(wx.env.USER_DATA_PATH) === 0) {
           await openImageUrl(url, [url]);
           return;
         }
+      }
+
+      // fallback only
+      if (fileId) {
+        const tempUrl = await getTempUrlByFileId(fileId);
+        await openImageUrl(tempUrl, [tempUrl]);
+        return;
       }
 
       throw new Error("Open failed");

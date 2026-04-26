@@ -1,6 +1,7 @@
 // miniprogram/pages/offboarding/offboarding.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("../exit_form/schema");
 const {
@@ -65,6 +66,17 @@ function computeBtnState(i18n, status) {
 
 function safeTrim(v) { return String(v == null ? "" : v).trim(); }
 function safeArr(x) { return Array.isArray(x) ? x : []; }
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
 
 function is11Digits(s) {
   const v = String(s || "").trim();
@@ -155,6 +167,9 @@ Page({
     i18n: buildI18n("offboarding"),
     common: buildI18n("common"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     loading: false,
     event: null,
     eventStatus: "",
@@ -181,11 +196,15 @@ Page({
     const i18n = buildI18n("offboarding");
     const common = buildI18n("common");
     const btnState = computeBtnState(i18n, "");
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       role,
       eventId,
       i18n,
       common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       submitText: btnState.submitText,
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
@@ -197,9 +216,13 @@ Page({
     const i18n = buildI18n("offboarding");
     const common = buildI18n("common");
     const btnState = computeBtnState(i18n, this.data.eventStatus || "");
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       i18n,
       common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       submitText: btnState.submitText,
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
@@ -221,9 +244,13 @@ Page({
     const i18n = buildI18n("offboarding");
     const common = buildI18n("common");
     const btnState = computeBtnState(i18n, this.data.eventStatus || "");
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       i18n,
       common,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       submitText: btnState.submitText,
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
@@ -233,6 +260,11 @@ Page({
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   computeStepTexts() {
     const { role, i18n } = this.data;

@@ -1,6 +1,7 @@
 // miniprogram/pages/basic_form/basic_form.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("./schema");
 const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_prefixes");
@@ -23,6 +24,17 @@ function draftKey(role, eventId) { return eventId ? `BF_DRAFT_EVT_V1_${eventId}`
 function doneKey(role, eventId) { return eventId ? `OB_BASIC_DONE_EVT_V1_${eventId}` : `OB_BASIC_DONE_V1_${role}`; }
 function recordIdKey(role, eventId) { return eventId ? `OB_BASIC_RECORD_ID_EVT_V1_${eventId}` : `OB_BASIC_RECORD_ID_V1_${role}`; }
 function dirtyKey(eventId) { return `BF_DIRTY_EVT_V1_${eventId}`; }
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
+}
 
 function normalizeDraftObject(parsed) {
   if (!parsed || typeof parsed !== "object") return null;
@@ -171,6 +183,9 @@ Page({
     i18n: buildI18n("basicForm"),
     submitting: false,
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     schema: null,
     schemaFields: [],
     attachmentBlocks: [],
@@ -190,6 +205,7 @@ Page({
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
     const eventStatus = String(options.eventStatus || "").trim();
+    const auth = wx.getStorageSync("auth");
 
     const isExistingEvent = !!eventId;
     const isRejectedEditable = (eventStatus === "entry_rejected");
@@ -223,6 +239,9 @@ Page({
       showActions,
 
       i18n,
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
+
       schema,
       schemaFields: buildRenderFields(schema, i18n),
       attachmentBlocks: buildAttachmentBlocks(schema, i18n),
@@ -242,6 +261,13 @@ Page({
   },
 
   async onShow() {
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     this.refreshI18nAndSchema();
 
     if (this.data.isExistingEvent) {
@@ -278,6 +304,13 @@ Page({
   },
 
   onLangChange() {
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     this.refreshI18nAndSchema();
   },
 
@@ -306,6 +339,11 @@ Page({
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   loadDraft(role, eventId, defaultForm) {
     try {

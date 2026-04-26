@@ -1,6 +1,7 @@
 // miniprogram/pages/events/events.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 const PAGE_SIZE = 10;
@@ -22,6 +23,17 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(`OB_SAFETY_RECORD_ID_V1_${role}`);
   wx.removeStorageSync(`BF_DRAFT_V1_${role}`);
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
+}
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 function statusMeta(status, i18n) {
@@ -47,6 +59,9 @@ Page({
     i18n: buildI18n("events"),
     common: buildI18n("common"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     loading: false,
     events: [],
 
@@ -56,17 +71,25 @@ Page({
 
   onLoad(options) {
     const role = options.role || "logistics";
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       role,
       i18n: buildI18n("events"),
-      common: buildI18n("common")
+      common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
     });
   },
 
   onShow() {
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       i18n: buildI18n("events"),
-      common: buildI18n("common")
+      common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
     });
 
     this.resetAndLoad();
@@ -82,15 +105,25 @@ Page({
   },
 
   onLangChange() {
+    const auth = wx.getStorageSync("auth");
+
     this.setData({
       i18n: buildI18n("events"),
-      common: buildI18n("common")
+      common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
     });
+
     this.resetAndLoad();
   },
 
   onLogout() {
     ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
+  },
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
   },
 
   resetAndLoad() {
@@ -124,7 +157,7 @@ Page({
       const list = (res && res.events) || [];
       const i18n = this.data.i18n;
 
-      const mapped = list.map(ev => {
+      const mapped = list.map((ev) => {
         const st = String(ev.status || "entry_pending");
         const meta = statusMeta(st, i18n);
 
@@ -147,7 +180,6 @@ Page({
         cursor: cursor + mapped.length,
         noMore: mapped.length < PAGE_SIZE
       });
-
     } catch (e) {
       wx.showToast({ title: e.message || "Load failed", icon: "none" });
     } finally {

@@ -3,7 +3,6 @@
 .uh-page { min-height: 100vh; background: #f7f7f7; }
 .uh-spacer { height: 98px; }
 
-/* 給 fixed top-bar 留空間 */
 .uh-content {
   min-height: calc(100vh - 98px);
   padding: 120rpx 22rpx 40rpx;
@@ -56,69 +55,3 @@
 .uh-link { color: #2563eb; }
 .uh-link:active { opacity: 0.65; }
 .uh-link-divider { color: #9ca3af; margin: 0 8rpx; }
-
-/* About / invite modal */
-.uh-modal-mask {
-  position: fixed;
-  left: 0; top: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.35);
-  z-index: 1200;
-}
-
-.uh-modal {
-  position: fixed;
-  left: 24rpx; right: 24rpx; top: 50%;
-  transform: translateY(-50%);
-  max-width: 680rpx;
-  padding: 24rpx 24rpx;
-  background: #fff; border-radius: 20rpx;
-  box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.18);
-  z-index: 1300;
-  margin: 0 auto;
-}
-
-.uh-modal-title {
-  margin-bottom: 18rpx;
-  font-size: 34rpx; font-weight: 700; color: #111;
-}
-
-.uh-about-logo {
-  display: flex; align-items: center; gap: 18rpx;
-  padding: 18rpx;
-  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
-}
-
-.uh-about-logo-img { width: 72rpx; height: 72rpx; }
-.uh-about-brand { font-size: 34rpx; font-weight: 750; color: #111; }
-
-.uh-about-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
-  margin-top: 18rpx; padding: 16rpx 18rpx;
-  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
-}
-
-.uh-about-label { font-size: 28rpx; color: #666; }
-.uh-about-value { font-size: 30rpx; font-weight: 650; color: #111; }
-
-.uh-about-desc {
-  margin-top: 18rpx;
-  font-size: 28rpx; line-height: 1.5; color: #777;
-}
-
-.uh-modal-row { margin-bottom: 18rpx; }
-
-.uh-modal-label {
-  display: block; margin-bottom: 10rpx;
-  font-size: 28rpx; color: #666;
-}
-
-.uh-input {
-  padding: 18rpx 18rpx;
-  background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
-  font-size: 30rpx; color: #111;
-}
-
-.uh-modal-actions {
-  display: flex; justify-content: flex-end; gap: 14rpx;
-  margin-top: 22rpx;
-}

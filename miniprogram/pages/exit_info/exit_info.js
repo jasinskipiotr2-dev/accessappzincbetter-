@@ -1,6 +1,7 @@
 // miniprogram/pages/exit_info/exit_info.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
+const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   statLocalFileSize,
@@ -20,6 +21,17 @@ function fmtTime(ts) {
 function normalizeText(v) {
   const s = String(v == null ? "" : v);
   return s.trim() ? s : "-";
+}
+
+function isAdminFromAuth(auth) {
+  if (!auth) return false;
+  if (auth.isAdmin === true || auth.is_admin === true) return true;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const roles = Array.isArray(auth.roles) ? auth.roles : [];
+  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 // -------------------------
@@ -114,6 +126,9 @@ Page({
     i18n: buildI18n("exitInfo"),
     common: buildI18n("common"),
 
+    canSwitchAdmin: false,
+    appVersion: APP_VERSION,
+
     loading: true,
     loadFail: false,
 
@@ -148,18 +163,29 @@ Page({
   onLoad(options) {
     const role = options.role || "logistics";
     const eventId = String(options.eventId || "").trim();
+    const auth = wx.getStorageSync("auth");
 
     this.setData({
       role,
       eventId,
       i18n: buildI18n("exitInfo"),
       common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION,
       compact: false
     });
   },
 
   async onShow() {
-    this.setData({ i18n: buildI18n("exitInfo"), common: buildI18n("common") });
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      i18n: buildI18n("exitInfo"),
+      common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
+
     await this.loadAll();
   },
 
@@ -178,10 +204,22 @@ Page({
   },
 
   onLangChange() {
-    this.setData({ i18n: buildI18n("exitInfo"), common: buildI18n("common") });
+    const auth = wx.getStorageSync("auth");
+
+    this.setData({
+      i18n: buildI18n("exitInfo"),
+      common: buildI18n("common"),
+      canSwitchAdmin: isAdminFromAuth(auth),
+      appVersion: APP_VERSION
+    });
   },
 
   onLogout() {},
+
+  onAbout() {
+    const modal = this.selectComponent("#aboutModal");
+    if (modal && modal.show) modal.show();
+  },
 
   async loadAll() {
     this.setData({

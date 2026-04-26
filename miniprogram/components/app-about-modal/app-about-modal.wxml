@@ -1,0 +1,54 @@
+<!-- components/app-about-modal/app-about-modal.wxml -->
+<view wx:if="{{visible}}" class="aam-modal-mask" catchtap="close"></view>
+
+<view wx:if="{{visible}}" class="aam-modal" catchtap="noop">
+  <view wx:if="{{mode === 'info'}}">
+    <view class="aam-modal-title">{{i18n.aboutTitle}}</view>
+
+    <view class="aam-about-logo">
+      <image class="aam-about-logo-img" src="{{logoSrc}}" mode="aspectFit" />
+      <text class="aam-about-brand">{{brandName}}</text>
+    </view>
+
+    <view class="aam-about-row" catchtap="onVersionTap">
+      <text class="aam-about-label">{{i18n.aboutVersionLabel}}</text>
+      <text class="aam-about-value">{{appVersion}}</text>
+    </view>
+
+    <view class="aam-about-desc">{{i18n.aboutDesc}}</view>
+
+    <view class="aam-modal-actions">
+      <button size="mini" bindtap="close">{{i18n.modalClose}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{mode === 'invite'}}">
+    <view class="aam-modal-title">{{i18n.inviteAcceptTitle}}</view>
+
+    <view class="aam-modal-row">
+      <text class="aam-modal-label">{{i18n.inviteCodeLabel}}</text>
+      <input
+        class="aam-input"
+        value="{{inviteCode}}"
+        placeholder="{{i18n.inviteCodePlaceholder}}"
+        confirm-type="done"
+        bindinput="onInviteCodeInput"
+      />
+    </view>
+
+    <view class="aam-modal-actions">
+      <button size="mini" bindtap="backToAbout" disabled="{{inviteChecking}}">
+        {{i18n.modalCancel}}
+      </button>
+      <button
+        size="mini"
+        type="primary"
+        bindtap="verifyInviteCode"
+        loading="{{inviteChecking}}"
+        disabled="{{inviteChecking}}"
+      >
+        {{i18n.btnVerifyInvite}}
+      </button>
+    </view>
+  </view>
+</view>
