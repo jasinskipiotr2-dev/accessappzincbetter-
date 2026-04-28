@@ -5,6 +5,7 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
+
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -135,6 +136,7 @@ Page({
       i18n,
       common: buildI18n("common"),
       appVersion: APP_VERSION,
+
       rangeOptions: [
         { key: "all", label: i18n.rangeAll || "All" },
         { key: "today", label: i18n.rangeToday || "Today" },
@@ -151,13 +153,26 @@ Page({
         { key: "approve", label: i18n.decisionApprove || "Approve" },
         { key: "reject", label: i18n.decisionReject || "Reject" }
       ],
+
       profile: nextProfile,
       records: nextRecords
     });
   },
 
   buildPayload(extra = {}) {
-    const { rangeOptions, rangeIdx, sceneOptions, sceneIdx, decisionOptions, decisionIdx, keyword, openid, offset, limit } = this.data;
+    const {
+      rangeOptions,
+      rangeIdx,
+      sceneOptions,
+      sceneIdx,
+      decisionOptions,
+      decisionIdx,
+      keyword,
+      openid,
+      offset,
+      limit
+    } = this.data;
+
     return {
       openid,
       range: (rangeOptions[rangeIdx] && rangeOptions[rangeIdx].key) || "7d",
@@ -173,8 +188,10 @@ Page({
   decorateProfile(profile, i18nArg) {
     if (!profile) return null;
     const i18n = i18nArg || this.data.i18n || {};
+
     return {
       ...profile,
+      adminName: String(profile.adminName || "").trim(),
       roleText: roleToText(profile.role, i18n),
       managedRolesText: managedRolesText(profile.managedRoles, i18n),
       lastActionText: profile.lastActionTs ? fmtTime(profile.lastActionTs) : "-"
@@ -183,6 +200,7 @@ Page({
 
   decorateRecords(records, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
+
     return (Array.isArray(records) ? records : []).map((x) => ({
       ...x,
       timeText: x.ts ? fmtTime(x.ts) : "-",

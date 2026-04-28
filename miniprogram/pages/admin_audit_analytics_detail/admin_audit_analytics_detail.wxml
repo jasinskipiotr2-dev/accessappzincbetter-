@@ -26,18 +26,8 @@
       <!-- Profile -->
       <view class="card">
         <view class="profile-head">
-          <text class="profile-name">{{profile.adminName}}</text>
+          <text class="profile-name">{{profile.adminName || "-"}}</text>
           <text class="role-pill">{{profile.roleText}}</text>
-        </view>
-
-        <view class="kv">
-          <text class="k">{{i18n.wechatId}}</text>
-          <text class="v">{{profile.wechatId || '-'}}</text>
-        </view>
-
-        <view class="kv">
-          <text class="k">{{i18n.openid}}</text>
-          <text class="v mono">{{profile.openid}}</text>
         </view>
 
         <view class="kv">

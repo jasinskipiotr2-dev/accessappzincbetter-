@@ -60,12 +60,25 @@ async function getEventsMap(db) {
   return map;
 }
 
-function pickAdminName(admin, profile, openid) {
+function pickAdminName(admin, profile) {
   return (
-    safeStr(admin && (admin.wechatId || admin.name || admin.nickname)) ||
-    safeStr(profile && (profile.wechatId || profile.name || profile.nickname)) ||
-    safeStr(openid) ||
-    "Unknown"
+    safeStr(admin && (
+      admin.adminName ||
+      admin.admin_name ||
+      admin.displayName ||
+      admin.display_name ||
+      admin.nickname ||
+      admin.nickName
+    )) ||
+    safeStr(profile && (
+      profile.adminName ||
+      profile.admin_name ||
+      profile.displayName ||
+      profile.display_name ||
+      profile.nickname ||
+      profile.nickName
+    )) ||
+    ""
   );
 }
 
@@ -103,8 +116,6 @@ function matchKeyword(summary, keyword) {
 
   const hay = lower([
     summary.adminName,
-    summary.wechatId,
-    summary.openid,
     summary.role,
     (summary.managedRoles || []).join(" ")
   ].join(" | "));
@@ -118,8 +129,6 @@ function matchRecordKeyword(rec, keyword) {
 
   const hay = lower([
     rec.adminName,
-    rec.wechatId,
-    rec.openid,
     rec.role,
     rec.eventId,
     rec.personName,
@@ -146,8 +155,7 @@ function buildAuditRecord(raw, adminMap, profileMap, eventsMap) {
     _id: safeStr(raw && raw._id),
     ts: Number(raw && (raw.ts || raw.created_at || 0)),
     openid: actor,
-    adminName: pickAdminName(admin, profile, actor),
-    wechatId: safeStr(admin && admin.wechatId) || safeStr(profile && profile.wechatId) || "",
+    adminName: pickAdminName(admin, profile),
     role: adminRole,
     managedRoles: pickManagedRoles(admin),
 
@@ -222,7 +230,6 @@ async function adminAuditAnalyticsOverview(ctx) {
       agg[r.openid] = {
         openid: r.openid,
         adminName: r.adminName,
-        wechatId: r.wechatId,
         role: r.role,
         managedRoles: r.managedRoles || [],
 
@@ -336,8 +343,7 @@ async function adminAuditAnalyticsGetDetail(ctx) {
 
   const profile = {
     openid: targetOpenid,
-    adminName: pickAdminName(admin, profileRaw, targetOpenid),
-    wechatId: safeStr(admin && admin.wechatId) || safeStr(profileRaw && profileRaw.wechatId) || "",
+    adminName: pickAdminName(admin, profileRaw),
     role: safeStr(admin && admin.role) || ROLE.ADMIN,
     managedRoles: pickManagedRoles(admin),
     lastActionTs: allRecords.length > 0 ? Number(allRecords[0].ts || 0) : 0

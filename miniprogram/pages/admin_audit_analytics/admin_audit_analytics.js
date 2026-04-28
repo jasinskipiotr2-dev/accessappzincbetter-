@@ -5,6 +5,7 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 function pad2(n) { return String(n).padStart(2, "0"); }
+
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -143,7 +144,20 @@ Page({
   },
 
   buildPayload(extra = {}) {
-    const { rangeOptions, rangeIdx, adminRoleOptions, adminRoleIdx, sceneOptions, sceneIdx, decisionOptions, decisionIdx, keyword, offset, limit } = this.data;
+    const {
+      rangeOptions,
+      rangeIdx,
+      adminRoleOptions,
+      adminRoleIdx,
+      sceneOptions,
+      sceneIdx,
+      decisionOptions,
+      decisionIdx,
+      keyword,
+      offset,
+      limit
+    } = this.data;
+
     return {
       range: (rangeOptions[rangeIdx] && rangeOptions[rangeIdx].key) || "7d",
       adminRole: (adminRoleOptions[adminRoleIdx] && adminRoleOptions[adminRoleIdx].key) || "all",
@@ -160,6 +174,7 @@ Page({
     const i18n = i18nArg || this.data.i18n || {};
     return (Array.isArray(items) ? items : []).map((x) => ({
       ...x,
+      adminName: String(x.adminName || "").trim(),
       roleText: roleToText(x.role, i18n),
       managedRolesText: managedRolesText(x.managedRoles, i18n),
       lastActionText: x.lastActionTs ? fmtTime(x.lastActionTs) : "-",

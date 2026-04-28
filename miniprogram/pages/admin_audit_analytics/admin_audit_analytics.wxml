@@ -147,23 +147,13 @@
           <view class="card tappable" bindtap="openDetail" data-openid="{{item.openid}}">
             <view class="top-row">
               <view class="title-wrap">
-                <text class="h2">{{item.adminName}}</text>
+                <text class="h2">{{item.adminName || "-"}}</text>
               </view>
 
               <view class="meta-right">
                 <text class="role-pill">{{item.roleText}}</text>
                 <text class="muted small meta-time">{{item.lastActionText}}</text>
               </view>
-            </view>
-
-            <view class="kv">
-              <text class="k">{{i18n.wechatId}}</text>
-              <text class="v">{{item.wechatId || '-'}}</text>
-            </view>
-
-            <view class="kv">
-              <text class="k">{{i18n.openid}}</text>
-              <text class="v mono">{{item.openid}}</text>
             </view>
 
             <view class="kv">
