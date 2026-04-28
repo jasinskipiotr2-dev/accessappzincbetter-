@@ -133,6 +133,47 @@ function isAdminUser(me) {
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
+function normalizeAdminName(v) {
+  return safeTrim(v).slice(0, 32);
+}
+
+const RANDOM_NAME_FIRST = [
+  "adam", "allen", "ben", "bruce", "carl", "david", "eric", "frank",
+  "george", "henry", "jack", "james", "kevin", "leo", "mark", "mike",
+  "nick", "paul", "peter", "ryan", "sam", "steven", "tom", "will"
+];
+
+const RANDOM_NAME_SECOND = [
+  "amber", "blue", "gray", "green", "indigo", "ivory", "jade", "navy",
+  "olive", "orange", "purple", "red", "silver", "violet", "white", "yellow"
+];
+
+function randomAdminName() {
+  const a = RANDOM_NAME_FIRST[Math.floor(Math.random() * RANDOM_NAME_FIRST.length)];
+  const b = RANDOM_NAME_SECOND[Math.floor(Math.random() * RANDOM_NAME_SECOND.length)];
+  return `${a}-${b}`;
+}
+
+async function getAdminNameByOpenid(db, openid) {
+  const oid = safeTrim(openid);
+  if (!oid) return "";
+
+  const store = getStore(db);
+  const q = await store.collection("admin_users").where({ openid: oid }).limit(1).get();
+  const u = (q.data && q.data[0]) || null;
+
+  return safeTrim(
+    u && (
+      u.adminName ||
+      u.admin_name ||
+      u.displayName ||
+      u.display_name ||
+      u.nickname ||
+      u.nickName
+    )
+  );
+}
+
 function shouldDeleteInvite(inv) {
   if (!inv) return false;
 
@@ -211,9 +252,15 @@ function toInviteListItem(inv) {
     expires_days: Number(inv.expires_days || DEFAULT_INVITE_EXPIRE_DAYS),
     activated_at: Number(inv.activated_at || 0),
     responded_at: Number(inv.responded_at || 0),
+
+    // ✅ keep openid internally, but frontend should display redeemed_name
     redeemed_by: safeTrim(inv.redeemed_by),
+    redeemed_name: safeTrim(inv.redeemed_name || inv.redeemed_by_name || inv.adminName || inv.admin_name),
     redeemed_at: Number(inv.redeemed_at || 0),
+
     from_openid: safeTrim(inv.from_openid),
+    from_name: safeTrim(inv.from_name || inv.from_admin_name),
+
     path: safeTrim(inv.path),
     url_link: safeTrim(inv.url_link),
     url_link_error: safeTrim(inv.url_link_error),
@@ -256,6 +303,13 @@ async function adminInviteCreate(ctx) {
     created_at: t,
     updated_at: t,
     from_openid: me.openid,
+    from_name: normalizeAdminName(
+      me.adminName ||
+      me.admin_name ||
+      me.displayName ||
+      me.display_name ||
+      ""
+    ),
 
     invite_code,
     target_role,
@@ -303,11 +357,23 @@ async function adminInviteList(ctx) {
     .where({ from_openid: me.openid })
     .get();
 
-  const invites = ((q && q.data) || [])
+  const raw = ((q && q.data) || [])
     .filter(isInviteVisibleForHistory)
     .slice()
-    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
-    .map(toInviteListItem);
+    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+
+  const invites = [];
+  for (const inv of raw) {
+    const fromName = safeTrim(inv.from_name) || await getAdminNameByOpenid(db, inv.from_openid);
+    const redeemedName = safeTrim(inv.redeemed_name || inv.redeemed_by_name) ||
+      await getAdminNameByOpenid(db, inv.redeemed_by);
+
+    invites.push(toInviteListItem({
+      ...inv,
+      from_name: fromName,
+      redeemed_name: redeemedName
+    }));
+  }
 
   return { ok: true, invites };
 }
@@ -365,11 +431,13 @@ async function inviteGetByCode(ctx) {
 
   inv = await markInviteActivated(db, inv);
 
+  const fromName = safeTrim(inv.from_name) || await getAdminNameByOpenid(db, inv.from_openid);
+
   return {
     ok: true,
     found: true,
     invite: {
-      from_openid: inv.from_openid,
+      from_name: fromName,
       target_role: inv.target_role,
       managed_roles: Array.isArray(inv.managed_roles) ? inv.managed_roles : [],
       created_at: inv.created_at
@@ -422,39 +490,49 @@ async function inviteRedeemCode(ctx) {
         message: "Already an admin"
       };
     }
-
-    await store.collection("admin_invites").doc(inv._id).update({
-      data: {
-        updated_at: t,
-        responded_at: t,
-        redeemed_by: String(requesterOpenid || ""),
-        redeemed_at: t,
-        status: "accepted"
-      }
-    });
-
+  
+    const adminName = normalizeAdminName(payload.adminName || payload.admin_name) || randomAdminName();
+  
     const managed_roles = normalizeManagedRoles(inv.managed_roles || []);
     if (managed_roles.length === 0) throw new Error("Invite managed_roles invalid");
-
+  
     const extraScopes = [];
     if (await inviterCanGrantAdminManage(db, inv.from_openid)) {
       extraScopes.push("admin_manage");
     }
-
+  
+    // ✅ 先建立 / 更新 admin，成功後才把邀請標記為 accepted
     await upsertAdmin(db, {
       openid: requesterOpenid,
       role: inv.target_role,
       managed_roles,
       scopes: ["event_audit", ...extraScopes],
       status: "active",
-      created_by: inv.from_openid
+      created_by: inv.from_openid,
+  
+      adminName,
+      admin_name: adminName,
+      displayName: adminName,
+      display_name: adminName
     });
-
+  
     await ensureProfile(db, {
       openid: requesterOpenid,
       wechatId: `wx_${requesterOpenid}`
     });
-
+  
+    await store.collection("admin_invites").doc(inv._id).update({
+      data: {
+        updated_at: t,
+        responded_at: t,
+        redeemed_by: String(requesterOpenid || ""),
+        redeemed_name: adminName,
+        redeemed_by_name: adminName,
+        redeemed_at: t,
+        status: "accepted"
+      }
+    });
+  
     return { ok: true, status: "accepted" };
   }
 

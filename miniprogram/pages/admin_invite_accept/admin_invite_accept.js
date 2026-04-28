@@ -3,6 +3,23 @@ const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
+const RANDOM_NAME_FIRST = [
+  "adam", "allen", "ben", "bruce", "carl", "david", "eric", "frank",
+  "george", "henry", "jack", "james", "kevin", "leo", "mark", "mike",
+  "nick", "paul", "peter", "ryan", "sam", "steven", "tom", "will"
+];
+
+const RANDOM_NAME_SECOND = [
+  "amber", "blue", "gray", "green", "indigo", "ivory", "jade", "navy",
+  "olive", "orange", "purple", "red", "silver", "violet", "white", "yellow"
+];
+
+function randomAdminName() {
+  const a = RANDOM_NAME_FIRST[Math.floor(Math.random() * RANDOM_NAME_FIRST.length)];
+  const b = RANDOM_NAME_SECOND[Math.floor(Math.random() * RANDOM_NAME_SECOND.length)];
+  return `${a}-${b}`;
+}
+
 function decodeScene(scene) {
   try {
     const s = decodeURIComponent(String(scene || ""));
@@ -63,7 +80,9 @@ Page({
     status: "loading",
     acting: false,
     invite_code: "",
-    invite: null
+    invite: null,
+
+    adminName: ""
   },
 
   async onLoad(options) {
@@ -85,7 +104,12 @@ Page({
       return;
     }
 
-    this.setData({ invite_code: ic, status: "loading" });
+    this.setData({
+      invite_code: ic,
+      status: "loading",
+      adminName: randomAdminName()
+    });
+
     await this.loadInvite(ic);
   },
 
@@ -134,6 +158,12 @@ Page({
     }
   },
 
+  onAdminNameInput(e) {
+    this.setData({
+      adminName: String((e && e.detail && e.detail.value) || "").slice(0, 32)
+    });
+  },
+
   async accept() {
     await this.act("accept");
   },
@@ -144,42 +174,39 @@ Page({
 
   async act(decision) {
     if (this.data.acting) return;
-  
+
     const i18n = this.data.i18n || {};
     const invite_code = String(this.data.invite_code || "").trim();
     if (!invite_code) return;
-  
+
+    const adminName = String(this.data.adminName || "").trim() || randomAdminName();
+
     this.setData({ acting: true });
-  
+
     try {
-      const r = await callFunction({
+      const result = await callFunction({
         name: "inviteRedeemCode",
-        data: { invite_code, decision }
+        data: {
+          invite_code,
+          decision,
+          adminName: decision === "accept" ? adminName : ""
+        }
       });
-  
-      if (r && r.ok === false && r.code === "ALREADY_ADMIN") {
-        wx.showToast({
-          title: i18n.toastAlreadyAdmin || "Already an admin",
-          icon: "none"
-        });
-  
-        setTimeout(() => {
-          wx.reLaunch({ url: "/pages/admin_home/admin_home" });
-        }, 600);
-  
-        return;
+
+      if (result && result.ok === false) {
+        throw new Error(result.message || i18n.toastFailed || "Action failed");
       }
-  
+
       const auth = await callFunction({ name: "authLogin", data: {} });
       wx.setStorageSync("auth", auth);
       syncAuthToGlobal(auth);
-  
+
       if (decision === "accept") {
         wx.showToast({ title: i18n.toastAccepted || "Accepted", icon: "success" });
       } else {
         wx.showToast({ title: i18n.toastRejected || "Rejected", icon: "success" });
       }
-  
+
       const isAdmin = isAdminFromAuth(auth);
       wx.reLaunch({
         url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
@@ -193,27 +220,7 @@ Page({
     }
   },
 
-  async reLoginAndGoHome() {
-    const i18n = this.data.i18n || {};
-    try {
-      const auth = await callFunction({ name: "authLogin", data: {} });
-      wx.setStorageSync("auth", auth);
-      syncAuthToGlobal(auth);
-
-      const isAdmin = isAdminFromAuth(auth);
-      wx.reLaunch({
-        url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
-      });
-    } catch (e) {
-      wx.showToast({
-        title: e.message || i18n.toastFailed || "Action failed",
-        icon: "none"
-      });
-      wx.redirectTo({ url: "/pages/login/login" });
-    }
-  },
-
   goHome() {
-    this.reLoginAndGoHome();
+    wx.reLaunch({ url: "/pages/user_home/user_home" });
   }
 });

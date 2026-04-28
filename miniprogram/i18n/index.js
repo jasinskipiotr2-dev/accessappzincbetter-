@@ -771,8 +771,9 @@ function buildI18n(namespace) {
         hintEditable: t("adminManage.hintEditable"),
         emptyText: t("adminManage.emptyText"),
     
-        labelWechatId: t("adminManage.labelWechatId"),
-        labelOpenid: t("adminManage.labelOpenid"),
+        labelAdminName: t("adminManage.labelAdminName"),
+        adminNamePlaceholder: t("adminManage.adminNamePlaceholder"),
+        myAdminProfileTitle: t("adminManage.myAdminProfileTitle"),
         labelRole: t("adminManage.labelRole"),
         labelManaged: t("adminManage.labelManaged"),
         labelCreatedBy: t("adminManage.labelCreatedBy"),
@@ -790,6 +791,7 @@ function buildI18n(namespace) {
         btnCopyLink: t("adminManage.btnCopyLink"),
         btnShare: t("adminManage.btnShare"),
         btnRevokeInvite: t("adminManage.btnRevokeInvite"),
+        btnEditSelfName: t("adminManage.btnEditSelfName"),
     
         toastLoadFailed: t("adminManage.toastLoadFailed"),
         toastSaved: t("adminManage.toastSaved"),
@@ -848,6 +850,10 @@ function buildI18n(namespace) {
         roleLogistics: t("adminInviteAccept.roleLogistics"),
         roleSupplier: t("adminInviteAccept.roleSupplier"),
         roleVisitor: t("adminInviteAccept.roleVisitor"),
+
+        adminNameLabel: t("adminInviteAccept.adminNameLabel"),
+        adminNamePlaceholder: t("adminInviteAccept.adminNamePlaceholder"),
+        adminNameHint: t("adminInviteAccept.adminNameHint"),
 
         toastAccepted: t("adminInviteAccept.toastAccepted"),
         toastRejected: t("adminInviteAccept.toastRejected"),

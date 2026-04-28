@@ -25,7 +25,7 @@
     <view wx:if="{{status==='ready'}}" class="aia-card">
       <view class="aia-row">
         <text class="aia-label">{{i18n.fromLabel}}</text>
-        <text class="aia-value">{{invite.from_openid}}</text>
+        <text class="aia-value">{{invite.from_name || "-"}}</text>
       </view>
 
       <view class="aia-row">
@@ -36,6 +36,18 @@
       <view class="aia-row">
         <text class="aia-label">{{i18n.managedLabel}}</text>
         <text class="aia-value">{{invite.managed_roles_text}}</text>
+      </view>
+
+      <view class="aia-name-block">
+        <text class="aia-name-label">{{i18n.adminNameLabel}}</text>
+        <input
+          class="aia-input"
+          value="{{adminName}}"
+          maxlength="32"
+          placeholder="{{i18n.adminNamePlaceholder}}"
+          bindinput="onAdminNameInput"
+        />
+        <text class="aia-name-hint">{{i18n.adminNameHint}}</text>
       </view>
 
       <view class="aia-ops">

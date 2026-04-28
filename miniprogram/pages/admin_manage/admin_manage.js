@@ -67,6 +67,16 @@ function normalizeDaysInput(v) {
   return Math.min(30, Math.max(1, n));
 }
 
+function canManageAdminsFromAuth(auth) {
+  if (!auth) return false;
+
+  const role = String(auth.role || "").toUpperCase();
+  if (role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  const scopes = Array.isArray(auth.scopes) ? auth.scopes.map(String) : [];
+  return scopes.includes("admin_manage");
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
@@ -76,9 +86,12 @@ Page({
     admins: [],
     meRole: "ADMIN",
     myManaged: [],
+    canManageAdmins: false,
 
     editOpen: false,
     editOpenid: "",
+    editAdminName: "",
+    editCanEditRole: false,
     roleOptions: [],
     editRoleIndex: 0,
     editRoleDropdownOpen: false,
@@ -113,8 +126,9 @@ Page({
 
     const meRole = String(auth.role || "ADMIN");
     const myManaged = (auth.scopes || []).filter((x) => ROLE_KEYS.includes(String(x)));
+    const canManageAdmins = canManageAdminsFromAuth(auth);
 
-    this.setData({ meRole, myManaged });
+    this.setData({ meRole, myManaged, canManageAdmins });
     this.refreshI18n();
     this.initRoleOptions();
     this.resetInviteState();
@@ -253,7 +267,17 @@ Page({
   },
 
   async reloadAll() {
-    await Promise.all([this.reloadAdmins(), this.reloadInvites()]);
+    await this.reloadAdmins();
+
+    if (this.data.canManageAdmins) {
+      await this.reloadInvites();
+    } else {
+      this.setData({
+        inviteRecords: [],
+        inviteLoading: false,
+        inviteHistoryOpen: false
+      });
+    }
   },
 
   async reloadAdmins() {
@@ -265,23 +289,51 @@ Page({
       const auth = wx.getStorageSync("auth") || {};
       const myOpenid = String(auth.openid || "");
       const myManaged = this.data.myManaged || [];
+      const canManageAdmins =
+        r && typeof r.canManageAdmins === "boolean"
+          ? r.canManageAdmins
+          : this.data.canManageAdmins;
 
       const admins = (r.admins || []).map((a) => {
         const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
         const managed_roles_text = formatManagedRolesText(roles, i18n);
 
-        let canEdit = a.openid !== myOpenid && canManageRole(meRole, a.role);
+        const isSelf = String(a.openid || "") === myOpenid;
 
-        if (meRole !== "SUPER_ADMIN" && canEdit) {
-          canEdit = hasOverlap(roles, myManaged);
+        let canEditRole = !isSelf && canManageAdmins && canManageRole(meRole, a.role);
+
+        if (meRole !== "SUPER_ADMIN" && canEditRole) {
+          canEditRole = hasOverlap(roles, myManaged);
         }
 
-        const canDelete = canEdit;
+        const canEditName = isSelf || canEditRole;
+        const canEdit = canEditName;
+        const canDelete = canEditRole;
 
-        return { ...a, managed_roles_text, canEdit, canDelete };
+        return {
+          ...a,
+          isSelf,
+          canEditRole,
+          canEditName,
+          adminName: String(a.adminName || a.admin_name || a.displayName || a.display_name || ""),
+          inviterName: String(a.inviterName || a.inviter_name || ""),
+          managed_roles_text,
+          canEdit,
+          canDelete
+        };
       });
 
-      this.setData({ admins });
+      // ✅ 自己永遠排在權限管理列表第一個，其餘維持後端原本排序
+      admins.sort((a, b) => {
+        if (a.isSelf && !b.isSelf) return -1;
+        if (!a.isSelf && b.isSelf) return 1;
+        return 0;
+      });
+
+      this.setData({
+        admins,
+        canManageAdmins
+      });
     } catch (e) {
       wx.showToast({
         title: (e && e.message) || i18n.toastLoadFailed || "Load failed",
@@ -309,6 +361,7 @@ Page({
         created_at_text: formatTime(x.created_at),
         expires_at_text: formatTime(x.expires_at),
         redeemed_at_text: formatTime(x.redeemed_at),
+        redeemed_name: String(x.redeemed_name || x.redeemed_by_name || "").trim(),
         hasInviteCode: !!inviteCode,
         hasExternalLink: !!inviteUrlLink,
         invite_link_text:
@@ -320,14 +373,20 @@ Page({
 
   async reloadInvites() {
     const i18n = this.data.i18n || {};
+
     this.setData({ inviteLoading: true });
 
     try {
       const r = await callFunction({ name: "adminInviteList", data: {} });
       const inviteRecords = this.decorateInviteRecords((r && r.invites) || []);
-      this.setData({ inviteRecords, inviteLoading: false });
+
+      this.setData({
+        inviteRecords,
+        inviteLoading: false
+      });
     } catch (e) {
       this.setData({ inviteLoading: false });
+
       wx.showToast({
         title: (e && e.message) || i18n.toastLoadInviteFailed || "Failed to load invitation history",
         icon: "none"
@@ -343,7 +402,7 @@ Page({
     const i18n = this.data.i18n || {};
     const roleOptions = this.data.roleOptions || [];
 
-    if (!roleOptions.length) {
+    if (!this.data.canManageAdmins || !roleOptions.length) {
       wx.showToast({
         title: i18n.toastPermissionDenied || "Permission denied",
         icon: "none"
@@ -388,6 +447,8 @@ Page({
   },
 
   toggleEditRoleDropdown() {
+    if (!this.data.editCanEditRole) return;
+
     const roleOptions = this.data.roleOptions || [];
     if (!roleOptions.length) return;
 
@@ -398,6 +459,8 @@ Page({
   },
 
   onEditRoleSelect(e) {
+    if (!this.data.editCanEditRole) return;
+
     const idx = Number((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index) || 0);
     this.setData({
       editRoleIndex: idx,
@@ -419,7 +482,7 @@ Page({
 
     const i18n = this.data.i18n || {};
     const roleOptions = this.data.roleOptions || [];
-    if (!roleOptions.length) {
+    if (!this.data.canManageAdmins || !roleOptions.length) {
       wx.showToast({
         title: i18n.toastPermissionDenied || "Permission denied",
         icon: "none"
@@ -603,12 +666,24 @@ Page({
     let idx = roleOptions.findIndex((x) => x.value === admin.role);
     if (idx < 0) idx = 0;
 
+    const editCanEditRole = !!admin.canEditRole;
+
     this.setData({
       editOpen: true,
       editOpenid: openid,
+      editAdminName: String(admin.adminName || ""),
+      editCanEditRole,
       editRoleIndex: idx,
       editRoleDropdownOpen: false,
-      managedRoleOptions: this.buildEditManagedRoleOptions(null, admin.managed_roles)
+      managedRoleOptions: editCanEditRole
+        ? this.buildEditManagedRoleOptions(null, admin.managed_roles)
+        : []
+    });
+  },
+
+  onEditAdminNameInput(e) {
+    this.setData({
+      editAdminName: String((e && e.detail && e.detail.value) || "").slice(0, 32)
     });
   },
 
@@ -616,11 +691,15 @@ Page({
     this.setData({
       editOpen: false,
       editOpenid: "",
+      editAdminName: "",
+      editCanEditRole: false,
       editRoleDropdownOpen: false
     });
   },
 
   onManagedRolesChange(e) {
+    if (!this.data.editCanEditRole) return;
+
     const val = (e && e.detail && e.detail.value) || [];
     const selected = new Set(val.map(String));
 
@@ -635,6 +714,7 @@ Page({
   async saveEdit() {
     const i18n = this.data.i18n || {};
     const openid = String(this.data.editOpenid || "").trim();
+
     if (!openid) {
       wx.showToast({
         title: i18n.toastMissingOpenid || "Missing openid",
@@ -643,30 +723,47 @@ Page({
       return;
     }
 
-    const role = (this.data.roleOptions[this.data.editRoleIndex] || {}).value || "ADMIN";
-
-    const editableSelected = (this.data.managedRoleOptions || [])
-      .filter((x) => !x.disabled && x.checked)
-      .map((x) => x.key);
-
-    if (this.data.meRole === "SUPER_ADMIN" && !editableSelected.length) {
-      wx.showToast({
-        title: i18n.toastSelectAtLeastOne || "Select at least one managed role",
-        icon: "none"
-      });
-      return;
-    }
+    const adminName = String(this.data.editAdminName || "").trim();
+    const editCanEditRole = !!this.data.editCanEditRole;
 
     try {
-      await callFunction({
-        name: "adminManageUpdate",
-        data: { openid, role, managed_roles: editableSelected }
-      });
+      if (!editCanEditRole) {
+        // 自己只改名稱：只傳 adminName，讓後端命中 isSelfNameOnly
+        await callFunction({
+          name: "adminManageUpdate",
+          data: { openid, adminName }
+        });
+      } else {
+        const role = (this.data.roleOptions[this.data.editRoleIndex] || {}).value || "ADMIN";
+
+        const editableSelected = (this.data.managedRoleOptions || [])
+          .filter((x) => !x.disabled && x.checked)
+          .map((x) => x.key);
+
+        if (this.data.meRole === "SUPER_ADMIN" && !editableSelected.length) {
+          wx.showToast({
+            title: i18n.toastSelectAtLeastOne || "Select at least one managed role",
+            icon: "none"
+          });
+          return;
+        }
+
+        await callFunction({
+          name: "adminManageUpdate",
+          data: {
+            openid,
+            role,
+            managed_roles: editableSelected,
+            adminName
+          }
+        });
+      }
 
       wx.showToast({
         title: i18n.toastSaved || "Saved",
         icon: "success"
       });
+
       this.closeEdit();
       await this.reloadAdmins();
     } catch (e) {
@@ -682,9 +779,12 @@ Page({
     const openid = String(e.currentTarget.dataset.openid || "").trim();
     if (!openid) return;
 
+    const admin = (this.data.admins || []).find((x) => String(x.openid) === openid);
+    const adminName = String((admin && admin.adminName) || "").trim() || "-";
+
     wx.showModal({
       title: i18n.confirmTitle || "Confirm",
-      content: `${i18n.confirmDeleteBodyPrefix || "Delete admin: "}${openid}?`,
+      content: `${i18n.confirmDeleteBodyPrefix || "Delete admin: "}${adminName}?`,
       success: async (res) => {
         if (!res.confirm) return;
 

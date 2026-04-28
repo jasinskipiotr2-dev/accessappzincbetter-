@@ -618,6 +618,10 @@ module.exports = {
     roleSupplier: "供應商",
     roleVisitor: "訪客",
 
+    adminNameLabel: "管理員名稱",
+    adminNamePlaceholder: "請輸入管理端顯示名稱",
+    adminNameHint: "此名稱會顯示在權限管理與審核紀錄中。",
+
     toastAccepted: "已接受",
     toastRejected: "已拒絕",
     toastLoadFailed: "載入失敗",
@@ -656,8 +660,9 @@ module.exports = {
     hintEditable: "僅可編輯你權限等級以下的管理員。",
     emptyText: "沒有管理員",
   
-    labelWechatId: "微信號",
-    labelOpenid: "OpenID",
+    labelAdminName: "管理員名稱",
+    adminNamePlaceholder: "請輸入管理端顯示名稱",
+    myAdminProfileTitle: "我的管理員資料",
     labelRole: "角色",
     labelManaged: "管理範圍",
     labelCreatedBy: "建立者",
@@ -675,6 +680,7 @@ module.exports = {
     btnCopyLink: "複製連結",
     btnShare: "分享",
     btnRevokeInvite: "撤回邀請",
+    btnEditSelfName: "修改名稱",
   
     toastLoadFailed: "載入失敗",
     toastSaved: "已儲存",

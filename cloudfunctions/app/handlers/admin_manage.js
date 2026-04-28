@@ -1,6 +1,6 @@
 // cloudfunctions/app/handlers/admin_manage.js
 const { ROLE, ALLOWED_ROLES } = require("../constants");
-const { db: cloudDb, findMe, getProfileByOpenid, getProfileByWechatId } = require("../db");
+const { db: cloudDb, findMe } = require("../db");
 const {
   hasOverlap,
   readManagedRoles,
@@ -16,25 +16,71 @@ function getStore(db) {
   return db || cloudDb;
 }
 
+function safeTrim(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function normalizeAdminName(v) {
+  const s = safeTrim(v);
+  return s.slice(0, 32);
+}
+
+function pickAdminName(u) {
+  return safeTrim(
+    u && (
+      u.adminName ||
+      u.admin_name ||
+      u.displayName ||
+      u.display_name ||
+      u.nickname ||
+      u.nickName
+    )
+  );
+}
+
+function canUseAdminManage(me) {
+  if (!me) return false;
+  if (me.role === ROLE.SUPER || me.role === ROLE.SENIOR) return true;
+
+  const scopes = Array.isArray(me.scopes) ? me.scopes.map(String) : [];
+  return scopes.includes("admin_manage");
+}
+
+async function getAdminByOpenid(db, openid) {
+  const oid = safeTrim(openid);
+  if (!oid) return null;
+
+  const store = getStore(db);
+  const q = await store.collection("admin_users").where({ openid: oid }).limit(1).get();
+  return (q.data && q.data[0]) || null;
+}
+
+async function getAdminNameByOpenid(db, openid) {
+  const u = await getAdminByOpenid(db, openid);
+  return pickAdminName(u);
+}
+
 async function adminManageList(ctx) {
   const { db, requesterOpenid } = ctx;
   const store = getStore(db);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
-  requireAdminManage(me);
-
+  const canManageAdmins = canUseAdminManage(me);
   const myManaged = readManagedRoles(me);
 
   const res = await store.collection("admin_users").where({ status: "active" }).limit(200).get();
   let list = res.data || [];
 
-  if (me.role === ROLE.SENIOR) {
+  if (!canManageAdmins) {
+    // 普通 admin：只允許看到自己，用於修改自己的顯示名稱
+    list = list.filter((u) => u.openid === me.openid);
+  } else if (me.role === ROLE.SENIOR) {
     list = list.filter((u) => u.openid === me.openid || u.role === ROLE.ADMIN);
   } else if (me.role === ROLE.ADMIN) {
     // keep current behavior
   }
 
-  if (me.role !== ROLE.SUPER) {
+  if (canManageAdmins && me.role !== ROLE.SUPER) {
     list = list.filter((u) => {
       if (u.openid === me.openid) return true;
       const targetManaged = readManagedRoles(u);
@@ -44,13 +90,21 @@ async function adminManageList(ctx) {
 
   const admins = [];
   for (const u of list) {
-    const p = await getProfileByOpenid(db, u.openid);
-    const wechatId = p ? p.wechatId || "" : "";
+    const adminName = pickAdminName(u);
+    const inviterOpenid = safeTrim(u.created_by);
+    const inviterName = await getAdminNameByOpenid(db, inviterOpenid);
+
     admins.push({
       ...u,
-      wechatId,
+
+      // frontend display fields
+      adminName,
+      displayName: adminName,
+      inviterName,
+
+      // keep openid only for internal actions
       managed_roles: readManagedRoles(u),
-      inviter_openid: String(u.created_by || "").trim()
+      inviter_openid: inviterOpenid
     });
   }
 
@@ -58,10 +112,16 @@ async function adminManageList(ctx) {
     const ra = rankRole(a.role);
     const rb = rankRole(b.role);
     if (ra !== rb) return ra - rb;
-    return String(a.wechatId || a.openid).localeCompare(String(b.wechatId || b.openid));
+    return String(pickAdminName(a) || a.openid).localeCompare(String(pickAdminName(b) || b.openid));
   });
 
-  return { ok: true, admins, myManaged };
+  return {
+    ok: true,
+    admins,
+    myManaged,
+    myAdminName: pickAdminName(me),
+    canManageAdmins
+  };
 }
 
 async function adminManageUpdate(ctx) {
@@ -69,11 +129,15 @@ async function adminManageUpdate(ctx) {
   const store = getStore(db);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
-  requireAdminManage(me);
 
   const payload = data || {};
-  const targetOpenid = String(payload.openid || "").trim();
-  const nextRole = String(payload.role || "").trim();
+  const targetOpenid = safeTrim(payload.openid);
+  const nextRole = safeTrim(payload.role);
+  const nextAdminName = normalizeAdminName(payload.adminName || payload.admin_name);
+  const hasAdminNamePatch =
+    Object.prototype.hasOwnProperty.call(payload, "adminName") ||
+    Object.prototype.hasOwnProperty.call(payload, "admin_name");
+
   const requestedManagedRoles = Array.isArray(payload.managed_roles)
     ? payload.managed_roles.map(String)
     : [];
@@ -83,6 +147,32 @@ async function adminManageUpdate(ctx) {
   const q = await store.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
   const target = (q.data && q.data[0]) || null;
   if (!target) throw new Error("User not found");
+
+  const isSelf = targetOpenid === requesterOpenid;
+
+  // allow any admin to update only their own adminName
+  const isSelfNameOnly =
+    isSelf &&
+    hasAdminNamePatch &&
+    !nextRole &&
+    requestedManagedRoles.length === 0;
+
+  if (isSelfNameOnly) {
+    await store.collection("admin_users").doc(target._id).update({
+      data: {
+        adminName: nextAdminName,
+        admin_name: nextAdminName,
+        displayName: nextAdminName,
+        display_name: nextAdminName,
+        updated_at: now()
+      }
+    });
+
+    return { ok: true };
+  }
+
+  requireAdminManage(me);
+
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be modified");
 
   let patchedRole = target.role;
@@ -112,13 +202,22 @@ async function adminManageUpdate(ctx) {
   const { funcScopes } = splitScopes(target.scopes);
   const nextScopes = normalizeScopes([...funcScopes, ...nextManaged]);
 
+  const updateData = {
+    role: patchedRole,
+    managed_roles: nextManaged,
+    scopes: nextScopes,
+    updated_at: now()
+  };
+
+  if (hasAdminNamePatch) {
+    updateData.adminName = nextAdminName;
+    updateData.admin_name = nextAdminName;
+    updateData.displayName = nextAdminName;
+    updateData.display_name = nextAdminName;
+  }
+
   await store.collection("admin_users").doc(target._id).update({
-    data: {
-      role: patchedRole,
-      managed_roles: nextManaged,
-      scopes: nextScopes,
-      updated_at: now()
-    }
+    data: updateData
   });
 
   return { ok: true };
@@ -131,7 +230,7 @@ async function adminManageDelete(ctx) {
   const me = requireAdmin(await findMe(db, requesterOpenid));
   requireAdminManage(me);
 
-  const targetOpenid = String((data && data.openid) || "").trim();
+  const targetOpenid = safeTrim(data && data.openid);
   if (!targetOpenid) throw new Error("Missing openid");
 
   const q = await store.collection("admin_users").where({ openid: targetOpenid }).limit(1).get();
@@ -151,24 +250,8 @@ async function adminManageDelete(ctx) {
   return { ok: true };
 }
 
-async function adminSearchWechatId(ctx) {
-  const { db, data, requesterOpenid } = ctx;
-
-  const me = requireAdmin(await findMe(db, requesterOpenid));
-  requireAdminManage(me);
-
-  const qid = String((data && data.wechatId) || "").trim();
-  if (!qid) return { ok: true, found: false };
-
-  const p = await getProfileByWechatId(db, qid);
-  if (!p) return { ok: true, found: false };
-
-  return { ok: true, found: true, profile: { openid: p.openid, wechatId: p.wechatId } };
-}
-
 module.exports = {
   adminManageList,
   adminManageUpdate,
-  adminManageDelete,
-  adminSearchWechatId
+  adminManageDelete
 };

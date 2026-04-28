@@ -19,7 +19,7 @@
   <view class="am-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="am-content">
-    <view class="am-invite-panel">
+    <view wx:if="{{canManageAdmins}}" class="am-invite-panel">
       <view class="am-panel-head">
         <view class="am-panel-title-wrap">
           <view class="am-panel-title">{{i18n.invitePanelTitle}}</view>
@@ -72,7 +72,7 @@
 
           <view wx:if="{{item.status==='accepted'}}" class="am-row">
             <text class="am-label">{{i18n.inviteAcceptedByLabel}}</text>
-            <text class="am-value">{{item.redeemed_by || "-"}}</text>
+            <text class="am-value">{{item.redeemed_name || "-"}}</text>
           </view>
 
           <view wx:if="{{item.status==='accepted'}}" class="am-row">
@@ -138,11 +138,13 @@
       </view>
     </view>
 
-    <view class="am-hint">
+    <view wx:if="{{canManageAdmins}}" class="am-hint">
       <text>{{i18n.hintEditable}}</text>
     </view>
 
-    <view class="am-section-title">{{i18n.permissionSectionTitle}}</view>
+    <view class="am-section-title">
+      {{canManageAdmins ? i18n.permissionSectionTitle : i18n.myAdminProfileTitle}}
+    </view>
 
     <view wx:if="{{admins.length===0}}" class="am-empty">
       <text>{{i18n.emptyText}}</text>
@@ -150,13 +152,8 @@
 
     <view wx:for="{{admins}}" wx:key="openid" class="am-card">
       <view class="am-row">
-        <text class="am-label">{{i18n.labelWechatId}}</text>
-        <text class="am-value">{{item.wechatId || "-"}}</text>
-      </view>
-
-      <view class="am-row">
-        <text class="am-label">{{i18n.labelOpenid}}</text>
-        <text class="am-value">{{item.openid}}</text>
+        <text class="am-label">{{i18n.labelAdminName}}</text>
+        <text class="am-value">{{item.adminName || "-"}}</text>
       </view>
 
       <view class="am-row">
@@ -171,12 +168,12 @@
 
       <view class="am-row">
         <text class="am-label">{{i18n.labelCreatedBy}}</text>
-        <text class="am-value">{{item.inviter_openid || "-"}}</text>
+        <text class="am-value">{{item.inviterName || "-"}}</text>
       </view>
 
       <view class="am-ops">
         <button size="mini" bindtap="openEdit" data-openid="{{item.openid}}" disabled="{{!item.canEdit}}">
-          {{i18n.btnEdit}}
+          {{item.isSelf ? i18n.btnEditSelfName : i18n.btnEdit}}
         </button>
         <button size="mini" type="warn" bindtap="deleteAdmin" data-openid="{{item.openid}}" disabled="{{!item.canDelete}}">
           {{i18n.btnDelete}}
@@ -191,6 +188,17 @@
     <view class="am-modal-title">{{i18n.modalTitle}}</view>
 
     <view class="am-modal-row">
+      <text class="am-modal-label">{{i18n.labelAdminName}}</text>
+      <input
+        class="am-input"
+        value="{{editAdminName}}"
+        maxlength="32"
+        placeholder="{{i18n.adminNamePlaceholder}}"
+        bindinput="onEditAdminNameInput"
+      />
+    </view>
+
+    <view wx:if="{{editCanEditRole}}" class="am-modal-row">
       <text class="am-modal-label">{{i18n.modalRole}}</text>
 
       <view class="am-dropdown">
@@ -215,7 +223,7 @@
       </view>
     </view>
 
-    <view class="am-modal-row">
+    <view wx:if="{{editCanEditRole}}" class="am-modal-row">
       <text class="am-modal-label">{{i18n.modalManaged}}</text>
 
       <checkbox-group bindchange="onManagedRolesChange">

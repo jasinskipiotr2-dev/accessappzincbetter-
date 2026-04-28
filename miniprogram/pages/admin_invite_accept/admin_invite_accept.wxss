@@ -45,3 +45,38 @@
   display: flex; justify-content: flex-end; gap: 14rpx;
   margin-top: 14rpx;
 }
+
+.aia-name-block {
+  margin-top: 18rpx;
+  padding: 18rpx;
+  background: #fafafa;
+  border: 1rpx solid #eee;
+  border-radius: 16rpx;
+}
+
+.aia-name-label {
+  display: block;
+  margin-bottom: 10rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.aia-input {
+  min-height: 86rpx;
+  padding: 0 18rpx;
+  background: #fff;
+  border: 1rpx solid #e5e5e5;
+  border-radius: 14rpx;
+  box-sizing: border-box;
+  font-size: 30rpx;
+  color: #111;
+}
+
+.aia-name-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.45;
+  color: #888;
+}

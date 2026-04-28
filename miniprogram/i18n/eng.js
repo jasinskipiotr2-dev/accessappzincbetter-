@@ -622,6 +622,10 @@ module.exports = {
     roleSupplier: "Supplier",
     roleVisitor: "Visitor",
 
+    adminNameLabel: "Admin Name",
+    adminNamePlaceholder: "Enter admin display name",
+    adminNameHint: "This name will be shown in admin management and audit records.",
+
     toastAccepted: "Accepted",
     toastRejected: "Rejected",
     toastLoadFailed: "Load failed",
@@ -660,8 +664,9 @@ module.exports = {
     hintEditable: "Only admins below your level are editable.",
     emptyText: "No admins",
   
-    labelWechatId: "Wechat ID",
-    labelOpenid: "OpenID",
+    labelAdminName: "Admin Name",
+    adminNamePlaceholder: "Enter admin display name",
+    myAdminProfileTitle: "My Admin Profile",
     labelRole: "Role",
     labelManaged: "Managed Roles",
     labelCreatedBy: "Created By",
@@ -679,6 +684,7 @@ module.exports = {
     btnCopyLink: "Copy Link",
     btnShare: "Share",
     btnRevokeInvite: "Revoke Invitation",
+    btnEditSelfName: "Edit Name",
   
     toastLoadFailed: "Load failed",
     toastSaved: "Saved",
