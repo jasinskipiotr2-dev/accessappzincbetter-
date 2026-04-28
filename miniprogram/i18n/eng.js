@@ -665,6 +665,7 @@ module.exports = {
     emptyText: "No admins",
   
     labelAdminName: "Admin Name",
+    labelAdminNameSelf: "Admin Name (You)",
     adminNamePlaceholder: "Enter admin display name",
     myAdminProfileTitle: "My Admin Profile",
     labelRole: "Role",
@@ -705,8 +706,9 @@ module.exports = {
     toastInviteActionFailed: "Invitation action failed",
     toastInvalidExpireDays: "Valid days must be 1-30",
   
-    roleAdmin: "Admin",
+    roleSuperAdmin: "Super Admin",
     roleSeniorAdmin: "Senior Admin",
+    roleAdmin: "Admin",
     roleLogistics: "Logistics",
     roleSupplier: "Supplier",
     roleVisitor: "Visitor",

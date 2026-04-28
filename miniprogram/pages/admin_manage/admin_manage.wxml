@@ -52,7 +52,7 @@
         <view wx:for="{{inviteRecords}}" wx:key="_id" class="am-card am-invite-record-card">
           <view class="am-row">
             <text class="am-label">{{i18n.inviteTargetRoleLabel}}</text>
-            <text class="am-value">{{item.target_role}}</text>
+            <text class="am-value">{{item.target_role_text}}</text>
           </view>
 
           <view class="am-row">
@@ -150,15 +150,15 @@
       <text>{{i18n.emptyText}}</text>
     </view>
 
-    <view wx:for="{{admins}}" wx:key="openid" class="am-card">
+    <view wx:for="{{admins}}" wx:key="openid" class="am-card {{item.isSelf ? 'am-card--self' : ''}}">
       <view class="am-row">
-        <text class="am-label">{{i18n.labelAdminName}}</text>
+        <text class="am-label">{{item.adminNameLabel}}</text>
         <text class="am-value">{{item.adminName || "-"}}</text>
       </view>
 
       <view class="am-row">
         <text class="am-label">{{i18n.labelRole}}</text>
-        <text class="am-value">{{item.role}}</text>
+        <text class="am-value">{{item.roleText}}</text>
       </view>
 
       <view class="am-row">

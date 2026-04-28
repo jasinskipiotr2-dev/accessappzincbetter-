@@ -661,6 +661,7 @@ module.exports = {
     emptyText: "沒有管理員",
   
     labelAdminName: "管理員名稱",
+    labelAdminNameSelf: "管理員名稱（你）",
     adminNamePlaceholder: "請輸入管理端顯示名稱",
     myAdminProfileTitle: "我的管理員資料",
     labelRole: "角色",
@@ -701,8 +702,9 @@ module.exports = {
     toastInviteActionFailed: "邀請操作失敗",
     toastInvalidExpireDays: "有效天數必須為 1 至 30 天",
   
-    roleAdmin: "管理員",
+    roleSuperAdmin: "超級管理員",
     roleSeniorAdmin: "高級管理員",
+    roleAdmin: "管理員",
     roleLogistics: "物流",
     roleSupplier: "供應商",
     roleVisitor: "訪客",

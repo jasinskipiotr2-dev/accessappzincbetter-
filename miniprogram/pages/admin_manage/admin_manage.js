@@ -22,6 +22,14 @@ function hasOverlap(a, b) {
   return false;
 }
 
+function adminRoleToLabel(role, i18n) {
+  const r = String(role || "").trim();
+  if (r === "SUPER_ADMIN") return i18n.roleSuperAdmin || "Super Admin";
+  if (r === "SENIOR_ADMIN") return i18n.roleSeniorAdmin || "Senior Admin";
+  if (r === "ADMIN") return i18n.roleAdmin || "Admin";
+  return r || "-";
+}
+
 function roleKeyToLabel(k, i18n) {
   const key = String(k || "").trim();
   if (key === "logistics") return i18n.roleLogistics || "Logistics";
@@ -48,6 +56,7 @@ function formatStatus(status, i18n) {
 function formatTime(ts) {
   const n = Number(ts || 0);
   if (!n) return "-";
+
   try {
     const d = new Date(n);
     const Y = d.getFullYear();
@@ -175,6 +184,7 @@ Page({
 
   refreshI18n() {
     const i18n = buildI18n("admin_manage");
+
     const editCheckedMap = new Map(
       (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
     );
@@ -182,9 +192,17 @@ Page({
       (this.data.inviteManagedRoleOptions || []).map((x) => [x.key, !!x.checked])
     );
 
+    const admins = (this.data.admins || []).map((a) => ({
+      ...a,
+      roleText: adminRoleToLabel(a.role, i18n),
+      adminNameLabel: a.isSelf ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`) : (i18n.labelAdminName || "Admin Name"),
+      managed_roles_text: formatManagedRolesText(a.managed_roles, i18n)
+    }));
+
     this.setData({
       i18n,
       appVersion: APP_VERSION,
+      admins,
       managedRoleOptions: this.buildEditManagedRoleOptions(editCheckedMap),
       inviteManagedRoleOptions: this.buildInviteManagedRoleOptions(i18n, inviteCheckedMap),
       inviteRecords: this.decorateInviteRecords(this.data.inviteRecords || [], i18n)
@@ -198,11 +216,11 @@ Page({
     let opts = [];
     if (meRole === "SUPER_ADMIN") {
       opts = [
-        { label: i18n.roleAdmin || "ADMIN", value: "ADMIN" },
-        { label: i18n.roleSeniorAdmin || "SENIOR_ADMIN", value: "SENIOR_ADMIN" }
+        { label: i18n.roleAdmin || "Admin", value: "ADMIN" },
+        { label: i18n.roleSeniorAdmin || "Senior Admin", value: "SENIOR_ADMIN" }
       ];
     } else if (meRole === "SENIOR_ADMIN") {
-      opts = [{ label: i18n.roleAdmin || "ADMIN", value: "ADMIN" }];
+      opts = [{ label: i18n.roleAdmin || "Admin", value: "ADMIN" }];
     }
 
     this.setData({
@@ -282,6 +300,7 @@ Page({
 
   async reloadAdmins() {
     const i18n = this.data.i18n || {};
+
     try {
       const r = await callFunction({ name: "adminManageList", data: {} });
 
@@ -297,11 +316,9 @@ Page({
       const admins = (r.admins || []).map((a) => {
         const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
         const managed_roles_text = formatManagedRolesText(roles, i18n);
-
         const isSelf = String(a.openid || "") === myOpenid;
 
         let canEditRole = !isSelf && canManageAdmins && canManageRole(meRole, a.role);
-
         if (meRole !== "SUPER_ADMIN" && canEditRole) {
           canEditRole = hasOverlap(roles, myManaged);
         }
@@ -316,6 +333,8 @@ Page({
           canEditRole,
           canEditName,
           adminName: String(a.adminName || a.admin_name || a.displayName || a.display_name || ""),
+          adminNameLabel: isSelf ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`) : (i18n.labelAdminName || "Admin Name"),
+          roleText: adminRoleToLabel(a.role, i18n),
           inviterName: String(a.inviterName || a.inviter_name || ""),
           managed_roles_text,
           canEdit,
@@ -323,7 +342,6 @@ Page({
         };
       });
 
-      // ✅ 自己永遠排在權限管理列表第一個，其餘維持後端原本排序
       admins.sort((a, b) => {
         if (a.isSelf && !b.isSelf) return -1;
         if (!a.isSelf && b.isSelf) return 1;
@@ -344,6 +362,7 @@ Page({
 
   decorateInviteRecords(records, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
+
     return (records || []).map((x) => {
       const inviteCode = String(x.invite_code || x.code || "").trim();
       const invitePath = String(x.path || "").trim();
@@ -352,6 +371,7 @@ Page({
 
       return {
         ...x,
+        target_role_text: adminRoleToLabel(x.target_role, i18n),
         invite_code_text: inviteCode || "-",
         path: invitePath,
         url_link: inviteUrlLink,
@@ -373,7 +393,6 @@ Page({
 
   async reloadInvites() {
     const i18n = this.data.i18n || {};
-
     this.setData({ inviteLoading: true });
 
     try {
@@ -562,10 +581,7 @@ Page({
 
     wx.setClipboardData({
       data: code,
-      success: () => wx.showToast({
-        title: i18n.toastCopied || "Copied",
-        icon: "success"
-      })
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
     });
   },
 
@@ -583,16 +599,14 @@ Page({
 
     wx.setClipboardData({
       data: code,
-      success: () => wx.showToast({
-        title: i18n.toastCopied || "Copied",
-        icon: "success"
-      })
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
     });
   },
 
   copyInviteLink() {
     const i18n = this.data.i18n || {};
     const link = String(this.data.inviteUrlLink || this.data.inviteLink || "").trim();
+
     if (!link) {
       wx.showToast({
         title: i18n.toastNoExternalLink || "No external link is available",
@@ -603,16 +617,14 @@ Page({
 
     wx.setClipboardData({
       data: link,
-      success: () => wx.showToast({
-        title: i18n.toastCopied || "Copied",
-        icon: "success"
-      })
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
     });
   },
 
   copyHistoryInviteLink(e) {
     const i18n = this.data.i18n || {};
     const link = String((e.currentTarget.dataset.link) || "").trim();
+
     if (!link) {
       wx.showToast({
         title: i18n.toastNoExternalLink || "No external link is available",
@@ -623,10 +635,7 @@ Page({
 
     wx.setClipboardData({
       data: link,
-      success: () => wx.showToast({
-        title: i18n.toastCopied || "Copied",
-        icon: "success"
-      })
+      success: () => wx.showToast({ title: i18n.toastCopied || "Copied", icon: "success" })
     });
   },
 
@@ -640,6 +649,7 @@ Page({
       content: i18n.confirmRevokeInvite || "Are you sure you want to revoke this invitation?",
       success: async (res) => {
         if (!res.confirm) return;
+
         try {
           await callFunction({ name: "adminInviteRevoke", data: { invite_code } });
           wx.showToast({
@@ -728,7 +738,6 @@ Page({
 
     try {
       if (!editCanEditRole) {
-        // 自己只改名稱：只傳 adminName，讓後端命中 isSelfNameOnly
         await callFunction({
           name: "adminManageUpdate",
           data: { openid, adminName }

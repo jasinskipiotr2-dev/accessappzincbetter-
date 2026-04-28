@@ -772,6 +772,7 @@ function buildI18n(namespace) {
         emptyText: t("adminManage.emptyText"),
     
         labelAdminName: t("adminManage.labelAdminName"),
+        labelAdminNameSelf: t("adminManage.labelAdminNameSelf"),
         adminNamePlaceholder: t("adminManage.adminNamePlaceholder"),
         myAdminProfileTitle: t("adminManage.myAdminProfileTitle"),
         labelRole: t("adminManage.labelRole"),
@@ -812,8 +813,9 @@ function buildI18n(namespace) {
         toastInviteActionFailed: t("adminManage.toastInviteActionFailed"),
         toastInvalidExpireDays: t("adminManage.toastInvalidExpireDays"),
     
-        roleAdmin: t("adminManage.roleAdmin"),
+        roleSuperAdmin: t("adminManage.roleSuperAdmin"),
         roleSeniorAdmin: t("adminManage.roleSeniorAdmin"),
+        roleAdmin: t("adminManage.roleAdmin"),
         roleLogistics: t("adminManage.roleLogistics"),
         roleSupplier: t("adminManage.roleSupplier"),
         roleVisitor: t("adminManage.roleVisitor"),
