@@ -30,6 +30,20 @@ function adminRoleToLabel(role, i18n) {
   return r || "-";
 }
 
+function adminRoleRank(role) {
+  const r = String(role || "").trim();
+  if (r === "SUPER_ADMIN") return 0;
+  if (r === "SENIOR_ADMIN") return 1;
+  if (r === "ADMIN") return 2;
+  return 9;
+}
+
+function adminNameForSort(admin) {
+  return String(
+    (admin && (admin.adminName || admin.displayName || admin.openid)) || ""
+  );
+}
+
 function roleKeyToLabel(k, i18n) {
   const key = String(k || "").trim();
   if (key === "logistics") return i18n.roleLogistics || "Logistics";
@@ -84,6 +98,26 @@ function canManageAdminsFromAuth(auth) {
 
   const scopes = Array.isArray(auth.scopes) ? auth.scopes.map(String) : [];
   return scopes.includes("admin_manage");
+}
+
+function pickOpenid(obj) {
+  return String(
+    (obj && (
+      obj.openid ||
+      obj._openid ||
+      obj.openId ||
+      obj.OPENID
+    )) ||
+    ""
+  ).trim();
+}
+
+function pickMyOpenidFromSources(r, auth) {
+  return String(
+    (r && (r.myOpenid || r.openid || r._openid)) ||
+    pickOpenid(auth) ||
+    ""
+  ).trim();
 }
 
 Page({
@@ -192,12 +226,22 @@ Page({
       (this.data.inviteManagedRoleOptions || []).map((x) => [x.key, !!x.checked])
     );
 
-    const admins = (this.data.admins || []).map((a) => ({
-      ...a,
-      roleText: adminRoleToLabel(a.role, i18n),
-      adminNameLabel: a.isSelf ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`) : (i18n.labelAdminName || "Admin Name"),
-      managed_roles_text: formatManagedRolesText(a.managed_roles, i18n)
-    }));
+    const admins = (this.data.admins || []).map((a) => {
+      const canEdit = !!a.canEdit;
+      const canDelete = !!a.canDelete;
+
+      return {
+        ...a,
+        roleText: adminRoleToLabel(a.role, i18n),
+        adminNameLabel: a.isSelf
+          ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`)
+          : (i18n.labelAdminName || "Admin Name"),
+        managed_roles_text: formatManagedRolesText(a.managed_roles, i18n),
+
+        editDisabled: !canEdit,
+        removeDisabled: !canDelete
+      };
+    });
 
     this.setData({
       i18n,
@@ -306,7 +350,7 @@ Page({
 
       const meRole = this.data.meRole;
       const auth = wx.getStorageSync("auth") || {};
-      const myOpenid = String(auth.openid || "");
+      const myOpenid = pickMyOpenidFromSources(r, auth);
       const myManaged = this.data.myManaged || [];
       const canManageAdmins =
         r && typeof r.canManageAdmins === "boolean"
@@ -314,9 +358,11 @@ Page({
           : this.data.canManageAdmins;
 
       const admins = (r.admins || []).map((a) => {
+        const actionOpenid = pickOpenid(a);
         const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
         const managed_roles_text = formatManagedRolesText(roles, i18n);
-        const isSelf = String(a.openid || "") === myOpenid;
+
+        const isSelf = !!actionOpenid && !!myOpenid && actionOpenid === myOpenid;
 
         let canEditRole = !isSelf && canManageAdmins && canManageRole(meRole, a.role);
         if (meRole !== "SUPER_ADMIN" && canEditRole) {
@@ -324,28 +370,50 @@ Page({
         }
 
         const canEditName = isSelf || canEditRole;
-        const canEdit = canEditName;
-        const canDelete = canEditRole;
+        const canEdit = !!canEditName;
+
+        // 自己也可以移除自己的管理員權限；其他人只有可管理時才能移除
+        const canDelete = !!(isSelf || canEditRole);
+
+        const sortGroup = isSelf ? 0 : (canEditRole ? 1 : 2);
 
         return {
           ...a,
+
+          // 統一操作用 openid，避免 openid / _openid key 不一致
+          actionOpenid,
+          openid: actionOpenid || String(a.openid || ""),
+
           isSelf,
           canEditRole,
           canEditName,
+          canEdit,
+          canDelete,
+
+          // WXML 建議直接吃 disabled 狀態
+          editDisabled: !canEdit,
+          removeDisabled: !canDelete,
+
+          sortGroup,
+
           adminName: String(a.adminName || a.admin_name || a.displayName || a.display_name || ""),
-          adminNameLabel: isSelf ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`) : (i18n.labelAdminName || "Admin Name"),
+          adminNameLabel: isSelf
+            ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`)
+            : (i18n.labelAdminName || "Admin Name"),
           roleText: adminRoleToLabel(a.role, i18n),
           inviterName: String(a.inviterName || a.inviter_name || ""),
-          managed_roles_text,
-          canEdit,
-          canDelete
+          managed_roles_text
         };
       });
 
       admins.sort((a, b) => {
-        if (a.isSelf && !b.isSelf) return -1;
-        if (!a.isSelf && b.isSelf) return 1;
-        return 0;
+        if (a.sortGroup !== b.sortGroup) return a.sortGroup - b.sortGroup;
+
+        const ra = adminRoleRank(a.role);
+        const rb = adminRoleRank(b.role);
+        if (ra !== rb) return ra - rb;
+
+        return adminNameForSort(a).localeCompare(adminNameForSort(b));
       });
 
       this.setData({
@@ -668,9 +736,22 @@ Page({
   },
 
   openEdit(e) {
-    const openid = String(e.currentTarget.dataset.openid || "");
-    const admin = (this.data.admins || []).find((x) => x.openid === openid);
+    const openid = String(e.currentTarget.dataset.openid || "").trim();
+    const i18n = this.data.i18n || {};
+    if (!openid) return;
+
+    const admin = (this.data.admins || []).find(
+      (x) => String(x.actionOpenid || x.openid || "") === openid
+    );
     if (!admin) return;
+
+    if (!admin.isSelf && !admin.canEdit) {
+      wx.showToast({
+        title: i18n.toastPermissionDenied || "Permission denied",
+        icon: "none"
+      });
+      return;
+    }
 
     const roleOptions = this.data.roleOptions || [];
     let idx = roleOptions.findIndex((x) => x.value === admin.role);
@@ -788,25 +869,47 @@ Page({
     const openid = String(e.currentTarget.dataset.openid || "").trim();
     if (!openid) return;
 
-    const admin = (this.data.admins || []).find((x) => String(x.openid) === openid);
+    const admin = (this.data.admins || []).find(
+      (x) => String(x.actionOpenid || x.openid || "") === openid
+    );
+    const isSelf = !!(admin && admin.isSelf);
     const adminName = String((admin && admin.adminName) || "").trim() || "-";
 
     wx.showModal({
       title: i18n.confirmTitle || "Confirm",
-      content: `${i18n.confirmDeleteBodyPrefix || "Delete admin: "}${adminName}?`,
+      content: isSelf
+        ? (i18n.confirmRemoveSelfPermission || "Remove your own admin permission?")
+        : `${i18n.confirmRemovePermissionBodyPrefix || "Remove admin permission: "}${adminName}?`,
+      confirmText: i18n.btnRemovePermission || i18n.btnDelete || "Remove",
       success: async (res) => {
         if (!res.confirm) return;
 
         try {
-          await callFunction({ name: "adminManageDelete", data: { openid } });
+          const r = await callFunction({ name: "adminManageDelete", data: { openid } });
+
           wx.showToast({
-            title: i18n.toastDeleted || "Deleted",
+            title: i18n.toastPermissionRemoved || i18n.toastDeleted || "Removed",
             icon: "success"
           });
+
+          if (isSelf || (r && r.selfRemoved)) {
+            try {
+              const freshAuth = await callFunction({ name: "authLogin", data: {} });
+              wx.setStorageSync("auth", freshAuth);
+            } catch (_) {
+              wx.removeStorageSync("auth");
+            }
+
+            setTimeout(() => {
+              wx.reLaunch({ url: "/pages/user_home/user_home" });
+            }, 350);
+            return;
+          }
+
           await this.reloadAdmins();
         } catch (err) {
           wx.showToast({
-            title: (err && err.message) || i18n.toastDeleteFailed || "Delete failed",
+            title: (err && err.message) || i18n.toastRemovePermissionFailed || i18n.toastDeleteFailed || "Remove failed",
             icon: "none"
           });
         }

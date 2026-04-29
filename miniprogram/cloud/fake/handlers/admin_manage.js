@@ -70,20 +70,8 @@ async function adminManageList(ctx) {
   let list = (store.admin_users || []).filter((u) => u && u.status === "active");
 
   if (!canManageAdmins) {
-    // 普通 admin：只允許看到自己，用於修改自己的顯示名稱
+    // 普通 admin：只允許看到自己，用於修改自己的顯示名稱 / 移除自己的管理員權限
     list = list.filter((u) => u.openid === me.openid);
-  } else if (me.role === ROLE.SENIOR) {
-    list = list.filter((u) => u.openid === me.openid || u.role === ROLE.ADMIN);
-  } else if (me.role === ROLE.ADMIN) {
-    // keep current behavior
-  }
-
-  if (canManageAdmins && me.role !== ROLE.SUPER) {
-    list = list.filter((u) => {
-      if (u.openid === me.openid) return true;
-      const targetManaged = readManagedRoles(u);
-      return hasOverlap(targetManaged, myManaged);
-    });
   }
 
   const admins = [];
@@ -118,6 +106,7 @@ async function adminManageList(ctx) {
     admins,
     myManaged,
     myAdminName: pickAdminName(me),
+    myOpenid: safeTrim(me.openid || requesterOpenid),
     canManageAdmins
   };
 }
@@ -217,7 +206,6 @@ async function adminManageDelete(ctx) {
   const store = getStore(db);
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
-  requireAdminManage(me);
 
   const targetOpenid = safeTrim(data && data.openid);
   if (!targetOpenid) throw new Error("Missing openid");
@@ -226,6 +214,27 @@ async function adminManageDelete(ctx) {
   if (idx < 0) throw new Error("User not found");
 
   const target = store.admin_users[idx];
+  const isSelf = targetOpenid === requesterOpenid;
+
+  // ✅ 允許管理員移除自己的管理員權限
+  if (isSelf) {
+    if (target.role === ROLE.SUPER) {
+      const activeSupers = (store.admin_users || []).filter(
+        (u) => u && u.role === ROLE.SUPER && u.status === "active" && u.openid
+      );
+
+      if (activeSupers.length <= 1) {
+        throw new Error("Cannot remove the last SUPER_ADMIN");
+      }
+    }
+
+    store.admin_users.splice(idx, 1);
+    setDb(store);
+    return { ok: true, selfRemoved: true };
+  }
+
+  requireAdminManage(me);
+
   if (target.role === ROLE.SUPER) throw new Error("SUPER_ADMIN cannot be deleted");
   if (!canManageRole(me.role, target.role)) throw new Error("Permission denied");
 
@@ -237,7 +246,7 @@ async function adminManageDelete(ctx) {
 
   store.admin_users.splice(idx, 1);
   setDb(store);
-  return { ok: true };
+  return { ok: true, selfRemoved: false };
 }
 
 module.exports = {

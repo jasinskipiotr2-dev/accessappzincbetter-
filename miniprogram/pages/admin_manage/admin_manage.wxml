@@ -172,11 +172,23 @@
       </view>
 
       <view class="am-ops">
-        <button size="mini" bindtap="openEdit" data-openid="{{item.openid}}" disabled="{{!item.canEdit}}">
+        <button
+          size="mini"
+          bindtap="openEdit"
+          data-openid="{{item.actionOpenid}}"
+          disabled="{{item.editDisabled}}"
+        >
           {{item.isSelf ? i18n.btnEditSelfName : i18n.btnEdit}}
         </button>
-        <button size="mini" type="warn" bindtap="deleteAdmin" data-openid="{{item.openid}}" disabled="{{!item.canDelete}}">
-          {{i18n.btnDelete}}
+
+        <button
+          size="mini"
+          type="warn"
+          bindtap="deleteAdmin"
+          data-openid="{{item.actionOpenid}}"
+          disabled="{{item.removeDisabled}}"
+        >
+          {{i18n.btnRemovePermission || i18n.btnDelete}}
         </button>
       </view>
     </view>

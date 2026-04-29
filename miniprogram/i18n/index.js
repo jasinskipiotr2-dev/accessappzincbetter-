@@ -741,11 +741,12 @@ function buildI18n(namespace) {
     case "adminManage":
       return {
         topBarTitle: t("adminManage.topBarTitle"),
-    
+
         invitePanelTitle: t("adminManage.invitePanelTitle"),
         invitePanelSubtitle: t("adminManage.invitePanelSubtitle"),
         inviteHistoryTitle: t("adminManage.inviteHistoryTitle"),
         inviteEmptyText: t("adminManage.inviteEmptyText"),
+
         inviteModalTitle: t("adminManage.inviteModalTitle"),
         inviteRole: t("adminManage.inviteRole"),
         inviteManaged: t("adminManage.inviteManaged"),
@@ -755,7 +756,7 @@ function buildI18n(namespace) {
         inviteExpireDaysHint: t("adminManage.inviteExpireDaysHint"),
         inviteGenerate: t("adminManage.inviteGenerate"),
         inviteGeneratedHint: t("adminManage.inviteGeneratedHint"),
-    
+
         inviteTargetRoleLabel: t("adminManage.inviteTargetRoleLabel"),
         inviteManagedLabel: t("adminManage.inviteManagedLabel"),
         inviteStatusLabel: t("adminManage.inviteStatusLabel"),
@@ -766,42 +767,59 @@ function buildI18n(namespace) {
         inviteLinkUnavailable: t("adminManage.inviteLinkUnavailable"),
         inviteAcceptedByLabel: t("adminManage.inviteAcceptedByLabel"),
         inviteAcceptedAtLabel: t("adminManage.inviteAcceptedAtLabel"),
-    
+
         permissionSectionTitle: t("adminManage.permissionSectionTitle"),
+        myAdminProfileTitle: t("adminManage.myAdminProfileTitle"),
         hintEditable: t("adminManage.hintEditable"),
         emptyText: t("adminManage.emptyText"),
-    
+
         labelAdminName: t("adminManage.labelAdminName"),
         labelAdminNameSelf: t("adminManage.labelAdminNameSelf"),
         adminNamePlaceholder: t("adminManage.adminNamePlaceholder"),
-        myAdminProfileTitle: t("adminManage.myAdminProfileTitle"),
         labelRole: t("adminManage.labelRole"),
         labelManaged: t("adminManage.labelManaged"),
         labelCreatedBy: t("adminManage.labelCreatedBy"),
-    
+
         modalTitle: t("adminManage.modalTitle"),
         modalRole: t("adminManage.modalRole"),
         modalManaged: t("adminManage.modalManaged"),
         modalCancel: t("adminManage.modalCancel"),
         modalSave: t("adminManage.modalSave"),
-    
+
         btnInvite: t("adminManage.btnInvite"),
         btnEdit: t("adminManage.btnEdit"),
+        btnEditSelfName: t("adminManage.btnEditSelfName"),
         btnDelete: t("adminManage.btnDelete"),
+        btnRemovePermission: t("adminManage.btnRemovePermission"),
         btnCopyCode: t("adminManage.btnCopyCode"),
         btnCopyLink: t("adminManage.btnCopyLink"),
         btnShare: t("adminManage.btnShare"),
         btnRevokeInvite: t("adminManage.btnRevokeInvite"),
-        btnEditSelfName: t("adminManage.btnEditSelfName"),
-    
+
+        roleSuperAdmin: t("adminManage.roleSuperAdmin"),
+        roleSeniorAdmin: t("adminManage.roleSeniorAdmin"),
+        roleAdmin: t("adminManage.roleAdmin"),
+        roleLogistics: t("adminManage.roleLogistics"),
+        roleSupplier: t("adminManage.roleSupplier"),
+        roleVisitor: t("adminManage.roleVisitor"),
+
+        confirmTitle: t("adminManage.confirmTitle"),
+        confirmDeleteBodyPrefix: t("adminManage.confirmDeleteBodyPrefix"),
+        confirmRemoveSelfPermission: t("adminManage.confirmRemoveSelfPermission"),
+        confirmRemovePermissionBodyPrefix: t("adminManage.confirmRemovePermissionBodyPrefix"),
+        confirmRevokeInvite: t("adminManage.confirmRevokeInvite"),
+
         toastLoadFailed: t("adminManage.toastLoadFailed"),
         toastSaved: t("adminManage.toastSaved"),
         toastSaveFailed: t("adminManage.toastSaveFailed"),
         toastDeleted: t("adminManage.toastDeleted"),
         toastDeleteFailed: t("adminManage.toastDeleteFailed"),
+        toastPermissionRemoved: t("adminManage.toastPermissionRemoved"),
+        toastRemovePermissionFailed: t("adminManage.toastRemovePermissionFailed"),
         toastMissingOpenid: t("adminManage.toastMissingOpenid"),
         toastSelectAtLeastOne: t("adminManage.toastSelectAtLeastOne"),
         toastPermissionDenied: t("adminManage.toastPermissionDenied"),
+
         toastSelectAtLeastOneRole: t("adminManage.toastSelectAtLeastOneRole"),
         toastInviteGenerated: t("adminManage.toastInviteGenerated"),
         toastGenerateFailed: t("adminManage.toastGenerateFailed"),
@@ -812,20 +830,9 @@ function buildI18n(namespace) {
         toastInviteRevoked: t("adminManage.toastInviteRevoked"),
         toastInviteActionFailed: t("adminManage.toastInviteActionFailed"),
         toastInvalidExpireDays: t("adminManage.toastInvalidExpireDays"),
-    
-        roleSuperAdmin: t("adminManage.roleSuperAdmin"),
-        roleSeniorAdmin: t("adminManage.roleSeniorAdmin"),
-        roleAdmin: t("adminManage.roleAdmin"),
-        roleLogistics: t("adminManage.roleLogistics"),
-        roleSupplier: t("adminManage.roleSupplier"),
-        roleVisitor: t("adminManage.roleVisitor"),
-    
-        confirmTitle: t("adminManage.confirmTitle"),
-        confirmDeleteBodyPrefix: t("adminManage.confirmDeleteBodyPrefix"),
-        confirmRevokeInvite: t("adminManage.confirmRevokeInvite"),
-    
+
         shareInviteTitle: t("adminManage.shareInviteTitle"),
-    
+
         loading: t("adminManage.loading"),
         statusPending: t("adminManage.statusPending"),
         statusActivated: t("adminManage.statusActivated"),
