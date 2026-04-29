@@ -25,7 +25,7 @@
       <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
         <view class="aec-tabs-inner">
           <view
-            class="aec-tab {{currentKey === tab.key ? 'active' : ''}}"
+            class="aec-tab {{tab.cls}} {{currentKey === tab.key ? 'active' : ''}}"
             wx:for="{{tabs}}"
             wx:for-item="tab"
             wx:key="key"

@@ -182,10 +182,10 @@ Page({
   initTabs(forceKey) {
     const i18n = this.data.i18n || {};
     const tabs = [
-      { key: "pending",   label: i18n.tabPending   || "Pending" },
-      { key: "approved",  label: i18n.tabApproved  || "Approved" },
-      { key: "rejected",  label: i18n.tabRejected  || "Rejected" },
-      { key: "cancelled", label: i18n.tabCancelled || "Cancelled" }
+      { key: "pending",   label: i18n.tabPending   || "Pending",   cls: "pending" },
+      { key: "approved",  label: i18n.tabApproved  || "Approved",  cls: "ok" },
+      { key: "rejected",  label: i18n.tabRejected  || "Rejected",  cls: "reject" },
+      { key: "cancelled", label: i18n.tabCancelled || "Cancelled", cls: "cancel" }
     ];
 
     const lists = { ...(this.data.lists || {}) };
