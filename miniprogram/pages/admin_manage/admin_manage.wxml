@@ -95,7 +95,7 @@
             <text class="am-value" user-select="true">{{item.invite_link_text}}</text>
           </view>
 
-          <view class="am-ops">
+          <view wx:if="{{item.status!=='accepted'}}" class="am-ops">
             <button
               wx:if="{{item.hasInviteCode}}"
               size="mini"
@@ -203,10 +203,10 @@
 
       <view class="am-dropdown">
         <view class="am-picker am-dropdown-trigger" bindtap="toggleEditRoleDropdown">
-          <text class="am-dropdown-value">
+          <view class="am-dropdown-value">
             {{(roleOptions[editRoleIndex] && roleOptions[editRoleIndex].label) || "-"}}
-          </text>
-          <text class="am-dropdown-arrow">{{editRoleDropdownOpen ? "▲" : "▼"}}</text>
+          </view>
+          <view class="am-dropdown-arrow">{{editRoleDropdownOpen ? "▲" : "▼"}}</view>
         </view>
 
         <view wx:if="{{editRoleDropdownOpen}}" class="am-dropdown-menu">
@@ -252,10 +252,10 @@
 
       <view class="am-dropdown">
         <view class="am-picker am-dropdown-trigger" bindtap="toggleInviteRoleDropdown">
-          <text class="am-dropdown-value">
+          <view class="am-dropdown-value">
             {{(roleOptions[inviteRoleIndex] && roleOptions[inviteRoleIndex].label) || i18n.invitePickerPlaceholder}}
-          </text>
-          <text class="am-dropdown-arrow">{{inviteRoleDropdownOpen ? "▲" : "▼"}}</text>
+          </view>
+          <view class="am-dropdown-arrow">{{inviteRoleDropdownOpen ? "▲" : "▼"}}</view>
         </view>
 
         <view wx:if="{{inviteRoleDropdownOpen}}" class="am-dropdown-menu">

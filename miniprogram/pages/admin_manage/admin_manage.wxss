@@ -93,16 +93,28 @@
 .am-modal-label { display: block; margin-bottom: 10rpx; font-size: 28rpx; color: #666; }
 
 .am-picker {
-  min-height: 88rpx; padding: 0 18rpx;
+  height: 88rpx; padding: 0 18rpx;
   display: flex; align-items: center; justify-content: space-between;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
-  box-sizing: border-box; font-size: 30rpx; color: #111; line-height: 1.2;
+  box-sizing: border-box; font-size: 30rpx; color: #111;
 }
 
 .am-dropdown { position: relative; }
 .am-dropdown-trigger { gap: 12rpx; }
-.am-dropdown-value { flex: 1; min-width: 0; display: block; line-height: 1.2; }
-.am-dropdown-arrow { flex: 0 0 auto; font-size: 24rpx; color: #666; line-height: 1; }
+
+.am-dropdown-value {
+  flex: 1; min-width: 0; height: 88rpx;
+  display: flex; align-items: center;
+  line-height: 88rpx;
+  box-sizing: border-box;
+}
+
+.am-dropdown-arrow {
+  flex: 0 0 auto; height: 88rpx;
+  display: flex; align-items: center;
+  font-size: 24rpx; color: #666; line-height: 88rpx;
+  box-sizing: border-box;
+}
 
 .am-dropdown-menu {
   position: absolute;
