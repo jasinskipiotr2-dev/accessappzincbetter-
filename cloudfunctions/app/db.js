@@ -1,5 +1,5 @@
 // cloudfunctions/app/db.js
-const cloud = require("wx-server-sdk");
+const { cloud } = require("./bootstrap");
 const { ROLE, ALLOWED_ROLES } = require("./constants");
 const {
   now,

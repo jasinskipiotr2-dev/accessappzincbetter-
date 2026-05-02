@@ -1,5 +1,5 @@
 // cloudfunctions/app/handlers/safety.js
-const cloud = require("wx-server-sdk");
+const { cloud } = require("../bootstrap");
 const { ROLE, ALLOWED_ROLES } = require("../constants");
 const { db: cloudDb, safeGetOneById, findMe } = require("../db");
 const { requireAdmin } = require("../validators");

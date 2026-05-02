@@ -1,5 +1,5 @@
 // cloudfunctions/app/handlers/admin_events.js
-const cloud = require("wx-server-sdk");
+const { cloud } = require("../bootstrap");
 const { TAB_STATUS, DB_CAP } = require("../constants");
 const {
   db: cloudDb,
