@@ -4,15 +4,20 @@ const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
-function pad2(n) { return String(n).padStart(2, "0"); }
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
+
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 function badgeFromStatus(listStatus, i18n) {
   if (listStatus === "black") return { text: i18n.badgeBlack || "BLACK", cls: "black" };
   if (listStatus === "white") return { text: i18n.badgeWhite || "WHITE", cls: "white" };
+
   return { text: "", cls: "" };
 }
 
@@ -54,7 +59,12 @@ Page({
 
     keyword: "",
 
-    kpi: { total: 0, approved: 0, rejected: 0, alerts: 0 },
+    kpi: {
+      total: 0,
+      approved: 0,
+      rejected: 0,
+      alerts: 0
+    },
 
     items: [],
     itemsTotal: 0,
@@ -69,12 +79,17 @@ Page({
   },
 
   onReachBottom() {
-    if (this.data.hasMore && !this.data.loadingMore && !this.data.loading) this.loadMore();
+    if (this.data.hasMore && !this.data.loadingMore && !this.data.loading) {
+      this.loadMore();
+    }
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -135,39 +150,63 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   noop() {},
 
   onBgTap() {
-    if (this.data.ddOpen) this.setData({ ddOpen: "" });
+    if (this.data.ddOpen) {
+      this.setData({ ddOpen: "" });
+    }
   },
 
   toggleDd(e) {
     const key = String(e.currentTarget.dataset.key || "").trim();
+
     if (!key) return;
-    this.setData({ ddOpen: this.data.ddOpen === key ? "" : key });
+
+    this.setData({
+      ddOpen: this.data.ddOpen === key ? "" : key
+    });
   },
 
   pickDd(e) {
     const key = String(e.currentTarget.dataset.key || "").trim();
     const idx = Number(e.currentTarget.dataset.idx || 0);
 
-    if (key === "range") this.setData({ rangeIdx: idx, ddOpen: "" });
-    else if (key === "role") this.setData({ roleIdx: idx, ddOpen: "" });
-    else if (key === "status") this.setData({ statusIdx: idx, ddOpen: "" });
-    else this.setData({ ddOpen: "" });
+    if (key === "range") {
+      this.setData({ rangeIdx: idx, ddOpen: "" });
+    } else if (key === "role") {
+      this.setData({ roleIdx: idx, ddOpen: "" });
+    } else if (key === "status") {
+      this.setData({ statusIdx: idx, ddOpen: "" });
+    } else {
+      this.setData({ ddOpen: "" });
+    }
 
     this.reloadFirstPage();
   },
 
   onKeywordInput(e) {
-    this.setData({ keyword: e.detail.value, ddOpen: "" });
+    this.setData({
+      keyword: e.detail.value,
+      ddOpen: ""
+    });
   },
 
   onReset() {
-    this.setData({ rangeIdx: 0, roleIdx: 0, statusIdx: 0, keyword: "", ddOpen: "" });
+    this.setData({
+      rangeIdx: 0,
+      roleIdx: 0,
+      statusIdx: 0,
+      keyword: "",
+      ddOpen: ""
+    });
+
     this.reloadFirstPage();
   },
 
@@ -178,8 +217,12 @@ Page({
 
   openDetail(e) {
     const personKey = String(e.currentTarget.dataset.personkey || "").trim();
+
     if (!personKey) return;
-    wx.navigateTo({ url: `/pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail?personKey=${encodeURIComponent(personKey)}` });
+
+    wx.navigateTo({
+      url: `/pages/admin_visitor_analytics_detail/admin_visitor_analytics_detail?personKey=${encodeURIComponent(personKey)}`
+    });
   },
 
   buildQuery() {
@@ -187,7 +230,37 @@ Page({
     const roleKey = this.data.roleOptions[this.data.roleIdx]?.key || "all";
     const statusKey = this.data.statusOptions[this.data.statusIdx]?.key || "all";
     const keyword = String(this.data.keyword || "").trim();
-    return { range: rangeKey, role: roleKey, status: statusKey, keyword };
+
+    return {
+      range: rangeKey,
+      role: roleKey,
+      status: statusKey,
+      keyword
+    };
+  },
+
+  decorateItems(raw) {
+    return (Array.isArray(raw) ? raw : []).map((x) => {
+      const lastSeenTs = Number(x.lastSeenTs || 0);
+      const listStatus = String(x.listStatus || "").trim();
+      const b = badgeFromStatus(listStatus, this.data.i18n);
+
+      return {
+        personKey: String(x.personKey || ""),
+        personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
+        phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
+        plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
+        total: Number(x.total || 0),
+        approved: Number(x.approved || 0),
+        rejected: Number(x.rejected || 0),
+        lastSeenTs,
+        lastSeenText: lastSeenTs ? fmtTime(lastSeenTs) : (this.data.i18n.never || "-"),
+        listStatus: listStatus || "",
+        listReason: String(x.listReason || "").trim(),
+        badge: b.text,
+        badgeClass: b.cls
+      };
+    });
   },
 
   async reloadFirstPage() {
@@ -206,35 +279,24 @@ Page({
       const q = this.buildQuery();
       const res = await callFunction({
         name: "adminVisitorAnalyticsOverview",
-        data: { ...q, offset: 0, limit: this.data.limit }
+        data: {
+          ...q,
+          offset: 0,
+          limit: this.data.limit
+        }
       });
 
-      const kpi = res && res.kpi ? res.kpi : { total: 0, approved: 0, rejected: 0, alerts: 0 };
+      const kpi = res && res.kpi ? res.kpi : {
+        total: 0,
+        approved: 0,
+        rejected: 0,
+        alerts: 0
+      };
+
       const raw = Array.isArray(res && res.items) ? res.items : [];
+      const items = this.decorateItems(raw);
       const total = Number(res && res.itemsTotal) || raw.length;
       const hasMore = !!(res && res.itemsHasMore);
-
-      const items = raw.map((x) => {
-        const lastSeenTs = Number(x.lastSeenTs || 0);
-        const listStatus = String(x.listStatus || "").trim();
-        const b = badgeFromStatus(listStatus, this.data.i18n);
-
-        return {
-          personKey: String(x.personKey || ""),
-          personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
-          phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
-          plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
-          total: Number(x.total || 0),
-          approved: Number(x.approved || 0),
-          rejected: Number(x.rejected || 0),
-          lastSeenTs,
-          lastSeenText: lastSeenTs ? fmtTime(lastSeenTs) : (this.data.i18n.never || "-"),
-          listStatus: listStatus || "",
-          listReason: String(x.listReason || "").trim(),
-          badge: b.text,
-          badgeClass: b.cls
-        };
-      });
 
       this.setData({
         kpi,
@@ -246,7 +308,11 @@ Page({
       });
     } catch (e) {
       this.setData({ loading: false });
-      wx.showToast({ title: (e && e.message) || (this.data.i18n.loadFail || "Load failed"), icon: "none" });
+
+      wx.showToast({
+        title: (e && e.message) || (this.data.i18n.loadFail || "Load failed"),
+        icon: "none"
+      });
     }
   },
 
@@ -260,35 +326,17 @@ Page({
       const q = this.buildQuery();
       const res = await callFunction({
         name: "adminVisitorAnalyticsOverview",
-        data: { ...q, offset: this.data.offset, limit: this.data.limit }
+        data: {
+          ...q,
+          offset: this.data.offset,
+          limit: this.data.limit
+        }
       });
 
       const raw = Array.isArray(res && res.items) ? res.items : [];
+      const more = this.decorateItems(raw);
       const total = Number(res && res.itemsTotal) || this.data.itemsTotal;
       const hasMore = !!(res && res.itemsHasMore);
-
-      const more = raw.map((x) => {
-        const lastSeenTs = Number(x.lastSeenTs || 0);
-        const listStatus = String(x.listStatus || "").trim();
-        const b = badgeFromStatus(listStatus, this.data.i18n);
-
-        return {
-          personKey: String(x.personKey || ""),
-          personName: String(x.personName || (this.data.i18n.unknownName || "Unknown")),
-          phoneNumber: String(x.phoneNumber || (this.data.i18n.unknownPhone || "-")),
-          plateNumber: String(x.plateNumber || (this.data.i18n.unknownPlate || "No plate")),
-          total: Number(x.total || 0),
-          approved: Number(x.approved || 0),
-          rejected: Number(x.rejected || 0),
-          lastSeenTs,
-          lastSeenText: lastSeenTs ? fmtTime(lastSeenTs) : (this.data.i18n.never || "-"),
-          listStatus: listStatus || "",
-          listReason: String(x.listReason || "").trim(),
-          badge: b.text,
-          badgeClass: b.cls
-        };
-      });
-
       const next = [...this.data.items, ...more];
 
       this.setData({
@@ -300,7 +348,11 @@ Page({
       });
     } catch (e) {
       this.setData({ loadingMore: false });
-      wx.showToast({ title: (e && e.message) || (this.data.i18n.loadFail || "Load failed"), icon: "none" });
+
+      wx.showToast({
+        title: (e && e.message) || (this.data.i18n.loadFail || "Load failed"),
+        icon: "none"
+      });
     }
   }
 });

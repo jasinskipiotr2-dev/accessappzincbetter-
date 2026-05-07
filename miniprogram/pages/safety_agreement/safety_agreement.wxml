@@ -19,7 +19,6 @@
   <view class="sa-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="sa-content">
-
     <view class="sa-section">
       <text class="sa-section-title">{{i18n.rulesTitle || 'Documents'}}</text>
 
@@ -83,9 +82,11 @@
           src="{{signaturePath || signaturePreviewUrl}}"
           mode="aspectFit"
         />
+
         <view wx:elif="{{signatureFileId}}" class="sa-sign-placeholder">
           <text class="sa-sign-placeholder-text">{{i18n.signatureLoading || 'Loading...'}}</text>
         </view>
+
         <view wx:else class="sa-sign-placeholder">
           <text class="sa-sign-placeholder-text">{{i18n.signaturePlaceholder || 'Tap to sign'}}</text>
         </view>
@@ -95,6 +96,7 @@
         <button class="sa-btn" type="default" bindtap="openSignPad" disabled="{{readonly}}">
           {{i18n.signBtn || 'Sign'}}
         </button>
+
         <button
           class="sa-btn danger"
           type="default"
@@ -140,9 +142,11 @@
         <button class="sa-pad-btn" type="default" bindtap="padClear">
           {{i18n.padClear || 'Clear'}}
         </button>
+
         <button class="sa-pad-btn" type="default" bindtap="closeSignPad">
           {{i18n.padCancel || 'Cancel'}}
         </button>
+
         <button class="sa-pad-btn primary" type="primary" bindtap="padSave">
           {{i18n.padSave || 'Save'}}
         </button>

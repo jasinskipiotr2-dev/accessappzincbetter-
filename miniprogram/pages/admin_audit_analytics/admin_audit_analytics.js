@@ -4,10 +4,13 @@ const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
-function pad2(n) { return String(n).padStart(2, "0"); }
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
 
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
+
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
@@ -19,7 +22,11 @@ function roleToText(role, i18n) {
 
 function managedRolesText(arr, i18n) {
   const list = Array.isArray(arr) ? arr : [];
-  if (list.length === 0) return i18n.allManagedRoles || "All";
+
+  if (list.length === 0) {
+    return i18n.allManagedRoles || "All";
+  }
+
   return list.map((x) => {
     if (x === "logistics") return i18n.roleLogistics || "Logistics";
     if (x === "supplier") return i18n.roleSupplier || "Supplier";
@@ -33,7 +40,6 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_audit_analytics"),
     common: buildI18n("common"),
-
     appVersion: APP_VERSION,
 
     loading: false,
@@ -76,16 +82,23 @@ Page({
   },
 
   onReachBottom() {
-    if (this.data.hasMore && !this.data.loadingMore && !this.data.loading) this.loadMore();
+    if (this.data.hasMore && !this.data.loadingMore && !this.data.loading) {
+      this.loadMore();
+    }
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onBgTap() {
-    if (this.data.ddOpen) this.setData({ ddOpen: "" });
+    if (this.data.ddOpen) {
+      this.setData({ ddOpen: "" });
+    }
   },
 
   noop() {},
@@ -104,7 +117,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   refreshI18n() {
@@ -122,17 +138,20 @@ Page({
         { key: "7d", label: i18n.range7d || "Last 7 days" },
         { key: "30d", label: i18n.range30d || "Last 30 days" }
       ],
+
       adminRoleOptions: [
         { key: "all", label: i18n.filterAll || "All" },
         { key: "SUPER_ADMIN", label: i18n.roleSuper || "Super Admin" },
         { key: "SENIOR_ADMIN", label: i18n.roleSenior || "Senior Admin" },
         { key: "ADMIN", label: i18n.roleAdmin || "Admin" }
       ],
+
       sceneOptions: [
         { key: "all", label: i18n.filterAll || "All" },
         { key: "entry", label: i18n.sceneEntry || "Entry" },
         { key: "exit", label: i18n.sceneExit || "Exit" }
       ],
+
       decisionOptions: [
         { key: "all", label: i18n.filterAll || "All" },
         { key: "approve", label: i18n.decisionApprove || "Approve" },
@@ -172,6 +191,7 @@ Page({
 
   decorateItems(items, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
+
     return (Array.isArray(items) ? items : []).map((x) => ({
       ...x,
       adminName: String(x.adminName || "").trim(),
@@ -184,6 +204,7 @@ Page({
 
   async reloadFirstPage() {
     const i18n = this.data.i18n || {};
+
     this.setData({
       loading: true,
       offset: 0,
@@ -193,7 +214,10 @@ Page({
 
     try {
       const payload = this.buildPayload({ offset: 0 });
-      const res = await callFunction({ name: "adminAuditAnalyticsOverview", data: payload });
+      const res = await callFunction({
+        name: "adminAuditAnalyticsOverview",
+        data: payload
+      });
 
       this.setData({
         loading: false,
@@ -205,17 +229,25 @@ Page({
       });
     } catch (e) {
       this.setData({ loading: false });
-      wx.showToast({ title: String((e && e.message) || i18n.loadFailed || "Load failed"), icon: "none" });
+
+      wx.showToast({
+        title: String((e && e.message) || i18n.loadFailed || "Load failed"),
+        icon: "none"
+      });
     }
   },
 
   async loadMore() {
     const i18n = this.data.i18n || {};
+
     this.setData({ loadingMore: true });
 
     try {
       const payload = this.buildPayload();
-      const res = await callFunction({ name: "adminAuditAnalyticsOverview", data: payload });
+      const res = await callFunction({
+        name: "adminAuditAnalyticsOverview",
+        data: payload
+      });
 
       const incoming = this.decorateItems(res.items || []);
       const merged = (this.data.items || []).concat(incoming);
@@ -229,27 +261,47 @@ Page({
       });
     } catch (e) {
       this.setData({ loadingMore: false });
-      wx.showToast({ title: String((e && e.message) || i18n.loadFailed || "Load failed"), icon: "none" });
+
+      wx.showToast({
+        title: String((e && e.message) || i18n.loadFailed || "Load failed"),
+        icon: "none"
+      });
     }
   },
 
   toggleDd(e) {
     const key = e.currentTarget.dataset.key;
-    this.setData({ ddOpen: this.data.ddOpen === key ? "" : key });
+
+    this.setData({
+      ddOpen: this.data.ddOpen === key ? "" : key
+    });
   },
 
   pickDd(e) {
     const type = e.currentTarget.dataset.key;
     const idx = Number(e.currentTarget.dataset.idx || 0);
 
-    if (type === "range") this.setData({ rangeIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
-    if (type === "adminRole") this.setData({ adminRoleIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
-    if (type === "scene") this.setData({ sceneIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
-    if (type === "decision") this.setData({ decisionIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
+    if (type === "range") {
+      this.setData({ rangeIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
+    }
+
+    if (type === "adminRole") {
+      this.setData({ adminRoleIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
+    }
+
+    if (type === "scene") {
+      this.setData({ sceneIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
+    }
+
+    if (type === "decision") {
+      this.setData({ decisionIdx: idx, ddOpen: "" }, () => this.reloadFirstPage());
+    }
   },
 
   onKeywordInput(e) {
-    this.setData({ keyword: e.detail.value || "" });
+    this.setData({
+      keyword: e.detail.value || ""
+    });
   },
 
   onSearch() {

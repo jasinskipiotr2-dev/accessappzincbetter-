@@ -7,7 +7,7 @@
 
 .aeg-card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .aeg-tip {
@@ -107,7 +107,7 @@
 .aeg-badge.dark { background: #111; }
 .aeg-badge.dark .aeg-badge-text { color: #fff; }
 
-.aeg-badge.ok { background: rgba(22,163,74,0.12); }
+.aeg-badge.ok { background: rgba(22, 163, 74, 0.12); }
 .aeg-badge.ok .aeg-badge-text { color: #15803d; }
 
 .aeg-more-btn {
@@ -267,9 +267,9 @@
   left: 0; right: 0; bottom: 0;
   z-index: 4000;
   padding: 14rpx 22rpx calc(14rpx + env(safe-area-inset-bottom));
-  background: rgba(247,247,247,0.96);
+  background: rgba(247, 247, 247, 0.96);
   backdrop-filter: blur(12rpx);
-  box-shadow: 0 -8rpx 24rpx rgba(0,0,0,0.05);
+  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.05);
 }
 
 .aeg-fixed-bottom-inner { display: flex; gap: 12rpx; }
@@ -283,7 +283,7 @@
   z-index: 5001;
   display: flex; align-items: center; justify-content: center;
   padding: 24rpx;
-  background: rgba(0,0,0,0.4);
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .aeg-modal {

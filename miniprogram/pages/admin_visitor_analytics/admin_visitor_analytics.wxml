@@ -19,7 +19,6 @@
   <view class="ava-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="ava-content">
-    <!-- Filters -->
     <view class="card" catchtap="noop">
       <view class="row filters-hd">
         <text class="h1">{{i18n.filtersTitle}}</text>
@@ -27,7 +26,6 @@
       </view>
 
       <view class="filters">
-        <!-- Range -->
         <view class="f">
           <text class="k">{{i18n.range}}</text>
           <view class="picker picker-dd" bindtap="toggleDd" data-key="range">
@@ -44,7 +42,6 @@
           </view>
         </view>
 
-        <!-- Role -->
         <view class="f">
           <text class="k">{{i18n.role}}</text>
           <view class="picker picker-dd" bindtap="toggleDd" data-key="role">
@@ -61,7 +58,6 @@
           </view>
         </view>
 
-        <!-- Status -->
         <view class="f">
           <text class="k">{{i18n.status}}</text>
           <view class="picker picker-dd" bindtap="toggleDd" data-key="status">
@@ -91,33 +87,35 @@
             bindconfirm="onSearch"
           />
         </view>
+
         <button class="btn btn-search" bindtap="onSearch">{{i18n.search}}</button>
       </view>
 
       <view class="hint">{{i18n.filtersHint}}</view>
     </view>
 
-    <!-- KPI -->
     <view class="kpis">
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiTotal}}</text>
         <text class="kpi-v">{{kpi.total}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiAlerts}}</text>
         <text class="kpi-v">{{kpi.alerts}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiApproved}}</text>
         <text class="kpi-v">{{kpi.approved}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiRejected}}</text>
         <text class="kpi-v">{{kpi.rejected}}</text>
       </view>
     </view>
 
-    <!-- List -->
     <view class="section">
       <view class="section-hd">
         <text class="section-title">{{i18n.listTitle}}</text>
@@ -135,6 +133,7 @@
                 <text class="h2">{{item.personName}}</text>
                 <text wx:if="{{item.badge}}" class="pill {{item.badgeClass}}">{{item.badge}}</text>
               </view>
+
               <text class="muted">{{item.lastSeenText}}</text>
             </view>
 
@@ -153,10 +152,12 @@
                 <text class="mini-k">{{i18n.count}}</text>
                 <text class="mini-v">{{item.total}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.approvedCount}}</text>
                 <text class="mini-v">{{item.approved}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.rejectedCount}}</text>
                 <text class="mini-v">{{item.rejected}}</text>

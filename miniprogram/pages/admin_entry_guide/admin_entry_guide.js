@@ -660,7 +660,7 @@ Page({
       removeStorage(buildDraftKey(this.data.role));
       await this.loadGuide();
 
-      wx.showToast({ title: this.data.i18n.published || "Published", icon: "success" });
+      wx.showToast({ title: this.data.i18n.published, icon: "success" });
     } catch (e) {
       wx.showToast({ title: e.message || "Publish failed", icon: "none" });
     } finally {
@@ -857,8 +857,6 @@ Page({
     this.setData({ blocks: this.decorateBlocks(blocks, lang) });
     this.recomputeBlockDirty();
   },
-
-  pickFileForDraftEditor() {},
 
   pickImageForItem(e) {
     const blockIndex = Number(e.currentTarget.dataset.blockIndex);
@@ -1078,7 +1076,7 @@ Page({
   
       await openImageUrl(url, [url]);
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.openImageFail || "Open image failed", icon: "none" });
+      wx.showToast({ title: this.data.i18n.openImageFail, icon: "none" });
     }
   },
 
@@ -1098,7 +1096,7 @@ Page({
   
       await openDocumentFile(url);
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.openFileFail || "Open file failed", icon: "none" });
+      wx.showToast({ title: this.data.i18n.openFileFail, icon: "none" });
     }
   },
 
@@ -1118,7 +1116,7 @@ Page({
         data: url.replace(/^mailto:/i, ""),
         success: () => {
           wx.showToast({
-            title: this.data.i18n.emailCopied || "Email copied",
+            title: this.data.i18n.emailCopied,
             icon: "none"
           });
         }
@@ -1130,7 +1128,7 @@ Page({
       data: url,
       success: () => {
         wx.showToast({
-          title: this.data.i18n.linkCopied || "Link copied",
+          title: this.data.i18n.linkCopied,
           icon: "none"
         });
       }

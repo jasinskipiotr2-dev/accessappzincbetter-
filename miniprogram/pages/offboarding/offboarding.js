@@ -13,66 +13,104 @@ const {
   uploadDraftAttachmentList
 } = require("../../utils/draft-upload");
 
-function exitDraftKey(role, eventId) { return `EX_DRAFT_V1_${role}_${eventId}`; }
-function exitDoneKey(role, eventId) { return `EX_DONE_V1_${role}_${eventId}`; }
-function exitRecordIdKey(role, eventId) { return `EX_RECORD_ID_V1_${role}_${eventId}`; }
-function exitDirtyKey(eventId) { return `EX_DIRTY_EVT_V1_${eventId}`; }
+function exitDraftKey(role, eventId) {
+  return `EX_DRAFT_V1_${role}_${eventId}`;
+}
+
+function exitDoneKey(role, eventId) {
+  return `EX_DONE_V1_${role}_${eventId}`;
+}
+
+function exitRecordIdKey(role, eventId) {
+  return `EX_RECORD_ID_V1_${role}_${eventId}`;
+}
+
+function exitDirtyKey(eventId) {
+  return `EX_DIRTY_EVT_V1_${eventId}`;
+}
 
 function backToEventsOrFallback(role) {
   const pages = getCurrentPages() || [];
+
   if (pages.length >= 2) {
-    for (let i = pages.length - 2; i >= 0; i--) {
+    for (let i = pages.length - 2; i >= 0; i -= 1) {
       const p = pages[i];
+
       if (p && p.route === "pages/events/events") {
         const delta = (pages.length - 1) - i;
+
         wx.navigateBack({ delta });
         return;
       }
     }
   }
+
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
 function pickFontSizeByLen(text, rules, fallback) {
   const s = String(text || "");
   const n = s.length;
+
   for (const r of rules) {
     if (n <= r.max) return r.size;
   }
+
   return fallback;
 }
 
 function computeBtnState(i18n, status) {
-  const submitText = (status === "exit_rejected")
+  const submitText = status === "exit_rejected"
     ? ((i18n && i18n.resubmit) || "Modify and resubmit")
     : ((i18n && i18n.submit) || "Submit for review");
-
   const cancelText = ((i18n && i18n.cancelExit) || "Cancel exit");
 
   const submitBtnFontSize = pickFontSizeByLen(
     submitText,
-    [{ max: 6, size: 46 }, { max: 10, size: 40 }, { max: 14, size: 34 }, { max: 99, size: 30 }],
+    [
+      { max: 6, size: 46 },
+      { max: 10, size: 40 },
+      { max: 14, size: 34 },
+      { max: 99, size: 30 }
+    ],
     30
   );
 
   const cancelExitBtnFontSize = pickFontSizeByLen(
     cancelText,
-    [{ max: 6, size: 40 }, { max: 10, size: 36 }, { max: 14, size: 32 }, { max: 99, size: 30 }],
+    [
+      { max: 6, size: 40 },
+      { max: 10, size: 36 },
+      { max: 14, size: 32 },
+      { max: 99, size: 30 }
+    ],
     30
   );
 
-  return { submitText, submitBtnFontSize, cancelExitBtnFontSize };
+  return {
+    submitText,
+    submitBtnFontSize,
+    cancelExitBtnFontSize
+  };
 }
 
-function safeTrim(v) { return String(v == null ? "" : v).trim(); }
-function safeArr(x) { return Array.isArray(x) ? x : []; }
+function safeTrim(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function safeArr(x) {
+  return Array.isArray(x) ? x : [];
+}
 
 function isAdminFromAuth(auth) {
   if (!auth) return false;
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
@@ -80,12 +118,15 @@ function isAdminFromAuth(auth) {
 
 function is11Digits(s) {
   const v = String(s || "").trim();
+
   return /^\d{11}$/.test(v);
 }
 
 function getLocalExitDraft(role, eventId) {
   const d = readJsonStorage(exitDraftKey(role, eventId));
+
   if (!d || typeof d !== "object") return null;
+
   return d;
 }
 
@@ -102,12 +143,13 @@ function validateByExitSchema(schema, form, i18n) {
       return (errKey && t[errKey]) || `Missing field: ${field.key}`;
     }
 
-    if (field.type === "phone") {
-      if (!is11Digits(f[field.key])) return t.phoneInvalid || "Phone number must be 11 digits";
+    if (field.type === "phone" && !is11Digits(f[field.key])) {
+      return t.phoneInvalid || "Phone number must be 11 digits";
     }
   }
 
   const attArr = safeArr(f.attachments);
+
   if (attArr.length < 1) return t.errAttachments || "Please upload at least 1 attachment";
   if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
 
@@ -117,7 +159,8 @@ function validateByExitSchema(schema, form, i18n) {
 async function uploadExitAttachments(role, eventId, openid, form) {
   const f = { ...(form || {}) };
   const list = Array.isArray(f.attachments) ? f.attachments.slice() : [];
-  if (list.length === 0) return f;
+
+  if (!list.length) return f;
 
   const r = String(role || "unknown").trim();
   const eid = String(eventId || "NO_EVENT").trim();
@@ -126,6 +169,7 @@ async function uploadExitAttachments(role, eventId, openid, form) {
   f.attachments = await uploadDraftAttachmentList(list, (it, i) => {
     const ts = Date.now();
     const name = String((it && it.name) || `exit_file_${ts}_${i}`);
+
     return `user/exit_attachments/${r}/${eid}/${oid}_${ts}_${safeFileName(name)}`;
   });
 
@@ -134,11 +178,17 @@ async function uploadExitAttachments(role, eventId, openid, form) {
 
 async function submitExitFormToDB(role, eventId, openid, i18n) {
   const form0 = getLocalExitDraft(role, eventId);
-  if (!form0) throw new Error("Missing exit form draft");
+
+  if (!form0) {
+    throw new Error("Missing exit form draft");
+  }
 
   const schema = getExitSchema(role);
   const err = validateByExitSchema(schema, form0, i18n);
-  if (err) throw new Error(err);
+
+  if (err) {
+    throw new Error(err);
+  }
 
   let form = form0;
 
@@ -149,11 +199,20 @@ async function submitExitFormToDB(role, eventId, openid, i18n) {
 
   const res = await callFunction({
     name: "exitFormSubmit",
-    data: { role, eventId, form, ts: Date.now() }
+    data: {
+      role,
+      eventId,
+      form,
+      ts: Date.now()
+    }
   });
 
   const id = res && res.id ? String(res.id) : "";
-  if (!id) throw new Error("exitFormSubmit failed: missing id");
+
+  if (!id) {
+    throw new Error("exitFormSubmit failed: missing id");
+  }
+
   return id;
 }
 
@@ -209,6 +268,7 @@ Page({
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
     });
+
     this.computeStepTexts();
   },
 
@@ -227,13 +287,17 @@ Page({
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
     });
+
     this.computeStepTexts();
     this.refresh();
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -255,6 +319,7 @@ Page({
       submitBtnFontSize: btnState.submitBtnFontSize,
       cancelExitBtnFontSize: btnState.cancelExitBtnFontSize
     });
+
     this.computeStepTexts();
     this.refresh();
   },
@@ -263,7 +328,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   computeStepTexts() {
@@ -274,33 +342,41 @@ Page({
         stepTitle: i18n.stepExitFormTitle || "Waybill / Exit Form",
         stepDesc: i18n.stepExitFormDesc || "Fill out shipping / waybill information for exit."
       });
-    } else {
-      this.setData({
-        stepTitle: i18n.stepNoNeedTitle || "No additional form",
-        stepDesc: i18n.stepNoNeedDesc || "No exit form is required for your role."
-      });
+      return;
     }
+
+    this.setData({
+      stepTitle: i18n.stepNoNeedTitle || "No additional form",
+      stepDesc: i18n.stepNoNeedDesc || "No exit form is required for your role."
+    });
   },
 
   readExitDoneLocal() {
     const { role, eventId } = this.data;
-    if (!eventId) return false;
 
+    if (!eventId) return false;
     if (role !== "logistics") return true;
+
     return !!wx.getStorageSync(exitDoneKey(role, eventId));
   },
 
   async refresh() {
     const { role, eventId } = this.data;
+
     if (!eventId) {
       this.setData({ event: null });
       return;
     }
 
     this.setData({ loading: true });
+
     try {
-      const res = await callFunction({ name: "eventGet", data: { role, eventId } });
+      const res = await callFunction({
+        name: "eventGet",
+        data: { role, eventId }
+      });
       const ev = res && res.event;
+
       if (!ev) {
         this.setData({ event: null });
         return;
@@ -324,19 +400,15 @@ Page({
         exitDone = this.readExitDoneLocal();
       }
 
-      const canEdit = (st === "entry_approved" || st === "exit_rejected");
-      const isPending = (st === "exit_pending");
-
+      const canEdit = st === "entry_approved" || st === "exit_rejected";
+      const isPending = st === "exit_pending";
       const canShowSubmit = canEdit;
       const canSubmit = canEdit && exitDone;
-
       const btnState = computeBtnState(this.data.i18n, st);
-
-      const submitHint = (this.data.role === "logistics")
+      const submitHint = role === "logistics"
         ? (this.data.i18n.submitHintNeedExitForm || "Please complete the waybill form first.")
         : (this.data.i18n.submitHintGeneric || "Incomplete.");
-
-      const canCancelExit = (st === "exit_pending" || st === "exit_rejected");
+      const canCancelExit = st === "exit_pending" || st === "exit_rejected";
 
       this.setData({
         event: ev,
@@ -353,9 +425,12 @@ Page({
         showPendingHint: isPending,
         canCancelExit
       });
-
     } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.loadFail || "Load failed",
+        icon: "none"
+      });
+
       this.setData({ event: null });
     } finally {
       this.setData({ loading: false });
@@ -364,6 +439,7 @@ Page({
 
   goExitForm() {
     const { role, eventId } = this.data;
+
     if (!eventId) return;
 
     wx.navigateTo({
@@ -373,6 +449,7 @@ Page({
 
   async finalSubmit() {
     const { role, eventId } = this.data;
+
     if (!eventId) return;
     if (!this.data.canShowSubmit || !this.data.canSubmit) return;
     if (this.data.finalSubmitting) return;
@@ -381,15 +458,15 @@ Page({
 
     try {
       const app = getApp();
-      const openid =
-        String(
-          (app && app.globalData && (
-            app.globalData.openid ||
-            app.globalData.userOpenid
-          )) || ""
-        ).trim();
+      const openid = String(
+        (app && app.globalData && (
+          app.globalData.openid ||
+          app.globalData.userOpenid
+        )) || ""
+      ).trim();
 
       let exitFormId = "";
+
       if (role === "logistics") {
         exitFormId = await submitExitFormToDB(role, eventId, openid, this.data.i18n);
         wx.setStorageSync(exitRecordIdKey(role, eventId), exitFormId);
@@ -401,15 +478,25 @@ Page({
 
       await callFunction({
         name: actionName,
-        data: { role, eventId, exitFormId }
+        data: {
+          role,
+          eventId,
+          exitFormId
+        }
       });
 
       wx.setStorageSync(exitDoneKey(role, eventId), true);
       removeStorage(exitDirtyKey(eventId));
 
-      this.setData({ exitDone: true, canSubmit: false });
+      this.setData({
+        exitDone: true,
+        canSubmit: false
+      });
 
-      wx.showToast({ title: this.data.i18n.submitted || "Submitted", icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.submitted || "Submitted",
+        icon: "success"
+      });
 
       setTimeout(() => {
         backToEventsOrFallback(role);
@@ -439,17 +526,25 @@ Page({
         try {
           await callFunction({
             name: "eventExitCancel",
-            data: { role: this.data.role, eventId: this.data.eventId }
+            data: {
+              role: this.data.role,
+              eventId: this.data.eventId
+            }
           });
 
-          wx.showToast({ title: i18n.cancelledToast || "Cancelled", icon: "success" });
+          wx.showToast({
+            title: i18n.cancelledToast || "Cancelled",
+            icon: "success"
+          });
 
           wx.redirectTo({
             url: `/pages/entry_info/entry_info?role=${this.data.role}&eventId=${this.data.eventId}`
           });
-
         } catch (e) {
-          wx.showToast({ title: e.message || "Cancel failed", icon: "none" });
+          wx.showToast({
+            title: e.message || i18n.cancelFailed || "Cancel failed",
+            icon: "none"
+          });
         }
       }
     });

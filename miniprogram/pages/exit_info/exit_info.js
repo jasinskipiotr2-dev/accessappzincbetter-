@@ -9,17 +9,25 @@ const {
   openDocumentFile
 } = require("../../utils/draft-upload");
 
-function pad2(n) { return String(n).padStart(2, "0"); }
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
 function fmtTime(ts) {
   if (!ts) return "-";
+
   const n = Number(ts);
+
   if (!n) return "-";
+
   const d = new Date(n);
+
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 function normalizeText(v) {
   const s = String(v == null ? "" : v);
+
   return s.trim() ? s : "-";
 }
 
@@ -28,22 +36,25 @@ function isAdminFromAuth(auth) {
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
-// -------------------------
-// PDF helpers (robust)
-// -------------------------
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
 async function openPdfFromTempUrl(url, i18n) {
   const tempUrl = String(url || "").trim();
-  if (!tempUrl) throw new Error((i18n && i18n.pdfNotReadyHint) || "PDF is not ready yet.");
+
+  if (!tempUrl) {
+    throw new Error((i18n && i18n.pdfNotReadyHint) || "PDF is not ready yet.");
+  }
 
   const filePath = await downloadToTempFile(tempUrl);
   await openDocumentFile(filePath, "pdf");
@@ -51,29 +62,25 @@ async function openPdfFromTempUrl(url, i18n) {
 
 async function openPdfFromLocalPath(localPath) {
   const p = String(localPath || "").trim();
-  if (!p) throw new Error("PDF is not ready yet.");
+
+  if (!p) {
+    throw new Error("PDF is not ready yet.");
+  }
+
   await openDocumentFile(p, "pdf");
 }
 
-// ✅ robust flow:
-// - always call waybillGenerate to get a FRESH temp url
-// - download -> stat size -> open
-// - retry a few times if empty/broken
 async function downloadWaybillPdfRobust(page) {
   const i18n = page.data.i18n;
-
-  // 重试次数：建议 2 次就够（总 3 次尝试）
   const MAX_TRIES = 3;
   let lastErr = null;
 
   for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     try {
       wx.showLoading({
-        title: (
-          attempt === 1
-            ? (i18n.generating || "Generating...")
-            : (i18n.retrying || `Retrying... (${attempt}/${MAX_TRIES})`)
-        )
+        title: attempt === 1
+          ? (i18n.generating || "Generating...")
+          : (i18n.retrying || `Retrying... (${attempt}/${MAX_TRIES})`)
       });
 
       const r = await callFunction({
@@ -84,36 +91,36 @@ async function downloadWaybillPdfRobust(page) {
       wx.hideLoading();
 
       const localPath = String((r && r.localFilePath) || "").trim();
+
       if (r && r.ok && r.ready && localPath) {
         const size = await statLocalFileSize(localPath);
+
         if (size > 0 && size < 500) {
           throw new Error(`Downloaded file is too small (${size} bytes)`);
         }
+
         await openPdfFromLocalPath(localPath);
         return;
       }
 
       const tempUrl = String((r && r.tempFileURL) || "").trim();
+
       if (r && r.ok && r.ready && tempUrl) {
         await openPdfFromTempUrl(tempUrl, i18n);
         return;
       }
 
-      // ready false or missing url
       throw new Error(i18n.pdfNotReadyHint || "PDF is not ready yet.");
     } catch (e) {
       wx.hideLoading();
       lastErr = e;
 
-      // ✅ 小等一下再重试：避免刚生成/刚刷新 url 就立即下载碰到 CDN/网络抖动
       if (attempt < MAX_TRIES) {
         await sleep(400 * attempt);
-        continue;
       }
     }
   }
 
-  // all failed
   throw lastErr || new Error(i18n.openFail || "Open failed");
 }
 
@@ -150,10 +157,7 @@ Page({
       cargoOutInfo: "-"
     },
 
-    // ✅ top permit state
     isExitApproved: false,
-
-    // ✅ show waybill button when exit_approved
     showWaybill: false,
     openingWaybill: false,
 
@@ -193,10 +197,15 @@ Page({
     const st = Number((e && e.scrollTop) || 0);
     const nextCompact = st >= 40;
 
-    if (nextCompact !== this.data.compact) this.setData({ compact: nextCompact });
+    if (nextCompact !== this.data.compact) {
+      this.setData({ compact: nextCompact });
+    }
 
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(st);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(st);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -218,7 +227,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   async loadAll() {
@@ -241,27 +253,40 @@ Page({
       const role = this.data.role;
       const eventId = this.data.eventId;
 
-      const r = await callFunction({ name: "eventGet", data: { role, eventId } });
+      const r = await callFunction({
+        name: "eventGet",
+        data: { role, eventId }
+      });
+
       const ev = r && r.event;
-      if (!ev) throw new Error("Event not found");
+
+      if (!ev) {
+        throw new Error("Event not found");
+      }
 
       const st = String(ev.status || "");
-      const isExitApproved = (st === "exit_approved");
+      const isExitApproved = st === "exit_approved";
 
       const entryApprovedAt = ev.entryApprovedAt || ev.entry_approved_at || null;
       const exitApprovedAt = ev.exitApprovedAt || ev.exit_approved_at || null;
 
       let keyInfoText = "-";
       const bfId = String(ev.basicFormId || "").trim();
+
       if (bfId) {
         try {
-          const bfRes = await callFunction({ name: "basicGet", data: { role, id: bfId } });
+          const bfRes = await callFunction({
+            name: "basicGet",
+            data: { role, id: bfId }
+          });
+
           const bf = bfRes && bfRes.basicForm;
           const f = (bf && bf.form) || {};
-          keyInfoText = (role === "logistics")
+
+          keyInfoText = role === "logistics"
             ? normalizeText(f.cargoInfo)
             : normalizeText(f.visitPurpose);
-        } catch (e) {}
+        } catch (_) {}
       }
 
       const adminRecordText = normalizeText(ev.exitNote);
@@ -272,11 +297,12 @@ Page({
         keyInfoText,
         adminRecordText,
         isExitApproved,
-        showWaybill: (role === "logistics" && isExitApproved)
+        showWaybill: role === "logistics" && isExitApproved
       });
 
       if (role === "logistics") {
         const xfId = String(ev.exitFormId || "").trim();
+
         if (!xfId) {
           this.setData({
             exitFormLoaded: true,
@@ -292,35 +318,39 @@ Page({
               cargoOutInfo: "-"
             }
           });
-        } else {
-          const xfRes = await callFunction({ name: "exitFormGet", data: { role, id: xfId } });
-          const xf = xfRes && xfRes.exitForm;
-          const f = (xf && xf.form) || {};
-
-          // ✅ 向下相容：舊欄位 waybillNo，新欄位 trackingNumber
-          const trackingNumber = normalizeText(f.trackingNumber || f.waybillNo);
-
-          this.setData({
-            exitFormLoaded: true,
-            exitForm: {
-              trackingNumber,
-              receiverName: normalizeText(f.receiverName),
-              receiverPhone: normalizeText(f.receiverPhone),
-              receiverAddress: normalizeText(f.receiverAddress),
-
-              cargoDesc: normalizeText(f.cargoDesc),
-              cargoQty: normalizeText(f.cargoQty),
-              cargoWeight: normalizeText(f.cargoWeight),
-              specialMarks: normalizeText(f.specialMarks),
-
-              // 你原本有的自訂欄位，保留
-              cargoOutInfo: normalizeText(f.cargoOutInfo)
-            }
-          });
+          return;
         }
+
+        const xfRes = await callFunction({
+          name: "exitFormGet",
+          data: { role, id: xfId }
+        });
+
+        const xf = xfRes && xfRes.exitForm;
+        const f = (xf && xf.form) || {};
+        const trackingNumber = normalizeText(f.trackingNumber || f.waybillNo);
+
+        this.setData({
+          exitFormLoaded: true,
+          exitForm: {
+            trackingNumber,
+            receiverName: normalizeText(f.receiverName),
+            receiverPhone: normalizeText(f.receiverPhone),
+            receiverAddress: normalizeText(f.receiverAddress),
+            cargoDesc: normalizeText(f.cargoDesc),
+            cargoQty: normalizeText(f.cargoQty),
+            cargoWeight: normalizeText(f.cargoWeight),
+            specialMarks: normalizeText(f.specialMarks),
+            cargoOutInfo: normalizeText(f.cargoOutInfo)
+          }
+        });
       }
     } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.loadFail || "Load failed",
+        icon: "none"
+      });
+
       this.setData({ loadFail: true });
     } finally {
       this.setData({ loading: false });
@@ -350,16 +380,17 @@ Page({
     const raw = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.phone) || "";
     const phone = String(raw || "").trim();
 
-    // '-' / 空值就不處理
     if (!phone || phone === "-") return;
 
-    // 允许 +886 或中间有空格/横线，先做一次清理给 makePhoneCall
     const cleaned = phone.replace(/[^\d+]/g, "");
 
     wx.makePhoneCall({
       phoneNumber: cleaned,
       fail: () => {
-        wx.showToast({ title: this.data.i18n.callFail || "Call failed", icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.callFail || "Call failed",
+          icon: "none"
+        });
       }
     });
   }

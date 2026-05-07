@@ -6,44 +6,46 @@
 
 .of-tip {
   padding: 40rpx 0;
-  text-align: center;
-  font-size: 30rpx; color: #777;
+  text-align: center; font-size: 30rpx; color: #777;
 }
 
 .of-empty {
   padding: 48rpx 20rpx;
   text-align: center; color: #666;
 }
+
 .of-empty-title {
   display: block; margin-bottom: 10rpx;
   font-size: 34rpx; font-weight: 700;
 }
-.of-empty-desc { display: block; font-size: 28rpx; line-height: 1.45; color: #888; }
+
+.of-empty-desc {
+  display: block;
+  font-size: 28rpx; line-height: 1.45; color: #888;
+}
 
 .of-card {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 18rpx; margin-bottom: 20rpx; padding: 48rpx 22rpx;
-  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
+  margin-bottom: 20rpx; padding: 48rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .of-card-active { background: #f7f7f7; }
 
-.of-card-left {
-  flex: 1; min-width: 0;
-  padding-right: 12rpx;
-}
+.of-card-left { flex: 1; min-width: 0; padding-right: 12rpx; }
+
 .of-card-title {
   display: block;
   font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
+
 .of-card-desc {
   display: block; margin-top: 10rpx;
   font-size: 32rpx; line-height: 1.4; color: #777;
 }
 
 .of-card-right {
-  display: flex; align-items: center; gap: 14rpx;
-  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 14rpx; flex: 0 0 auto;
 }
 
 .of-badge {
@@ -51,25 +53,26 @@
   border: 1rpx solid transparent; border-radius: 999rpx;
   font-size: 28rpx; font-weight: 650;
 }
+
 .of-badge.todo {
-  background: #fff0f0;
+  background: #fff0f0; border-color: #f2b3b3;
   color: #d9534f;
-  border-color: #f2b3b3;
 }
+
 .of-badge.ok {
-  background: #effaf2;
+  background: #effaf2; border-color: #a8e5b7;
   color: #1e8e3e;
-  border-color: #a8e5b7;
 }
 
 .of-arrow { font-size: 44rpx; line-height: 1; color: #999; }
 
 .of-btn {
   display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box; height: 96rpx; padding: 0 22rpx;
+  height: 96rpx; padding: 0 22rpx; box-sizing: border-box;
+  overflow: hidden;
   border-radius: 18rpx;
   font-weight: 700; line-height: 1;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-overflow: ellipsis;
 }
 
 .of-btn::after { border: none; }
@@ -78,6 +81,7 @@
   height: 108rpx; margin-top: 26rpx;
   font-size: 40rpx;
 }
+
 .of-hint {
   margin-top: 16rpx;
   text-align: center;
@@ -86,8 +90,6 @@
 
 .of-cancel {
   margin-top: 22rpx;
-  background: transparent;
-  border-color: rgba(180, 35, 24, 0.45);
-  color: #b42318;
-  font-size: 36rpx;
+  background: transparent; border-color: rgba(180, 35, 24, 0.45);
+  color: #b42318; font-size: 36rpx;
 }

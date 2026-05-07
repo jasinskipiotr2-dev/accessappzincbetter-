@@ -1,4 +1,4 @@
-<!-- pages/onboarding/onboarding.wxml -->
+<!-- miniprogram/pages/onboarding/onboarding.wxml -->
 <view class="ob-page">
   <top-bar
     id="topbar"
@@ -19,7 +19,6 @@
   <view class="ob-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="ob-content">
-    <!-- Step cards -->
     <view class="ob-card" bindtap="goBasicForm">
       <view class="ob-card-left">
         <text class="ob-card-title">{{i18n.stepBasicTitle}}</text>
@@ -48,7 +47,6 @@
       </view>
     </view>
 
-    <!-- ✅ 新事件 + 既有事件(可編輯) 都顯示 Submit -->
     <view wx:if="{{canShowSubmit}}">
       <button
         class="ob-submit ob-btn"
@@ -65,7 +63,6 @@
       </view>
     </view>
 
-    <!-- ✅ 既有事件：允許取消入場 -->
     <button
       wx:if="{{canCancelEntry}}"
       class="ob-cancel ob-btn"

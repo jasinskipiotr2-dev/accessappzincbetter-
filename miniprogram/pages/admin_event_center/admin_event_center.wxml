@@ -1,4 +1,4 @@
-<!--pages/admin_event_detail/admin_event_center.wxml-->
+<!-- miniprogram/pages/admin_event_center/admin_event_center.wxml -->
 <view class="aec-page">
   <top-bar
     id="topbar"
@@ -18,9 +18,7 @@
 
   <view class="aec-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
-  <!-- ✅ sticky header: tabs + collapsible filter -->
   <view class="aec-sticky" style="top: {{topbarHeightPx}}px;">
-    <!-- ✅ Tabs row + search icon (icon is absolute, won't be pushed out) -->
     <view class="aec-tabs-row">
       <scroll-view scroll-x="true" class="aec-tabs-scroll" show-scrollbar="false">
         <view class="aec-tabs-inner">
@@ -38,14 +36,12 @@
         </view>
       </scroll-view>
 
-      <!-- ✅ icon overlay (no layout impact) -->
       <view class="aec-search-btn" bindtap="toggleFilter">
         <image class="aec-search-icon" src="/assets/icons/search.png" mode="aspectFit" />
         <view wx:if="{{filtersOn && !filterOpen}}" class="aec-dot"></view>
       </view>
     </view>
 
-    <!-- ✅ Collapsible filter bar (pushes content down) -->
     <view class="aec-filter {{filterOpen ? 'open' : ''}}">
       <input
         class="aec-search"
@@ -78,6 +74,7 @@
         <button class="aec-btn aec-btn-primary" bindtap="applyFilters">
           {{i18n.apply}}
         </button>
+
         <button class="aec-btn" bindtap="clearFilters">
           {{i18n.clear}}
         </button>
@@ -89,7 +86,6 @@
     </view>
   </view>
 
-  <!-- Swiper (height changes based on filter open/close) -->
   <swiper
     class="aec-swiper"
     current="{{currentIndex}}"
@@ -97,8 +93,6 @@
     bindchange="onSwiperChange"
   >
     <swiper-item wx:for="{{tabs}}" wx:for-item="tab" wx:key="key">
-
-      <!-- ✅ 改成 scroll-view，避免內容超出後不能滑，並支援滑到底載入更多 -->
       <scroll-view
         class="aec-content"
         scroll-y="true"
@@ -129,12 +123,8 @@
             <view class="aec-row">
               <text class="aec-time">{{ev.createdAtText}}</text>
 
-              <!-- ✅ NEW: 黑白名單標記放在狀態左側（同高度） -->
               <view class="aec-row-right">
-                <view
-                  wx:if="{{ev.listBadge}}"
-                  class="aec-listbadge {{ev.listBadgeClass}}"
-                >
+                <view wx:if="{{ev.listBadge}}" class="aec-listbadge {{ev.listBadgeClass}}">
                   {{ev.listBadge}}
                 </view>
 
@@ -150,7 +140,6 @@
             </view>
           </view>
 
-          <!-- ✅ 滑到底時正在載入的提示（可選，但體驗更好） -->
           <view wx:if="{{loading[tab.key]}}" class="aec-tip">
             {{i18n.loading}}
           </view>
@@ -160,10 +149,8 @@
           </view>
         </view>
 
-        <!-- 底部留白：避免被 topbtn 壓住 -->
         <view style="height: 40rpx;"></view>
       </scroll-view>
-
     </swiper-item>
   </swiper>
 

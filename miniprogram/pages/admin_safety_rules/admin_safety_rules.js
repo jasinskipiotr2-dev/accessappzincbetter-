@@ -15,7 +15,7 @@ const {
   writeJsonStorage
 } = require("../../utils/draft-upload");
 
-const VERSIONS_ORDER_KEY_PREFIX = "ASR_VERSIONS_ORDER_V1_"; // + docId
+const VERSIONS_ORDER_KEY_PREFIX = "ASR_VERSIONS_ORDER_V1_";
 
 function fmtTime(ts) {
   const d = new Date(Number(ts || 0));
@@ -80,10 +80,6 @@ function pickFileForDisplay(filesByLang, defaultLang, wantLang) {
   return { langUsed: want || def || "eng", file: {} };
 }
 
-/**
- * real：將 PDF 上傳到微信雲存儲，保存永久 fileId
- * fake / 本地：localPath 仍會保留在前端資料裡作為 fallback
- */
 async function uploadPdfToCloud(localPath, docId, lang) {
   const p = String(localPath || "").trim();
   if (!p) throw new Error("Missing pdf path");
@@ -93,7 +89,6 @@ async function uploadPdfToCloud(localPath, docId, lang) {
   const ts = Date.now();
   const rand = Math.random().toString(36).slice(2, 8);
 
-  // fake mode / local mode: 不真的上傳，直接回傳本地資訊
   if (!canUseWxCloudUpload()) {
     return {
       fileId: "",
@@ -161,21 +156,17 @@ Page({
     dirty: false,
     publishing: false,
 
-    // ✅ reorder mode flags
     reorderPublish: false,
     reorderDocs: false,
     reorderVersions: false,
 
-    // reorder backups
     reorderPublishBackup: [],
     reorderDocsBackup: [],
 
-    // ✅ header more sheets
     publishHeaderMoreOpen: false,
     docsHeaderMoreOpen: false,
     versionsHeaderMoreOpen: false,
 
-    // create doc
     newAdminTitle: "",
     createDocOpen: false,
     creatingDoc: false,
@@ -198,7 +189,6 @@ Page({
     showArchivedVersions: false,
     manageVersions: [],
 
-    // create version modal
     createVerOpen: false,
     createVerCanSubmit: false,
     newVersionName: "",
@@ -227,7 +217,6 @@ Page({
     chooseVerList: [],
     chooseVerSelectedId: "",
 
-    // edit version files
     editVerOpen: false,
     editVerVersionId: "",
     editVerTitle: "",
@@ -237,19 +226,16 @@ Page({
     editVerLangRows: [],
     editVerOnlyOneFile: false,
 
-    // edit version files more
     editVerMoreOpen: false,
     editVerMoreLang: "",
     editVerMoreHasFile: false,
     editVerMoreCanDelete: false,
     editVerMoreCanSetDefault: false,
 
-    // preview lang picker
     langPickOpen: false,
     langPickList: [],
     langPickCtx: null,
 
-    // edit title per language
     editLangTitleOpen: false,
     editLangTitleLang: "",
     editLangTitleLabel: "",
@@ -300,7 +286,6 @@ Page({
       showArchivedDocs: false,
       showArchivedVersions: false,
 
-      // ✅ leave reorder modes
       reorderPublish: false,
       reorderDocs: false,
       reorderVersions: false,
@@ -421,14 +406,12 @@ Page({
       const ao = Number(a.order || 0);
       const bo = Number(b.order || 0);
 
-      // 已有 server order 的排前面
       const aHas = ao > 0;
       const bHas = bo > 0;
       if (aHas && bHas) return (ao - bo) || (a._id > b._id ? 1 : -1);
       if (aHas) return -1;
       if (bHas) return 1;
 
-      // 舊資料尚未有 order 時，退回原始順序，避免排序跳動
       return a._fallbackIdx - b._fallbackIdx;
     });
 
@@ -521,8 +504,6 @@ Page({
     }
   },
 
-  /* ========= Published header more / reorder ========= */
-
   openPublishHeaderMore() {
     this.setData({ publishHeaderMoreOpen: true });
   },
@@ -536,7 +517,6 @@ Page({
     this.setData({
       reorderPublish: true,
       reorderPublishBackup: JSON.parse(JSON.stringify(this.data.draftPublish || [])),
-      // avoid other modal sheets
       publishMoreOpen: false,
       docMoreOpen: false
     });
@@ -567,7 +547,7 @@ Page({
 
   movePublishItem(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
-    const dir = String(e.currentTarget.dataset.dir || "").trim(); // up/down
+    const dir = String(e.currentTarget.dataset.dir || "").trim();
     if (!docId || !dir) return;
 
     const arr = (this.data.draftPublish || []).slice().sort((a, b) => (a.order - b.order) || (a.docId > b.docId ? 1 : -1));
@@ -622,8 +602,6 @@ Page({
       await this.openChooseVersion(docId);
     }
   },
-
-  /* ========= Docs header more / reorder ========= */
 
   openDocsHeaderMore() {
     this.setData({ docsHeaderMoreOpen: true });
@@ -683,7 +661,7 @@ Page({
 
   moveDocItem(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
-    const dir = String(e.currentTarget.dataset.dir || "").trim(); // up/down
+    const dir = String(e.currentTarget.dataset.dir || "").trim();
     if (!docId || !dir) return;
 
     const arr = (this.data.docs || []).slice();
@@ -696,8 +674,6 @@ Page({
     const moved = moveInArray(arr, idx, to);
     this.setData({ docs: moved });
   },
-
-  /* ========= Docs actions ========= */
 
   toggleApply(e) {
     if (this.data.reorderDocs) return;
@@ -798,8 +774,6 @@ Page({
     }
   },
 
-  /* ========= Publish / Reset ========= */
-
   async publish() {
     if (this.data.publishing || !this.data.dirty) return;
 
@@ -832,8 +806,6 @@ Page({
     const max = arr.reduce((m, x) => Math.max(m, Number((x && x.order) || 0)), 0);
     return (max || 0) + 10;
   },
-
-  /* ========= Create doc ========= */
 
   toggleCreateDoc() {
     const open = !this.data.createDocOpen;
@@ -886,8 +858,6 @@ Page({
     }
   },
 
-  /* ========= Manage doc ========= */
-
   openDocManage(docId) {
     const id = String(docId || "").trim();
     const docsRaw = this.data.serverDocsRaw || [];
@@ -903,7 +873,6 @@ Page({
         editAdminTitle: String(docRaw.adminTitle || ""),
         showArchivedVersions: false,
 
-        // ✅ reset reorder for versions when open manage
         reorderVersions: false,
         versionsHeaderMoreOpen: false,
 
@@ -992,8 +961,6 @@ Page({
     }
   },
 
-  /* ========= Versions header more / reorder ========= */
-
   openVersionsHeaderMore() {
     this.setData({ versionsHeaderMoreOpen: true });
   },
@@ -1018,7 +985,7 @@ Page({
 
   moveVersionItem(e) {
     const vid = String(e.currentTarget.dataset.vid || "").trim();
-    const dir = String(e.currentTarget.dataset.dir || "").trim(); // up/down
+    const dir = String(e.currentTarget.dataset.dir || "").trim();
     if (!vid || !dir) return;
 
     const arr = (this.data.manageVersions || []).slice();
@@ -1031,8 +998,6 @@ Page({
     const moved = moveInArray(arr, idx, to);
     this.setData({ manageVersions: moved });
   },
-
-  /* ========= Version actions ========= */
 
   previewVersion(e) {
     if (this.data.reorderVersions) return;
@@ -1130,8 +1095,6 @@ Page({
     }
   },
 
-  /* ========= Choose version ========= */
-
   async openChooseVersion(docId) {
     const docsRaw = this.data.serverDocsRaw || [];
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
@@ -1219,8 +1182,6 @@ Page({
     this.setData({ draftPublish: next, chooseVerSelectedId: vid });
     this.recomputeDirty(next);
   },
-
-  /* ========= Create version modal ========= */
 
   openCreateVersion() {
     this.setData({ createVerOpen: true }, () => this.recomputeCreateVerCanSubmit());
@@ -1417,8 +1378,6 @@ Page({
       this.setData({ creatingVer: false });
     }
   },
-
-  /* ========= Edit version files ========= */
 
   openEditVersionFiles(versionId) {
     const vid = String(versionId || "").trim();
@@ -1656,8 +1615,6 @@ Page({
       wx.showToast({ title: (err && err.message) || this.data.i18n.toastOpFail, icon: "none" });
     }
   },
-
-  /* ========= Edit title per language ========= */
 
   openEditLangTitle(lang) {
     const opts = this.data.contentLangOptions || [];

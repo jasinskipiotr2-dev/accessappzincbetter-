@@ -537,32 +537,33 @@ function buildI18n(namespace) {
       return {
         topBarTitle: t("entryInfo.topBarTitle"),
         loading: t("entryInfo.loading"),
+        loadFail: t("entryInfo.loadFail"),
         notFoundTitle: t("entryInfo.notFoundTitle"),
         notFoundDesc: t("entryInfo.notFoundDesc"),
-
+    
         gateTitle: t("entryInfo.gateTitle"),
         gateFallback: t("entryInfo.gateFallback"),
         mapTitle: t("entryInfo.mapTitle"),
         noteTitle: t("entryInfo.noteTitle"),
         noteFallback: t("entryInfo.noteFallback"),
-
+    
         applyExit: t("entryInfo.applyExit"),
         exitPendingHint: t("entryInfo.exitPendingHint"),
-
+    
         approvedHeroText: t("entryInfo.approvedHeroText"),
         approvedTitle: t("entryInfo.approvedTitle"),
         approvedDesc: t("entryInfo.approvedDesc"),
         approvedPendingDesc: t("entryInfo.approvedPendingDesc"),
-
+    
         statusLabel: t("entryInfo.statusLabel"),
         approvalTimeLabel: t("entryInfo.approvalTimeLabel"),
         scrollForEntryInfo: t("entryInfo.scrollForEntryInfo"),
         entryGuideTitle: t("entryInfo.entryGuideTitle"),
-
+    
         liveClockHint: t("entryInfo.liveClockHint"),
-        fileLinkCopied: t("entryInfo.fileLinkCopied"),
-
-        // reuse events status text if you want, but entry_info.js uses eventsI18n for statusMeta
+        openFail: t("entryInfo.openFail"),
+        emailCopied: t("entryInfo.emailCopied"),
+        fileLinkCopied: t("entryInfo.fileLinkCopied")
       };
 
     case "offboarding":
@@ -886,35 +887,34 @@ function buildI18n(namespace) {
         topBarTitle: t("adminEntryGuide.topBarTitle"),
         loading: t("adminEntryGuide.loading"),
         loadFail: t("adminEntryGuide.loadFail"),
-
+    
         roleLabel: t("adminEntryGuide.roleLabel"),
         roleLogistics: t("adminEntryGuide.roleLogistics"),
         roleSupplier: t("adminEntryGuide.roleSupplier"),
         roleVisitor: t("adminEntryGuide.roleVisitor"),
-
+    
         langChecklistTitle: t("adminEntryGuide.langChecklistTitle"),
         defaultShort: t("adminEntryGuide.defaultShort"),
         statusEdited: t("adminEntryGuide.statusEdited"),
         statusNotEdited: t("adminEntryGuide.statusNotEdited"),
         langMoreTitle: t("adminEntryGuide.langMoreTitle"),
         setAsDefault: t("adminEntryGuide.setAsDefault"),
-
+    
         blockLabel: t("adminEntryGuide.blockLabel"),
-        blockTitle: t("adminEntryGuide.blockTitle"),
-        blockTitlePh: t("adminEntryGuide.blockTitlePh"),
         blockTitleOptional: t("adminEntryGuide.blockTitleOptional"),
         blockTitleOptionalPh: t("adminEntryGuide.blockTitleOptionalPh"),
-
+    
         markdownHint: t("adminEntryGuide.markdownHint"),
-
+        previewLabel: t("adminEntryGuide.previewLabel"),
+    
         itemText: t("adminEntryGuide.itemText"),
         itemImage: t("adminEntryGuide.itemImage"),
         itemFile: t("adminEntryGuide.itemFile"),
-
+    
         moveUp: t("adminEntryGuide.moveUp"),
         moveDown: t("adminEntryGuide.moveDown"),
         remove: t("adminEntryGuide.remove"),
-
+    
         addItem: t("adminEntryGuide.addItem"),
         uploadImage: t("adminEntryGuide.uploadImage"),
         uploadFile: t("adminEntryGuide.uploadFile"),
@@ -923,7 +923,7 @@ function buildI18n(namespace) {
         fileName: t("adminEntryGuide.fileName"),
         fileNamePh: t("adminEntryGuide.fileNamePh"),
         textItemPh: t("adminEntryGuide.textItemPh"),
-
+    
         addBlock: t("adminEntryGuide.addBlock"),
         cancel: t("adminEntryGuide.cancel"),
         save: t("adminEntryGuide.save"),
@@ -931,10 +931,13 @@ function buildI18n(namespace) {
         publish: t("adminEntryGuide.publish"),
         published: t("adminEntryGuide.published"),
         saved: t("adminEntryGuide.saved"),
-
+    
         pickImageFail: t("adminEntryGuide.pickImageFail"),
         pickFileFail: t("adminEntryGuide.pickFileFail"),
-        openFileFail: t("adminEntryGuide.openFileFail")
+        openImageFail: t("adminEntryGuide.openImageFail"),
+        openFileFail: t("adminEntryGuide.openFileFail"),
+        emailCopied: t("adminEntryGuide.emailCopied"),
+        linkCopied: t("adminEntryGuide.linkCopied")
       };
 
     case "adminSafetyRules":

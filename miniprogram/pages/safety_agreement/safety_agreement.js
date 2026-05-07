@@ -12,20 +12,31 @@ const {
   persistTempFileToUserData
 } = require("../../utils/draft-upload");
 
-/* =========================
- * Keys (match onboarding.js)
- * ========================= */
-function draftKey(role, eventId) { return eventId ? `SA_DRAFT_EVT_V1_${eventId}` : `SA_DRAFT_V1_${role}`; }
-function doneKey(role, eventId) { return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`; }
-function recordIdKey(role, eventId) { return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`; }
-function dirtyKey(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
+function draftKey(role, eventId) {
+  return eventId ? `SA_DRAFT_EVT_V1_${eventId}` : `SA_DRAFT_V1_${role}`;
+}
+
+function doneKey(role, eventId) {
+  return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`;
+}
+
+function recordIdKey(role, eventId) {
+  return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`;
+}
+
+function dirtyKey(eventId) {
+  return `SA_DIRTY_EVT_V1_${eventId}`;
+}
 
 function isAdminFromAuth(auth) {
   if (!auth) return false;
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
@@ -33,6 +44,7 @@ function isAdminFromAuth(auth) {
 
 async function persistSignatureFile(tempPath, role, eventId) {
   const p = String(tempPath || "").trim();
+
   if (!p) return "";
 
   return await persistTempFileToUserData(
@@ -51,16 +63,41 @@ function normalizeDocs(arr) {
 function buildReadMapFromDocs(docs, srcMap) {
   const out = {};
   const map = srcMap || {};
+
   normalizeDocs(docs).forEach((d) => {
     out[String(d.docId)] = !!map[String(d.docId)];
   });
+
   return out;
 }
 
 function computeHasRead(docs, readMap) {
   const list = normalizeDocs(docs);
+
   if (!list.length) return true;
+
   return list.every((d) => !!(readMap && readMap[d.docId]));
+}
+
+function buildDocTitleClass(title) {
+  const text = String(title || "");
+
+  if (text.length >= 28) return "sa-doc-title sa-doc-title-sm";
+  if (text.length >= 18) return "sa-doc-title sa-doc-title-md";
+
+  return "sa-doc-title";
+}
+
+function decorateDocs(docs) {
+  return normalizeDocs(docs).map((d) => {
+    const title = String((d && (d.title || d.fileName || d.docId)) || "");
+
+    return {
+      ...d,
+      _titleText: title,
+      _titleClass: buildDocTitleClass(title)
+    };
+  });
 }
 
 function pickSignatureFileIdFromRecord(rec) {
@@ -79,12 +116,15 @@ function pickSignatureFileIdFromRecord(rec) {
 
 function pickSignaturePathFromRecord(rec) {
   const direct = String((rec && (rec.signaturePath || rec.signature_path)) || "").trim();
+
   if (direct) return direct;
 
   const sig = rec && rec.signature;
+
   if (sig && String(sig.type || "").trim() === "localTempPath") {
     return String(sig.value || "").trim();
   }
+
   return "";
 }
 
@@ -107,7 +147,10 @@ function buildDraftFromSafetyRecord(rec) {
     : [];
 
   const readMap = {};
-  docs.forEach((d) => { readMap[d.docId] = true; });
+
+  docs.forEach((d) => {
+    readMap[d.docId] = true;
+  });
 
   return {
     docs,
@@ -159,7 +202,7 @@ Page({
     const eventId = String(options.eventId || "").trim();
 
     const lockFlag = String(options.lock || "").trim();
-    const readonly = (lockFlag === "1");
+    const readonly = lockFlag === "1";
     const auth = wx.getStorageSync("auth");
 
     this.setData({
@@ -193,7 +236,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -218,14 +264,16 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
-  },
 
-  /* ================= Existing record hydration ================= */
+    if (modal && modal.show) {
+      modal.show();
+    }
+  },
 
   async hydrateExistingSafetyRecordIfNeeded() {
     const role = String(this.data.role || "").trim();
     const eventId = String(this.data.eventId || "").trim();
+
     if (!eventId) return;
 
     try {
@@ -238,6 +286,7 @@ Page({
         });
 
         const ev = evRes && evRes.event;
+
         safetyId = String((ev && ev.safetyAgreementId) || "").trim();
       }
 
@@ -249,9 +298,11 @@ Page({
       });
 
       const rec = (recRes && (recRes.safetyAgreement || recRes.record)) || null;
+
       if (!rec) return;
 
       const draft = buildDraftFromSafetyRecord(rec);
+
       writeJsonStorage(draftKey(role, eventId), draft);
       wx.setStorageSync(recordIdKey(role, eventId), safetyId);
       wx.setStorageSync(doneKey(role, eventId), true);
@@ -270,42 +321,30 @@ Page({
     } catch (_) {}
   },
 
-  /* ================= Docs Load ================= */
-
   async loadRules() {
     try {
       const raw = await callFunction({
         name: "safetyGetContent",
-        data: { role: this.data.role, lang: getLang() }
+        data: {
+          role: this.data.role,
+          lang: getLang()
+        }
       });
+      const res = raw && raw.result ? raw.result : raw;
 
-      const res = (raw && raw.result) ? raw.result : raw;
-
-      const docs = normalizeDocs(Array.isArray(res && res.docs) ? res.docs : []).map((d) => {
-        const title = String((d && (d.title || d.fileName || d.docId)) || "");
-        let titleClass = "sa-doc-title";
-
-        if (title.length >= 28) titleClass = "sa-doc-title sa-doc-title-sm";
-        else if (title.length >= 18) titleClass = "sa-doc-title sa-doc-title-md";
-
-        return { ...d, _titleText: title, _titleClass: titleClass };
-      });
-
+      const docs = decorateDocs(Array.isArray(res && res.docs) ? res.docs : []);
       const bundleHash = String((res && res.bundleHash) || "");
       const hasDocs = docs.length > 0;
 
       const oldReadMap = this.data.readMap || {};
       const nextMap = buildReadMapFromDocs(docs, oldReadMap);
 
-      const hasRead =
-        hasDocs
-          ? (this.data.hasRead || computeHasRead(docs, nextMap))
-          : true;
-
-      const agreeChecked =
-        hasDocs
-          ? (this.data.agreeChecked || hasRead)
-          : true;
+      const hasRead = hasDocs
+        ? (this.data.hasRead || computeHasRead(docs, nextMap))
+        : true;
+      const agreeChecked = hasDocs
+        ? (this.data.agreeChecked || hasRead)
+        : true;
 
       this.setData({
         docs,
@@ -315,7 +354,7 @@ Page({
         hasRead,
         agreeChecked
       }, () => this.saveDraft());
-    } catch (e) {
+    } catch (_) {
       this.setData({
         docs: [],
         bundleHash: "",
@@ -342,9 +381,11 @@ Page({
 
   async openDoc(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
+
     if (!docId) return;
 
     const doc = (this.data.docs || []).find((x) => x && x.docId === docId);
+
     if (!doc) return;
 
     const i18n = this.data.i18n || {};
@@ -356,35 +397,46 @@ Page({
 
       if (tempUrl) {
         const tempPath = await downloadToTempFile(tempUrl);
+
         await openDocumentFile(tempPath, "pdf");
       } else if (localPath) {
         await openDocumentFile(localPath, "pdf");
       } else if (fileId) {
         await this.openPdfByFileId(fileId);
       } else {
-        wx.showToast({ title: i18n.noPdfTip || "PDF not available.", icon: "none" });
+        wx.showToast({
+          title: i18n.noPdfTip || "PDF not available.",
+          icon: "none"
+        });
         return;
       }
 
-      const readMap = { ...(this.data.readMap || {}) };
-      readMap[docId] = true;
+      const readMap = {
+        ...(this.data.readMap || {}),
+        [docId]: true
+      };
+
       this.setData({ readMap });
       this.recomputeHasRead();
       this.saveDraft();
     } catch (err) {
       const msg = (err && (err.errMsg || err.message)) || "";
+
       if (msg.includes("cancel")) return;
-      wx.showToast({ title: i18n.openFail || "Failed to open.", icon: "none" });
+
+      wx.showToast({
+        title: i18n.openFail || "Failed to open.",
+        icon: "none"
+      });
     }
   },
 
   async openPdfByFileId(fileId) {
     const url = await getTempUrlByFileId(fileId);
     const tempPath = await downloadToTempFile(url);
+
     await openDocumentFile(tempPath, "pdf");
   },
-
-  /* ================= Agree ================= */
 
   onAgreeChange(e) {
     if (this.data.readonly) return;
@@ -392,13 +444,13 @@ Page({
 
     const arr = (e && e.detail && e.detail.value) || [];
     const checked = Array.isArray(arr) && arr.includes("agree");
+
     this.setData({ agreeChecked: checked }, () => this.saveDraft());
   },
 
-  /* ================= Draft ================= */
-
   async restoreDraft() {
     const d = readJsonStorage(draftKey(this.data.role, this.data.eventId));
+
     if (!d) return;
 
     const docs = normalizeDocs(d.docs);
@@ -437,11 +489,14 @@ Page({
       signaturePath: this.data.signaturePath || "",
       signatureFileId: this.data.signatureFileId || ""
     };
+
     writeJsonStorage(draftKey(this.data.role, this.data.eventId), d);
   },
 
   onUnload() {
-    if (!this.data._submitting) this.saveDraft();
+    if (!this.data._submitting) {
+      this.saveDraft();
+    }
   },
 
   async ensureSignaturePreview() {
@@ -449,41 +504,59 @@ Page({
     const signatureFileId = String(this.data.signatureFileId || "").trim();
 
     if (signaturePath) {
-      if (this.data.signaturePreviewUrl) this.setData({ signaturePreviewUrl: "" });
+      if (this.data.signaturePreviewUrl) {
+        this.setData({ signaturePreviewUrl: "" });
+      }
+
       return;
     }
 
     if (!signatureFileId) {
-      if (this.data.signaturePreviewUrl) this.setData({ signaturePreviewUrl: "" });
+      if (this.data.signaturePreviewUrl) {
+        this.setData({ signaturePreviewUrl: "" });
+      }
+
       return;
     }
 
     try {
       const url = await getTempUrlByFileId(signatureFileId);
-      this.setData({ signaturePreviewUrl: String(url || "").trim() });
+
+      this.setData({
+        signaturePreviewUrl: String(url || "").trim()
+      });
     } catch (_) {
       this.setData({ signaturePreviewUrl: "" });
     }
   },
 
-  /* ================= Signature ================= */
-
   openSignPad() {
     const i18n = this.data.i18n || {};
+
     if (this.data.readonly) {
-      wx.showToast({ title: i18n.readonlyHint || "Read-only during review", icon: "none" });
+      wx.showToast({
+        title: i18n.readonlyHint || "Read-only during review",
+        icon: "none"
+      });
       return;
     }
+
     this.setData({ signPadOpen: true });
-    wx.nextTick(() => this.initCanvas());
+
+    wx.nextTick(() => {
+      this.initCanvas();
+    });
   },
 
-  closeSignPad() { this.setData({ signPadOpen: false }); },
+  closeSignPad() {
+    this.setData({ signPadOpen: false });
+  },
 
   noop() {},
 
   initCanvas() {
     const ctx = wx.createCanvasContext("signCanvas", this);
+
     ctx.setStrokeStyle("#111");
     ctx.setLineWidth(4);
     ctx.setLineCap("round");
@@ -491,23 +564,34 @@ Page({
     ctx.setFillStyle("#fff");
     ctx.fillRect(0, 0, 9999, 9999);
     ctx.draw();
+
     this.setData({ _ctx: ctx });
   },
 
   onTouchStart(e) {
     if (this.data.readonly) return;
+
     const t = e.touches && e.touches[0];
+
     if (!t) return;
-    this.setData({ _drawing: true, _lastX: t.x, _lastY: t.y });
+
+    this.setData({
+      _drawing: true,
+      _lastX: t.x,
+      _lastY: t.y
+    });
   },
 
   onTouchMove(e) {
     if (this.data.readonly) return;
     if (!this.data._drawing) return;
+
     const t = e.touches && e.touches[0];
+
     if (!t) return;
 
     const ctx = this.data._ctx;
+
     if (!ctx) return;
 
     ctx.beginPath();
@@ -516,12 +600,21 @@ Page({
     ctx.stroke();
     ctx.draw(true);
 
-    this.setData({ _lastX: t.x, _lastY: t.y });
+    this.setData({
+      _lastX: t.x,
+      _lastY: t.y
+    });
   },
 
-  onTouchEnd() { this.setData({ _drawing: false }); },
+  onTouchEnd() {
+    this.setData({ _drawing: false });
+  },
 
-  padClear() { if (!this.data.readonly) this.initCanvas(); },
+  padClear() {
+    if (!this.data.readonly) {
+      this.initCanvas();
+    }
+  },
 
   padSave() {
     if (this.data.readonly) return;
@@ -533,7 +626,12 @@ Page({
         canvasId: "signCanvas",
         success: async (res) => {
           try {
-            const saved = await persistSignatureFile(res.tempFilePath, this.data.role, this.data.eventId);
+            const saved = await persistSignatureFile(
+              res.tempFilePath,
+              this.data.role,
+              this.data.eventId
+            );
+
             this.setData({
               signaturePath: saved,
               signatureFileId: "",
@@ -542,11 +640,17 @@ Page({
 
             this.closeSignPad();
           } catch (e) {
-            wx.showToast({ title: e.message || i18n.signSaveFail || "Save failed", icon: "none" });
+            wx.showToast({
+              title: e.message || i18n.signSaveFail || "Save failed",
+              icon: "none"
+            });
           }
         },
         fail: (e) => {
-          wx.showToast({ title: (e && e.errMsg) || i18n.signSaveFail || "Save failed", icon: "none" });
+          wx.showToast({
+            title: (e && e.errMsg) || i18n.signSaveFail || "Save failed",
+            icon: "none"
+          });
         }
       },
       this
@@ -555,14 +659,13 @@ Page({
 
   clearSignature() {
     if (this.data.readonly) return;
+
     this.setData({
       signaturePath: "",
       signatureFileId: "",
       signaturePreviewUrl: ""
     }, () => this.saveDraft());
   },
-
-  /* ================= Submit ================= */
 
   async submit() {
     if (this.data.readonly) return;
@@ -571,17 +674,26 @@ Page({
     const i18n = this.data.i18n || {};
 
     if (this.data.hasDocs && !this.data.hasRead) {
-      wx.showToast({ title: i18n.readTodo || "Please read all documents", icon: "none" });
+      wx.showToast({
+        title: i18n.readTodo || "Please read all documents",
+        icon: "none"
+      });
       return;
     }
 
     if (this.data.hasDocs && !this.data.agreeChecked) {
-      wx.showToast({ title: i18n.agreeDisabled || "Read all documents to enable", icon: "none" });
+      wx.showToast({
+        title: i18n.agreeDisabled || "Read all documents to enable",
+        icon: "none"
+      });
       return;
     }
 
     if (!this.data.signaturePath && !this.data.signatureFileId) {
-      wx.showToast({ title: i18n.signatureRequired || "Please sign first", icon: "none" });
+      wx.showToast({
+        title: i18n.signatureRequired || "Please sign first",
+        icon: "none"
+      });
       return;
     }
 
@@ -597,10 +709,19 @@ Page({
         wx.setStorageSync(dirtyKey(this.data.eventId), true);
       }
 
-      wx.showToast({ title: i18n.savedOk || "Saved", icon: "success" });
-      setTimeout(() => wx.navigateBack({ delta: 1 }), 250);
+      wx.showToast({
+        title: i18n.savedOk || "Saved",
+        icon: "success"
+      });
+
+      setTimeout(() => {
+        wx.navigateBack({ delta: 1 });
+      }, 250);
     } catch (e) {
-      wx.showToast({ title: e.message || "Save failed", icon: "none" });
+      wx.showToast({
+        title: e.message || "Save failed",
+        icon: "none"
+      });
     } finally {
       this.setData({ _submitting: false });
     }

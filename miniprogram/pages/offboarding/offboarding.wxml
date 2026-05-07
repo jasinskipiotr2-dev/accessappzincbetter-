@@ -27,7 +27,6 @@
     </view>
 
     <view wx:else>
-      <!-- Step card -->
       <view class="of-card" bindtap="goExitForm" hover-class="of-card-active">
         <view class="of-card-left">
           <text class="of-card-title">{{stepTitle}}</text>
@@ -42,7 +41,6 @@
         </view>
       </view>
 
-      <!-- Submit -->
       <view wx:if="{{canShowSubmit}}">
         <button
           class="of-submit of-btn"
@@ -59,12 +57,10 @@
         </view>
       </view>
 
-      <!-- Pending hint (no submit) -->
       <view wx:if="{{showPendingHint}}" class="of-hint">
         {{i18n.pendingHint}}
       </view>
 
-      <!-- Cancel Exit -->
       <button
         wx:if="{{canCancelExit}}"
         class="of-cancel of-btn"

@@ -26,18 +26,11 @@
   <view class="lg-spacer" style="height: {{topbarHeightPx + topSafeInsetPx}}px;"></view>
 
   <view class="lg-topbar" style="top: {{topSafeInsetPx}}px;">
-    <!-- DEV OpenID Switch (FAKE ONLY) -->
     <view wx:if="{{isFake}}" class="lg-dev">
       <text class="lg-dev-label" bindtap="toggleDevMenu">{{devOpenidLabel}}</text>
 
       <view class="lg-dev-menu {{devMenuOpen ? 'open' : ''}}">
-        <!-- Presets + dynamic admin openids + fake users -->
-        <view
-          wx:for="{{devOpenidItems}}"
-          wx:key="openid"
-          class="lg-dev-row"
-        >
-          <!-- click openid to switch -->
+        <view wx:for="{{devOpenidItems}}" wx:key="openid" class="lg-dev-row">
           <view
             class="lg-dev-openid"
             data-openid="{{item.openid}}"
@@ -46,7 +39,6 @@
             {{item.openid}}
           </view>
 
-          <!-- delete only for fake-user-* -->
           <image
             wx:if="{{item.canDelete}}"
             class="lg-dev-del-icon"
@@ -57,16 +49,15 @@
           />
         </view>
 
-        <!-- Generate a new user openid -->
         <view class="lg-dev-item" data-openid="__NEW_USER__" bindtap="selectDevOpenid">
           Generate New User OpenID
         </view>
       </view>
     </view>
 
-    <!-- Language switch -->
     <view class="lg-lang">
       <image class="lg-lang-icon" src="/assets/icons/language.png" mode="aspectFit" bindtap="toggleLangMenu" />
+
       <view class="lg-lang-menu {{langMenuOpen ? 'open' : ''}}">
         <view
           wx:for="{{langOptions}}"
@@ -88,6 +79,7 @@
 
         <view class="lg-title-wrap">
           <view class="lg-brand">ZincBetter</view>
+
           <view class="lg-brand-meta">
             <view class="lg-meta-line"></view>
             <view class="lg-meta-chip"></view>
@@ -107,11 +99,7 @@
       <view class="lg-divider"></view>
 
       <view class="lg-login-wrap">
-        <button
-          class="lg-login-btn"
-          disabled="{{loading}}"
-          bindtap="handleLogin"
-        >
+        <button class="lg-login-btn" disabled="{{loading}}" bindtap="handleLogin">
           <view class="lg-login-btn-inner">
             <image class="lg-login-icon" src="/assets/icons/wechat_reverse.png" mode="aspectFit" />
             <text class="lg-login-text">{{i18n.loginButton}}</text>

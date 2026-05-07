@@ -23,6 +23,7 @@
       <button class="apd-tab {{activeDocKey==='terms'?'on':''}}" data-doc-key="terms" bindtap="switchDoc">
         {{i18n.termsDoc}}
       </button>
+
       <button class="apd-tab {{activeDocKey==='privacy'?'on':''}}" data-doc-key="privacy" bindtap="switchDoc">
         {{i18n.privacyDoc}}
       </button>
@@ -46,6 +47,7 @@
             <button class="apd-head-action-btn" size="mini" bindtap="cancelReorderMode">
               {{i18n.cancel}}
             </button>
+
             <button class="apd-head-action-btn done" size="mini" bindtap="finishReorderMode">
               {{i18n.done}}
             </button>
@@ -70,6 +72,7 @@
               <text wx:if="{{!item.isCurrentPublished && item.hasEverPublished}}" class="apd-badge-history">{{i18n.historyPublishedBadge}}</text>
               <text wx:if="{{item.isArchived}}" class="apd-archived-badge">{{i18n.archivedBadge}}</text>
             </view>
+
             <text class="apd-version-meta">{{fmtTime(item.created_at)}}</text>
           </view>
 
@@ -84,6 +87,7 @@
               >
                 ↑
               </button>
+
               <button
                 class="apd-order-btn"
                 size="mini"
@@ -202,12 +206,15 @@
       <button class="apd-sheet-btn" bindtap="publishVersionFromMenu" disabled="{{!versionMenuTarget._canPublish}}">
         {{i18n.publish}}
       </button>
+
       <button class="apd-sheet-btn danger" bindtap="archiveVersionFromMenu" disabled="{{!versionMenuTarget._canArchive}}">
         {{versionMenuTarget.isArchived ? i18n.unarchive : i18n.archive}}
       </button>
+
       <button class="apd-sheet-btn danger" bindtap="deleteVersionFromMenu" disabled="{{!versionMenuTarget._canDelete}}">
         {{i18n.delete}}
       </button>
+
       <button class="apd-sheet-cancel" bindtap="closeVersionMenu">{{i18n.cancel}}</button>
     </view>
   </view>
@@ -217,12 +224,15 @@
       <button class="apd-sheet-btn" bindtap="setDefaultLangFromMenu" disabled="{{!langMenuTarget._canSetDefault}}">
         {{i18n.setDefault}}
       </button>
+
       <button class="apd-sheet-btn" bindtap="uploadPdfFromMenu" disabled="{{!langMenuTarget._canUpload}}">
         {{i18n.uploadPdf}}
       </button>
+
       <button class="apd-sheet-btn danger" bindtap="deleteLangFileFromMenu" disabled="{{!langMenuTarget._canDeleteFile}}">
         {{i18n.deleteFile}}
       </button>
+
       <button class="apd-sheet-cancel" bindtap="closeLangMenu">{{i18n.cancel}}</button>
     </view>
   </view>

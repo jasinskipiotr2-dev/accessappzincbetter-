@@ -117,6 +117,7 @@ Component({
           title: (e && e.message) || i18n.toastInviteVerifyFailed || "Failed to verify invite",
           icon: "none"
         });
+
         this.setData({ inviteChecking: false });
       }
     },

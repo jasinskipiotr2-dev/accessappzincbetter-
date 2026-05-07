@@ -54,6 +54,7 @@
         <button size="mini" type="primary" bindtap="accept" loading="{{acting}}" disabled="{{acting}}">
           {{i18n.btnAccept}}
         </button>
+
         <button size="mini" type="warn" bindtap="reject" loading="{{acting}}" disabled="{{acting}}">
           {{i18n.btnReject}}
         </button>

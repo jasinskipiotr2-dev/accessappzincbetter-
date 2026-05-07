@@ -1,4 +1,4 @@
-// miniprogram/pages/admin_event_detail/admin_event_center.js
+// miniprogram/pages/admin_event_center/admin_event_center.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
@@ -10,38 +10,43 @@ const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
   const pad = (n) => String(n).padStart(2, "0");
+
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function statusMetaForAdminTab(status, evI18n) {
   const i18n = evI18n || {};
   const map = {
-    entry_pending:  { text: i18n.statusEntryPending  || "Entry pending", class: "pending" },
+    entry_pending: { text: i18n.statusEntryPending || "Entry pending", class: "pending" },
     entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending", class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    exit_pending: { text: i18n.statusExitPending || "Exit pending", class: "pending" },
+    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
     entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
-    submitted:      { text: i18n.statusEntryPending  || "Entry pending", class: "pending" }
+    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
+    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
+    submitted: { text: i18n.statusEntryPending || "Entry pending", class: "pending" }
   };
+
   return map[status] || { text: i18n.statusUnknown || "Unknown", class: "pending" };
 }
 
 function roleToText(role, i18n) {
   const t = i18n || {};
+
   if (role === "logistics") return t.roleLogistics || "Logistics";
-  if (role === "supplier")  return t.roleSupplier  || "Supplier";
-  if (role === "visitor")   return t.roleVisitor   || "Visitor";
+  if (role === "supplier") return t.roleSupplier || "Supplier";
+  if (role === "visitor") return t.roleVisitor || "Visitor";
+
   return t.roleUnknown || "Unknown";
 }
 
-/** ✅ NEW: list badge helper */
 function listBadgeFromStatus(listStatus, i18n) {
   const st = String(listStatus || "").trim();
   const t = i18n || {};
+
   if (st === "black") return { text: t.badgeBlack || "BLACK", cls: "black" };
   if (st === "white") return { text: t.badgeWhite || "WHITE", cls: "white" };
+
   return { text: "", cls: "" };
 }
 
@@ -55,9 +60,9 @@ function mapEventForUI(ev, i18n, evI18n) {
   const nameText = nameRaw || ((i18n && i18n.unknownName) || "Unknown");
   const plateText = plateRaw || ((i18n && i18n.unknownPlate) || "No plate");
 
-  // ✅ NEW: accept list status from API (compatible field names)
-  const listStatus =
-    String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
+  const listStatus = String(
+    (ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || ""
+  ).trim();
 
   const b = listBadgeFromStatus(listStatus, i18n);
 
@@ -72,12 +77,9 @@ function mapEventForUI(ev, i18n, evI18n) {
 
     nameText,
     plateText,
-
-    // canonical fields (keep UI bindings consistent)
     personName: nameText,
     plateNumber: plateText,
 
-    // ✅ NEW: expose list badge for UI
     listStatus,
     listBadge: b.text,
     listBadgeClass: b.cls
@@ -90,12 +92,14 @@ function isValidDateStr(s) {
 
 function dateToStartMs(dateStr) {
   if (!isValidDateStr(dateStr)) return 0;
+
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
 }
 
 function dateToEndMs(dateStr) {
   if (!isValidDateStr(dateStr)) return 0;
+
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
 }
@@ -116,7 +120,6 @@ Page({
     noMore: {},
     cursors: {},
 
-    // filters
     filters: {
       q: "",
       startDate: "",
@@ -124,7 +127,6 @@ Page({
     },
     filtersOn: false,
 
-    // ✅ collapsible UI state
     filterOpen: false,
     searchFocus: false,
 
@@ -133,8 +135,12 @@ Page({
 
   onLoad() {
     this.initTabs();
+
     const key = this.data.currentKey || "pending";
-    if (this.getList(key).length === 0) this.loadMore(key, true);
+
+    if (this.getList(key).length === 0) {
+      this.loadMore(key, true);
+    }
   },
 
   onShow() {
@@ -143,15 +149,22 @@ Page({
     if (!this.data.tabs || this.data.tabs.length === 0) {
       this.initTabs(this.data.currentKey || "pending");
     }
+
     this.refreshIfDirty();
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
 
-    const show = (e && e.scrollTop > 500);
-    if (show !== this.data.showTopBtn) this.setData({ showTopBtn: show });
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
+
+    const show = e && e.scrollTop > 500;
+
+    if (show !== this.data.showTopBtn) {
+      this.setData({ showTopBtn: show });
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -168,6 +181,7 @@ Page({
       evI18n: buildI18n("events"),
       appVersion: APP_VERSION
     });
+
     this.initTabs(this.data.currentKey);
     this.remapVisibleLists();
   },
@@ -176,15 +190,18 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   initTabs(forceKey) {
     const i18n = this.data.i18n || {};
     const tabs = [
-      { key: "pending",   label: i18n.tabPending   || "Pending",   cls: "pending" },
-      { key: "approved",  label: i18n.tabApproved  || "Approved",  cls: "ok" },
-      { key: "rejected",  label: i18n.tabRejected  || "Rejected",  cls: "reject" },
+      { key: "pending", label: i18n.tabPending || "Pending", cls: "pending" },
+      { key: "approved", label: i18n.tabApproved || "Approved", cls: "ok" },
+      { key: "rejected", label: i18n.tabRejected || "Rejected", cls: "reject" },
       { key: "cancelled", label: i18n.tabCancelled || "Cancelled", cls: "cancel" }
     ];
 
@@ -201,7 +218,7 @@ Page({
     }
 
     const key = forceKey || this.data.currentKey || "pending";
-    const idx = Math.max(0, tabs.findIndex(x => x.key === key));
+    const idx = Math.max(0, tabs.findIndex((x) => x.key === key));
 
     this.setData({
       tabs,
@@ -233,8 +250,9 @@ Page({
 
     for (const key of Object.keys(lists)) {
       const arr = Array.isArray(lists[key]) ? lists[key] : [];
-      lists[key] = arr.map(ev => mapEventForUI(ev, i18n, evI18n));
+      lists[key] = arr.map((ev) => mapEventForUI(ev, i18n, evI18n));
     }
+
     this.setData({ lists });
   },
 
@@ -272,10 +290,17 @@ Page({
 
     const key = e.currentTarget.dataset.key;
     const index = Number(e.currentTarget.dataset.index || 0);
+
     if (!key) return;
 
-    this.setData({ currentKey: key, currentIndex: index });
-    if (this.getList(key).length === 0) this.loadMore(key, true);
+    this.setData({
+      currentKey: key,
+      currentIndex: index
+    });
+
+    if (this.getList(key).length === 0) {
+      this.loadMore(key, true);
+    }
   },
 
   onSwiperChange(e) {
@@ -283,52 +308,70 @@ Page({
 
     const index = e.detail.current || 0;
     const tab = (this.data.tabs || [])[index];
+
     if (!tab) return;
 
     const key = tab.key;
     if (key === this.data.currentKey) return;
 
-    this.setData({ currentIndex: index, currentKey: key });
-    if (this.getList(key).length === 0) this.loadMore(key, true);
+    this.setData({
+      currentIndex: index,
+      currentKey: key
+    });
+
+    if (this.getList(key).length === 0) {
+      this.loadMore(key, true);
+    }
   },
 
   onListReachBottom(e) {
-    const key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || this.data.currentKey;
+    const key =
+      (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) ||
+      this.data.currentKey;
+
     this.loadMore(key, false);
   },
 
   scrollToTop() {
-    wx.pageScrollTo({ scrollTop: 0, duration: 220 });
+    wx.pageScrollTo({
+      scrollTop: 0,
+      duration: 220
+    });
   },
 
-  // -----------------------
-  // ✅ Collapsible filter UI
-  // -----------------------
   setSearchFocus(on) {
     this.setData({ searchFocus: false }, () => {
-      if (on) this.setData({ searchFocus: true });
+      if (on) {
+        this.setData({ searchFocus: true });
+      }
     });
   },
 
   openFilter() {
     if (this.data.filterOpen) return;
+
     this.setData({ filterOpen: true }, () => this.setSearchFocus(true));
   },
 
   closeFilter() {
     if (!this.data.filterOpen) return;
-    this.setData({ filterOpen: false, searchFocus: false });
+
+    this.setData({
+      filterOpen: false,
+      searchFocus: false
+    });
   },
 
   toggleFilter() {
     const next = !this.data.filterOpen;
-    if (next) this.openFilter();
-    else this.closeFilter();
+
+    if (next) {
+      this.openFilter();
+    } else {
+      this.closeFilter();
+    }
   },
 
-  // -----------------------
-  // ✅ Filter handlers
-  // -----------------------
   onSearchInput(e) {
     const v = (e && e.detail && e.detail.value) || "";
     this.setData({ "filters.q": v });
@@ -350,12 +393,16 @@ Page({
 
     if (startDate && endDate && isValidDateStr(startDate) && isValidDateStr(endDate)) {
       if (dateToStartMs(startDate) > dateToEndMs(endDate)) {
-        wx.showToast({ title: i18n.invalidDate || "Invalid date range", icon: "none" });
+        wx.showToast({
+          title: i18n.invalidDate || "Invalid date range",
+          icon: "none"
+        });
         return;
       }
     }
 
     const filtersOn = !!(String(q || "").trim() || startDate || endDate);
+
     this.setData({ filtersOn }, () => {
       this.resetCurrentTabAndReload();
       this.closeFilter();
@@ -364,14 +411,18 @@ Page({
   },
 
   clearFilters() {
-    this.setData(
-      { filters: { q: "", startDate: "", endDate: "" }, filtersOn: false },
-      () => {
-        this.resetCurrentTabAndReload();
-        this.closeFilter();
-        wx.pageScrollTo({ scrollTop: 0, duration: 180 });
-      }
-    );
+    this.setData({
+      filters: {
+        q: "",
+        startDate: "",
+        endDate: ""
+      },
+      filtersOn: false
+    }, () => {
+      this.resetCurrentTabAndReload();
+      this.closeFilter();
+      wx.pageScrollTo({ scrollTop: 0, duration: 180 });
+    });
   },
 
   resetCurrentTabAndReload() {
@@ -391,9 +442,6 @@ Page({
     });
   },
 
-  // -----------------------
-  // ✅ Load
-  // -----------------------
   async loadMore(key, reset) {
     if (this.getLoading(key)) return;
     if (!reset && this.getNoMore(key)) return;
@@ -431,22 +479,25 @@ Page({
       const arr = (res && res.events) || [];
       const i18n = this.data.i18n || {};
       const evI18n = this.data.evI18n || {};
-      const mapped = arr.map(ev => mapEventForUI(ev, i18n, evI18n));
+      const mapped = arr.map((ev) => mapEventForUI(ev, i18n, evI18n));
 
       lists[key] = reset ? mapped : (lists[key] || []).concat(mapped);
-
       cursors[key] = (res && typeof res.nextCursor === "number")
         ? res.nextCursor
-        : (cursor + mapped.length);
-
+        : cursor + mapped.length;
       noMore[key] = !(res && res.hasMore);
 
-      this.setData({ lists, cursors, noMore });
+      this.setData({
+        lists,
+        cursors,
+        noMore
+      });
     } catch (e) {
       wx.showToast({
         title: (e && e.message) || (this.data.i18n.loadFail || "Load failed"),
         icon: "none"
       });
+
       noMore[key] = true;
       this.setData({ noMore });
     } finally {

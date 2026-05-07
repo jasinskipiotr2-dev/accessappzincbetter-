@@ -7,7 +7,7 @@
 
 .asr-card {
   margin-bottom: 18rpx; padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .asr-label {
@@ -28,7 +28,6 @@
   font-size: 24rpx; line-height: 1.45; color: #888;
 }
 
-/* header row */
 .asr-row-between {
   display: flex; justify-content: space-between; align-items: center;
   gap: 12rpx; min-height: 64rpx; padding-bottom: 6rpx;
@@ -108,7 +107,6 @@
 
 .asr-row-actions { display: flex; align-items: center; gap: 10rpx; }
 
-/* reorder actions */
 .asr-reorder-actions {
   display: flex; flex-direction: row; align-items: center; justify-content: flex-end;
   gap: 10rpx;
@@ -122,7 +120,6 @@
   font-size: 24rpx; line-height: 1;
 }
 
-/* reorder buttons */
 .asr-btn-move {
   width: 62rpx; padding-left: 0; padding-right: 0;
   background: #f3f4f6;
@@ -135,7 +132,6 @@
   margin-top: 14rpx;
 }
 
-/* big action buttons */
 .asr-action-btn {
   display: flex; align-items: center; justify-content: center; flex: 1;
   box-sizing: border-box; height: 84rpx; padding: 0;
@@ -145,7 +141,6 @@
 }
 .asr-action-btn.primary { background: #334155; color: #fff; }
 
-/* green buttons */
 .asr-action-btn.green,
 .asr-create.green {
   background: #16a34a;
@@ -154,13 +149,11 @@
 .asr-action-btn.green[disabled],
 .asr-create.green[disabled] { opacity: 0.35; }
 
-/* cancel style */
 .asr-action-btn.cancel {
   background: #e5e7eb;
   color: #111;
 }
 
-/* reset red text */
 .asr-action-btn.danger-text {
   background: #fff;
   color: #d9534f;
@@ -172,7 +165,6 @@
   font-size: 26rpx; color: #111;
 }
 
-/* create button */
 .asr-create {
   display: flex; align-items: center; justify-content: center;
   height: 84rpx; margin-top: 12rpx; padding: 0;
@@ -182,7 +174,6 @@
 
 .asr-sep { height: 1rpx; margin: 16rpx 0; background: #f0f0f0; }
 
-/* Doc title inline row */
 .asr-docline {
   display: flex; align-items: baseline; gap: 12rpx;
   min-width: 0; margin-top: 10rpx;
@@ -197,14 +188,13 @@
   font-size: 26rpx; font-weight: 650; color: #111;
 }
 
-/* modal / sheet */
 .asr-mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
   z-index: 5001;
   display: flex; align-items: center; justify-content: center;
   padding: 24rpx;
-  background: rgba(0,0,0,0.4);
+  background: rgba(0, 0, 0, 0.4);
 }
 .asr-mask.top { z-index: 6501; }
 
@@ -238,7 +228,6 @@
   color: #111;
 }
 
-/* inline save row */
 .asr-inline-row { display: flex; align-items: center; gap: 12rpx; margin-top: 10rpx; }
 .asr-inline-label {
   width: 120rpx;
@@ -257,7 +246,6 @@
   color: #fff;
 }
 
-/* bottom sheet */
 .asr-sheet {
   width: 100%; padding: 16rpx; box-sizing: border-box;
   background: #fff; border-radius: 20rpx;

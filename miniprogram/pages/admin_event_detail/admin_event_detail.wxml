@@ -1,4 +1,4 @@
-<!--pages/admin_event_detail/admin_event_detail.wxml-->
+<!-- miniprogram/pages/admin_event_detail/admin_event_detail.wxml -->
 <view class="aed-page">
   <top-bar
     id="topbar"
@@ -27,7 +27,6 @@
     </view>
 
     <view wx:else>
-      <!-- Summary -->
       <view class="card">
         <view class="row space">
           <text class="h1">{{i18n.summaryTitle}}</text>
@@ -44,10 +43,7 @@
 
           <view class="v v-flex">
             <text class="v-main">{{event.personName}}</text>
-            <view
-              wx:if="{{event.listBadge}}"
-              class="aed-listbadge {{event.listBadgeClass}}"
-            >
+            <view wx:if="{{event.listBadge}}" class="aed-listbadge {{event.listBadgeClass}}">
               {{event.listBadge}}
             </view>
           </view>
@@ -74,7 +70,6 @@
         </view>
       </view>
 
-      <!-- Exit Review -->
       <view class="section" wx:if="{{showExitSection}}">
         <view class="section-hd" bindtap="toggleSec" data-k="exitOpen">
           <text class="section-title">{{i18n.exitReviewTitle}}</text>
@@ -114,7 +109,7 @@
                           data-file-idx="{{fileIndex}}"
                           bindtap="onOpenExitAttachment"
                         >
-                          {{i18n.openFile || 'Open'}}
+                          {{i18n.openFile}}
                         </button>
                       </view>
                     </block>
@@ -158,10 +153,10 @@
           </view>
 
           <view class="subblock" wx:if="{{showWaybillBlock}}">
-            <text class="subttl">{{i18n.waybillTitle || 'Waybill'}}</text>
+            <text class="subttl">{{i18n.waybillTitle}}</text>
 
             <view class="kv" wx:if="{{waybillCloudPath}}">
-              <text class="k">{{i18n.waybillCloudPath || 'Cloud path'}}</text>
+              <text class="k">{{i18n.waybillCloudPath}}</text>
               <text class="v mono">{{waybillCloudPath}}</text>
             </view>
 
@@ -171,16 +166,15 @@
                 bindtap="onWaybillOpen"
                 disabled="{{waybillOpening}}"
               >
-                {{waybillOpening ? (i18n.opening || 'Opening...') : (i18n.openWaybill || 'Open waybill')}}
+                {{waybillOpening ? i18n.opening : i18n.openWaybill}}
               </button>
             </view>
 
-            <text class="hint">{{i18n.waybillHint || 'Open generated waybill PDF.'}}</text>
+            <text class="hint">{{i18n.waybillHint}}</text>
           </view>
         </view>
       </view>
 
-      <!-- Basic Form -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="basicOpen">
           <text class="section-title">{{i18n.basicTitle}}</text>
@@ -216,7 +210,7 @@
                     data-idx="{{index}}"
                     bindtap="onOpenBasicAttachment"
                   >
-                    {{i18n.openFile || 'Open'}}
+                    {{i18n.openFile}}
                   </button>
                 </view>
               </block>
@@ -230,7 +224,6 @@
         </view>
       </view>
 
-      <!-- Safety Agreement -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="safetyOpen">
           <text class="section-title">{{i18n.safetyTitle}}</text>
@@ -270,7 +263,7 @@
                       data-idx="{{index}}"
                       bindtap="onOpenSafetyDoc"
                     >
-                      {{i18n.openFile || 'Open'}}
+                      {{i18n.openFile}}
                     </button>
                   </view>
                 </block>
@@ -292,7 +285,7 @@
                   mode="aspectFit"
                 />
                 <view wx:else class="aed-sign-loading">
-                  <text class="hint">{{i18n.signatureLoading || 'Loading...'}}</text>
+                  <text class="hint">{{i18n.signatureLoading}}</text>
                 </view>
               </view>
             </view>
@@ -300,7 +293,6 @@
         </view>
       </view>
 
-      <!-- Admin Meta -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="adminOpen">
           <text class="section-title">{{i18n.adminTitle}}</text>
@@ -340,7 +332,6 @@
         </view>
       </view>
 
-      <!-- History -->
       <view class="section">
         <view class="section-hd" bindtap="toggleSec" data-k="historyOpen">
           <text class="section-title">{{i18n.historyTitle}}</text>
@@ -378,7 +369,6 @@
         </view>
       </view>
 
-      <!-- Review Actions -->
       <view class="aed-actions" wx:if="{{canReview}}">
         <button class="aed-btn aed-btn-approve" bindtap="onApprove">
           {{approveBtnText}}

@@ -13,6 +13,7 @@ function fmtTime(ts) {
   const day = String(d.getDate()).padStart(2, "0");
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
+
   return `${y}-${m}-${day} ${hh}:${mm}`;
 }
 
@@ -30,7 +31,10 @@ function isAdminFromAuth(auth) {
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
@@ -38,14 +42,14 @@ function isAdminFromAuth(auth) {
 
 function statusMeta(status, i18n) {
   const map = {
-    entry_pending:  { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" },
+    entry_pending: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" },
     entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review", class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    exit_pending: { text: i18n.statusExitPending || "Exit pending review", class: "pending" },
+    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
     entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
-    submitted:      { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" }
+    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
+    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
+    submitted: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" }
   };
 
   return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
@@ -71,6 +75,7 @@ Page({
 
   onLoad(options) {
     const role = options.role || "logistics";
+
     this.setData({ role });
     this.refreshI18n();
   },
@@ -82,7 +87,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -111,7 +119,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   resetAndLoad() {
@@ -182,6 +193,7 @@ Page({
 
   newEvent() {
     const role = this.data.role;
+
     clearDraftByRole(role);
     wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&new=1` });
   },

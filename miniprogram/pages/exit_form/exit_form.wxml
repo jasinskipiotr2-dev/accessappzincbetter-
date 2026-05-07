@@ -19,14 +19,12 @@
   <view class="xf-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="xf-content">
-    <!-- Only logistics can see/edit -->
     <view wx:if="{{role !== 'logistics'}}" class="xf-empty">
       <text class="xf-empty-title">{{i18n.notAllowedTitle}}</text>
       <text class="xf-empty-desc">{{i18n.notAllowedDesc}}</text>
     </view>
 
     <view wx:else>
-      <!-- ✅ fields from schema -->
       <block wx:for="{{schemaFields || []}}" wx:key="key">
         <view class="xf-field">
           <text class="xf-label">
@@ -60,7 +58,6 @@
         </view>
       </block>
 
-      <!-- ✅ attachments block -->
       <view class="xf-field">
         <text class="xf-label">
           {{attachmentsLabel}}
@@ -68,8 +65,13 @@
         </text>
 
         <view class="xf-upload-row">
-          <button class="xf-upload-btn" bindtap="pickImage" disabled="{{readOnly}}">{{i18n.uploadPhoto}}</button>
-          <button class="xf-upload-btn" bindtap="pickFile" disabled="{{readOnly}}">{{i18n.uploadFile}}</button>
+          <button class="xf-upload-btn" bindtap="pickImage" disabled="{{readOnly}}">
+            {{i18n.uploadPhoto}}
+          </button>
+
+          <button class="xf-upload-btn" bindtap="pickFile" disabled="{{readOnly}}">
+            {{i18n.uploadFile}}
+          </button>
         </view>
 
         <text class="xf-attach-hint">{{i18n.attachHint}}</text>

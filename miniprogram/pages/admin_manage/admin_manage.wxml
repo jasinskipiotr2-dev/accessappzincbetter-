@@ -25,6 +25,7 @@
           <view class="am-panel-title">{{i18n.invitePanelTitle}}</view>
           <view class="am-panel-subtitle">{{i18n.invitePanelSubtitle}}</view>
         </view>
+
         <button class="am-invite-primary" type="primary" size="mini" bindtap="openInvite">
           {{i18n.btnInvite}}
         </button>
@@ -37,6 +38,7 @@
           <text class="am-collapse-title">{{i18n.inviteHistoryTitle}}</text>
           <text class="am-collapse-count" wx:if="{{inviteRecords.length}}">({{inviteRecords.length}})</text>
         </view>
+
         <text class="am-collapse-arrow">{{inviteHistoryOpen ? "▲" : "▼"}}</text>
       </view>
 
@@ -319,6 +321,7 @@
       >
         {{i18n.inviteGenerate}}
       </button>
+
       <button size="mini" bindtap="closeInvite">{{i18n.modalCancel}}</button>
     </view>
 

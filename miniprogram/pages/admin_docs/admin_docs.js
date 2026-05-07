@@ -9,17 +9,17 @@ Page({
     topbarHeightPx: 98,
     i18n: buildI18n("admin_docs"),
     common: buildI18n("common"),
-
     appVersion: APP_VERSION
   },
 
   async onShow() {
     this.refreshI18n();
 
-    // optional: verify admin auth
     try {
       const auth = await callFunction({ name: "authLogin", data: {} });
+
       wx.setStorageSync("auth", auth);
+
       if (!auth || !auth.isAdmin) {
         wx.redirectTo({ url: "/pages/login/login" });
       }
@@ -28,6 +28,7 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
+
     if (topbar && topbar.onPageScroll) {
       topbar.onPageScroll(e.scrollTop);
     }
@@ -53,7 +54,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   openSafetyRules() {

@@ -15,7 +15,9 @@ function clearOnboardingProgressAllRoles() {
   }
 
   for (const k of keys) {
-    try { wx.removeStorageSync(k); } catch (e) {}
+    try {
+      wx.removeStorageSync(k);
+    } catch (e) {}
   }
 }
 
@@ -25,12 +27,10 @@ Component({
     showBack: { type: Boolean, value: false },
     showHome: { type: Boolean, value: false },
 
-    // optional settings menu items
     showAbout: { type: Boolean, value: false },
     showSwitchUser: { type: Boolean, value: false },
     showSwitchAdmin: { type: Boolean, value: false },
 
-    // optional navigation targets
     homeUrl: { type: String, value: "/pages/user_home/user_home" },
     backFallbackUrl: { type: String, value: "/pages/user_home/user_home" },
     switchUserUrl: { type: String, value: "/pages/user_home/user_home" },
@@ -39,10 +39,9 @@ Component({
 
   data: {
     compact: false,
-
-    // settings
     settingsOpen: false,
     langMenuOpen: false,
+
     lang: "eng",
     langLabel: "English",
     langOptions: [],
@@ -107,6 +106,7 @@ Component({
 
     onPageScroll(scrollTop) {
       const compact = scrollTop > 24;
+
       if (compact !== this.data.compact) {
         this.setData({ compact });
       }
@@ -135,7 +135,10 @@ Component({
 
     toggleLangMenu() {
       if (!this.data.settingsOpen) return;
-      this.setData({ langMenuOpen: !this.data.langMenuOpen });
+
+      this.setData({
+        langMenuOpen: !this.data.langMenuOpen
+      });
     },
 
     selectLang(e) {
@@ -148,7 +151,10 @@ Component({
     },
 
     closeMenus() {
-      this.setData({ settingsOpen: false, langMenuOpen: false });
+      this.setData({
+        settingsOpen: false,
+        langMenuOpen: false
+      });
     },
 
     noop() {},
@@ -162,11 +168,14 @@ Component({
       this.closeMenus();
 
       const pages = getCurrentPages();
+
       if (pages && pages.length > 1) {
         const currentRoute = pages[pages.length - 1].route;
-
         let idx = pages.length - 2;
-        while (idx >= 0 && pages[idx].route === currentRoute) idx--;
+
+        while (idx >= 0 && pages[idx].route === currentRoute) {
+          idx--;
+        }
 
         if (idx >= 0) {
           const delta = (pages.length - 1) - idx;
@@ -211,6 +220,7 @@ Component({
 
           clearOnboardingProgressAllRoles();
           wx.removeStorageSync("auth");
+
           this.closeMenus();
           wx.redirectTo({ url: "/pages/login/login" });
           this.triggerEvent("logout");

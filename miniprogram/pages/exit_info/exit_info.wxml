@@ -24,7 +24,6 @@
     <view wx:elif="{{loadFail}}" class="xi-tip xi-fail">{{i18n.loadFail}}</view>
 
     <view wx:else>
-      <!-- Exit Permit Banner -->
       <view class="xi-permit {{isExitApproved ? 'ok' : 'pending'}}">
         <view class="xi-permit-main">
           <view class="xi-permit-icon-wrap">
@@ -33,17 +32,15 @@
 
           <view class="xi-permit-body">
             <text class="xi-permit-badge">
-              {{isExitApproved ? (i18n.exitPermitBadge || 'EXIT PERMIT') : (i18n.exitPendingBadge || 'EXIT STATUS')}}
+              {{isExitApproved ? i18n.exitPermitBadge : i18n.exitPendingBadge}}
             </text>
 
             <text class="xi-permit-title">
-              {{isExitApproved ? (i18n.exitPermitTitle || 'Exit Approved') : (i18n.exitPendingTitle || 'Exit Under Review')}}
+              {{isExitApproved ? i18n.exitPermitTitle : i18n.exitPendingTitle}}
             </text>
 
             <text class="xi-permit-desc">
-              {{isExitApproved
-                ? (i18n.exitPermitDesc || 'You may leave the site according to on-site instructions.')
-                : (i18n.exitPendingDesc || 'Please wait for approval before leaving the site.')}}
+              {{isExitApproved ? i18n.exitPermitDesc : i18n.exitPendingDesc}}
             </text>
           </view>
         </view>
@@ -61,7 +58,6 @@
         </view>
       </view>
 
-      <!-- Summary -->
       <view class="xi-card">
         <view class="xi-card-title">{{i18n.summaryTitle}}</view>
 
@@ -81,26 +77,22 @@
         </view>
       </view>
 
-      <!-- Logistics: Exit Form -->
       <view wx:if="{{role === 'logistics'}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exitFormTitle}}</view>
 
         <view wx:if="{{!exitFormLoaded}}" class="xi-tip">{{i18n.exitFormLoading}}</view>
 
         <view wx:else>
-          <!-- ✅ Tracking / Waybill number -->
           <view class="xi-row">
             <text class="xi-label">{{i18n.trackingNumber}}</text>
             <text class="xi-value">{{exitForm.trackingNumber}}</text>
           </view>
 
-          <!-- ✅ Receiver -->
           <view class="xi-row">
             <text class="xi-label">{{i18n.receiverName}}</text>
             <text class="xi-value">{{exitForm.receiverName}}</text>
           </view>
 
-          <!-- ✅ clickable phone -->
           <view class="xi-row">
             <text class="xi-label">{{i18n.receiverPhone}}</text>
             <text
@@ -118,7 +110,6 @@
             <text class="xi-value xi-pre">{{exitForm.receiverAddress}}</text>
           </view>
 
-          <!-- ✅ Cargo -->
           <view class="xi-row xi-row-multiline">
             <text class="xi-label">{{i18n.cargoDesc}}</text>
             <text class="xi-value xi-pre">{{exitForm.cargoDesc}}</text>
@@ -139,13 +130,11 @@
             <text class="xi-value xi-pre">{{exitForm.specialMarks}}</text>
           </view>
 
-          <!-- 保留你原本的 cargoOutInfo（若你還想顯示） -->
           <view wx:if="{{exitForm.cargoOutInfo && exitForm.cargoOutInfo !== '-'}}" class="xi-row xi-row-multiline">
             <text class="xi-label">{{i18n.cargoOutInfo}}</text>
             <text class="xi-value xi-pre">{{exitForm.cargoOutInfo}}</text>
           </view>
 
-          <!-- ✅ Waybill download -->
           <view wx:if="{{showWaybill}}" class="xi-row xi-row-multiline">
             <text class="xi-label">{{i18n.waybillTitle}}</text>
             <button
@@ -159,7 +148,6 @@
         </view>
       </view>
 
-      <!-- Legacy PDF export (optional) -->
       <view wx:if="{{pdfReady}}" class="xi-card">
         <view class="xi-card-title">{{i18n.exportTitle}}</view>
         <button class="xi-btn" type="primary" bindtap="downloadPdf">

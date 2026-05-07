@@ -13,32 +13,32 @@ const {
   uploadDraftAttachmentList
 } = require("../../utils/draft-upload");
 
-/* =========================
- * Auth helpers
- * ========================= */
 function isAdminFromAuth(auth) {
   if (!auth) return false;
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
-/* =========================
- * Storage keys (event-scoped for existing event)
- * ========================= */
 function keyBasicDone(role, eventId) {
   return eventId ? `OB_BASIC_DONE_EVT_V1_${eventId}` : `OB_BASIC_DONE_V1_${role}`;
 }
+
 function keySafetyDone(role, eventId) {
   return eventId ? `OB_SAFETY_DONE_EVT_V1_${eventId}` : `OB_SAFETY_DONE_V1_${role}`;
 }
+
 function keyBasicRecordId(role, eventId) {
   return eventId ? `OB_BASIC_RECORD_ID_EVT_V1_${eventId}` : `OB_BASIC_RECORD_ID_V1_${role}`;
 }
+
 function keySafetyRecordId(role, eventId) {
   return eventId ? `OB_SAFETY_RECORD_ID_EVT_V1_${eventId}` : `OB_SAFETY_RECORD_ID_V1_${role}`;
 }
@@ -46,12 +46,18 @@ function keySafetyRecordId(role, eventId) {
 function keyBasicDraft(role, eventId) {
   return eventId ? `BF_DRAFT_EVT_V1_${eventId}` : `BF_DRAFT_V1_${role}`;
 }
+
 function keySafetyDraft(role, eventId) {
   return eventId ? `SA_DRAFT_EVT_V1_${eventId}` : `SA_DRAFT_V1_${role}`;
 }
 
-function keyBasicDirty(eventId) { return `BF_DIRTY_EVT_V1_${eventId}`; }
-function keySafetyDirty(eventId) { return `SA_DIRTY_EVT_V1_${eventId}`; }
+function keyBasicDirty(eventId) {
+  return `BF_DIRTY_EVT_V1_${eventId}`;
+}
+
+function keySafetyDirty(eventId) {
+  return `SA_DIRTY_EVT_V1_${eventId}`;
+}
 
 function clearDraftByRole(role) {
   removeStorage(keyBasicDone(role, ""));
@@ -69,60 +75,56 @@ function clearOnboardingFlagsOnly(role, eventId) {
   removeStorage(keySafetyRecordId(role, eventId));
 }
 
-/* =========================
- * Draft setters (from DB record -> local draft)
- * ========================= */
 function setBasicDraft(role, eventId, basicFormRecord) {
   const form =
-    (basicFormRecord && basicFormRecord.form && typeof basicFormRecord.form === "object")
+    basicFormRecord && basicFormRecord.form && typeof basicFormRecord.form === "object"
       ? basicFormRecord.form
       : (basicFormRecord || {});
+
   writeJsonStorage(keyBasicDraft(role, eventId), form);
 }
 
 function setSafetyDraft(role, eventId, safetyRecord) {
-  const sigFileId =
-    String(
-      (safetyRecord && (
-        safetyRecord.signatureFileId ||
-        safetyRecord.signature_file_id ||
-        (safetyRecord.signature && (
-          safetyRecord.signature.fileId ||
-          safetyRecord.signature.fileID ||
-          (safetyRecord.signature.type === "cloudFileID" ? safetyRecord.signature.value : "")
-        ))
-      )) || ""
-    ).trim();
+  const sigFileId = String(
+    (safetyRecord && (
+      safetyRecord.signatureFileId ||
+      safetyRecord.signature_file_id ||
+      (safetyRecord.signature && (
+        safetyRecord.signature.fileId ||
+        safetyRecord.signature.fileID ||
+        (safetyRecord.signature.type === "cloudFileID" ? safetyRecord.signature.value : "")
+      ))
+    )) || ""
+  ).trim();
 
-  const signaturePath =
-    String(
-      (safetyRecord && (
-        safetyRecord.signaturePath ||
-        (safetyRecord.signature &&
-          safetyRecord.signature.type === "localTempPath" &&
-          safetyRecord.signature.value)
-      )) || ""
-    ).trim();
+  const signaturePath = String(
+    (safetyRecord && (
+      safetyRecord.signaturePath ||
+      (safetyRecord.signature &&
+        safetyRecord.signature.type === "localTempPath" &&
+        safetyRecord.signature.value)
+    )) || ""
+  ).trim();
 
-  const docs =
-    Array.isArray(safetyRecord && safetyRecord.docsSnapshot)
-      ? safetyRecord.docsSnapshot
-          .filter((x) => x && x.docId)
-          .map((x) => ({
-            docId: String(x.docId || "").trim(),
-            versionId: String(x.versionId || "").trim(),
-            versionName: String(x.versionName || "").trim(),
-            defaultLang: String(x.defaultLang || "").trim(),
-            langUsed: String(x.langUsed || "").trim(),
-            title: String(x.title || "").trim(),
-            fileName: String(x.fileName || "").trim(),
-            fileHash: String(x.fileHash || "").trim(),
-            fileId: String(x.fileId || "").trim(),
-            localPath: ""
-          }))
-      : [];
+  const docs = Array.isArray(safetyRecord && safetyRecord.docsSnapshot)
+    ? safetyRecord.docsSnapshot
+        .filter((x) => x && x.docId)
+        .map((x) => ({
+          docId: String(x.docId || "").trim(),
+          versionId: String(x.versionId || "").trim(),
+          versionName: String(x.versionName || "").trim(),
+          defaultLang: String(x.defaultLang || "").trim(),
+          langUsed: String(x.langUsed || "").trim(),
+          title: String(x.title || "").trim(),
+          fileName: String(x.fileName || "").trim(),
+          fileHash: String(x.fileHash || "").trim(),
+          fileId: String(x.fileId || "").trim(),
+          localPath: ""
+        }))
+    : [];
 
   const readMap = {};
+
   docs.forEach((d) => {
     readMap[d.docId] = true;
   });
@@ -142,23 +144,27 @@ function setSafetyDraft(role, eventId, safetyRecord) {
 
 function backToEventsOrFallback(role) {
   const pages = getCurrentPages();
+
   if (pages && pages.length >= 2) {
     const prev = pages[pages.length - 2];
+
     if (prev && prev.route === "pages/events/events") {
       wx.navigateBack({ delta: 1 });
       return;
     }
   }
+
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
-/* =========================
- * UI helpers
- * ========================= */
 function pickFontSizeByLen(text, rules, fallback) {
   const s = String(text || "");
   const n = s.length;
-  for (const r of rules) if (n <= r.max) return r.size;
+
+  for (const r of rules) {
+    if (n <= r.max) return r.size;
+  }
+
   return fallback;
 }
 
@@ -168,30 +174,44 @@ function computeBtnState(isExistingEvent, i18n) {
 
   const submitBtnFontSize = pickFontSizeByLen(
     submitText,
-    [{ max: 6, size: 46 }, { max: 10, size: 40 }, { max: 14, size: 34 }, { max: 99, size: 30 }],
+    [
+      { max: 6, size: 46 },
+      { max: 10, size: 40 },
+      { max: 14, size: 34 },
+      { max: 99, size: 30 }
+    ],
     30
   );
 
   const cancelEntryBtnFontSize = pickFontSizeByLen(
     cancelText,
-    [{ max: 6, size: 40 }, { max: 10, size: 36 }, { max: 14, size: 32 }, { max: 99, size: 30 }],
+    [
+      { max: 6, size: 40 },
+      { max: 10, size: 36 },
+      { max: 14, size: 32 },
+      { max: 99, size: 30 }
+    ],
     30
   );
 
-  return { submitText, submitBtnFontSize, cancelEntryBtnFontSize };
+  return {
+    submitText,
+    submitBtnFontSize,
+    cancelEntryBtnFontSize
+  };
 }
 
-/* =========================
- * Local draft getters
- * ========================= */
 function getLocalBasicDraft(role, eventId) {
   const d = readJsonStorage(keyBasicDraft(role, eventId));
+
   if (!d || typeof d !== "object") return null;
+
   return d;
 }
 
 function getLocalSafetyDraft(role, eventId) {
   const d = readJsonStorage(keySafetyDraft(role, eventId));
+
   if (!d || typeof d !== "object") return null;
 
   const docs = Array.isArray(d.docs) ? d.docs : [];
@@ -211,9 +231,6 @@ function getLocalSafetyDraft(role, eventId) {
   };
 }
 
-/* =========================
- * Cloud upload helpers
- * ========================= */
 async function uploadSafetySignature(role, eventId, openid, signatureLocalPath) {
   const ts = Date.now();
   const r = String(role || "unknown").trim();
@@ -221,13 +238,15 @@ async function uploadSafetySignature(role, eventId, openid, signatureLocalPath) 
   const oid = String(openid || "NO_OPENID").trim();
 
   const cloudPath = `user/safety_signatures/${r}/${eid}/${oid}_${ts}.png`;
+
   return await uploadLocalFileToCloud(signatureLocalPath, cloudPath);
 }
 
 async function uploadBasicAttachments(role, eventId, openid, form) {
   const f = { ...(form || {}) };
   const list = Array.isArray(f.waybill) ? f.waybill.slice() : [];
-  if (list.length === 0) return f;
+
+  if (!list.length) return f;
 
   const r = String(role || "unknown").trim();
   const eid = String(eventId || "NO_EVENT").trim();
@@ -236,18 +255,19 @@ async function uploadBasicAttachments(role, eventId, openid, form) {
   f.waybill = await uploadDraftAttachmentList(list, (it, i) => {
     const ts = Date.now();
     const name = String((it && it.name) || `waybill_${ts}_${i}`);
+
     return `user/basic_attachments/${r}/${eid}/${oid}_${ts}_${safeFileName(name)}`;
   });
 
   return f;
 }
 
-/* =========================
- * Submit helpers
- * ========================= */
 async function submitBasicToDB(role, eventId, openid) {
   const form0 = getLocalBasicDraft(role, eventId);
-  if (!form0) throw new Error("Missing basic form draft");
+
+  if (!form0) {
+    throw new Error("Missing basic form draft");
+  }
 
   let form = form0;
 
@@ -258,18 +278,32 @@ async function submitBasicToDB(role, eventId, openid) {
 
   const res = await callFunction({
     name: "basicSubmit",
-    data: { role, form, ts: Date.now() }
+    data: {
+      role,
+      form,
+      ts: Date.now()
+    }
   });
 
   const id = res && res.id ? String(res.id) : "";
-  if (!id) throw new Error("basicSubmit failed: missing id");
+
+  if (!id) {
+    throw new Error("basicSubmit failed: missing id");
+  }
+
   return id;
 }
 
 async function submitSafetyToDB(role, eventId, openid) {
   let d = getLocalSafetyDraft(role, eventId);
-  if (!d) throw new Error("Missing safety agreement draft");
-  if (!d.hasRead || !d.agreeChecked) throw new Error("Safety agreement not completed");
+
+  if (!d) {
+    throw new Error("Missing safety agreement draft");
+  }
+
+  if (!d.hasRead || !d.agreeChecked) {
+    throw new Error("Safety agreement not completed");
+  }
 
   const docs = Array.isArray(d.docs) ? d.docs : [];
   const hasDocs = docs.length > 0;
@@ -277,7 +311,10 @@ async function submitSafetyToDB(role, eventId, openid) {
 
   const signatureFileIdFromDraft = String(d.signatureFileId || "").trim();
   const signaturePath = String(d.signaturePath || "").trim();
-  if (!signatureFileIdFromDraft && !signaturePath) throw new Error("Missing signature");
+
+  if (!signatureFileIdFromDraft && !signaturePath) {
+    throw new Error("Missing signature");
+  }
 
   let signatureFileId = signatureFileIdFromDraft;
   let signatureLocalPath = signaturePath;
@@ -317,7 +354,9 @@ async function submitSafetyToDB(role, eventId, openid) {
   };
 
   if (hasDocs) {
-    if (!bundleHash) throw new Error("Safety rule not published yet");
+    if (!bundleHash) {
+      throw new Error("Safety rule not published yet");
+    }
 
     const docsSnapshot = docs.map((x) => ({
       docId: String(x.docId || "").trim(),
@@ -326,7 +365,9 @@ async function submitSafetyToDB(role, eventId, openid) {
       lang
     })).filter((x) => x.docId && x.versionId);
 
-    if (!docsSnapshot.length) throw new Error("Safety rule not published yet");
+    if (!docsSnapshot.length) {
+      throw new Error("Safety rule not published yet");
+    }
 
     payload.bundleHash = bundleHash;
     payload.lang = lang;
@@ -343,13 +384,14 @@ async function submitSafetyToDB(role, eventId, openid) {
   });
 
   const id = res && res.id ? String(res.id) : "";
-  if (!id) throw new Error("safetySubmit failed: missing id");
+
+  if (!id) {
+    throw new Error("safetySubmit failed: missing id");
+  }
+
   return id;
 }
 
-/* =========================
- * Page
- * ========================= */
 Page({
   data: {
     topbarHeightPx: 98,
@@ -411,7 +453,9 @@ Page({
       return;
     }
 
-    if (isNew) clearDraftByRole(role);
+    if (isNew) {
+      clearDraftByRole(role);
+    }
 
     this.setData({
       role,
@@ -448,23 +492,35 @@ Page({
       cancelEntryBtnFontSize
     });
 
-    if (this.data.isExistingEvent) await this.refreshExistingEvent();
-    else this.refreshState();
+    if (this.data.isExistingEvent) {
+      await this.refreshExistingEvent();
+    } else {
+      this.refreshState();
+    }
   },
 
   onHide() {
     if (this.data.isExistingEvent) return;
-    if (!this.data._navigatingToChild && !this.data._submitted) clearDraftByRole(this.data.role);
+
+    if (!this.data._navigatingToChild && !this.data._submitted) {
+      clearDraftByRole(this.data.role);
+    }
   },
 
   onUnload() {
     if (this.data.isExistingEvent) return;
-    if (!this.data._navigatingToChild && !this.data._submitted) clearDraftByRole(this.data.role);
+
+    if (!this.data._navigatingToChild && !this.data._submitted) {
+      clearDraftByRole(this.data.role);
+    }
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -488,21 +544,28 @@ Page({
       cancelEntryBtnFontSize
     });
 
-    if (this.data.isExistingEvent) this.refreshExistingEvent();
-    else this.refreshState();
+    if (this.data.isExistingEvent) {
+      this.refreshExistingEvent();
+    } else {
+      this.refreshState();
+    }
   },
 
   onLogout() {},
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   refreshState() {
     const role = this.data.role;
     const basicDone = !!wx.getStorageSync(keyBasicDone(role, ""));
     const safetyDone = !!wx.getStorageSync(keySafetyDone(role, ""));
+
     this.setData({
       basicDone,
       safetyDone,
@@ -517,12 +580,18 @@ Page({
       const role = this.data.role;
       const eventId = this.data.eventId;
 
-      const res = await callFunction({ name: "eventGet", data: { role, eventId } });
+      const res = await callFunction({
+        name: "eventGet",
+        data: {
+          role,
+          eventId
+        }
+      });
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
 
-      const canResubmit = (st === "entry_rejected");
-      const canCancel = (st === "entry_pending" || st === "entry_rejected" || st === "submitted");
+      const canResubmit = st === "entry_rejected";
+      const canCancel = st === "entry_pending" || st === "entry_rejected" || st === "submitted";
 
       this.setData({
         eventStatus: st,
@@ -531,7 +600,11 @@ Page({
       });
 
       if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
-        this.setData({ basicDone: true, safetyDone: true, canSubmit: false });
+        this.setData({
+          basicDone: true,
+          safetyDone: true,
+          canSubmit: false
+        });
         return;
       }
 
@@ -572,8 +645,16 @@ Page({
         canSubmit: canResubmit ? (basicDone && safetyDone) : false
       });
     } catch (e) {
-      wx.showToast({ title: e.message || "Load event failed", icon: "none" });
-      this.setData({ canCancelEntry: false, canShowSubmit: false, canSubmit: false });
+      wx.showToast({
+        title: e.message || this.data.i18n.loadEventFailed || "Load event failed",
+        icon: "none"
+      });
+
+      this.setData({
+        canCancelEntry: false,
+        canShowSubmit: false,
+        canSubmit: false
+      });
     }
   },
 
@@ -599,7 +680,7 @@ Page({
     const eventId = String(this.data.eventId || "").trim();
     const st = String(this.data.eventStatus || "").trim();
 
-    const readonly = !!eventId && (st !== "entry_rejected");
+    const readonly = !!eventId && st !== "entry_rejected";
     const lock = readonly ? "1" : "0";
 
     const url =
@@ -615,10 +696,10 @@ Page({
     const i18n = this.data.i18n;
 
     wx.showModal({
-      title: i18n.cancelConfirmTitle || "確認取消",
-      content: i18n.cancelConfirmBody || "取消後將無法恢復，確定要取消入場申請嗎？",
-      confirmText: i18n.confirm || "確定",
-      cancelText: i18n.cancel || "返回",
+      title: i18n.cancelConfirmTitle || "Confirm cancellation",
+      content: i18n.cancelConfirmBody || "After cancellation, this entry request cannot be recovered. Continue?",
+      confirmText: i18n.confirm || "Confirm",
+      cancelText: i18n.cancel || "Back",
       confirmColor: "#b42318",
       success: async (r) => {
         if (!r.confirm) return;
@@ -626,13 +707,23 @@ Page({
         try {
           await callFunction({
             name: "eventCancel",
-            data: { role: this.data.role, eventId: this.data.eventId }
+            data: {
+              role: this.data.role,
+              eventId: this.data.eventId
+            }
           });
 
-          wx.showToast({ title: i18n.cancelledToast || "已取消", icon: "success" });
+          wx.showToast({
+            title: i18n.cancelledToast || "Cancelled",
+            icon: "success"
+          });
+
           backToEventsOrFallback(this.data.role);
         } catch (e) {
-          wx.showToast({ title: e.message || "Cancel failed", icon: "none" });
+          wx.showToast({
+            title: e.message || i18n.cancelFailed || "Cancel failed",
+            icon: "none"
+          });
         }
       }
     });
@@ -650,13 +741,20 @@ Page({
     const safetyDraft = getLocalSafetyDraft(role, eventId);
 
     if (!basicDraft) {
-      wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
+      wx.showToast({
+        title: i18n.submitHint || "Incomplete",
+        icon: "none"
+      });
       return;
     }
 
     const hasSignature = !!(safetyDraft && (safetyDraft.signatureFileId || safetyDraft.signaturePath));
+
     if (!safetyDraft || !safetyDraft.hasRead || !safetyDraft.agreeChecked || !hasSignature) {
-      wx.showToast({ title: i18n.submitHint || "Incomplete", icon: "none" });
+      wx.showToast({
+        title: i18n.submitHint || "Incomplete",
+        icon: "none"
+      });
       return;
     }
 
@@ -664,13 +762,12 @@ Page({
 
     try {
       const app = getApp();
-      const openid =
-        String(
-          (app && app.globalData && (
-            app.globalData.openid ||
-            app.globalData.userOpenid
-          )) || ""
-        ).trim();
+      const openid = String(
+        (app && app.globalData && (
+          app.globalData.openid ||
+          app.globalData.userOpenid
+        )) || ""
+      ).trim();
 
       const basicFormId = await submitBasicToDB(role, eventId, openid);
       const safetyAgreementId = await submitSafetyToDB(role, eventId, openid);
@@ -681,27 +778,46 @@ Page({
       if (this.data.isExistingEvent) {
         await callFunction({
           name: "eventResubmit",
-          data: { role, eventId: this.data.eventId, basicFormId, safetyAgreementId }
+          data: {
+            role,
+            eventId: this.data.eventId,
+            basicFormId,
+            safetyAgreementId
+          }
         });
 
         this.setData({ _submitted: true });
         clearOnboardingFlagsOnly(role, eventId);
 
-        wx.showToast({ title: i18n.resubmitted || i18n.submitted || "Submitted", icon: "success" });
+        wx.showToast({
+          title: i18n.resubmitted || i18n.submitted || "Submitted",
+          icon: "success"
+        });
+
         setTimeout(() => {
           backToEventsOrFallback(role);
         }, 300);
         return;
       }
 
-      await callFunction({ name: "eventCreate", data: { role, basicFormId, safetyAgreementId } });
+      await callFunction({
+        name: "eventCreate",
+        data: {
+          role,
+          basicFormId,
+          safetyAgreementId
+        }
+      });
 
       this.setData({ _submitted: true });
       clearOnboardingFlagsOnly(role, "");
 
-      wx.showToast({ title: i18n.submitted || "Submitted", icon: "success" });
-      wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+      wx.showToast({
+        title: i18n.submitted || "Submitted",
+        icon: "success"
+      });
 
+      wx.redirectTo({ url: `/pages/events/events?role=${role}` });
     } catch (e) {
       wx.showToast({
         title: (e && (e.message || e.errMsg)) || (i18n.errSubmitFail || "Submit failed"),

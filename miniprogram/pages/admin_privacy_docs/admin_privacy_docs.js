@@ -21,10 +21,13 @@ function deepClone(obj) {
 
 function fmtTime(ts) {
   const d = new Date(Number(ts || 0));
+
   if (!Number.isFinite(d.getTime())) return "";
+
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
+
   return `${y}-${m}-${day}`;
 }
 
@@ -42,6 +45,7 @@ function fileExists(file) {
 
 function simplifyFile(file) {
   if (!fileExists(file)) return null;
+
   return {
     fileId: String(file.fileId || "").trim(),
     cloudPath: String(file.cloudPath || "").trim(),
@@ -62,7 +66,9 @@ function normalizeVersionItem(item) {
 
 function getFilteredVersionListFromMap(versionsByDoc, docKey, showArchived) {
   const list = (versionsByDoc && versionsByDoc[docKey]) || [];
+
   if (showArchived) return list;
+
   return list.filter((x) => !x.isArchived);
 }
 
@@ -72,7 +78,10 @@ function getAllVersionListFromMap(versionsByDoc, docKey) {
 
 function pickDefaultEditVersionFromMap(versionsByDoc, docKey, showArchived, preferredId, current) {
   const list = getFilteredVersionListFromMap(versionsByDoc, docKey, showArchived);
-  if (!list.length) return { editVersionId: "", editVersion: null };
+
+  if (!list.length) {
+    return { editVersionId: "", editVersion: null };
+  }
 
   let hit = null;
 
@@ -110,7 +119,10 @@ function buildVersionUiState(versionsByDoc, docKey, showArchived, expanded, reor
     ? list
     : (expanded ? list : list.slice(0, VERSION_COLLAPSED_COUNT));
 
-  return { visibleVersions, hasMoreVersions };
+  return {
+    visibleVersions,
+    hasMoreVersions
+  };
 }
 
 function getDraftFileMap(version) {
@@ -212,8 +224,6 @@ function savePickedPdfToDraftLocal(tempPath, fileName) {
     return Promise.reject(new Error("empty temp path"));
   }
 
-  // ✅ 不再做 saveFile / copyFile
-  // 直接把 chooseMessageFile 回傳的本地暫時路徑當成「本次頁面會話的本地暫存」
   return Promise.resolve({
     localPath: src,
     fileName: name
@@ -222,6 +232,7 @@ function savePickedPdfToDraftLocal(tempPath, fileName) {
 
 async function uploadPdfToCloud(localPath, docKey, versionId, lang, fileName) {
   const p = String(localPath || "").trim();
+
   if (!p) throw new Error("Missing pdf path");
 
   const safeDocKey = String(docKey || "doc").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -310,12 +321,12 @@ Page({
 
   async onShow() {
     this.refreshI18n();
-  
+
     if (this._skipNextOnShowReload) {
       this._skipNextOnShowReload = false;
       return;
     }
-  
+
     await this.load();
   },
 
@@ -331,7 +342,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   refreshI18n() {
@@ -371,7 +385,10 @@ Page({
     this.setData({ loading: true });
 
     try {
-      const r = await callFunction({ name: "adminPrivacyDocsGet", data: {} });
+      const r = await callFunction({
+        name: "adminPrivacyDocsGet",
+        data: {}
+      });
       const current = (r && r.current) || { termsVersionId: "", privacyVersionId: "", updated_at: 0 };
       const raw = (r && r.versionsByDoc) || { terms: [], privacy: [] };
 
@@ -409,7 +426,10 @@ Page({
         langMenuTarget: null
       });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.loadFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.loadFail,
+        icon: "none"
+      });
     } finally {
       this.setData({ loading: false });
     }
@@ -417,6 +437,7 @@ Page({
 
   switchDoc(e) {
     const docKey = String(e.currentTarget.dataset.docKey || "").trim();
+
     if (!DOC_KEYS.includes(docKey)) return;
 
     const rebuilt = this.rebuildVersionUi(
@@ -479,6 +500,7 @@ Page({
 
   toggleShowArchived(e) {
     const next = !!(e && e.detail && e.detail.value);
+
     if (this.data.reorderMode) return;
 
     const rebuilt = this.rebuildVersionUi(
@@ -529,6 +551,7 @@ Page({
 
   openHeaderMenu() {
     if (this.data.reorderMode) return;
+
     this.setData({
       headerMenuOpen: true,
       versionMenuOpen: false,
@@ -581,6 +604,7 @@ Page({
 
   async finishReorderMode() {
     const ids = (this.data.visibleVersions || []).map((x) => x && x._id).filter(Boolean);
+
     if (!ids.length) {
       this.cancelReorderMode();
       return;
@@ -597,9 +621,16 @@ Page({
 
       this.setData({ reorderMode: false });
       await this.load(this.data.editVersionId);
-      wx.showToast({ title: this.data.i18n.saved, icon: "success" });
+
+      wx.showToast({
+        title: this.data.i18n.saved,
+        icon: "success"
+      });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.saveFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.saveFail,
+        icon: "none"
+      });
     }
   },
 
@@ -607,21 +638,23 @@ Page({
     const versionId = String(e.currentTarget.dataset.versionId || "").trim();
     const list = deepClone(this.data.visibleVersions || []);
     const idx = list.findIndex((x) => String(x && x._id) === versionId);
+
     if (idx <= 0) return;
-  
+
     const currentItem = list[idx];
+
     if (!currentItem || currentItem.isCurrentPublished) return;
-  
-    // ✅ 如果最上方是當前發布，其他項目不能移到它上面
     if (list[0] && list[0].isCurrentPublished && idx === 1) return;
-  
+
     const prevItem = list[idx - 1];
+
     if (prevItem && prevItem.isCurrentPublished) return;
-  
+
     const tmp = list[idx - 1];
+
     list[idx - 1] = list[idx];
     list[idx] = tmp;
-  
+
     this.setData({ visibleVersions: list });
   },
 
@@ -629,15 +662,18 @@ Page({
     const versionId = String(e.currentTarget.dataset.versionId || "").trim();
     const list = deepClone(this.data.visibleVersions || []);
     const idx = list.findIndex((x) => String(x && x._id) === versionId);
+
     if (idx < 0 || idx >= list.length - 1) return;
-  
+
     const currentItem = list[idx];
+
     if (!currentItem || currentItem.isCurrentPublished) return;
-  
+
     const tmp = list[idx + 1];
+
     list[idx + 1] = list[idx];
     list[idx] = tmp;
-  
+
     this.setData({ visibleVersions: list });
   },
 
@@ -651,9 +687,16 @@ Page({
       });
 
       await this.load(r && r.versionId ? r.versionId : "");
-      wx.showToast({ title: this.data.i18n.created, icon: "success" });
+
+      wx.showToast({
+        title: this.data.i18n.created,
+        icon: "success"
+      });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.createFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.createFail,
+        icon: "none"
+      });
     }
   },
 
@@ -661,6 +704,7 @@ Page({
     const versionId = String(e.currentTarget.dataset.versionId || "").trim();
     const list = (this.data.versionsByDoc && this.data.versionsByDoc[this.data.activeDocKey]) || [];
     const hit = list.find((x) => String(x._id) === versionId);
+
     if (!hit) return;
 
     this.setData({
@@ -681,6 +725,7 @@ Page({
 
   async publishVersionFromMenu() {
     const item = this.data.versionMenuTarget;
+
     if (!item || !item._id || !item._canPublish) return;
 
     try {
@@ -694,14 +739,22 @@ Page({
 
       this.closeVersionMenu();
       await this.load(item._id);
-      wx.showToast({ title: this.data.i18n.published, icon: "success" });
+
+      wx.showToast({
+        title: this.data.i18n.published,
+        icon: "success"
+      });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.publishFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.publishFail,
+        icon: "none"
+      });
     }
   },
 
   async archiveVersionFromMenu() {
     const item = this.data.versionMenuTarget;
+
     if (!item || !item._id || !item._canArchive) return;
 
     try {
@@ -716,17 +769,22 @@ Page({
 
       this.closeVersionMenu();
       await this.load(this.data.editVersionId);
+
       wx.showToast({
         title: item.isArchived ? this.data.i18n.unarchived : this.data.i18n.archived,
         icon: "success"
       });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.archiveFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.archiveFail,
+        icon: "none"
+      });
     }
   },
 
   async deleteVersionFromMenu() {
     const item = this.data.versionMenuTarget;
+
     if (!item || !item._id || !item._canDelete) return;
 
     wx.showModal({
@@ -748,9 +806,16 @@ Page({
 
           this.closeVersionMenu();
           await this.load("");
-          wx.showToast({ title: this.data.i18n.deleted, icon: "success" });
+
+          wx.showToast({
+            title: this.data.i18n.deleted,
+            icon: "success"
+          });
         } catch (e) {
-          wx.showToast({ title: e.message || this.data.i18n.deleteFail, icon: "none" });
+          wx.showToast({
+            title: e.message || this.data.i18n.deleteFail,
+            icon: "none"
+          });
         }
       }
     });
@@ -759,6 +824,7 @@ Page({
   openLangMenu(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
     const editVersion = this.data.editVersion || {};
+
     if (!editVersion || editVersion.hasEverPublished) return;
 
     this.setData({
@@ -790,21 +856,24 @@ Page({
   async choosePdfByLang(lang) {
     const editVersion = deepClone(this.data.editVersion || {});
     const originalEditVersion = deepClone(this.data.originalEditVersion || {});
-  
+
     if (!editVersion || !editVersion._id || editVersion.hasEverPublished) {
-      wx.showToast({ title: this.data.i18n.noVersion, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.noVersion,
+        icon: "none"
+      });
       return;
     }
-  
+
     const wasEmptyBeforePick = versionHasNoFile(editVersion);
-  
+
     this.setData({
       langMenuOpen: false,
       langMenuTarget: null
     });
-  
+
     this._skipNextOnShowReload = true;
-  
+
     wx.chooseMessageFile({
       count: 1,
       type: "file",
@@ -813,10 +882,11 @@ Page({
         try {
           const picked = (res.tempFiles && res.tempFiles[0]) || null;
           const info = getPickedFileInfo(picked);
+
           if (!info.localPath) throw new Error(this.data.i18n.pickFail);
-  
+
           const saved = await savePickedPdfToDraftLocal(info.localPath, info.fileName);
-  
+
           editVersion.filesByLang = editVersion.filesByLang || {};
           editVersion.filesByLang[lang] = {
             fileId: "",
@@ -825,23 +895,32 @@ Page({
             fileHash: "",
             localPath: saved.localPath
           };
-  
+
           if (wasEmptyBeforePick) {
             editVersion.defaultLang = lang;
           }
-  
+
           this.setData({
             editVersion,
             hasDirty: computeHasDirty(originalEditVersion, editVersion)
           });
-  
-          wx.showToast({ title: this.data.i18n.pickSuccess, icon: "success" });
+
+          wx.showToast({
+            title: this.data.i18n.pickSuccess,
+            icon: "success"
+          });
         } catch (err) {
-          wx.showToast({ title: err.message || this.data.i18n.pickFail, icon: "none" });
+          wx.showToast({
+            title: err.message || this.data.i18n.pickFail,
+            icon: "none"
+          });
         }
       },
       fail: () => {
-        wx.showToast({ title: this.data.i18n.pickFail, icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.pickFail,
+          icon: "none"
+        });
       }
     });
   },
@@ -851,33 +930,45 @@ Page({
     const editVersion = this.data.editVersion || {};
     const filesByLang = (editVersion && editVersion.filesByLang) || {};
     const file = filesByLang[lang] || null;
+
     if (!file || (!file.fileId && !file.localPath)) {
-      wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.noAttachment,
+        icon: "none"
+      });
       return;
     }
-  
+
     try {
       if (file.fileId) {
         const tempUrl = await getTempUrlByFileId(file.fileId);
         const tempPath = await downloadToTempFile(tempUrl);
+
         await openDocumentFile(tempPath, "pdf");
         return;
       }
-  
+
       if (file.localPath) {
         await openDocumentFile(file.localPath, "pdf");
         return;
       }
-  
-      wx.showToast({ title: this.data.i18n.noAttachment, icon: "none" });
+
+      wx.showToast({
+        title: this.data.i18n.noAttachment,
+        icon: "none"
+      });
     } catch (e2) {
-      wx.showToast({ title: e2.message || this.data.i18n.openFail, icon: "none" });
+      wx.showToast({
+        title: e2.message || this.data.i18n.openFail,
+        icon: "none"
+      });
     }
   },
 
   setDefaultLangFromMenu() {
     const target = this.data.langMenuTarget;
     const editVersion = deepClone(this.data.editVersion || {});
+
     if (!target || !target.lang || !editVersion || !editVersion._id || !target._canSetDefault) return;
 
     editVersion.defaultLang = target.lang;
@@ -889,20 +980,23 @@ Page({
 
   async uploadPdfFromMenu() {
     const target = this.data.langMenuTarget;
+
     if (!target || !target.lang || !target._canUpload) return;
+
     await this.choosePdfByLang(target.lang);
   },
 
   deleteLangFileFromMenu() {
     const target = this.data.langMenuTarget;
     const editVersion = deepClone(this.data.editVersion || {});
+
     if (!target || !target.lang || !editVersion || !editVersion._id || !target._canDeleteFile) return;
-  
+
     editVersion.filesByLang = editVersion.filesByLang || {};
     editVersion.filesByLang[target.lang] = null;
-  
+
     this.markDraftChanged(editVersion);
-  
+
     this.setData({
       langMenuOpen: false,
       langMenuTarget: null
@@ -911,11 +1005,9 @@ Page({
 
   cancelEditChanges() {
     if (!this.data.originalEditVersion || !this.data.hasDirty) return;
-  
-    // ✅ 只還原 state，不再真的刪除本地檔
-    // 否則很容易把下一次選檔流程也搞壞
+
     const restored = deepClone(this.data.originalEditVersion);
-  
+
     this.setData({
       editVersion: restored,
       hasDirty: false,
@@ -927,24 +1019,29 @@ Page({
   async saveVersion() {
     const editVersion = deepClone(this.data.editVersion || {});
     const originalEditVersion = deepClone(this.data.originalEditVersion || {});
-  
+
     if (!editVersion || !editVersion._id) {
-      wx.showToast({ title: this.data.i18n.noVersion, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.noVersion,
+        icon: "none"
+      });
       return;
     }
+
     if (editVersion.hasEverPublished) return;
     if (!this.data.hasDirty) return;
-  
+
     const pendingFileOps = computePendingFileOps(originalEditVersion, editVersion);
-  
+
     this.setData({ saving: true });
+
     try {
       const langs = Object.keys(pendingFileOps);
-  
+
       for (let i = 0; i < langs.length; i += 1) {
         const lang = langs[i];
         const op = pendingFileOps[lang];
-  
+
         if (op.type === "delete") {
           await callFunction({
             name: "adminPrivacyDocVersionDeleteLangFile",
@@ -956,16 +1053,16 @@ Page({
           });
           continue;
         }
-  
+
         if (op.type === "upload") {
           const localFile = op.file || {};
           const localPath = String(localFile.localPath || "").trim();
           const fileName = String(localFile.fileName || "document.pdf").trim() || "document.pdf";
-  
+
           if (!localPath) {
             throw new Error(this.data.i18n.pickFail);
           }
-  
+
           const fileHash = await hashLocalFile(localPath);
           const upload = await uploadPdfToCloud(
             localPath,
@@ -974,7 +1071,7 @@ Page({
             lang,
             fileName
           );
-  
+
           const payload = {
             docKey: this.data.activeDocKey,
             versionId: editVersion._id,
@@ -985,14 +1082,14 @@ Page({
             cloudPath: upload.cloudPath || "",
             localPath: upload.localOnly ? localPath : ""
           };
-  
+
           await callFunction({
             name: "adminPrivacyDocVersionUpsertLangFile",
             data: payload
           });
         }
       }
-  
+
       await callFunction({
         name: "adminPrivacyDocVersionUpdateContent",
         data: {
@@ -1001,11 +1098,18 @@ Page({
           defaultLang: editVersion.defaultLang || ""
         }
       });
-  
-      wx.showToast({ title: this.data.i18n.saved, icon: "success" });
+
+      wx.showToast({
+        title: this.data.i18n.saved,
+        icon: "success"
+      });
+
       await this.load(editVersion._id);
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.i18n.saveFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.i18n.saveFail,
+        icon: "none"
+      });
     } finally {
       this.setData({ saving: false });
     }

@@ -4,11 +4,8 @@
 .uh-spacer { height: 98px; }
 
 .uh-content {
-  min-height: calc(100vh - 98px);
-  padding: 120rpx 22rpx 40rpx;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  min-height: calc(100vh - 98px); padding: 120rpx 22rpx 40rpx; box-sizing: border-box;
+  display: flex; flex-direction: column;
 }
 
 .uh-cards {
@@ -18,9 +15,8 @@
 
 .uh-card {
   display: flex; align-items: center; gap: 22rpx;
-  width: 100%; box-sizing: border-box;
-  padding: 48rpx 22rpx;
-  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  width: 100%; padding: 48rpx 22rpx; box-sizing: border-box;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .uh-card:active { background: #f7f7f7; }
@@ -31,12 +27,10 @@
   font-size: 40rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
 
-/* ✅ Emergency Contact card */
 .uh-emergency-card {
   display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
-  width: 100%; box-sizing: border-box;
-  margin: 28rpx 0 0; padding: 22rpx 22rpx;
-  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  width: 100%; margin: 28rpx 0 0; padding: 22rpx 22rpx; box-sizing: border-box;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .uh-emergency-card:active { background: #f7f7f7; }
@@ -50,8 +44,11 @@
 .uh-bottom-links { margin-top: auto; padding-top: 32rpx; text-align: center; line-height: 1.8; }
 
 .uh-link,
-.uh-link-divider { display: inline; font-size: 26rpx; }
+.uh-link-divider {
+  display: inline;
+  font-size: 26rpx;
+}
 
 .uh-link { color: #2563eb; }
 .uh-link:active { opacity: 0.65; }
-.uh-link-divider { color: #9ca3af; margin: 0 8rpx; }
+.uh-link-divider { margin: 0 8rpx; color: #9ca3af; }

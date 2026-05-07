@@ -1,22 +1,18 @@
-/* pages/onboarding/onboarding.wxss */
+/* miniprogram/pages/onboarding/onboarding.wxss */
 
 .ob-page { min-height: 100vh; background: #f7f7f7; }
 .ob-spacer { height: 98px; }
-/* leave room for fixed top-bar */
 .ob-content { padding: 120rpx 22rpx 48rpx; box-sizing: border-box; }
 
 .ob-card {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 18rpx; margin-bottom: 20rpx; padding: 48rpx 22rpx;
-  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  display: flex; align-items: center; justify-content: space-between; gap: 18rpx;
+  margin-bottom: 20rpx; padding: 48rpx 22rpx;
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .ob-card:active { background: #f7f7f7; }
 
-.ob-card-left {
-  flex: 1; min-width: 0;
-  padding-right: 12rpx;
-}
+.ob-card-left { flex: 1; min-width: 0; padding-right: 12rpx; }
 
 .ob-card-title {
   display: block;
@@ -29,8 +25,7 @@
 }
 
 .ob-card-right {
-  display: flex; align-items: center; gap: 14rpx;
-  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 14rpx; flex: 0 0 auto;
 }
 
 .ob-badge {
@@ -40,50 +35,41 @@
 }
 
 .ob-badge.todo {
-  background: #fff0f0;
+  background: #fff0f0; border-color: #f2b3b3;
   color: #d9534f;
-  border-color: #f2b3b3;
 }
 
 .ob-badge.ok {
-  background: #effaf2;
+  background: #effaf2; border-color: #a8e5b7;
   color: #1e8e3e;
-  border-color: #a8e5b7;
 }
 
-.ob-arrow {
-  font-size: 44rpx; line-height: 1; color: #999;
-}
+.ob-arrow { font-size: 44rpx; line-height: 1; color: #999; }
 
-/* button */
 .ob-btn {
   display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box; height: 96rpx; padding: 0 22rpx;
+  height: 96rpx; padding: 0 22rpx; box-sizing: border-box;
+  overflow: hidden;
   border-radius: 18rpx;
   font-weight: 700; line-height: 1; color: #fff;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; text-overflow: ellipsis;
 }
 
 .ob-btn::after { border: none; }
 
-/* Submit */
 .ob-submit {
   height: 108rpx; margin-top: 26rpx;
   font-size: 40rpx;
 }
 
-/* Hint */
 .ob-hint {
   margin-top: 16rpx;
   text-align: center;
   font-size: 30rpx; line-height: 1.4; color: #888;
 }
 
-/* Cancel Entry */
 .ob-cancel {
   margin-top: 22rpx;
-  background: transparent;
-  border-color: rgba(180, 35, 24, 0.45);
-  color: #b42318;
-  font-size: 36rpx;
+  background: transparent; border-color: rgba(180, 35, 24, 0.45);
+  color: #b42318; font-size: 36rpx;
 }

@@ -24,6 +24,7 @@ function fmtTime(ts) {
   const day = pad2(d.getDate());
   const hh = pad2(d.getHours());
   const mm = pad2(d.getMinutes());
+
   return `${y}-${m}-${day} ${hh}:${mm}`;
 }
 
@@ -45,32 +46,41 @@ function fmtLiveClock(ts) {
 
 function statusMeta(status, i18n) {
   const map = {
-    entry_pending:  { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" },
+    entry_pending: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" },
     entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending review", class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    exit_pending: { text: i18n.statusExitPending || "Exit pending review", class: "pending" },
+    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
     entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
-    submitted:      { text: i18n.statusEntryPending  || "Entry pending review", class: "pending" }
+    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
+    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
+    submitted: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" }
   };
+
   return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
 }
 
 function pickFontSizeByLen(text, rules, fallback) {
   const s = String(text || "");
   const n = s.length;
+
   for (const r of rules) {
     if (n <= r.max) return r.size;
   }
+
   return fallback;
 }
 
 function computeApplyExitBtnFontSize(i18n) {
   const text = (i18n && i18n.applyExit) || "Apply Exit";
+
   return pickFontSizeByLen(
     text,
-    [{ max: 6, size: 46 }, { max: 10, size: 40 }, { max: 14, size: 34 }, { max: 99, size: 30 }],
+    [
+      { max: 6, size: 46 },
+      { max: 10, size: 40 },
+      { max: 14, size: 34 },
+      { max: 99, size: 30 }
+    ],
     30
   );
 }
@@ -88,7 +98,10 @@ function isAdminFromAuth(auth) {
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
@@ -98,6 +111,7 @@ function normalizeContents(contents) {
   if (Array.isArray(contents)) {
     return contents.map((x) => safeStr(x)).filter(Boolean);
   }
+
   const s = safeStr(contents);
   return s ? [s] : [];
 }
@@ -131,6 +145,7 @@ function normalizeImageItems(items) {
           name: ""
         };
       }
+
       return {
         url: safeStr(it && it.url),
         fileId: pickItemFileId(it),
@@ -151,6 +166,7 @@ function normalizeFileItems(items) {
           name: safeStr(it)
         };
       }
+
       return {
         url: safeStr(it && it.url),
         fileId: pickItemFileId(it),
@@ -178,7 +194,11 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
         text,
         mdBlocks: parseMarkdown(text)
       }));
-      if (title || items.length) out.push({ _id: blockId, title, items });
+
+      if (title || items.length) {
+        out.push({ _id: blockId, title, items });
+      }
+
       return;
     }
 
@@ -192,7 +212,11 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
           name: it.name,
           desc: it.desc
         }));
-      if (title || items.length) out.push({ _id: blockId, title, items });
+
+      if (title || items.length) {
+        out.push({ _id: blockId, title, items });
+      }
+
       return;
     }
 
@@ -206,7 +230,10 @@ function normalizeEntryBlocks(rawBlocks, fallbackBlocks) {
           name: it.name,
           desc: it.desc
         }));
-      if (title || items.length) out.push({ _id: blockId, title, items });
+
+      if (title || items.length) {
+        out.push({ _id: blockId, title, items });
+      }
     }
   });
 
@@ -243,6 +270,7 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
 
       if (type === "text") {
         const text = pickLangTextMap(it && it.textByLang, lang, defaultLang);
+
         if (text) {
           items.push({
             _id: safeStr(it && it._id),
@@ -251,6 +279,7 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
             mdBlocks: parseMarkdown(text)
           });
         }
+
         return;
       }
 
@@ -258,6 +287,7 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
         const url = safeStr(it && it.url);
         const fileId = pickItemFileId(it);
         const name = pickItemName(it, "");
+
         if (url || fileId) {
           items.push({
             _id: safeStr(it && it._id),
@@ -267,6 +297,7 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
             name
           });
         }
+
         return;
       }
 
@@ -274,6 +305,7 @@ function normalizeGuideBlocksForView(guide, lang, fallbackBlocks) {
         const url = safeStr(it && it.url);
         const fileId = pickItemFileId(it);
         const name = pickItemName(it, url);
+
         if (url || fileId) {
           items.push({
             _id: safeStr(it && it._id),
@@ -336,13 +368,20 @@ function buildFallbackBlocks(ev, i18n) {
       _id: `fb_${Date.now()}_3`,
       title: i18n.mapTitle || "Map",
       items: [
-        { _id: `fbi_${Date.now()}_3`, type: "image", url: ev.entryMapUrl, fileId: "", name: "" }
+        {
+          _id: `fbi_${Date.now()}_3`,
+          type: "image",
+          url: ev.entryMapUrl,
+          fileId: "",
+          name: ""
+        }
       ]
     });
   }
 
   if (!blocks.length) {
     const fallbackText = i18n.noteFallback || "Please follow on-site instructions and show this page at the gate.";
+
     blocks.push({
       _id: `fb_${Date.now()}_4`,
       title: i18n.entryGuideTitle || "Entry Guide",
@@ -435,7 +474,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -463,12 +505,16 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   startClock() {
     this.stopClock();
     this.updateClock();
+
     this._clockTimer = setInterval(() => {
       this.updateClock();
     }, 1000);
@@ -487,8 +533,12 @@ Page({
     const live = fmtLiveClock(Date.now());
 
     let subText = i18n.liveClockHint || "Live time refreshes every second";
-    if (lang === "chs") subText = i18n.liveClockHint || "当前时间每秒实时更新";
-    else if (lang === "cht") subText = i18n.liveClockHint || "目前時間每秒即時更新";
+
+    if (lang === "chs") {
+      subText = i18n.liveClockHint || "The current time updates every second";
+    } else if (lang === "cht") {
+      subText = i18n.liveClockHint || "The current time updates every second";
+    }
 
     this.setData({
       clockDateText: live.dateText,
@@ -499,14 +549,22 @@ Page({
 
   async loadEvent() {
     const { role, eventId } = this.data;
+
     if (!eventId) {
-      this.setData({ event: null, entryBlocks: [] });
+      this.setData({
+        event: null,
+        entryBlocks: []
+      });
       return;
     }
 
     this.setData({ loading: true });
+
     try {
-      const res = await callFunction({ name: "eventGet", data: { role, eventId } });
+      const res = await callFunction({
+        name: "eventGet",
+        data: { role, eventId }
+      });
       const ev = res && res.event;
 
       if (!ev) {
@@ -521,8 +579,8 @@ Page({
 
       const st = String(ev.status || "entry_pending");
       const meta = statusMeta(st, this.data.eventsI18n);
-
       const lang = wx.getStorageSync("lang") || "eng";
+
       const gateText =
         (ev.entry_gate_i18n && ev.entry_gate_i18n[lang]) ||
         ev.entry_gate ||
@@ -537,7 +595,7 @@ Page({
         status: st,
         statusText: meta.text,
         statusClass: meta.class,
-        isApproved: (st === "entry_approved"),
+        isApproved: st === "entry_approved",
         createdAtText: fmtTime(ev.created_at || Date.now()),
 
         entryGateText: safeStr(gateText),
@@ -548,9 +606,14 @@ Page({
       const fallbackBlocks = buildFallbackBlocks(mapped, this.data.i18n);
 
       let entryBlocks = [];
+
       try {
-        const guideRes = await callFunction({ name: "entryGuideGet", data: { role } });
+        const guideRes = await callFunction({
+          name: "entryGuideGet",
+          data: { role }
+        });
         const guide = guideRes && guideRes.guide;
+
         if (guide) {
           entryBlocks = normalizeGuideBlocksForView(guide, lang, fallbackBlocks);
         } else {
@@ -563,12 +626,15 @@ Page({
       this.setData({
         event: mapped,
         entryBlocks,
-        canApplyExit: (st === "entry_approved"),
-        showExitPendingHint: (st === "exit_pending")
+        canApplyExit: st === "entry_approved",
+        showExitPendingHint: st === "exit_pending"
+      });
+    } catch (e) {
+      wx.showToast({
+        title: e.message || this.data.i18n.loadFail || "Load failed",
+        icon: "none"
       });
 
-    } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
       this.setData({
         event: null,
         entryBlocks: [],
@@ -586,24 +652,29 @@ Page({
     const name = safeStr(e.currentTarget.dataset.name);
 
     try {
-      // ✅ entryGuideGet 已由雲函數回傳可讀 temp url，所以先用 url
       if (url) {
         const tempPath = await downloadToTempFile(url);
         await openDocumentFile(tempPath, inferFileExt(name || url || "") || "");
         return;
       }
 
-      // fallback only
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
         const tempPath = await downloadToTempFile(tempUrl);
+
         await openDocumentFile(tempPath, inferFileExt(name || tempUrl || "") || "");
         return;
       }
 
-      wx.showToast({ title: this.data.i18n.openFail || "Open failed", icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.openFail || "Open failed",
+        icon: "none"
+      });
     } catch (e2) {
-      wx.showToast({ title: e2.message || this.data.i18n.openFail || "Open failed", icon: "none" });
+      wx.showToast({
+        title: e2.message || this.data.i18n.openFail || "Open failed",
+        icon: "none"
+      });
     }
   },
 
@@ -613,18 +684,22 @@ Page({
     const name = safeStr(e.currentTarget.dataset.name);
 
     try {
-      // ✅ entryGuideGet 已由雲函數回傳可讀 temp url，所以先用 url
       if (url) {
         const ext = inferFileExt(name || url);
-        if (isImageExt(ext) || /^https?:\/\//i.test(url) || url.indexOf("wxfile://") === 0 || url.indexOf(wx.env.USER_DATA_PATH) === 0) {
+        const isLocalOrRemote =
+          /^https?:\/\//i.test(url) ||
+          url.indexOf("wxfile://") === 0 ||
+          url.indexOf(wx.env.USER_DATA_PATH) === 0;
+
+        if (isImageExt(ext) || isLocalOrRemote) {
           await openImageUrl(url, [url]);
           return;
         }
       }
 
-      // fallback only
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
+
         await openImageUrl(tempUrl, [tempUrl]);
         return;
       }
@@ -632,6 +707,7 @@ Page({
       throw new Error("Open failed");
     } catch (_) {
       const i18n = this.data.i18n || {};
+
       wx.showToast({
         title: i18n.openFail || "Open failed",
         icon: "none"
@@ -641,6 +717,7 @@ Page({
 
   openMarkdownLink(rawUrl) {
     const url = safeStr(rawUrl);
+
     if (!url) return;
 
     if (/^https?:\/\//i.test(url)) {
@@ -676,7 +753,9 @@ Page({
 
   onTapMarkdownInlineLink(e) {
     const url = safeStr(e.currentTarget.dataset.url);
+
     if (!url) return;
+
     this.openMarkdownLink(url);
   },
 

@@ -2,14 +2,12 @@
 
 .ad-page { min-height: 100vh; background: #f7f7f7; }
 .ad-spacer { height: 98px; }
-/* 跟 admin_home 一樣：避開 fixed top-bar */
 .ad-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
-/* 卡片風格跟 ah-card 對齊 */
 .ad-card {
   display: flex; align-items: center; gap: 22rpx;
   margin-bottom: 20rpx; padding: 36rpx 22rpx;
-  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 20rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .ad-card:active { background: #f7f7f7; }

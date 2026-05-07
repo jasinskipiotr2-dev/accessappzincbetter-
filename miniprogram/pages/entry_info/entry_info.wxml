@@ -27,25 +27,22 @@
     </view>
 
     <view wx:else>
-      <!-- Approval Hero -->
       <view class="ei-hero">
         <view class="ei-hero-badge-wrap">
           <view class="ei-hero-badge {{event.statusClass}}">
             <text class="ei-hero-badge-mark">✓</text>
             <text class="ei-hero-badge-text">
-              {{event.isApproved ? (i18n.approvedHeroText || 'APPROVED') : event.statusText}}
+              {{event.isApproved ? i18n.approvedHeroText : event.statusText}}
             </text>
           </view>
         </view>
 
         <text class="ei-hero-title">
-          {{event.isApproved ? (i18n.approvedTitle || 'Entry Approved') : event.statusText}}
+          {{event.isApproved ? i18n.approvedTitle : event.statusText}}
         </text>
 
         <text class="ei-hero-sub">
-          {{event.isApproved
-            ? (i18n.approvedDesc || 'Please show this page at the gate. The live time below updates every second.')
-            : (i18n.approvedPendingDesc || 'Please follow the latest status shown on this page.')}}
+          {{event.isApproved ? i18n.approvedDesc : i18n.approvedPendingDesc}}
         </text>
 
         <view class="ei-live-clock">
@@ -56,32 +53,28 @@
 
         <view class="ei-hero-meta">
           <view class="ei-hero-meta-item">
-            <text class="ei-hero-meta-label">{{i18n.statusLabel || 'Status'}}</text>
+            <text class="ei-hero-meta-label">{{i18n.statusLabel}}</text>
             <text class="ei-hero-meta-value">{{event.statusText}}</text>
           </view>
 
           <view class="ei-hero-meta-item">
-            <text class="ei-hero-meta-label">{{i18n.approvalTimeLabel || 'Submitted'}}</text>
+            <text class="ei-hero-meta-label">{{i18n.approvalTimeLabel}}</text>
             <text class="ei-hero-meta-value">{{event.createdAtText}}</text>
           </view>
         </view>
 
         <view class="ei-scroll-hint">
-          <text class="ei-scroll-hint-text">{{i18n.scrollForEntryInfo || 'Scroll down for entry instructions'}}</text>
+          <text class="ei-scroll-hint-text">{{i18n.scrollForEntryInfo}}</text>
         </view>
       </view>
 
-      <!-- Entry Blocks -->
       <block wx:for="{{entryBlocks}}" wx:key="_id">
         <view class="ei-card">
           <text wx:if="{{item.title}}" class="ei-card-title">{{item.title}}</text>
 
           <block wx:for="{{item.items}}" wx:key="_id">
-            <!-- text item -->
             <view wx:if="{{item.type === 'text'}}" class="ei-card-markdown-wrap">
               <block wx:for="{{item.mdBlocks}}" wx:key="mdIndex" wx:for-item="mdBlock" wx:for-index="mdIndex">
-
-                <!-- paragraph -->
                 <view
                   wx:if="{{mdBlock.type === 'paragraph'}}"
                   class="ei-md-paragraph ei-md-align-{{mdBlock.align || 'left'}}"
@@ -108,7 +101,6 @@
                   </block>
                 </view>
 
-                <!-- heading -->
                 <view
                   wx:elif="{{mdBlock.type === 'heading'}}"
                   class="ei-md-heading ei-md-heading-{{mdBlock.level}} ei-md-align-{{mdBlock.align || 'left'}}"
@@ -135,7 +127,6 @@
                   </block>
                 </view>
 
-                <!-- quote -->
                 <view
                   wx:elif="{{mdBlock.type === 'quote'}}"
                   class="ei-md-quote ei-md-align-{{mdBlock.align || 'left'}}"
@@ -162,7 +153,6 @@
                   </block>
                 </view>
 
-                <!-- code -->
                 <view
                   wx:elif="{{mdBlock.type === 'code'}}"
                   class="ei-md-code-block ei-md-align-{{mdBlock.align || 'left'}}"
@@ -170,13 +160,11 @@
                   <text selectable="{{true}}" class="ei-md-code-block-text">{{mdBlock.text}}</text>
                 </view>
 
-                <!-- hr -->
                 <view
                   wx:elif="{{mdBlock.type === 'hr'}}"
                   class="ei-md-hr ei-md-align-{{mdBlock.align || 'left'}}"
                 ></view>
 
-                <!-- list -->
                 <view
                   wx:elif="{{mdBlock.type === 'list'}}"
                   class="ei-md-list ei-md-align-{{mdBlock.align || 'left'}}"
@@ -209,11 +197,9 @@
                     </view>
                   </block>
                 </view>
-
               </block>
             </view>
 
-            <!-- image item -->
             <image
               wx:elif="{{item.type === 'image'}}"
               class="ei-image-item"
@@ -225,7 +211,6 @@
               bindtap="onPreviewImage"
             />
 
-            <!-- file item -->
             <view
               wx:elif="{{item.type === 'file'}}"
               class="ei-file-item"
@@ -243,7 +228,6 @@
         </view>
       </block>
 
-      <!-- Actions -->
       <button
         wx:if="{{canApplyExit}}"
         class="ei-btn ei-primary"

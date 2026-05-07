@@ -18,32 +18,39 @@ const {
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 
-function pad2(n) { return String(n).padStart(2, "0"); }
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
 function fmtTime(ts) {
   const d = new Date(Number(ts) || Date.now());
+
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 function statusMeta(status, evI18n) {
   const i18n = evI18n || {};
   const map = {
-    entry_pending:  { text: i18n.statusEntryPending  || "Entry pending", class: "pending" },
+    entry_pending: { text: i18n.statusEntryPending || "Entry pending", class: "pending" },
     entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending:   { text: i18n.statusExitPending   || "Exit pending", class: "pending" },
-    exit_approved:  { text: i18n.statusExitApproved  || "Exit approved", class: "ok" },
+    exit_pending: { text: i18n.statusExitPending || "Exit pending", class: "pending" },
+    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
     entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected:  { text: i18n.statusExitRejected  || "Exit rejected", class: "reject" },
-    cancelled:      { text: i18n.statusCancelled     || "Cancelled", class: "cancel" },
-    submitted:      { text: i18n.statusEntryPending  || "Entry pending", class: "pending" }
+    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
+    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
+    submitted: { text: i18n.statusEntryPending || "Entry pending", class: "pending" }
   };
+
   return map[status] || { text: i18n.statusUnknown || "Unknown", class: "pending" };
 }
 
 function roleToText(role, i18n) {
   const t = i18n || {};
+
   if (role === "logistics") return t.roleLogistics || "Logistics";
-  if (role === "supplier")  return t.roleSupplier  || "Supplier";
-  if (role === "visitor")   return t.roleVisitor   || "Visitor";
+  if (role === "supplier") return t.roleSupplier || "Supplier";
+  if (role === "visitor") return t.roleVisitor || "Visitor";
+
   return t.roleUnknown || "Unknown";
 }
 
@@ -56,7 +63,11 @@ function labelFromSchemaField(f, langCode, dict) {
   }
 
   const lb = field.label;
-  if (typeof lb === "string") return lb;
+
+  if (typeof lb === "string") {
+    return lb;
+  }
+
   if (lb && typeof lb === "object") {
     return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || field.key || "";
   }
@@ -73,7 +84,11 @@ function labelFromSchemaOption(opt, langCode, dict) {
   }
 
   const lb = item.label;
-  if (typeof lb === "string") return lb;
+
+  if (typeof lb === "string") {
+    return lb;
+  }
+
   if (lb && typeof lb === "object") {
     return lb[langCode] || lb.eng || lb.chs || lb.cht || lb.deu || String(item.value || item.key || "").trim();
   }
@@ -83,6 +98,7 @@ function labelFromSchemaOption(opt, langCode, dict) {
 
 function normalizeValue(v) {
   if (v === null || v === undefined) return "-";
+
   const s = String(v);
   return s.trim() === "" ? "-" : s;
 }
@@ -94,8 +110,8 @@ function displayValueFromSchemaField(f, rawValue, langCode, dict) {
   const options = Array.isArray(field.options)
     ? field.options
     : Array.isArray(field.items)
-    ? field.items
-    : [];
+      ? field.items
+      : [];
 
   if (!options.length) {
     return normalizeValue(rawValue);
@@ -110,6 +126,7 @@ function displayValueFromSchemaField(f, rawValue, langCode, dict) {
         const ov = String((opt && (opt.value ?? opt.key ?? opt.id ?? "")) || "").trim();
         return ov === v;
       });
+
       return hit ? labelFromSchemaOption(hit, langCode, dict || {}) : v;
     });
 
@@ -126,6 +143,7 @@ function resolvePersonName(ev, basicForm, i18n) {
     ev?.denorm_name ??
     ""
   ).trim();
+
   return v || (t.unknownName || "Unknown");
 }
 
@@ -141,12 +159,17 @@ function resolvePlateNumber(ev, basicForm, i18n) {
     ev?.plateNo ??
     ""
   ).trim();
+
   return v || (t.unknownPlate || "No plate");
 }
 
 function reviewModeFromStatus(st) {
   const s = String(st || "");
-  if (s === "exit_pending" || s === "exit_approved" || s === "exit_rejected") return "exit";
+
+  if (s === "exit_pending" || s === "exit_approved" || s === "exit_rejected") {
+    return "exit";
+  }
+
   return "entry";
 }
 
@@ -161,17 +184,21 @@ function safeArr(x) {
 
 function isExitNoteRequired(ev) {
   if (!ev) return false;
+
   const st = String(ev.status || "");
   if (st !== "exit_pending") return false;
+
   const role = String(ev.role || "");
-  return (role === "supplier" || role === "visitor");
+  return role === "supplier" || role === "visitor";
 }
 
 function listBadgeFromStatus(listStatus, i18n) {
   const st = String(listStatus || "").trim();
   const t = i18n || {};
+
   if (st === "black") return { text: t.badgeBlack || "BLACK", cls: "black" };
   if (st === "white") return { text: t.badgeWhite || "WHITE", cls: "white" };
+
   return { text: "", cls: "" };
 }
 
@@ -183,21 +210,23 @@ function langLabelOf(code) {
   const c = String(code || "").trim();
   const opts = (getContentLangOptions && getContentLangOptions()) || [];
   const hit = opts.find((x) => String(x.code || "").trim() === c);
+
   return hit ? String(hit.label || c) : c;
 }
 
 function pickCloudRef() {
   for (let i = 0; i < arguments.length; i++) {
     const v = String(arguments[i] || "").trim();
+
     if (!v) continue;
     if (/^cloud:\/\//.test(v)) return v;
   }
+
   return "";
 }
 
 function normalizeAttachment(item, fallbackName) {
   const x = item || {};
-
   const cloudRef = pickCloudRef(
     x.fileId,
     x.fileID,
@@ -228,9 +257,13 @@ function normalizeAttachment(item, fallbackName) {
 
 async function openLocalAttachment(localPath, nameOrUrl) {
   const p = String(localPath || "").trim();
-  if (!p) throw new Error("File is not ready yet.");
+
+  if (!p) {
+    throw new Error("File is not ready yet.");
+  }
 
   const ext = inferFileExt(nameOrUrl || p);
+
   if (isImageExt(ext)) {
     await openImageUrl(p, [p]);
     return;
@@ -256,9 +289,6 @@ async function openCloudAttachmentRobust(att, i18n) {
     return;
   }
 
-  // ✅ Important:
-  // If backend already returns tempFileURL, use it first.
-  // Do not call getTempUrlByFileId first, because cross-account fileId may fail.
   if (cachedTempUrl) {
     if (isImageExt(ext)) {
       await openImageUrl(cachedTempUrl, [cachedTempUrl]);
@@ -294,9 +324,9 @@ async function openCloudAttachmentRobust(att, i18n) {
       return;
     } catch (e) {
       lastErr = e;
+
       if (attempt < MAX_TRIES) {
         await sleep(400 * attempt);
-        continue;
       }
     }
   }
@@ -342,7 +372,6 @@ Page({
 
     hasBasicAttachments: false,
     hasAuditTrail: false,
-
     exitNoteRequired: false,
 
     adminMeta: {
@@ -382,17 +411,24 @@ Page({
 
   onLoad(options) {
     const id = String(options.id || options.eventId || "").trim();
+
     this.setData({ id });
   },
 
   onShow() {
     this.refreshI18n();
-    if (this.data.id) this.loadDetail();
+
+    if (this.data.id) {
+      this.loadDetail();
+    }
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -401,11 +437,15 @@ Page({
 
   onLangChange() {
     this.refreshI18n();
-    if (this.data.id) this.loadDetail();
+
+    if (this.data.id) {
+      this.loadDetail();
+    }
   },
 
   refreshI18n() {
     const i18n = buildI18n("adminEventDetail");
+
     this.setData({
       i18n,
       common: buildI18n("common"),
@@ -422,23 +462,32 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   toggleSec(e) {
     const k = e.currentTarget.dataset.k;
     if (!k) return;
-    this.setData({ [k]: !this.data[k] });
+
+    this.setData({
+      [k]: !this.data[k]
+    });
   },
 
   onExitNoteInput(e) {
-    this.setData({ exitNote: e.detail.value });
+    this.setData({
+      exitNote: e.detail.value
+    });
   },
 
   async onOpenBasicAttachment(e) {
     const idx = Number(e.currentTarget.dataset.idx);
     const list = this.data.basicAttachments || [];
     const item = list[idx];
+
     if (!item) return;
 
     try {
@@ -458,6 +507,7 @@ Page({
     const idx = Number(e.currentTarget.dataset.idx);
     const list = this.data.safetyDocs || [];
     const item = list[idx];
+
     if (!item) return;
 
     try {
@@ -479,6 +529,7 @@ Page({
     const blocks = this.data.exitAttachmentBlocks || [];
     const block = blocks[blockIdx];
     const item = block && Array.isArray(block.files) ? block.files[fileIdx] : null;
+
     if (!item) return;
 
     try {
@@ -533,6 +584,7 @@ Page({
 
     if (type === "cloudFileID") {
       fileId = value;
+
       try {
         previewUrl = fileId ? await getTempUrlByFileId(fileId) : "";
       } catch (_) {
@@ -560,6 +612,7 @@ Page({
 
       if (fallbackFileId) {
         fileId = fallbackFileId;
+
         try {
           previewUrl = await getTempUrlByFileId(fileId);
         } catch (_) {
@@ -581,9 +634,11 @@ Page({
 
   buildSafetyDocs(agreement) {
     const resolved = Array.isArray(agreement?.resolvedDocs) ? agreement.resolvedDocs : [];
+
     if (resolved.length > 0) {
       return resolved.map((x) => {
         const item = normalizeAttachment(x, "file");
+
         return {
           ...item,
           langLabel: langLabelOf(item.lang),
@@ -597,6 +652,7 @@ Page({
 
     return Object.keys(filesByLang).map((lang) => {
       const item = normalizeAttachment(filesByLang[lang], "file");
+
       return {
         ...item,
         lang,
@@ -621,6 +677,7 @@ Page({
       });
 
       const ev = res && res.event;
+
       if (!ev) {
         this._resetEmpty();
         return;
@@ -632,8 +689,8 @@ Page({
 
       const exitNoteRaw =
         (res && res.exitNote != null) ? String(res.exitNote) :
-        (ev && ev.exitNote != null) ? String(ev.exitNote) :
-        "";
+          (ev && ev.exitNote != null) ? String(ev.exitNote) :
+            "";
       const exitNote = normalizeValue(exitNoteRaw) === "-" ? "" : String(exitNoteRaw || "");
 
       const st = String(ev.status || "entry_pending");
@@ -642,8 +699,9 @@ Page({
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
 
-      const listStatus =
-        String((ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || "").trim();
+      const listStatus = String(
+        (ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || ""
+      ).trim();
       const b = listBadgeFromStatus(listStatus, this.data.i18n);
 
       const eventUI = {
@@ -695,29 +753,27 @@ Page({
       const hasAuditTrail = auditTrail.length > 0;
 
       const mode = reviewModeFromStatus(st);
-      const showExitSection = (mode === "exit");
-      const exitOpen = (mode === "exit");
+      const showExitSection = mode === "exit";
+      const exitOpen = mode === "exit";
       const canReview = isReviewableStatus(st);
 
-      const approveBtnText =
-        mode === "exit"
-          ? (this.data.i18n.approveExit || "Approve exit")
-          : (this.data.i18n.approveEntry || "Approve entry");
+      const approveBtnText = mode === "exit"
+        ? (this.data.i18n.approveExit || "Approve exit")
+        : (this.data.i18n.approveEntry || "Approve entry");
 
-      const rejectBtnText =
-        mode === "exit"
-          ? (this.data.i18n.rejectExit || "Reject exit")
-          : (this.data.i18n.rejectEntry || "Reject entry");
+      const rejectBtnText = mode === "exit"
+        ? (this.data.i18n.rejectExit || "Reject exit")
+        : (this.data.i18n.rejectEntry || "Reject entry");
 
       const exitNoteRequired = isExitNoteRequired(eventUI);
-      const exitEditable = (st === "exit_pending");
+      const exitEditable = st === "exit_pending";
 
       const role = String(ev.role || "");
       const waybill = (ev && ev.waybill) || {};
       const waybillTempFileURL = String(waybill.tempFileURL || "").trim();
       const waybillCloudPath = String(waybill.cloudPath || "").trim();
       const waybillLocalFilePath = String(waybill.localFilePath || "").trim();
-      const showWaybillBlock = (st === "exit_approved" && role === "logistics");
+      const showWaybillBlock = st === "exit_approved" && role === "logistics";
 
       this.setData({
         event: eventUI,
@@ -744,7 +800,6 @@ Page({
 
         hasBasicAttachments,
         hasAuditTrail,
-
         exitNoteRequired,
 
         adminMeta,
@@ -766,7 +821,11 @@ Page({
         waybillOpening: false
       });
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || "Load failed", icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || "Load failed",
+        icon: "none"
+      });
+
       this._resetEmpty();
     } finally {
       this.setData({ loading: false });
@@ -799,7 +858,6 @@ Page({
 
       hasBasicAttachments: false,
       hasAuditTrail: false,
-
       exitNoteRequired: false,
 
       adminMeta: {
@@ -845,6 +903,7 @@ Page({
 
   async submitReview(action) {
     const ev = this.data.event;
+
     if (!ev || !this.data.canReview) {
       wx.showToast({
         title: this.data.i18n.noReviewAction || "This event is not reviewable",
@@ -858,8 +917,12 @@ Page({
 
     if (mode === "exit" && action === "approve") {
       const need = isExitNoteRequired(ev);
+
       if (need && !String(this.data.exitNote || "").trim()) {
-        wx.showToast({ title: this.data.i18n.exitNoteRequired || "Please fill the note", icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.exitNoteRequired || "Please fill the note",
+          icon: "none"
+        });
         return;
       }
     }
@@ -888,24 +951,32 @@ Page({
 
     if (!ok) return;
 
-    wx.showLoading({ title: this.data.i18n.processing || "Processing..." });
+    wx.showLoading({
+      title: this.data.i18n.processing || "Processing..."
+    });
 
     try {
       await callFunction({
         name: "adminEventReview",
-        data: { id: this.data.id, action, note: String(this.data.exitNote || "").trim() }
+        data: {
+          id: this.data.id,
+          action,
+          note: String(this.data.exitNote || "").trim()
+        }
       });
 
       wx.hideLoading();
-      wx.showToast({ title: this.data.i18n.toastSuccess || "Done", icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.toastSuccess || "Done",
+        icon: "success"
+      });
 
       try {
         const beforeStatus = String(st || "");
         const beforeMode = reviewModeFromStatus(beforeStatus);
-        const nextStatus =
-          action === "approve"
-            ? (beforeMode === "exit" ? "exit_approved" : "entry_approved")
-            : (beforeMode === "exit" ? "exit_rejected" : "entry_rejected");
+        const nextStatus = action === "approve"
+          ? (beforeMode === "exit" ? "exit_approved" : "entry_approved")
+          : (beforeMode === "exit" ? "exit_rejected" : "entry_rejected");
 
         wx.setStorageSync(AEC_DIRTY_KEY, Date.now());
         wx.setStorageSync(AEC_DIRTY_PAYLOAD_KEY, JSON.stringify({
@@ -916,6 +987,7 @@ Page({
 
       setTimeout(() => {
         const pages = getCurrentPages();
+
         if (pages && pages.length > 1) {
           wx.navigateBack({ delta: 1 });
         } else {
@@ -947,11 +1019,15 @@ Page({
     }
 
     if (st !== "exit_approved") {
-      wx.showToast({ title: this.data.i18n.waybillNotReady || "PDF is not ready yet.", icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.waybillNotReady || "PDF is not ready yet.",
+        icon: "none"
+      });
       return;
     }
 
     if (this.data.waybillOpening) return;
+
     this.setData({ waybillOpening: true });
 
     const MAX_TRIES = 3;
@@ -974,9 +1050,14 @@ Page({
           wx.hideLoading();
 
           const localPath = String((r && r.localFilePath) || "").trim();
+
           if (r && r.ok && r.ready && localPath) {
             const size = await statLocalFileSize(localPath);
-            if (size > 0 && size < 500) throw new Error(`Downloaded file is too small (${size} bytes)`);
+
+            if (size > 0 && size < 500) {
+              throw new Error(`Downloaded file is too small (${size} bytes)`);
+            }
+
             await openDocumentFile(localPath, "pdf");
 
             this.setData({
@@ -998,8 +1079,10 @@ Page({
 
           if (r && r.ok && r.ready && url) {
             wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
+
             const tempPath = await downloadToTempFile(url);
             await openDocumentFile(tempPath, "pdf");
+
             wx.hideLoading();
             return;
           }
@@ -1008,9 +1091,9 @@ Page({
         } catch (e) {
           wx.hideLoading();
           lastErr = e;
+
           if (attempt < MAX_TRIES) {
             await sleep(400 * attempt);
-            continue;
           }
         }
       }
@@ -1018,7 +1101,10 @@ Page({
       throw lastErr || new Error(this.data.i18n.openFail || "Open failed");
     } catch (e) {
       wx.hideLoading();
-      wx.showToast({ title: (e && e.message) || (this.data.i18n.openFail || "Open failed"), icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || (this.data.i18n.openFail || "Open failed"),
+        icon: "none"
+      });
     } finally {
       wx.hideLoading();
       this.setData({ waybillOpening: false });
@@ -1054,8 +1140,10 @@ Page({
     });
 
     const attachmentKeys = ["waybill", "attachments", "files"];
+
     attachmentKeys.forEach((k) => {
       const arr = form[k];
+
       if (!Array.isArray(arr)) return;
 
       arr.forEach((x, idx) => {
@@ -1065,7 +1153,10 @@ Page({
       });
     });
 
-    return { basicItems: items, basicAttachments: attachments };
+    return {
+      basicItems: items,
+      basicAttachments: attachments
+    };
   },
 
   buildExitRender(exitForm, exitI18n, role) {
@@ -1087,15 +1178,27 @@ Page({
           blocks.push({ key: k, label: k, files });
           return;
         }
-        items.push({ key: k, label: k, value: normalizeValue(form[k]) });
+
+        items.push({
+          key: k,
+          label: k,
+          value: normalizeValue(form[k])
+        });
       });
-      return { exitItems: items, exitAttachmentBlocks: blocks };
+
+      return {
+        exitItems: items,
+        exitAttachmentBlocks: blocks
+      };
     }
 
     (schema.fields || []).forEach((f) => {
       if (!f || !f.key) return;
-      const label = labelFromSchemaField(f, wx.getStorageSync("lang") || "eng", t) || f.key;
-      const value = displayValueFromSchemaField(f, form[f.key], wx.getStorageSync("lang") || "eng", t);
+
+      const langCode = wx.getStorageSync("lang") || "eng";
+      const label = labelFromSchemaField(f, langCode, t) || f.key;
+      const value = displayValueFromSchemaField(f, form[f.key], langCode, t);
+
       items.push({
         key: f.key,
         label,
@@ -1104,18 +1207,27 @@ Page({
     });
 
     const attachmentDefs = Array.isArray(schema.attachments) ? schema.attachments : [];
+
     attachmentDefs.forEach((a) => {
       if (!a || !a.key) return;
+
       const label = (a.labelKey && t[a.labelKey]) || a.key;
       const arr = form[a.key];
       const files = Array.isArray(arr)
         ? arr.map((x, idx) => normalizeAttachment(x, `${a.key}_${idx + 1}`))
         : [];
 
-      blocks.push({ key: a.key, label, files });
+      blocks.push({
+        key: a.key,
+        label,
+        files
+      });
     });
 
-    return { exitItems: items, exitAttachmentBlocks: blocks };
+    return {
+      exitItems: items,
+      exitAttachmentBlocks: blocks
+    };
   },
 
   buildHistory(history, i18n) {

@@ -19,8 +19,6 @@
   <view class="asr-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="asr-content">
-
-    <!-- Role -->
     <view class="asr-card">
       <text class="asr-label">{{i18n.roleLabel}}</text>
       <view class="asr-role-row">
@@ -35,8 +33,6 @@
         </button>
       </view>
     </view>
-
-    <!-- Published -->
     <view class="asr-card">
       <view class="asr-row-between">
         <text class="asr-label">{{i18n.publishLabel}}</text>
@@ -90,7 +86,6 @@
             </view>
 
             <view class="asr-item-right row">
-              <!-- normal mode -->
               <view wx:if="{{!reorderPublish}}" class="asr-row-actions">
                 <button class="asr-btn-mini" size="mini" data-docid="{{item.docId}}" bindtap="previewPublished">
                   {{i18n.preview}}
@@ -100,8 +95,6 @@
                   ···
                 </button>
               </view>
-
-              <!-- reorder mode -->
               <view wx:else class="asr-reorder-actions">
                 <button
                   class="asr-btn-move"
@@ -145,8 +138,6 @@
         </text>
       </view>
     </view>
-
-    <!-- Documents library -->
     <view class="asr-card">
       <view class="asr-row-between">
         <text class="asr-label">{{i18n.docsLabel}}</text>
@@ -196,7 +187,6 @@
           </view>
 
           <view class="asr-item-right row">
-            <!-- normal mode -->
             <view wx:if="{{!reorderDocs}}" class="asr-row-actions">
               <button
                 class="asr-btn-mini {{item.applied ? 'applied' : ''}}"
@@ -212,8 +202,6 @@
                 ···
               </button>
             </view>
-
-            <!-- reorder mode -->
             <view wx:else class="asr-reorder-actions">
               <button
                 class="asr-btn-move"
@@ -237,8 +225,6 @@
       </view>
 
       <view class="asr-sep"></view>
-
-      <!-- centered green add button -->
       <view class="asr-center-row" style="margin-top:14rpx;">
         <button
           wx:if="{{!createDocOpen}}"
@@ -274,8 +260,6 @@
         </view>
       </view>
     </view>
-
-    <!-- Manage modal -->
     <view wx:if="{{manageOpen}}" class="asr-mask" bindtap="closeManage">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
@@ -283,8 +267,6 @@
         </view>
 
         <view class="asr-modal-body">
-
-          <!-- admin title -->
           <view class="asr-inline-row">
             <text class="asr-inline-label">{{i18n.title}}</text>
             <view class="asr-inline-right">
@@ -340,7 +322,6 @@
               </view>
 
               <view class="asr-item-right row">
-                <!-- normal mode -->
                 <view wx:if="{{!reorderVersions}}" class="asr-row-actions">
                   <button class="asr-btn-mini" size="mini" data-vid="{{item._id}}" bindtap="previewVersion">
                     {{i18n.preview}}
@@ -350,8 +331,6 @@
                     ···
                   </button>
                 </view>
-
-                <!-- reorder mode -->
                 <view wx:else class="asr-reorder-actions">
                   <button
                     class="asr-btn-move"
@@ -375,8 +354,6 @@
           </view>
 
           <view class="asr-sep"></view>
-
-          <!-- green -->
           <button class="asr-create green" type="default" bindtap="openCreateVersion">
             {{i18n.addVersion}}
           </button>
@@ -388,8 +365,6 @@
         </view>
       </view>
     </view>
-
-    <!-- ✅ Create new version modal -->
     <view wx:if="{{createVerOpen}}" class="asr-mask top" bindtap="closeCreateVersion">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
@@ -461,8 +436,6 @@
         </view>
       </view>
     </view>
-
-    <!-- ✅ Edit version files modal -->
     <view wx:if="{{editVerOpen}}" class="asr-mask" bindtap="closeEditVer">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
@@ -523,8 +496,6 @@
         </view>
       </view>
     </view>
-
-    <!-- Publish more -->
     <view wx:if="{{publishMoreOpen}}" class="asr-mask" bindtap="closePublishMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" data-act="withdraw" bindtap="onPublishMoreAct">{{i18n.withdraw}}</button>
@@ -532,8 +503,6 @@
         <button class="asr-sheet-cancel" bindtap="closePublishMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- Doc more -->
     <view wx:if="{{docMoreOpen}}" class="asr-mask" bindtap="closeDocMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" data-act="manage" bindtap="onDocMoreAct">{{i18n.manage}}</button>
@@ -545,8 +514,6 @@
         <button class="asr-sheet-cancel" bindtap="closeDocMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- Version more -->
     <view wx:if="{{verMoreOpen}}" class="asr-mask" bindtap="closeVerMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" data-act="rename" bindtap="onVerMoreAct">{{i18n.renameVersion}}</button>
@@ -560,32 +527,24 @@
         <button class="asr-sheet-cancel" bindtap="closeVerMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- ✅ Published header more -->
     <view wx:if="{{publishHeaderMoreOpen}}" class="asr-mask" bindtap="closePublishHeaderMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" bindtap="startReorderPublish">{{i18n.adjustOrder}}</button>
         <button class="asr-sheet-cancel" bindtap="closePublishHeaderMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- ✅ Docs header more -->
     <view wx:if="{{docsHeaderMoreOpen}}" class="asr-mask" bindtap="closeDocsHeaderMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" bindtap="startReorderDocs">{{i18n.adjustOrder}}</button>
         <button class="asr-sheet-cancel" bindtap="closeDocsHeaderMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- ✅ Versions header more (manage modal) -->
     <view wx:if="{{versionsHeaderMoreOpen}}" class="asr-mask top" bindtap="closeVersionsHeaderMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" bindtap="startReorderVersions">{{i18n.adjustOrder}}</button>
         <button class="asr-sheet-cancel" bindtap="closeVersionsHeaderMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- Edit version files more -->
     <view wx:if="{{editVerMoreOpen}}" class="asr-mask" bindtap="closeEditVerMore">
       <view class="asr-sheet" catchtap="noop">
         <button class="asr-sheet-btn" data-act="replace" bindtap="onEditVerMoreAct">
@@ -607,8 +566,6 @@
         <button class="asr-sheet-cancel" bindtap="closeEditVerMore">{{i18n.cancel}}</button>
       </view>
     </view>
-
-    <!-- Rename version modal -->
     <view wx:if="{{renameOpen}}" class="asr-mask" bindtap="closeRename">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">
@@ -625,8 +582,6 @@
         </view>
       </view>
     </view>
-
-    <!-- Choose version modal -->
     <view wx:if="{{chooseVerOpen}}" class="asr-mask" bindtap="closeChooseVer">
       <view class="asr-modal" catchtap="noop">
         <view class="asr-modal-head">
@@ -669,8 +624,6 @@
         </view>
       </view>
     </view>
-
-    <!-- ✅ Language picker modal (preview) -->
     <view wx:if="{{langPickOpen}}" class="asr-mask top" bindtap="closeLangPick">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">
@@ -700,8 +653,6 @@
         </view>
       </view>
     </view>
-
-    <!-- ✅ Edit title (per language) modal -->
     <view wx:if="{{editLangTitleOpen}}" class="asr-mask top" bindtap="closeEditLangTitle">
       <view class="asr-modal small" catchtap="noop">
         <view class="asr-modal-head">

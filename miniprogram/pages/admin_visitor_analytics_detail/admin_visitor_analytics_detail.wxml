@@ -23,7 +23,6 @@
     <view wx:elif="{{!loading && !profile}}" class="muted">{{i18n.notFound}}</view>
 
     <view wx:else>
-      <!-- Profile -->
       <view class="card">
         <view class="row space">
           <text class="h1">{{profile.personName}}</text>
@@ -57,7 +56,6 @@
         </view>
       </view>
 
-      <!-- History -->
       <view class="section">
         <view class="section-hd">
           <text class="section-title">{{i18n.historyTitle}}</text>
@@ -68,10 +66,12 @@
             <text class="k">{{i18n.totalByUser}}</text>
             <text class="v">{{history.totalByUser}}</text>
           </view>
+
           <view class="kv">
             <text class="k">{{i18n.totalByPlate}}</text>
             <text class="v">{{history.totalByPlate}}</text>
           </view>
+
           <view class="kv">
             <text class="k">{{i18n.rejectedCount}}</text>
             <text class="v">{{history.rejectedCount}}</text>
@@ -102,6 +102,7 @@
                     <text class="audit-msg">{{item.msg}}</text>
                   </view>
                 </block>
+
                 <button class="btn ghost small" bindtap="toggleAudit">{{i18n.showLess}}</button>
               </view>
             </view>
@@ -109,7 +110,6 @@
         </view>
       </view>
 
-      <!-- Recent events -->
       <view class="section">
         <view class="section-hd">
           <text class="section-title">{{i18n.eventsTitle}}</text>

@@ -1,7 +1,7 @@
 // miniprogram/data/plate_prefixes.js
-// ✅ 車牌省份代號（31）+ 地區字母選項（不含 I / O）
-// 這裡是「獨立表」，basic_form.js 只引用它，不把清單寫死在頁面邏輯內。
 
+// Vehicle plate province codes and region letter options.
+// Kept as a shared data table so form pages do not hard-code plate metadata.
 const PROVINCES = [
   { code: "京", chs: "北京", cht: "北京", eng: "Beijing" },
   { code: "津", chs: "天津", cht: "天津", eng: "Tianjin" },
@@ -36,10 +36,11 @@ const PROVINCES = [
   { code: "新", chs: "新疆", cht: "新疆", eng: "Xinjiang" }
 ];
 
-// 常見：車牌字母不含 I / O
+// Common vehicle plate letters exclude I and O.
 const REGION_LETTERS = [
-  "A","B","C","D","E","F","G","H",
-  "J","K","L","M","N","P","Q","R","S","T","U","V","W","X","Y","Z"
+  "A", "B", "C", "D", "E", "F", "G", "H",
+  "J", "K", "L", "M", "N", "P", "Q", "R",
+  "S", "T", "U", "V", "W", "X", "Y", "Z"
 ];
 
 function provinceLabel(p, lang) {

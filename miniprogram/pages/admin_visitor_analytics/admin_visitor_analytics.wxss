@@ -6,7 +6,7 @@
 
 .card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 .tappable:active { background: #f7f7f7; }
 
@@ -17,6 +17,7 @@
 .h2 { font-size: 30rpx; font-weight: 700; color: #111; }
 
 .muted { font-size: 28rpx; color: #777; }
+
 .hint {
   margin-top: 10rpx;
   font-size: 26rpx; line-height: 1.45; color: #888;
@@ -35,41 +36,48 @@
 
 .filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14rpx; margin-top: 14rpx; }
 .f { position: relative; }
-.f .k {
-  display: block; margin-bottom: 6rpx;
-}
+.f .k { display: block; margin-bottom: 6rpx; }
 
 .picker {
-  padding: 16rpx 14rpx;
+  padding: 16rpx 14rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
-  font-size: 28rpx; box-sizing: border-box;
+  font-size: 28rpx;
 }
+
 .picker-dd { display: flex; align-items: center; justify-content: space-between; }
+
 .picker-t {
   min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: #111;
 }
+
 .chev { font-size: 24rpx; color: #666; transform: translateY(1rpx); }
 .chev.up { transform: rotate(180deg) translateY(-1rpx); }
 
 .dd {
-  position: absolute; left: 0; right: 0; top: 100%; margin-top: 10rpx; z-index: 50;
-  overflow: hidden; max-height: 420rpx;
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  z-index: 50;
+  max-height: 420rpx; margin-top: 10rpx;
+  overflow: hidden;
   background: #fff; border: 1rpx solid #eee; border-radius: 14rpx;
-  box-shadow: 0 10rpx 30rpx rgba(0,0,0,0.08);
+  box-shadow: 0 10rpx 30rpx rgba(0, 0, 0, 0.08);
 }
+
 .dd-item {
   padding: 18rpx 14rpx;
   font-size: 28rpx; color: #111;
   border-top: 1rpx solid #f2f2f2;
 }
+
 .dd-item:first-child { border-top: 0; }
 .dd-item:active { background: #f7f7f7; }
-.dd-item.on { background: rgba(0,0,0,0.03); font-weight: 750; }
+.dd-item.on { background: rgba(0, 0, 0, 0.03); font-weight: 750; }
 
 .search-row { display: flex; align-items: center; gap: 12rpx; margin-top: 16rpx; }
 .search-input-wrap { flex: 1 1 auto; min-width: 0; }
+
 .search-input {
   width: 100%; height: 72rpx; padding: 0 18rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
@@ -80,31 +88,37 @@
 
 .btn {
   display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box; height: 72rpx; padding: 0 18rpx;
+  height: 72rpx; padding: 0 18rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
   font-size: 28rpx; line-height: 1; color: #111;
 }
+
 .btn.ghost { background: transparent; }
+
 .btn-search {
   flex: 0 0 180rpx; width: 180rpx; min-width: 180rpx;
   padding: 0;
 }
 
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14rpx; margin-bottom: 18rpx; }
+
 .kpi {
   padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
+
 .kpi-k {
   display: block;
   font-size: 26rpx; color: #666;
 }
+
 .kpi-v {
   display: block; margin-top: 6rpx;
   font-size: 40rpx; font-weight: 750; color: #111;
 }
 
 .section { margin-top: 10rpx; }
+
 .section-hd {
   display: flex; align-items: baseline; justify-content: space-between;
   margin: 10rpx 2rpx 12rpx;
@@ -114,7 +128,8 @@
 .title-wrap { display: flex; align-items: center; gap: 12rpx; min-width: 0; }
 
 .pill {
-  padding: 6rpx 12rpx; border-radius: 999rpx; border: 1rpx solid transparent;
+  padding: 6rpx 12rpx;
+  border: 1rpx solid transparent; border-radius: 999rpx;
   font-size: 24rpx; color: #fff; opacity: 1;
 }
 .pill.black { background: #dc2626; border-color: #dc2626; }
@@ -124,10 +139,12 @@
   flex: 1; margin-top: 12rpx; padding: 12rpx;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
 }
+
 .mini-k {
   display: block;
   font-size: 24rpx; color: #666;
 }
+
 .mini-v {
   display: block; margin-top: 6rpx;
   font-size: 30rpx; font-weight: 750; color: #111;

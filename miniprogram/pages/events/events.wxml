@@ -18,7 +18,6 @@
 
   <view class="ev-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
-  <!-- ✅ scroll container -->
   <scroll-view
     class="ev-content"
     scroll-y="true"
@@ -46,15 +45,12 @@
         data-id="{{item._id}}"
         data-status="{{item.status}}"
       >
-        <!-- ✅ Row1: 只留右上角狀態 -->
         <view class="ev-row">
-          <!-- ✅ 用 view + inline-flex，避免文字 baseline/換行空白造成偏移 -->
           <view class="ev-status {{item.statusClass}}">
             {{item.statusText}}
           </view>
         </view>
 
-        <!-- ✅ Row2: 大字時間 -->
         <view class="ev-row2">
           <text class="ev-time-main">{{item.createdAtText}}</text>
           <text class="ev-arrow">›</text>
@@ -65,12 +61,10 @@
         </view>
       </view>
 
-      <!-- loading more -->
       <view wx:if="{{loading}}" class="ev-tip">
         {{i18n.loading}}
       </view>
 
-      <!-- no more -->
       <view wx:if="{{noMore}}" class="ev-tip">
         {{i18n.noMore}}
       </view>
@@ -79,7 +73,6 @@
     </view>
   </scroll-view>
 
-  <!-- Floating Add -->
   <view class="ev-fab" bindtap="newEvent">
     <image class="ev-fab-icon" src="/assets/icons/add.png" mode="aspectFit" />
   </view>

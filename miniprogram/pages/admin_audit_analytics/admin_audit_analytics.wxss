@@ -6,7 +6,7 @@
 
 .card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 .tappable:active { background: #f7f7f7; }
 
@@ -20,7 +20,6 @@
 .small { font-size: 24rpx; }
 
 .filters-hd { justify-content: space-between; margin-bottom: 16rpx; }
-
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 14rpx; }
 .f { position: relative; }
 
@@ -39,10 +38,12 @@
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
 }
 .picker-dd { display: flex; align-items: center; justify-content: space-between; }
+
 .picker-t {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 28rpx; color: #111;
 }
+
 .chev { font-size: 28rpx; color: #666; transition: transform 0.18s ease; }
 .chev.up { transform: rotate(180deg); }
 
@@ -50,8 +51,9 @@
   position: absolute; left: 0; right: 0; top: 94rpx; z-index: 20;
   overflow: hidden;
   background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
-  box-shadow: 0 10rpx 28rpx rgba(0,0,0,0.06);
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.06);
 }
+
 .dd-item {
   padding: 18rpx;
   font-size: 28rpx; color: #111;
@@ -62,6 +64,7 @@
 
 .search-row { display: flex; align-items: center; gap: 12rpx; margin-top: 16rpx; }
 .search-input-wrap { flex: 1 1 auto; min-width: 0; }
+
 .search-input {
   width: 100%; height: 72rpx; padding: 0 18rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
@@ -72,11 +75,12 @@
 
 .btn {
   display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box; height: 72rpx; padding: 0 18rpx;
+  height: 72rpx; padding: 0 18rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
   font-size: 28rpx; line-height: 1; color: #111;
 }
 .btn.ghost { background: transparent; }
+
 .btn-search {
   flex: 0 0 180rpx; width: 180rpx; min-width: 180rpx;
   padding: 0;
@@ -84,20 +88,24 @@
 .btn-reset { flex: 0 0 auto; }
 
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14rpx; margin-bottom: 18rpx; }
+
 .kpi {
   padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
+
 .kpi-k {
   display: block;
   font-size: 26rpx; color: #666;
 }
+
 .kpi-v {
   display: block; margin-top: 6rpx;
   font-size: 40rpx; font-weight: 750; color: #111;
 }
 
 .section { margin-top: 10rpx; }
+
 .section-hd {
   display: flex; align-items: baseline; justify-content: space-between;
   margin: 10rpx 2rpx 12rpx;
@@ -118,25 +126,29 @@
 
 .role-pill {
   padding: 6rpx 12rpx; border-radius: 999rpx;
-  font-size: 22rpx; line-height: 1.2;
   background: #111; color: #fff;
+  font-size: 22rpx; line-height: 1.2;
 }
 
 .kv { display: flex; justify-content: space-between; gap: 16rpx; margin-top: 12rpx; }
 
 .mini-row { display: flex; gap: 12rpx; margin-top: 14rpx; }
+
 .mini {
   flex: 1; padding: 12rpx;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
 }
+
 .mini-k {
   display: block;
   font-size: 24rpx; color: #666;
 }
+
 .mini-v {
   display: block; margin-top: 6rpx;
   font-size: 30rpx; font-weight: 750; color: #111;
 }
+
 .mini-link { display: flex; flex-direction: column; justify-content: center; }
 
 .moreline {

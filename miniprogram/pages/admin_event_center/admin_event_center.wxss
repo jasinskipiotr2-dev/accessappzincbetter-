@@ -1,19 +1,14 @@
 /* miniprogram/pages/admin_event_center/admin_event_center.wxss */
 
-/* Page base */
 .aec-page {
-  height: 100vh;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  height: 100vh; min-height: 100vh;
+  display: flex; flex-direction: column;
   background: #f7f7f7;
   overflow: hidden;
 }
 
-/* topbar spacer */
 .aec-spacer { height: 98rpx; }
 
-/* sticky block includes tabs + filter */
 .aec-sticky {
   position: sticky;
   z-index: 40;
@@ -21,13 +16,11 @@
   border-bottom: 1rpx solid #f0f0f0;
 }
 
-/* Tabs row becomes a positioning container */
 .aec-tabs-row {
   position: relative;
   padding: 120rpx 22rpx 16rpx;
 }
 
-/* scroll area reserves space for the icon so tabs won't be covered */
 .aec-tabs-scroll {
   width: 100%;
   padding-right: 86rpx;
@@ -36,11 +29,9 @@
 
 .aec-tabs-inner { display: flex; gap: 12rpx; }
 
-/* Tabs */
 .aec-tab {
   padding: 14rpx 20rpx;
-  border: 1rpx solid rgba(0, 0, 0, 0.12); border-radius: 999rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid rgba(0, 0, 0, 0.12); border-radius: 999rpx;
   color: #444;
   opacity: 0.88;
   box-shadow: none;
@@ -56,76 +47,68 @@
 
 .aec-tab.active .aec-tab-text { font-size: 30rpx; font-weight: 800; }
 
-/* Only active tab uses status colors */
 .aec-tab.pending.active {
   color: #b26a00;
-  border-color: rgba(178, 106, 0, 0.42);
   background: rgba(178, 106, 0, 0.16);
+  border-color: rgba(178, 106, 0, 0.42);
 }
 
 .aec-tab.ok.active {
   color: #1a7f37;
-  border-color: rgba(26, 127, 55, 0.42);
   background: rgba(26, 127, 55, 0.16);
+  border-color: rgba(26, 127, 55, 0.42);
 }
 
 .aec-tab.reject.active {
   color: #b42318;
-  border-color: rgba(180, 35, 24, 0.42);
   background: rgba(180, 35, 24, 0.16);
+  border-color: rgba(180, 35, 24, 0.42);
 }
 
 .aec-tab.cancel.active {
   color: #667085;
-  border-color: rgba(102, 112, 133, 0.42);
   background: rgba(102, 112, 133, 0.16);
+  border-color: rgba(102, 112, 133, 0.42);
 }
 
-/* icon overlay: fixed at right inside row, not part of flex */
 .aec-search-btn {
   position: absolute;
-  right: 22rpx;
-  top: 120rpx;
-  width: 72rpx;
-  height: 72rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  right: 22rpx; top: 120rpx;
+  width: 72rpx; height: 72rpx;
+  display: flex; align-items: center; justify-content: center;
   z-index: 2;
   transform: none;
 }
-.aec-search-btn:active { opacity: 0.7; }
 
+.aec-search-btn:active { opacity: 0.7; }
 .aec-search-icon { width: 44rpx; height: 44rpx; }
 
-/* red dot when filtersOn but panel closed */
 .aec-dot {
   position: absolute;
   top: 10rpx; right: 10rpx;
   width: 14rpx; height: 14rpx;
-  border-radius: 999rpx;
-  background: #ff3b30;
+  background: #ff3b30; border-radius: 999rpx;
 }
 
-/* Filter (collapsible) */
 .aec-filter {
+  max-height: 0;
   padding: 0 18rpx;
   background: #f7f7f7;
-  max-height: 0;
   overflow: hidden;
   transition: max-height 220ms ease, padding 220ms ease;
 }
+
 .aec-filter.open {
-  padding: 12rpx 18rpx 16rpx;
   max-height: 520rpx;
+  padding: 12rpx 18rpx 16rpx;
 }
 
 .aec-search {
   width: 100%; height: 84rpx; padding: 0 22rpx; box-sizing: border-box;
-  border: 1rpx solid #e6e6e6; border-radius: 18rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid #e6e6e6; border-radius: 18rpx;
   font-size: 34rpx;
 }
+
 .aec-ph { font-size: 32rpx; opacity: 0.55; }
 
 .aec-date-row {
@@ -134,13 +117,12 @@
 }
 
 .aec-date-pill {
+  min-width: 220rpx; height: 72rpx; padding: 0 16rpx; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
-  min-width: 220rpx; height: 72rpx; padding: 0 16rpx;
-  box-sizing: border-box;
-  border: 1rpx solid #e6e6e6; border-radius: 18rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid #e6e6e6; border-radius: 18rpx;
   font-size: 30rpx;
 }
+
 .aec-date-empty { opacity: 0.55; }
 
 .aec-date-to {
@@ -149,24 +131,22 @@
 }
 
 .aec-filter-actions {
-  display: flex;
-  gap: 12rpx;
+  display: flex; gap: 12rpx;
   margin-top: 12rpx;
 }
 
 .aec-btn {
-  display: flex; align-items: center; justify-content: center; flex: 1;
-  height: 78rpx; box-sizing: border-box;
+  height: 78rpx; box-sizing: border-box; flex: 1;
+  display: flex; align-items: center; justify-content: center;
   border-radius: 18rpx;
   font-size: 32rpx; font-weight: 650;
 }
-.aec-btn::after { border: none; }
 
+.aec-btn::after { border: none; }
 .aec-btn-primary { background: #111; color: #fff; }
 
 .aec-filter-on { margin-top: 10rpx; font-size: 26rpx; opacity: 0.65; }
 
-/* swiper should NOT use calc heights */
 .aec-swiper {
   flex: 1;
   min-height: 0;
@@ -174,54 +154,47 @@
   background: #f7f7f7;
 }
 
-/* Make per-tab content scrollable */
 .aec-content {
-  height: 100%;
-  min-height: 100%;
-  overflow: auto;
-  box-sizing: border-box;
-  padding: 22rpx 22rpx 40rpx;
+  height: 100%; min-height: 100%;
+  padding: 22rpx 22rpx 40rpx; box-sizing: border-box;
   background: #f7f7f7;
+  overflow: auto;
 }
 
-/* Tips / Empty */
 .aec-tip { padding: 40rpx 0; text-align: center; font-size: 30rpx; opacity: 0.7; }
 
 .aec-empty { padding: 60rpx 0; text-align: center; }
 .aec-empty-title { display: block; margin-bottom: 10rpx; font-size: 38rpx; font-weight: 650; }
 .aec-empty-desc { display: block; font-size: 30rpx; opacity: 0.7; }
 
-/* List */
 .aec-list { display: flex; flex-direction: column; gap: 18rpx; }
 
 .aec-item {
   padding: 22rpx 22rpx;
-  border: 1rpx solid #eee; border-radius: 18rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid #eee; border-radius: 18rpx;
 }
+
 .aec-item:active { background: #f7f7f7; }
 
 .aec-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: flex; align-items: center; justify-content: space-between;
 }
+
 .aec-time { font-size: 28rpx; opacity: 0.75; }
 
-/* right cluster (badge + status) */
 .aec-row-right {
-  display: flex; align-items: center; gap: 10rpx;
   flex: 0 0 auto;
+  display: flex; align-items: center; gap: 10rpx;
 }
 
 .aec-listbadge {
+  min-height: 40rpx; padding: 0 12rpx; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box;
-  min-height: 40rpx; padding: 0 12rpx;
   border-radius: 999rpx;
   font-size: 24rpx; font-weight: 650; line-height: normal; color: #fff;
   opacity: 0.95;
 }
+
 .aec-listbadge.black { background: #dc2626; }
 .aec-listbadge.white { background: #16a34a; }
 
@@ -231,36 +204,42 @@
   font-size: 26rpx;
   opacity: 0.9;
 }
+
 .aec-status.ok {
   color: #1a7f37;
-  border-color: rgba(26, 127, 55, 0.25);
   background: rgba(26, 127, 55, 0.06);
+  border-color: rgba(26, 127, 55, 0.25);
 }
+
 .aec-status.pending {
   color: #b26a00;
-  border-color: rgba(178, 106, 0, 0.25);
   background: rgba(178, 106, 0, 0.06);
+  border-color: rgba(178, 106, 0, 0.25);
 }
+
 .aec-status.reject {
   color: #b42318;
-  border-color: rgba(180, 35, 24, 0.25);
   background: rgba(180, 35, 24, 0.06);
+  border-color: rgba(180, 35, 24, 0.25);
 }
+
 .aec-status.cancel {
   color: #667085;
-  border-color: rgba(102, 112, 133, 0.25);
   background: rgba(102, 112, 133, 0.06);
+  border-color: rgba(102, 112, 133, 0.25);
 }
 
 .aec-row2 {
   display: flex; align-items: center; justify-content: space-between;
   margin-top: 12rpx;
 }
+
 .aec-title {
   max-width: 600rpx;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 34rpx; font-weight: 650;
 }
+
 .aec-arrow { font-size: 44rpx; opacity: 0.35; }
 
 .aec-end {
@@ -269,15 +248,14 @@
   font-size: 28rpx; opacity: 0.6;
 }
 
-/* Top floating button */
 .aec-topbtn {
   position: fixed;
   right: 48rpx; bottom: 72rpx;
   z-index: 80;
   padding: 16rpx 20rpx;
-  border: 1rpx solid rgba(0,0,0,0.12); border-radius: 999rpx;
-  background: #fff;
+  background: #fff; border: 1rpx solid rgba(0, 0, 0, 0.12); border-radius: 999rpx;
   box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.12);
   font-size: 28rpx;
 }
+
 .aec-topbtn:active { transform: scale(0.98); }

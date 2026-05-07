@@ -24,6 +24,7 @@ function roleToClass(role) {
 function syncAuthToGlobal(auth) {
   try {
     const app = getApp();
+
     app.globalData = app.globalData || {};
     app.globalData.openid = auth && auth.openid;
     app.globalData.auth = auth || null;
@@ -49,7 +50,11 @@ Page({
     this.refreshI18n();
 
     try {
-      const auth = await callFunction({ name: "authLogin", data: {} });
+      const auth = await callFunction({
+        name: "authLogin",
+        data: {}
+      });
+
       wx.setStorageSync("auth", auth);
       syncAuthToGlobal(auth);
 
@@ -61,6 +66,7 @@ Page({
       this.applyAdminAuth(auth);
     } catch (e) {
       const auth = wx.getStorageSync("auth");
+
       if (!auth || !auth.isAdmin) {
         wx.redirectTo({ url: "/pages/login/login" });
         return;
@@ -72,7 +78,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -111,7 +120,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   openModule(e) {
@@ -119,6 +131,7 @@ Page({
     const i18n = this.data.i18n || {};
 
     const auth = wx.getStorageSync("auth");
+
     if (!auth || !auth.isAdmin) {
       wx.redirectTo({ url: "/pages/login/login" });
       return;
@@ -126,10 +139,13 @@ Page({
 
     const role = String(auth.role || "ADMIN");
     const seniorPlus = isSeniorPlus(role);
+    const seniorOnly = key === "docs" || key === "audit" || key === "manage";
 
-    const seniorOnly = (key === "docs" || key === "audit" || key === "manage");
     if (seniorOnly && !seniorPlus) {
-      wx.showToast({ title: i18n.toastNoPermission || "No permission", icon: "none" });
+      wx.showToast({
+        title: i18n.toastNoPermission || "No permission",
+        icon: "none"
+      });
       return;
     }
 
@@ -142,15 +158,22 @@ Page({
     };
 
     const url = routes[key];
+
     if (!url) {
-      wx.showToast({ title: i18n.toastComingSoon || "Coming soon", icon: "none" });
+      wx.showToast({
+        title: i18n.toastComingSoon || "Coming soon",
+        icon: "none"
+      });
       return;
     }
 
     wx.navigateTo({
       url,
       fail: () => {
-        wx.showToast({ title: i18n.toastComingSoon || "Coming soon", icon: "none" });
+        wx.showToast({
+          title: i18n.toastComingSoon || "Coming soon",
+          icon: "none"
+        });
       }
     });
   }

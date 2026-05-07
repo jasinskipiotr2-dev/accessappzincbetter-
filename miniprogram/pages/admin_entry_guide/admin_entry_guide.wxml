@@ -23,7 +23,6 @@
     <view wx:elif="{{loadFail}}" class="aeg-tip aeg-fail">{{i18n.loadFail}}</view>
 
     <view wx:else>
-      <!-- Role -->
       <view class="aeg-card">
         <text class="aeg-label">{{i18n.roleLabel}}</text>
         <view class="aeg-role-row">
@@ -38,8 +37,6 @@
           </button>
         </view>
       </view>
-
-      <!-- Language checklist -->
       <view class="aeg-card">
         <text class="aeg-label">{{i18n.langChecklistTitle}}</text>
 
@@ -81,8 +78,6 @@
           </view>
         </view>
       </view>
-
-      <!-- Blocks -->
       <block wx:for="{{blocks}}" wx:key="_id" wx:for-item="block" wx:for-index="blockIndex">
         <view class="aeg-card">
           <view class="aeg-row-between">
@@ -105,8 +100,6 @@
               placeholder="{{i18n.blockTitleOptionalPh}}"
             />
           </view>
-
-          <!-- block items -->
           <block wx:for="{{block.items}}" wx:key="_id" wx:for-item="subItem" wx:for-index="itemIndex">
             <view class="aeg-subcard">
               <view class="aeg-row-between">
@@ -141,10 +134,8 @@
                   </text>
                 </view>
               </view>
-
-              <!-- text item -->
               <view wx:if="{{subItem.type === 'text'}}" class="aeg-field">
-                <text class="aeg-md-hint">{{i18n.markdownHint || 'Markdown supported. Example: # Title, **bold**, - list, [link](https://...)'}}</text>
+                <text class="aeg-md-hint">{{i18n.markdownHint}}</text>
                 <textarea
                   class="aeg-textarea"
                   value="{{subItem.textByLang[editLang] || ''}}"
@@ -155,11 +146,9 @@
                 />
 
                 <view wx:if="{{subItem.markdownBlocks && subItem.markdownBlocks.length}}" class="aeg-md-preview-wrap">
-                  <text class="aeg-md-preview-title">{{i18n.previewLabel || 'Preview'}}</text>
+                  <text class="aeg-md-preview-title">{{i18n.previewLabel}}</text>
 
                   <block wx:for="{{subItem.markdownBlocks}}" wx:key="mdIndex" wx:for-item="mdBlock" wx:for-index="mdIndex">
-
-                    <!-- paragraph -->
                     <view
                       wx:if="{{mdBlock.type === 'paragraph'}}"
                       class="aeg-md-paragraph aeg-md-align-{{mdBlock.align || 'left'}}"
@@ -185,8 +174,6 @@
                         </view>
                       </block>
                     </view>
-
-                    <!-- heading -->
                     <view
                       wx:elif="{{mdBlock.type === 'heading'}}"
                       class="aeg-md-heading aeg-md-heading-{{mdBlock.level}} aeg-md-align-{{mdBlock.align || 'left'}}"
@@ -212,8 +199,6 @@
                         </view>
                       </block>
                     </view>
-
-                    <!-- quote -->
                     <view
                       wx:elif="{{mdBlock.type === 'quote'}}"
                       class="aeg-md-quote aeg-md-align-{{mdBlock.align || 'left'}}"
@@ -239,22 +224,16 @@
                         </view>
                       </block>
                     </view>
-
-                    <!-- code -->
                     <view
                       wx:elif="{{mdBlock.type === 'code'}}"
                       class="aeg-md-code-block aeg-md-align-{{mdBlock.align || 'left'}}"
                     >
                       <text selectable="{{true}}" class="aeg-md-code-block-text">{{mdBlock.text}}</text>
                     </view>
-
-                    <!-- hr -->
                     <view
                       wx:elif="{{mdBlock.type === 'hr'}}"
                       class="aeg-md-hr aeg-md-align-{{mdBlock.align || 'left'}}"
                     ></view>
-
-                    <!-- list -->
                     <view
                       wx:elif="{{mdBlock.type === 'list'}}"
                       class="aeg-md-list aeg-md-align-{{mdBlock.align || 'left'}}"
@@ -291,8 +270,6 @@
                   </block>
                 </view>
               </view>
-
-              <!-- image item -->
               <view wx:elif="{{subItem.type === 'image'}}">
                 <view wx:if="{{!subItem.url}}" class="aeg-upload-row">
                   <button
@@ -321,12 +298,10 @@
                     data-item-index="{{itemIndex}}"
                     bindtap="pickImageForItem"
                   >
-                    {{i18n.reuploadImage || 'Re-upload image'}}
+                    {{i18n.reuploadImage}}
                   </button>
                 </view>
               </view>
-
-              <!-- file item -->
               <view wx:elif="{{subItem.type === 'file'}}">
                 <view wx:if="{{!subItem.url}}" class="aeg-upload-row">
                   <button
@@ -370,7 +345,7 @@
                     data-item-index="{{itemIndex}}"
                     bindtap="pickFileForItem"
                   >
-                    {{i18n.reuploadFile || 'Re-upload file'}}
+                    {{i18n.reuploadFile}}
                   </button>
                 </view>
               </view>
@@ -405,18 +380,12 @@
           </view>
         </view>
       </block>
-
-      <!-- page bottom actions -->
       <view class="aeg-page-actions">
         <button class="aeg-action-btn" bindtap="addBlock">{{i18n.addBlock}}</button>
       </view>
-
-      <!-- fixed bottom space -->
       <view class="aeg-bottom-safe-space"></view>
     </view>
   </view>
-
-  <!-- fixed bottom bar -->
   <view class="aeg-fixed-bottom">
     <view class="aeg-fixed-bottom-inner">
       <button class="aeg-save-btn reset" disabled="{{!dirty}}" bindtap="resetDraft">{{i18n.reset}}</button>
@@ -425,8 +394,6 @@
       </button>
     </view>
   </view>
-
-  <!-- language more modal -->
   <view wx:if="{{langMoreOpen}}" class="aeg-mask" bindtap="closeLangMore">
     <view class="aeg-modal small" catchtap="noop">
       <view class="aeg-modal-head">
@@ -439,8 +406,6 @@
       </view>
     </view>
   </view>
-
-  <!-- add item modal -->
   <view wx:if="{{addItemMenuOpen}}" class="aeg-mask" bindtap="closeAddItemMenu">
     <view class="aeg-modal small" catchtap="noop">
       <view class="aeg-modal-head">

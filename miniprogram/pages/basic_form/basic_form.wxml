@@ -26,7 +26,6 @@
           <text wx:if="{{item.required}}" class="bf-req">*</text>
         </text>
 
-        <!-- ✅ 車牌：省份(中文代號) + 地區(英文代號) 下拉，再輸入後段 -->
         <view wx:if="{{item.type === 'plate'}}" class="bf-plate-row">
           <picker
             class="bf-plate-picker"
@@ -70,7 +69,6 @@
           {{plateHint}}
         </text>
 
-        <!-- ✅ 一般 input（含 phone 長度提示） -->
         <input
           wx:elif="{{item.type === 'text' || item.type === 'phone' || item.type === 'number'}}"
           class="bf-input {{invalidMap[item.key] ? 'bf-input-invalid' : ''}} {{readOnly ? 'bf-disabled' : ''}}"
@@ -121,7 +119,6 @@
       </view>
     </block>
 
-    <!-- attachments -->
     <view wx:if="{{attachmentBlocks && attachmentBlocks.length}}" class="bf-field">
       <block wx:for="{{attachmentBlocks}}" wx:for-item="att" wx:key="key">
         <text class="bf-label">
@@ -138,6 +135,7 @@
           >
             {{i18n.uploadPhoto}}
           </button>
+
           <button
             class="bf-upload-btn"
             data-k="{{att.key}}"
@@ -198,7 +196,6 @@
       {{i18n.reset}}
     </button>
 
-    <!-- locked hint -->
     <view wx:if="{{readOnly}}" class="bf-locked-hint">
       <text>{{i18n.readonlyHint}}</text>
     </view>

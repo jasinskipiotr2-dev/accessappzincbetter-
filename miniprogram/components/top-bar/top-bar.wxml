@@ -1,5 +1,4 @@
 <!-- components/top-bar/top-bar.wxml -->
-    <!-- Left -->
 <view
   class="tb-root {{compact ? 'tb-compact' : 'tb-expanded'}}"
   style="height: {{topbarHeightPx}}px; padding-top: {{statusBarHeightPx}}px;"
@@ -15,21 +14,18 @@
       </view>
     </view>
 
-    <!-- Center title -->
     <view class="tb-center">
       <text class="tb-title {{compact ? 'tb-title-small' : 'tb-title-large'}}">
         {{title}}
       </text>
     </view>
 
-    <!-- Right settings -->
     <view class="tb-right">
       <view class="tb-icon-wrap" bindtap="toggleSettingsMenu">
         <image class="tb-icon" src="/assets/icons/settings.png" mode="aspectFit" />
       </view>
 
       <view class="tb-menu {{settingsOpen ? 'open' : ''}}">
-        <!-- Language -->
         <view class="tb-item" bindtap="toggleLangMenu">
           <image class="tb-item-icon" src="/assets/icons/language.png" mode="aspectFit" />
           <text class="tb-item-text">{{i18n.settingsLanguage}}</text>
@@ -48,25 +44,21 @@
           </view>
         </view>
 
-        <!-- About -->
         <view wx:if="{{showAbout}}" class="tb-item" bindtap="onAbout">
           <image class="tb-item-icon" src="/assets/icons/about.png" mode="aspectFit" />
           <text class="tb-item-text">{{i18n.settingsAbout || 'About'}}</text>
         </view>
 
-        <!-- Switch to User -->
         <view wx:if="{{showSwitchUser}}" class="tb-item" bindtap="onSwitchUser">
           <image class="tb-item-icon" src="/assets/icons/user.png" mode="aspectFit" />
           <text class="tb-item-text">{{i18n.settingsSwitchUser || 'User Home'}}</text>
         </view>
 
-        <!-- Switch to Admin -->
         <view wx:if="{{showSwitchAdmin}}" class="tb-item" bindtap="onSwitchAdmin">
           <image class="tb-item-icon" src="/assets/icons/admin.png" mode="aspectFit" />
           <text class="tb-item-text">{{i18n.settingsSwitchAdmin || 'Admin Home'}}</text>
         </view>
 
-        <!-- Logout -->
         <view class="tb-item tb-danger" bindtap="logout">
           <image class="tb-item-icon" src="/assets/icons/logout.png" mode="aspectFit" />
           <text class="tb-item-text">{{i18n.settingsLogout}}</text>
@@ -75,6 +67,5 @@
     </view>
   </view>
 
-  <!-- mask -->
   <view wx:if="{{settingsOpen}}" class="tb-mask" bindtap="closeMenus"></view>
 </view>

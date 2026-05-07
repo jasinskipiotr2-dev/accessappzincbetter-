@@ -1,4 +1,4 @@
-/* pages/admin_event_detail/admin_event_detail.wxss */
+/* miniprogram/pages/admin_event_detail/admin_event_detail.wxss */
 
 .aed-page { min-height: 100vh; background: #f7f7f7; }
 .aed-spacer { height: 98rpx; }
@@ -11,7 +11,7 @@
 
 .card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .row { display: flex; align-items: center; gap: 12rpx; }
@@ -21,7 +21,7 @@
 
 .badge {
   padding: 8rpx 14rpx;
-  border-radius: 999rpx; background: transparent;
+  background: transparent; border-radius: 999rpx;
   font-size: 24rpx; color: #fff;
 }
 .badge.pending { background: #f59e0b; }
@@ -39,9 +39,8 @@
 .v-main { flex: 1; min-width: 0; word-break: break-word; }
 
 .aed-listbadge {
-  display: flex; flex: 0 0 auto;
-  align-items: center; justify-content: center;
-  box-sizing: border-box; min-height: 40rpx; padding: 0 12rpx;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  min-height: 40rpx; padding: 0 12rpx; box-sizing: border-box;
   border-radius: 999rpx; opacity: 0.95;
   font-size: 24rpx; font-weight: 650; line-height: normal; color: #fff;
 }
@@ -49,6 +48,7 @@
 .aed-listbadge.white { background: #16a34a; }
 
 .section { margin-bottom: 10rpx; }
+
 .section-hd {
   display: flex; align-items: center; justify-content: space-between;
   padding: 14rpx 6rpx;
@@ -72,16 +72,17 @@
 .att-main { display: flex; flex: 1; flex-direction: column; gap: 4rpx; min-width: 0; }
 .att-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 28rpx; color: #111; }
 .att-type { font-size: 24rpx; color: #666; }
+
 .att-open-btn {
   flex: 0 0 auto; min-width: 120rpx; height: 64rpx; padding: 0 20rpx;
-  border-radius: 999rpx; line-height: 64rpx;
-  font-size: 24rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx; line-height: 64rpx;
 }
 .att-open-btn::after { border-radius: 999rpx; }
 
 .aed-sign-box {
+  min-height: 220rpx; margin-top: 8rpx; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  overflow: hidden; min-height: 220rpx; margin-top: 8rpx;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
 }
 .aed-sign-image { display: block; width: 100%; height: 260rpx; }
@@ -92,9 +93,10 @@
 .audit-msg { display: block; font-size: 28rpx; color: #111; }
 
 .aed-actions { display: flex; gap: 14rpx; margin-top: 12rpx; }
+
 .aed-btn {
   display: flex; align-items: center; justify-content: center; flex: 1;
-  box-sizing: border-box; height: 92rpx; padding: 0 14rpx;
+  height: 92rpx; padding: 0 14rpx; box-sizing: border-box;
   overflow: hidden; border-radius: 18rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1; color: #fff;
   white-space: nowrap; text-overflow: ellipsis;
@@ -104,12 +106,8 @@
 .aed-btn-reject { background: #ef4444; }
 .aed-actions-muted { margin-top: 8rpx; }
 
-@media (max-width: 360px) {
-  .aed-btn { font-size: 30rpx; }
-}
-
 .aed-textarea {
-  width: 100%; min-height: 220rpx; box-sizing: border-box; padding: 16rpx;
+  width: 100%; min-height: 220rpx; padding: 16rpx; box-sizing: border-box;
   background: #fafafa; border: 1rpx solid #eee; border-radius: 14rpx;
   font-size: 28rpx; line-height: 1.6; color: #111;
 }
@@ -122,3 +120,7 @@
   font-size: 32rpx; font-weight: 700; color: #fff;
 }
 .aed-save::after { border: none; }
+
+@media (max-width: 360px) {
+  .aed-btn { font-size: 30rpx; }
+}

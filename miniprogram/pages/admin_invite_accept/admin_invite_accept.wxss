@@ -2,13 +2,12 @@
 
 .aia-page { min-height: 100vh; background: #f7f7f7; }
 .aia-spacer { height: 98px; }
-
 .aia-content { padding: 120rpx 22rpx 60rpx; box-sizing: border-box; }
 
 .aia-empty-card {
   padding: 22rpx 18rpx;
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
   text-align: center;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
 }
 
 .aia-empty-text {
@@ -18,7 +17,7 @@
 
 .aia-card {
   margin-bottom: 18rpx; padding: 18rpx 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .aia-card:active { background: #f7f7f7; }
@@ -28,6 +27,7 @@
   gap: 18rpx; margin-bottom: 12rpx; padding: 12rpx 0;
   border-top: 1rpx solid #f0f0f0;
 }
+
 .aia-row:first-child { border-top: 0; padding-top: 0; }
 
 .aia-label {
@@ -41,42 +41,28 @@
   word-break: break-all;
 }
 
-.aia-ops {
-  display: flex; justify-content: flex-end; gap: 14rpx;
-  margin-top: 14rpx;
-}
-
 .aia-name-block {
-  margin-top: 18rpx;
-  padding: 18rpx;
-  background: #fafafa;
-  border: 1rpx solid #eee;
-  border-radius: 16rpx;
+  margin-top: 18rpx; padding: 18rpx;
+  background: #fafafa; border: 1rpx solid #eee; border-radius: 16rpx;
 }
 
 .aia-name-label {
-  display: block;
-  margin-bottom: 10rpx;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #333;
+  display: block; margin-bottom: 10rpx;
+  font-size: 28rpx; font-weight: 600; color: #333;
 }
 
 .aia-input {
-  min-height: 86rpx;
-  padding: 0 18rpx;
-  background: #fff;
-  border: 1rpx solid #e5e5e5;
-  border-radius: 14rpx;
-  box-sizing: border-box;
-  font-size: 30rpx;
-  color: #111;
+  min-height: 86rpx; padding: 0 18rpx; box-sizing: border-box;
+  background: #fff; border: 1rpx solid #e5e5e5; border-radius: 14rpx;
+  font-size: 30rpx; color: #111;
 }
 
 .aia-name-hint {
-  display: block;
-  margin-top: 10rpx;
-  font-size: 24rpx;
-  line-height: 1.45;
-  color: #888;
+  display: block; margin-top: 10rpx;
+  font-size: 24rpx; line-height: 1.45; color: #888;
+}
+
+.aia-ops {
+  display: flex; justify-content: flex-end; gap: 14rpx;
+  margin-top: 14rpx;
 }

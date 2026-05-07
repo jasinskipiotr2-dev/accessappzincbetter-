@@ -36,7 +36,6 @@
       </view>
     </view>
 
-    <!-- ✅ Emergency Contact -->
     <view class="uh-emergency-card" bindtap="callEmergency">
       <view class="uh-emergency-left">
         <text class="uh-emergency-title">{{i18n.emergencyTitle}}</text>

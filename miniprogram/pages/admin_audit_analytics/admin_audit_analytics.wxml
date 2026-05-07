@@ -19,7 +19,6 @@
   <view class="aaa-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="aaa-content">
-    <!-- Filters -->
     <view class="card" catchtap="noop">
       <view class="row filters-hd">
         <text class="h1">{{i18n.filtersTitle}}</text>
@@ -33,6 +32,7 @@
             <text class="picker-t">{{rangeOptions[rangeIdx].label}}</text>
             <text class="chev {{ddOpen==='range'?'up':''}}">▾</text>
           </view>
+
           <view wx:if="{{ddOpen==='range'}}" class="dd" catchtap="noop">
             <block wx:for="{{rangeOptions}}" wx:key="key">
               <view class="dd-item {{index===rangeIdx?'on':''}}" bindtap="pickDd" data-key="range" data-idx="{{index}}">
@@ -48,6 +48,7 @@
             <text class="picker-t">{{adminRoleOptions[adminRoleIdx].label}}</text>
             <text class="chev {{ddOpen==='adminRole'?'up':''}}">▾</text>
           </view>
+
           <view wx:if="{{ddOpen==='adminRole'}}" class="dd" catchtap="noop">
             <block wx:for="{{adminRoleOptions}}" wx:key="key">
               <view class="dd-item {{index===adminRoleIdx?'on':''}}" bindtap="pickDd" data-key="adminRole" data-idx="{{index}}">
@@ -63,6 +64,7 @@
             <text class="picker-t">{{sceneOptions[sceneIdx].label}}</text>
             <text class="chev {{ddOpen==='scene'?'up':''}}">▾</text>
           </view>
+
           <view wx:if="{{ddOpen==='scene'}}" class="dd" catchtap="noop">
             <block wx:for="{{sceneOptions}}" wx:key="key">
               <view class="dd-item {{index===sceneIdx?'on':''}}" bindtap="pickDd" data-key="scene" data-idx="{{index}}">
@@ -78,6 +80,7 @@
             <text class="picker-t">{{decisionOptions[decisionIdx].label}}</text>
             <text class="chev {{ddOpen==='decision'?'up':''}}">▾</text>
           </view>
+
           <view wx:if="{{ddOpen==='decision'}}" class="dd" catchtap="noop">
             <block wx:for="{{decisionOptions}}" wx:key="key">
               <view class="dd-item {{index===decisionIdx?'on':''}}" bindtap="pickDd" data-key="decision" data-idx="{{index}}">
@@ -100,39 +103,43 @@
             bindconfirm="onSearch"
           />
         </view>
+
         <button class="btn btn-search" bindtap="onSearch">{{i18n.search}}</button>
       </view>
     </view>
 
-    <!-- KPI -->
     <view class="kpis">
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiTotalReviews}}</text>
         <text class="kpi-v">{{kpi.totalReviews}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiActiveAdmins}}</text>
         <text class="kpi-v">{{kpi.activeAdmins}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiEntryApproved}}</text>
         <text class="kpi-v">{{kpi.entryApproved}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiEntryRejected}}</text>
         <text class="kpi-v">{{kpi.entryRejected}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiExitApproved}}</text>
         <text class="kpi-v">{{kpi.exitApproved}}</text>
       </view>
+
       <view class="kpi">
         <text class="kpi-k">{{i18n.kpiExitRejected}}</text>
         <text class="kpi-v">{{kpi.exitRejected}}</text>
       </view>
     </view>
 
-    <!-- List -->
     <view class="section">
       <view class="section-hd">
         <text class="section-title">{{i18n.listTitle}}</text>
@@ -166,10 +173,12 @@
                 <text class="mini-k">{{i18n.totalReviews}}</text>
                 <text class="mini-v">{{item.totalReviews}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.approvedCount}}</text>
                 <text class="mini-v">{{item.approvedCount}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.rejectedCount}}</text>
                 <text class="mini-v">{{item.rejectedCount}}</text>
@@ -181,10 +190,12 @@
                 <text class="mini-k">{{i18n.entryApprovedShort}}</text>
                 <text class="mini-v">{{item.entryApproved}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.entryRejectedShort}}</text>
                 <text class="mini-v">{{item.entryRejected}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.rejectRate}}</text>
                 <text class="mini-v">{{item.rejectRateText}}</text>
@@ -196,10 +207,12 @@
                 <text class="mini-k">{{i18n.exitApprovedShort}}</text>
                 <text class="mini-v">{{item.exitApproved}}</text>
               </view>
+
               <view class="mini">
                 <text class="mini-k">{{i18n.exitRejectedShort}}</text>
                 <text class="mini-v">{{item.exitRejected}}</text>
               </view>
+
               <view class="mini mini-link">
                 <text class="mini-k">{{i18n.detail}}</text>
                 <text class="mini-v">›</text>

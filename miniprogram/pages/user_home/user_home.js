@@ -23,7 +23,10 @@ function isAdminFromAuth(auth) {
   if (auth.isAdmin === true || auth.is_admin === true) return true;
 
   const role = String(auth.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") return true;
+
+  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
+    return true;
+  }
 
   const roles = Array.isArray(auth.roles) ? auth.roles : [];
   return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
@@ -57,7 +60,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -84,24 +90,37 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   callEmergency() {
     const phone = this.data.emergencyPhone || "";
+
     if (!phone) return;
+
     wx.makePhoneCall({ phoneNumber: phone });
   },
 
   async openPolicyDoc(docKey) {
     try {
       const lang = getLang() || "eng";
-      const r = await callFunction({ name: "privacyConsentGetCurrent", data: { lang } });
+      const r = await callFunction({
+        name: "privacyConsentGetCurrent",
+        data: { lang }
+      });
       const docs = Array.isArray(r && r.docs) ? r.docs : [];
-      const item = docs.find((x) => String((x && x.docKey) || "").trim() === String(docKey || "").trim());
+      const item = docs.find(
+        (x) => String((x && x.docKey) || "").trim() === String(docKey || "").trim()
+      );
 
       if (!item) {
-        wx.showToast({ title: this.data.privacyI18n.noDocs, icon: "none" });
+        wx.showToast({
+          title: this.data.privacyI18n.noDocs || "No document",
+          icon: "none"
+        });
         return;
       }
 
@@ -111,6 +130,7 @@ Page({
 
       if (tempUrl) {
         const tempPath = await downloadToTempFile(tempUrl);
+
         await openDocumentFile(tempPath, "pdf");
         return;
       }
@@ -118,6 +138,7 @@ Page({
       if (fileId) {
         const url = await getTempUrlByFileId(fileId);
         const tempPath = await downloadToTempFile(url);
+
         await openDocumentFile(tempPath, "pdf");
         return;
       }
@@ -127,9 +148,15 @@ Page({
         return;
       }
 
-      wx.showToast({ title: this.data.privacyI18n.noAttachment, icon: "none" });
+      wx.showToast({
+        title: this.data.privacyI18n.noAttachment || "No attachment",
+        icon: "none"
+      });
     } catch (e) {
-      wx.showToast({ title: e.message || this.data.privacyI18n.openFail, icon: "none" });
+      wx.showToast({
+        title: e.message || this.data.privacyI18n.openFail || "Open failed",
+        icon: "none"
+      });
     }
   },
 

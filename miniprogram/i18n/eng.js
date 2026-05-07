@@ -416,29 +416,32 @@ module.exports = {
   entryInfo: {
     topBarTitle: "Entry information",
     loading: "Loading...",
+    loadFail: "Load failed",
     notFoundTitle: "Not found",
     notFoundDesc: "This event does not exist or you have no access.",
-
+  
     gateTitle: "Assigned gate",
     gateFallback: "To be announced by admin.",
     mapTitle: "Map",
     noteTitle: "Notes",
     noteFallback: "No additional notes.",
-
+  
     applyExit: "Request exit",
     exitPendingHint: "Exit request submitted. Waiting for review.",
-
+  
     approvedHeroText: "APPROVED",
     approvedTitle: "Entry Approved",
     approvedDesc: "Please show this page at the gate. The live time below updates every second.",
     approvedPendingDesc: "Please follow the latest status shown on this page.",
-
+  
     statusLabel: "Status",
     approvalTimeLabel: "Submitted",
     scrollForEntryInfo: "Scroll down for entry instructions",
     entryGuideTitle: "Entry Guide",
-
+  
     liveClockHint: "Live time refreshes every second",
+    openFail: "Open failed",
+    emailCopied: "Email copied",
     fileLinkCopied: "Link copied"
   },
   
@@ -761,12 +764,11 @@ module.exports = {
     setAsDefault: "Set as default",
 
     blockLabel: "Block",
-    blockTitle: "Block title",
-    blockTitlePh: "Enter block title",
     blockTitleOptional: "Block title (optional)",
     blockTitleOptionalPh: "Optional internal title for this block",
 
     markdownHint: "Markdown supported. Example: # Title, **bold**, - list, [link](https://...). Alignment: :::center / :::right / :::justify / :::left",
+    previewLabel: "Preview",
 
     itemText: "Text",
     itemImage: "Image",
@@ -795,7 +797,10 @@ module.exports = {
 
     pickImageFail: "Image upload failed",
     pickFileFail: "File upload failed",
-    openFileFail: "Open file failed"
+    openImageFail: "Open image failed",
+    openFileFail: "Open file failed",
+    emailCopied: "Email copied",
+    linkCopied: "Link copied"
   },
 
   adminSafetyRules: {

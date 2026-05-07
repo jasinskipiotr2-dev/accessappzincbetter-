@@ -416,29 +416,32 @@ module.exports = {
   entryInfo: {
     topBarTitle: "入场信息",
     loading: "加载中…",
+    loadFail: "加载失败",
     notFoundTitle: "未找到",
     notFoundDesc: "该事件不存在或无权限查看。",
-
+  
     gateTitle: "指定门禁",
     gateFallback: "管理员尚未发布。",
     mapTitle: "地图",
     noteTitle: "说明",
     noteFallback: "暂无说明。",
-
+  
     applyExit: "申请出厂",
     exitPendingHint: "已提交出厂申请，等待审核。",
-
+  
     approvedHeroText: "已核准",
     approvedTitle: "入场已核准",
     approvedDesc: "请在门口出示此页面，下方时间会每秒实时更新。",
     approvedPendingDesc: "请以此页面显示的最新状态为准。",
-
+  
     statusLabel: "状态",
     approvalTimeLabel: "提交时间",
     scrollForEntryInfo: "向下滑动查看入场指引",
     entryGuideTitle: "入场指引",
-
+  
     liveClockHint: "当前时间每秒实时更新",
+    openFail: "打开失败",
+    emailCopied: "邮箱已复制",
     fileLinkCopied: "链接已复制"
   },
 
@@ -757,12 +760,11 @@ module.exports = {
     setAsDefault: "设为默认",
 
     blockLabel: "区块",
-    blockTitle: "区块标题",
-    blockTitlePh: "请输入区块标题",
     blockTitleOptional: "区块标题（选填）",
     blockTitleOptionalPh: "可填写便于管理的内部标题",
 
     markdownHint: "支持 Markdown，例如：# 标题、**粗体**、- 列表、[链接](https://...)。对齐：:::center / :::right / :::justify / :::left",
+    previewLabel: "预览",
 
     itemText: "文字",
     itemImage: "图片",
@@ -791,7 +793,10 @@ module.exports = {
 
     pickImageFail: "图片上传失败",
     pickFileFail: "文件上传失败",
-    openFileFail: "打开文件失败"
+    openImageFail: "图片打开失败",
+    openFileFail: "打开文件失败",
+    emailCopied: "邮箱已复制",
+    linkCopied: "链接已复制"
   },
 
   adminSafetyRules: {

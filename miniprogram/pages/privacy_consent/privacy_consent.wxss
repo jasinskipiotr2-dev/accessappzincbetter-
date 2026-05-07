@@ -6,7 +6,7 @@
 
 .pc-section {
   margin-bottom: 18rpx; padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .pc-section-title {
@@ -14,27 +14,30 @@
   font-size: 34rpx; font-weight: 700; line-height: 1.2; color: #111;
 }
 
-/* Empty */
 .pc-empty { padding: 22rpx 0; text-align: center; color: #666; }
 .pc-empty-text { font-size: 30rpx; opacity: 0.85; }
 
-/* Docs list */
 .pc-doc-list {
   overflow: hidden;
   background: #fff; border: 1rpx solid #eee; border-radius: 16rpx;
 }
+
 .pc-doc-item {
   display: flex; justify-content: space-between; gap: 16rpx;
-  padding: 16rpx 18rpx; border-top: 1rpx solid #f0f0f0;
+  padding: 16rpx 18rpx;
+  border-top: 1rpx solid #f0f0f0;
 }
+
 .pc-doc-item:first-child { border-top: none; }
 
 .pc-doc-left { flex: 1; min-width: 0; }
+
 .pc-doc-title {
   display: block;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 40rpx; font-weight: 700; color: #111;
 }
+
 .pc-doc-title-md { font-size: 30rpx; }
 .pc-doc-title-sm { font-size: 26rpx; }
 
@@ -42,40 +45,46 @@
   flex: 0 0 auto;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8rpx;
 }
+
 .pc-doc-btn {
   min-width: 132rpx; height: 64rpx; padding: 0 20rpx;
-  border-radius: 999rpx; line-height: 64rpx;
-  font-size: 24rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx; line-height: 64rpx;
 }
+
 .pc-doc-btn::after { border-radius: 999rpx; }
 
 .pc-doc-read { font-size: 24rpx; color: #777; }
 .pc-doc-read.ok { color: #111; opacity: 0.95; }
 
-/* Read hint */
 .pc-read-hint {
   display: flex; align-items: center; gap: 10rpx;
   margin-top: 14rpx;
 }
+
 .pc-read-dot {
   flex: 0 0 auto;
-  width: 14rpx; height: 14rpx; border-radius: 999rpx;
-  background: #d9534f;
+  width: 14rpx; height: 14rpx;
+  background: #d9534f; border-radius: 999rpx;
 }
+
 .pc-read-hint.ok .pc-read-dot { background: #1e8e3e; }
+
 .pc-read-text { flex: 1; min-width: 0; font-size: 28rpx; color: #777; }
 
-/* Agree */
 .pc-agree-row { display: flex; align-items: flex-start; gap: 14rpx; }
 .pc-agree-text { flex: 1; min-width: 0; font-size: 32rpx; line-height: 1.45; color: #111; }
 
-/* Submit */
 .pc-submit {
   display: flex; align-items: center; justify-content: center;
   width: 100%; height: 96rpx; margin-top: 4rpx; padding: 0 16rpx;
   border-radius: 18rpx;
   font-size: 36rpx; font-weight: 700; line-height: 1;
 }
+
 .pc-submit::after { border-radius: 18rpx; }
 
-.pc-tip { margin-top: 16rpx; font-size: 26rpx; color: #777; line-height: 1.5; }
+.pc-tip {
+  margin-top: 16rpx;
+  font-size: 26rpx; line-height: 1.5; color: #777;
+}

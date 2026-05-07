@@ -2,12 +2,11 @@
 
 .bf-page { min-height: 100vh; background: #f7f7f7; }
 .bf-spacer { height: 98px; }
-/* fixed top-bar space + margins */
 .bf-content { padding: 120rpx 22rpx 40rpx; box-sizing: border-box; }
 
 .bf-field {
   margin-bottom: 18rpx; padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .bf-label {
@@ -57,11 +56,12 @@
 
 .bf-upload-btn {
   display: flex; align-items: center; justify-content: center; flex: 1;
-  box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
+  height: 88rpx; padding: 0 14rpx; box-sizing: border-box;
   overflow: hidden; border-radius: 18rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1;
   text-align: center; white-space: nowrap; text-overflow: ellipsis;
 }
+
 .bf-upload-btn::after { border: none; }
 
 .bf-file-list {
@@ -71,9 +71,11 @@
 
 .bf-file-item {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  padding: 16rpx 16rpx;
+  border-top: 1rpx solid #f0f0f0;
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
+
 .bf-file-item:first-child { border-top: 0; }
 
 .bf-file-item-active {
@@ -98,9 +100,7 @@
   margin-left: 12rpx;
 }
 
-.bf-file-arrow {
-  font-size: 34rpx; line-height: 1; color: #999;
-}
+.bf-file-arrow { font-size: 34rpx; line-height: 1; color: #999; }
 
 .bf-file-del {
   margin-left: 10rpx; padding: 0 12rpx;
@@ -113,6 +113,7 @@
   border-radius: 18rpx;
   font-size: 36rpx; font-weight: 700; line-height: 1;
 }
+
 .bf-submit::after { border-radius: 18rpx; }
 
 .bf-reset {
@@ -121,10 +122,10 @@
   border-radius: 18rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1;
 }
+
 .bf-reset::after { border-radius: 18rpx; }
 
 .bf-input-invalid { border-color: #d9534f !important; }
-
 .bf-disabled { opacity: 0.75; }
 
 .bf-warn {
@@ -159,5 +160,5 @@
 .bf-locked-hint {
   margin-top: 18rpx; padding: 18rpx;
   background: #fff7ed; border: 1rpx solid #fed7aa; border-radius: 16rpx;
-  font-size: 28rpx; color: #9a3412; line-height: 1.45;
+  font-size: 28rpx; line-height: 1.45; color: #9a3412;
 }

@@ -8,25 +8,29 @@
   padding: 40rpx 20rpx;
   text-align: center; color: #666;
 }
+
 .xf-empty-title {
   display: block; margin-bottom: 10rpx;
   font-size: 32rpx; font-weight: 650;
 }
+
 .xf-empty-desc { display: block; font-size: 28rpx; opacity: 0.8; }
 
 .xf-field {
   margin-bottom: 18rpx; padding: 18rpx;
-  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0,0,0,0.06);
+  background: #fff; border-radius: 18rpx; box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
 }
 
 .xf-label {
   display: block; margin-bottom: 12rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1.25; color: #111;
 }
+
 .xf-req {
   margin-left: 8rpx;
   font-size: 34rpx; font-weight: 800; line-height: 1; color: #d9534f;
 }
+
 .xf-ph {
   font-size: 30rpx;
   line-height: 1.45; color: #999;
@@ -53,11 +57,12 @@
 
 .xf-upload-btn {
   display: flex; align-items: center; justify-content: center; flex: 1;
-  box-sizing: border-box; height: 88rpx; padding: 0 14rpx;
+  height: 88rpx; padding: 0 14rpx; box-sizing: border-box;
   overflow: hidden; border-radius: 18rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1;
   text-align: center; white-space: nowrap; text-overflow: ellipsis;
 }
+
 .xf-upload-btn::after { border: none; }
 
 .xf-attach-hint {
@@ -72,9 +77,11 @@
 
 .xf-file-item {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 16rpx; border-top: 1rpx solid #f0f0f0;
+  padding: 16rpx 16rpx;
+  border-top: 1rpx solid #f0f0f0;
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
+
 .xf-file-item:first-child { border-top: 0; }
 
 .xf-file-item-active {
@@ -99,9 +106,7 @@
   margin-left: 12rpx;
 }
 
-.xf-file-arrow {
-  font-size: 34rpx; line-height: 1; color: #999;
-}
+.xf-file-arrow { font-size: 34rpx; line-height: 1; color: #999; }
 
 .xf-file-del {
   margin-left: 10rpx; padding: 0 12rpx;
@@ -114,6 +119,7 @@
   border-radius: 18rpx;
   font-size: 36rpx; font-weight: 700; line-height: 1;
 }
+
 .xf-submit::after { border-radius: 18rpx; }
 
 .xf-reset {
@@ -122,6 +128,7 @@
   border-radius: 18rpx;
   font-size: 34rpx; font-weight: 700; line-height: 1;
 }
+
 .xf-reset::after { border-radius: 18rpx; }
 
 .xf-disabled { opacity: 0.75; }
@@ -129,5 +136,5 @@
 .xf-locked-hint {
   margin-top: 18rpx; padding: 18rpx;
   background: #fff7ed; border: 1rpx solid #fed7aa; border-radius: 16rpx;
-  font-size: 28rpx; color: #9a3412; line-height: 1.45;
+  font-size: 28rpx; line-height: 1.45; color: #9a3412;
 }

@@ -416,29 +416,32 @@ module.exports = {
   entryInfo: {
     topBarTitle: "入廠資訊",
     loading: "載入中…",
+    loadFail: "載入失敗",
     notFoundTitle: "找不到",
     notFoundDesc: "此事件不存在或你沒有權限查看。",
-
+  
     gateTitle: "指定門禁",
     gateFallback: "管理員尚未發布。",
     mapTitle: "地圖",
     noteTitle: "說明",
     noteFallback: "暫無說明。",
-
+  
     applyExit: "申請出廠",
     exitPendingHint: "已提交出廠申請，等待審核。",
-
+  
     approvedHeroText: "已核准",
     approvedTitle: "入廠已核准",
     approvedDesc: "請在門口出示此頁面，下方時間會每秒即時更新。",
     approvedPendingDesc: "請以此頁面顯示的最新狀態為準。",
-
+  
     statusLabel: "狀態",
     approvalTimeLabel: "提交時間",
     scrollForEntryInfo: "向下滑動查看入廠指引",
     entryGuideTitle: "入廠指引",
-
+  
     liveClockHint: "目前時間每秒即時更新",
+    openFail: "開啟失敗",
+    emailCopied: "信箱已複製",
     fileLinkCopied: "連結已複製"
   },
 
@@ -757,12 +760,11 @@ module.exports = {
     setAsDefault: "設為默認",
 
     blockLabel: "區塊",
-    blockTitle: "區塊標題",
-    blockTitlePh: "請輸入區塊標題",
     blockTitleOptional: "區塊標題（選填）",
     blockTitleOptionalPh: "可填寫便於管理的內部標題",
 
     markdownHint: "支援 Markdown，例如：# 標題、**粗體**、- 清單、[連結](https://...)。對齊：:::center / :::right / :::justify / :::left",
+    previewLabel: "預覽",
 
     itemText: "文字",
     itemImage: "圖片",
@@ -791,7 +793,10 @@ module.exports = {
 
     pickImageFail: "圖片上傳失敗",
     pickFileFail: "檔案上傳失敗",
-    openFileFail: "開啟檔案失敗"
+    openImageFail: "圖片開啟失敗",
+    openFileFail: "開啟檔案失敗",
+    emailCopied: "信箱已複製",
+    linkCopied: "連結已複製"
   },
 
   adminSafetyRules: {
