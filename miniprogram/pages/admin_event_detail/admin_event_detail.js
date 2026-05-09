@@ -6,6 +6,12 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("../basic_form/schema");
 const { getExitSchema } = require("../exit_form/schema");
 const {
+  safeArr,
+  fmtTime,
+  statusMeta,
+  userRoleToText
+} = require("../../utils/user-page-common");
+const {
   statLocalFileSize,
   inferFileExt,
   isImageExt,
@@ -17,42 +23,6 @@ const {
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-function statusMeta(status, evI18n) {
-  const i18n = evI18n || {};
-  const map = {
-    entry_pending: { text: i18n.statusEntryPending || "Entry pending", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending: { text: i18n.statusExitPending || "Exit pending", class: "pending" },
-    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
-    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
-    submitted: { text: i18n.statusEntryPending || "Entry pending", class: "pending" }
-  };
-
-  return map[status] || { text: i18n.statusUnknown || "Unknown", class: "pending" };
-}
-
-function roleToText(role, i18n) {
-  const t = i18n || {};
-
-  if (role === "logistics") return t.roleLogistics || "Logistics";
-  if (role === "supplier") return t.roleSupplier || "Supplier";
-  if (role === "visitor") return t.roleVisitor || "Visitor";
-
-  return t.roleUnknown || "Unknown";
-}
 
 function labelFromSchemaField(f, langCode, dict) {
   const field = f || {};
@@ -100,6 +70,7 @@ function normalizeValue(v) {
   if (v === null || v === undefined) return "-";
 
   const s = String(v);
+
   return s.trim() === "" ? "-" : s;
 }
 
@@ -124,6 +95,7 @@ function displayValueFromSchemaField(f, rawValue, langCode, dict) {
     .map((v) => {
       const hit = options.find((opt) => {
         const ov = String((opt && (opt.value ?? opt.key ?? opt.id ?? "")) || "").trim();
+
         return ov === v;
       });
 
@@ -175,20 +147,19 @@ function reviewModeFromStatus(st) {
 
 function isReviewableStatus(st) {
   const s = String(st || "");
-  return (s === "entry_pending" || s === "exit_pending" || s === "submitted");
-}
 
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
+  return s === "entry_pending" || s === "exit_pending" || s === "submitted";
 }
 
 function isExitNoteRequired(ev) {
   if (!ev) return false;
 
   const st = String(ev.status || "");
+
   if (st !== "exit_pending") return false;
 
   const role = String(ev.role || "");
+
   return role === "supplier" || role === "visitor";
 }
 
@@ -296,6 +267,7 @@ async function openCloudAttachmentRobust(att, i18n) {
     }
 
     const tempPath = await downloadToTempFile(cachedTempUrl);
+
     await openDocumentFile(tempPath, ext || "pdf");
     return;
   }
@@ -320,6 +292,7 @@ async function openCloudAttachmentRobust(att, i18n) {
       }
 
       const tempPath = await downloadToTempFile(freshUrl);
+
       await openDocumentFile(tempPath, ext || "pdf");
       return;
     } catch (e) {
@@ -470,6 +443,7 @@ Page({
 
   toggleSec(e) {
     const k = e.currentTarget.dataset.k;
+
     if (!k) return;
 
     this.setData({
@@ -558,6 +532,7 @@ Page({
 
       if (fileId) {
         const fresh = await getTempUrlByFileId(fileId);
+
         await openImageUrl(fresh, [fresh]);
         return;
       }
@@ -709,7 +684,7 @@ Page({
         status: st,
         statusText: meta.text,
         statusClass: meta.class,
-        roleText: roleToText(String(ev.role || ""), this.data.aecI18n),
+        roleText: userRoleToText(String(ev.role || ""), this.data.aecI18n),
         personName,
         plateNumber,
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
@@ -966,6 +941,7 @@ Page({
       });
 
       wx.hideLoading();
+
       wx.showToast({
         title: this.data.i18n.toastSuccess || "Done",
         icon: "success"
@@ -996,6 +972,7 @@ Page({
       }, 300);
     } catch (e) {
       wx.hideLoading();
+
       wx.showToast({
         title: (e && e.message) || (this.data.i18n.toastFail || "Operation failed"),
         icon: "none"
@@ -1005,6 +982,7 @@ Page({
 
   async onWaybillOpen() {
     const ev = this.data.event;
+
     if (!ev) return;
 
     const role = String(ev.role || "");
@@ -1081,6 +1059,7 @@ Page({
             wx.showLoading({ title: this.data.i18n.opening || "Opening..." });
 
             const tempPath = await downloadToTempFile(url);
+
             await openDocumentFile(tempPath, "pdf");
 
             wx.hideLoading();
@@ -1101,6 +1080,7 @@ Page({
       throw lastErr || new Error(this.data.i18n.openFail || "Open failed");
     } catch (e) {
       wx.hideLoading();
+
       wx.showToast({
         title: (e && e.message) || (this.data.i18n.openFail || "Open failed"),
         icon: "none"
@@ -1124,8 +1104,9 @@ Page({
     const langCode = wx.getStorageSync("lang") || "eng";
     const basicI18n = this.data.basicI18n || {};
 
-    (schema.fields || []).forEach((f) => {
+    safeArr(schema.fields).forEach((f) => {
       const key = f && f.key;
+
       if (!key) return;
 
       const label = labelFromSchemaField(f, langCode, basicI18n) || key;
@@ -1175,6 +1156,7 @@ Page({
       Object.keys(form || {}).forEach((k) => {
         if (Array.isArray(form[k])) {
           const files = form[k].map((x, idx) => normalizeAttachment(x, `${k}_${idx + 1}`));
+
           blocks.push({ key: k, label: k, files });
           return;
         }
@@ -1192,7 +1174,7 @@ Page({
       };
     }
 
-    (schema.fields || []).forEach((f) => {
+    safeArr(schema.fields).forEach((f) => {
       if (!f || !f.key) return;
 
       const langCode = wx.getStorageSync("lang") || "eng";

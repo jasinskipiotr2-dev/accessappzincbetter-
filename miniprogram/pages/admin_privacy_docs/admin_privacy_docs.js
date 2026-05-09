@@ -3,6 +3,10 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n, getContentLangOptions } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { 
+  deepClone, 
+  fmtTime 
+} = require("../../utils/user-page-common");
 const {
   canUseWxCloudUpload,
   uploadLocalFileToCloud,
@@ -14,22 +18,6 @@ const {
 
 const DOC_KEYS = ["terms", "privacy"];
 const VERSION_COLLAPSED_COUNT = 5;
-
-function deepClone(obj) {
-  return JSON.parse(JSON.stringify(obj || null));
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts || 0));
-
-  if (!Number.isFinite(d.getTime())) return "";
-
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-
-  return `${y}-${m}-${day}`;
-}
 
 function fileExists(file) {
   return !!(
@@ -167,6 +155,7 @@ function computeHasDirty(originalVersion, draftVersion) {
   if (String(originalVersion.defaultLang || "") !== String(draftVersion.defaultLang || "")) return true;
 
   const ops = computePendingFileOps(originalVersion, draftVersion);
+
   return Object.keys(ops).length > 0;
 }
 
@@ -264,6 +253,7 @@ async function uploadPdfToCloud(localPath, docKey, versionId, lang, fileName) {
 
 function versionHasAnyFile(version) {
   const filesByLang = (version && version.filesByLang) || {};
+
   return Object.keys(filesByLang).some((lang) => fileExists(filesByLang[lang]));
 }
 
@@ -973,6 +963,7 @@ Page({
 
     editVersion.defaultLang = target.lang;
     this.markDraftChanged(editVersion);
+
     this.setData({
       langMenuTarget: buildLangMenuState(editVersion, target.lang, this.data.langOptions)
     });

@@ -5,6 +5,13 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("../exit_form/schema");
 const {
+  safeTrim,
+  safeArr,
+  isAdminFromAuth,
+  is11Digits,
+  pickFontSizeByLen
+} = require("../../utils/user-page-common");
+const {
   readJsonStorage,
   writeJsonStorage,
   removeStorage,
@@ -48,17 +55,6 @@ function backToEventsOrFallback(role) {
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
 }
 
-function pickFontSizeByLen(text, rules, fallback) {
-  const s = String(text || "");
-  const n = s.length;
-
-  for (const r of rules) {
-    if (n <= r.max) return r.size;
-  }
-
-  return fallback;
-}
-
 function computeBtnState(i18n, status) {
   const submitText = status === "exit_rejected"
     ? ((i18n && i18n.resubmit) || "Modify and resubmit")
@@ -92,34 +88,6 @@ function computeBtnState(i18n, status) {
     submitBtnFontSize,
     cancelExitBtnFontSize
   };
-}
-
-function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
-}
-
-function is11Digits(s) {
-  const v = String(s || "").trim();
-
-  return /^\d{11}$/.test(v);
 }
 
 function getLocalExitDraft(role, eventId) {

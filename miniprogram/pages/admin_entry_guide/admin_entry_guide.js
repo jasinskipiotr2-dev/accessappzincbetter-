@@ -5,6 +5,15 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
 const {
+  deepClone,
+  firstLangCode,
+  emptyLangTextMap,
+  guidesEqual,
+  isCloudFileId,
+  isLocalDraftPath,
+  normalizeContentLangOptions
+} = require("../../utils/user-page-common");
+const {
   canUseWxCloudUpload,
   safeFileName,
   uploadLocalFileToCloud,
@@ -21,27 +30,10 @@ const {
   removeStorage
 } = require("../../utils/draft-upload");
 
-function deepClone(x) {
-  return JSON.parse(JSON.stringify(x));
-}
-
 function buildContentLangOptionsSafe() {
-  const opts = (getContentLangOptions && getContentLangOptions()) || [];
-  const cleaned = opts
-    .map((x) => ({ code: String(x.code || "").trim(), label: String(x.label || "").trim() }))
-    .filter((x) => x.code);
-  return cleaned.length ? cleaned : [{ code: "eng", label: "English" }];
-}
-
-function firstLangCode(opts) {
-  const arr = Array.isArray(opts) ? opts : [];
-  return String((arr[0] && arr[0].code) || "eng");
-}
-
-function emptyLangTextMap(opts) {
-  const out = {};
-  (opts || []).forEach((x) => { out[x.code] = ""; });
-  return out;
+  return normalizeContentLangOptions(
+    (getContentLangOptions && getContentLangOptions()) || []
+  );
 }
 
 function makeTextItem(opts) {
@@ -91,7 +83,11 @@ function normalizeGuideBlocks(blocks, opts) {
     titleByLang: (() => {
       const out = emptyLangTextMap(opts);
       const raw = (b && b.titleByLang) || {};
-      Object.keys(out).forEach((k) => { out[k] = String(raw[k] || ""); });
+
+      Object.keys(out).forEach((k) => {
+        out[k] = String(raw[k] || "");
+      });
+
       return out;
     })(),
     items: (Array.isArray(b && b.items) ? b.items : []).map((it) => {
@@ -104,7 +100,11 @@ function normalizeGuideBlocks(blocks, opts) {
           textByLang: (() => {
             const out = emptyLangTextMap(opts);
             const raw = (it && it.textByLang) || {};
-            Object.keys(out).forEach((k) => { out[k] = String(raw[k] || ""); });
+
+            Object.keys(out).forEach((k) => {
+              out[k] = String(raw[k] || "");
+            });
+
             return out;
           })(),
           markdownBlocks: []
@@ -134,10 +134,6 @@ function normalizeGuideBlocks(blocks, opts) {
     }),
     dirty: false
   }));
-}
-
-function guidesEqual(a, b) {
-  return JSON.stringify(a || {}) === JSON.stringify(b || {});
 }
 
 function buildDraftKey(role) {
@@ -207,34 +203,24 @@ function findSavedBlock(savedBlocks, blockId) {
 
 function pickChooseImagePath(res) {
   const p1 = res && res.tempFilePaths && res.tempFilePaths[0];
+
   if (p1) return String(p1);
-  const p2 = res && res.tempFiles && res.tempFiles[0] && (res.tempFiles[0].path || res.tempFiles[0].tempFilePath);
+
+  const p2 = res && res.tempFiles && res.tempFiles[0] &&
+    (res.tempFiles[0].path || res.tempFiles[0].tempFilePath);
+
   return String(p2 || "");
 }
 
 function pickChooseFileObj(res) {
   const f = res && res.tempFiles && res.tempFiles[0];
+
   if (!f) return null;
+
   return {
     path: String(f.path || f.tempFilePath || ""),
     name: String(f.name || "")
   };
-}
-
-function isCloudFileId(s) {
-  return /^cloud:\/\//.test(String(s || "").trim());
-}
-
-function isLocalDraftPath(s) {
-  const v = String(s || "").trim();
-  if (!v) return false;
-  if (isCloudFileId(v)) return false;
-  return (
-    v.indexOf(wx.env.USER_DATA_PATH) === 0 ||
-    v.indexOf("wxfile://") === 0 ||
-    /^[A-Za-z]:[\\/]/.test(v) ||
-    v.startsWith("/")
-  );
 }
 
 function buildEntryGuideCloudPath(role, kind, preferredName, fallbackExt) {
@@ -250,11 +236,13 @@ function buildEntryGuideCloudPath(role, kind, preferredName, fallbackExt) {
   }
 
   const baseName = rawName || `file${ext || ".dat"}`;
+
   return `admin/entry_guides/${cleanRole}/files/${ts}_${hash}_${baseName}`;
 }
 
 function isCloudUnavailableError(err) {
   const msg = String((err && err.errMsg) || (err && err.message) || err || "").toLowerCase();
+
   return (
     msg.includes("cloud upload is not available") ||
     msg.includes("cloud not initialized") ||
@@ -276,6 +264,7 @@ function isCloudUnavailableError(err) {
 
 async function uploadEntryGuideAsset(localPath, role, kind, preferredName, fallbackExt) {
   const filePath = String(localPath || "").trim();
+
   if (!filePath) throw new Error("Missing local file path");
 
   if (!canUseWxCloudUpload()) {
@@ -284,8 +273,8 @@ async function uploadEntryGuideAsset(localPath, role, kind, preferredName, fallb
 
   const cloudPath = buildEntryGuideCloudPath(role, kind, preferredName, fallbackExt);
   const fileId = await uploadLocalFileToCloud(filePath, cloudPath);
-
   const finalName = safeFileName(preferredName || basenameFromPath(filePath) || basenameFromPath(cloudPath));
+
   return {
     fileId,
     fileName: finalName,
@@ -296,11 +285,14 @@ async function uploadEntryGuideAsset(localPath, role, kind, preferredName, fallb
 
 function attachMarkdownPreview(blocks, lang) {
   const editLang = String(lang || "eng");
+
   return (Array.isArray(blocks) ? blocks : []).map((block) => ({
     ...block,
     items: (Array.isArray(block.items) ? block.items : []).map((it) => {
       if (String(it.type || "") !== "text") return it;
+
       const text = String(((it.textByLang || {})[editLang]) || "");
+
       return {
         ...it,
         markdownBlocks: parseMarkdown(text)
@@ -350,7 +342,7 @@ Page({
     const contentLangOptions = buildContentLangOptionsSafe();
     const editLang = this.data.editLang || firstLangCode(contentLangOptions);
     const hit = contentLangOptions.find((x) => x.code === editLang);
-  
+
     this.setData({
       i18n: buildI18n("adminEntryGuide"),
       common: buildI18n("common"),
@@ -381,9 +373,9 @@ Page({
   async onShow() {
     const contentLangOptions = buildContentLangOptionsSafe();
     const editLang = this.data.editLang || firstLangCode(contentLangOptions);
-  
+
     this.refreshI18n();
-  
+
     if (!this._hasLoadedOnce) {
       await this.loadGuide();
       this._hasLoadedOnce = true;
@@ -391,13 +383,17 @@ Page({
       this.setData({
         blocks: this.decorateBlocks(this.data.blocks, editLang)
       });
+
       this.refreshLangRows();
     }
   },
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -407,11 +403,11 @@ Page({
   onLangChange() {
     const contentLangOptions = buildContentLangOptionsSafe();
     const editLang = this.data.editLang || firstLangCode(contentLangOptions);
-  
+
     this.refreshI18n({
       blocks: this.decorateBlocks(this.data.blocks, editLang)
     });
-  
+
     this.refreshLangRows();
   },
 
@@ -419,7 +415,10 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
 
   noop() {},
@@ -431,14 +430,16 @@ Page({
 
     blocks.forEach((block) => {
       const savedBlock = findSavedBlock(savedBlocks, block._id);
+
       if (!savedBlock) {
         block.dirty = true;
-      } else {
-        block.dirty = !guidesEqual(
-          comparableBlock(block),
-          comparableBlock(savedBlock)
-        );
+        return;
       }
+
+      block.dirty = !guidesEqual(
+        comparableBlock(block),
+        comparableBlock(savedBlock)
+      );
     });
 
     this.setData({ blocks });
@@ -483,6 +484,7 @@ Page({
       blocks: stripUiFields(this.data.savedGuide && this.data.savedGuide.blocks),
       modifiedLangs: this.data.modifiedLangs || []
     };
+
     writeJsonStorage(buildDraftKey(this.data.role), payload);
     this.recomputeBlockDirty();
     this.recomputePageDirty();
@@ -502,11 +504,11 @@ Page({
       return out;
     }
 
-    for (let bi = 0; bi < out.length; bi++) {
+    for (let bi = 0; bi < out.length; bi += 1) {
       const block = out[bi] || {};
       const items = Array.isArray(block.items) ? block.items : [];
 
-      for (let ii = 0; ii < items.length; ii++) {
+      for (let ii = 0; ii < items.length; ii += 1) {
         const item = items[ii] || {};
         const type = String(item.type || "").trim();
 
@@ -532,6 +534,7 @@ Page({
                 this._disableCloudUploadForSession = true;
                 return out;
               }
+
               throw err;
             }
           }
@@ -561,6 +564,7 @@ Page({
                 this._disableCloudUploadForSession = true;
                 return out;
               }
+
               throw err;
             }
           }
@@ -634,7 +638,11 @@ Page({
       this.recomputePageDirty();
       this.refreshLangRows();
     } catch (e) {
-      wx.showToast({ title: e.message || "Load failed", icon: "none" });
+      wx.showToast({
+        title: e.message || "Load failed",
+        icon: "none"
+      });
+
       this.setData({ loadFail: true });
     } finally {
       this.setData({ loading: false });
@@ -645,6 +653,7 @@ Page({
     if (!this.data.dirty || this.data.publishing) return;
 
     this.setData({ publishing: true });
+
     try {
       const uploadedBlocks = await this.prepareBlocksForPublish(this.data.savedGuide.blocks || []);
 
@@ -660,9 +669,15 @@ Page({
       removeStorage(buildDraftKey(this.data.role));
       await this.loadGuide();
 
-      wx.showToast({ title: this.data.i18n.published, icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.published,
+        icon: "success"
+      });
     } catch (e) {
-      wx.showToast({ title: e.message || "Publish failed", icon: "none" });
+      wx.showToast({
+        title: e.message || "Publish failed",
+        icon: "none"
+      });
     } finally {
       this.setData({ publishing: false });
     }
@@ -690,7 +705,9 @@ Page({
 
   async setRole(e) {
     const role = String(e.currentTarget.dataset.role || "").trim();
+
     if (!role || role === this.data.role) return;
+
     this.setData({ role });
     await this.loadGuide();
     this._hasLoadedOnce = true;
@@ -698,8 +715,11 @@ Page({
 
   setEditLang(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
+
     if (!lang) return;
+
     const hit = (this.data.contentLangOptions || []).find((x) => x.code === lang);
+
     this.setData({
       editLang: lang,
       editLangLabel: String((hit && hit.label) || lang),
@@ -709,19 +729,32 @@ Page({
 
   openLangMore(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
+
     if (!lang) return;
-    this.setData({ langMoreOpen: true, langMoreLang: lang });
+
+    this.setData({
+      langMoreOpen: true,
+      langMoreLang: lang
+    });
   },
 
   closeLangMore() {
-    this.setData({ langMoreOpen: false, langMoreLang: "" });
+    this.setData({
+      langMoreOpen: false,
+      langMoreLang: ""
+    });
   },
 
   setLangMoreAsDefault() {
     const lang = String(this.data.langMoreLang || "").trim();
+
     if (!lang) return;
 
-    const savedGuide = deepClone(this.data.savedGuide || { defaultLang: "", blocks: [] });
+    const savedGuide = deepClone(this.data.savedGuide || {
+      defaultLang: "",
+      blocks: []
+    });
+
     savedGuide.defaultLang = lang;
 
     this.setData({
@@ -735,8 +768,13 @@ Page({
 
   addBlock() {
     const blocks = deepClone(this.data.blocks);
+
     blocks.push(makeBlock(this.data.contentLangOptions));
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
@@ -744,6 +782,7 @@ Page({
     const idx = Number(e.currentTarget.dataset.index);
     const blocks = deepClone(this.data.blocks);
     const target = blocks[idx];
+
     if (!target) return;
 
     const savedGuide = deepClone(this.data.savedGuide || {
@@ -752,6 +791,7 @@ Page({
     });
 
     blocks.splice(idx, 1);
+
     savedGuide.blocks = (savedGuide.blocks || []).filter(
       (b) => String(b._id) !== String(target._id)
     );
@@ -769,23 +809,37 @@ Page({
 
   moveBlockUp(e) {
     const idx = Number(e.currentTarget.dataset.index);
+
     if (idx <= 0) return;
+
     const blocks = deepClone(this.data.blocks);
     const t = blocks[idx - 1];
+
     blocks[idx - 1] = blocks[idx];
     blocks[idx] = t;
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
   moveBlockDown(e) {
     const idx = Number(e.currentTarget.dataset.index);
     const blocks = deepClone(this.data.blocks);
+
     if (idx < 0 || idx >= blocks.length - 1) return;
+
     const t = blocks[idx + 1];
+
     blocks[idx + 1] = blocks[idx];
     blocks[idx] = t;
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
@@ -794,15 +848,23 @@ Page({
     const value = String(e.detail.value || "");
     const lang = this.data.editLang;
     const blocks = deepClone(this.data.blocks);
+
     if (!blocks[idx]) return;
+
     blocks[idx].titleByLang[lang] = value;
-    this.setData({ blocks: this.decorateBlocks(blocks, lang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, lang)
+    });
+
     this.recomputeBlockDirty();
   },
 
   openAddItemMenu(e) {
     const blockIndex = Number(e.currentTarget.dataset.index);
+
     if (blockIndex < 0) return;
+
     this.setData({
       addItemMenuOpen: true,
       addItemMenuBlockIndex: blockIndex
@@ -819,9 +881,11 @@ Page({
   chooseAddItemType(e) {
     const type = String(e.currentTarget.dataset.type || "").trim();
     const blockIndex = Number(this.data.addItemMenuBlockIndex);
+
     if (!type || blockIndex < 0) return;
 
     const blocks = deepClone(this.data.blocks);
+
     if (!blocks[blockIndex]) return;
 
     blocks[blockIndex].items = blocks[blockIndex].items || [];
@@ -836,7 +900,10 @@ Page({
       return;
     }
 
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.closeAddItemMenu();
     this.recomputeBlockDirty();
   },
@@ -854,7 +921,10 @@ Page({
       blocks[blockIndex].items[itemIndex].textByLang || emptyLangTextMap(this.data.contentLangOptions);
     blocks[blockIndex].items[itemIndex].textByLang[lang] = value;
 
-    this.setData({ blocks: this.decorateBlocks(blocks, lang) });
+    this.setData({
+      blocks: this.decorateBlocks(blocks, lang)
+    });
+
     this.recomputeBlockDirty();
   },
 
@@ -869,8 +939,12 @@ Page({
       success: async (res) => {
         try {
           const rawPath = pickChooseImagePath(res);
+
           if (!rawPath) {
-            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickImageFail,
+              icon: "none"
+            });
             return;
           }
 
@@ -881,14 +955,22 @@ Page({
             basenameFromPath(rawPath) || "image.jpg",
             ".jpg"
           );
+
           if (!localPath) {
-            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickImageFail,
+              icon: "none"
+            });
             return;
           }
 
           const blocks = deepClone(this.data.blocks);
+
           if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
-            wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickImageFail,
+              icon: "none"
+            });
             return;
           }
 
@@ -897,14 +979,23 @@ Page({
           blocks[blockIndex].items[itemIndex].fileName = basenameFromPath(localPath) || "image.jpg";
           blocks[blockIndex].items[itemIndex].fileHash = "";
 
-          this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+          this.setData({
+            blocks: this.decorateBlocks(blocks, this.data.editLang)
+          });
+
           this.recomputeBlockDirty();
         } catch (_) {
-          wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+          wx.showToast({
+            title: this.data.i18n.pickImageFail,
+            icon: "none"
+          });
         }
       },
       fail: () => {
-        wx.showToast({ title: this.data.i18n.pickImageFail, icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.pickImageFail,
+          icon: "none"
+        });
       }
     });
   },
@@ -919,8 +1010,12 @@ Page({
       success: async (res) => {
         try {
           const file = pickChooseFileObj(res);
+
           if (!file || !file.path) {
-            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickFileFail,
+              icon: "none"
+            });
             return;
           }
 
@@ -931,14 +1026,22 @@ Page({
             file.name || basenameFromPath(file.path) || "file.pdf",
             ".pdf"
           );
+
           if (!localPath) {
-            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickFileFail,
+              icon: "none"
+            });
             return;
           }
 
           const blocks = deepClone(this.data.blocks);
+
           if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) {
-            wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+            wx.showToast({
+              title: this.data.i18n.pickFileFail,
+              icon: "none"
+            });
             return;
           }
 
@@ -948,14 +1051,23 @@ Page({
           blocks[blockIndex].items[itemIndex].fileHash = "";
           blocks[blockIndex].items[itemIndex].name = file.name || blocks[blockIndex].items[itemIndex].name || "";
 
-          this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+          this.setData({
+            blocks: this.decorateBlocks(blocks, this.data.editLang)
+          });
+
           this.recomputeBlockDirty();
         } catch (_) {
-          wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+          wx.showToast({
+            title: this.data.i18n.pickFileFail,
+            icon: "none"
+          });
         }
       },
       fail: () => {
-        wx.showToast({ title: this.data.i18n.pickFileFail, icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.pickFileFail,
+          icon: "none"
+        });
       }
     });
   },
@@ -969,21 +1081,30 @@ Page({
     if (!blocks[blockIndex] || !blocks[blockIndex].items || !blocks[blockIndex].items[itemIndex]) return;
 
     blocks[blockIndex].items[itemIndex].name = value;
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
   moveItemUp(e) {
     const blockIndex = Number(e.currentTarget.dataset.blockIndex);
     const itemIndex = Number(e.currentTarget.dataset.itemIndex);
+
     if (itemIndex <= 0) return;
 
     const blocks = deepClone(this.data.blocks);
     const t = blocks[blockIndex].items[itemIndex - 1];
+
     blocks[blockIndex].items[itemIndex - 1] = blocks[blockIndex].items[itemIndex];
     blocks[blockIndex].items[itemIndex] = t;
 
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
@@ -992,13 +1113,18 @@ Page({
     const itemIndex = Number(e.currentTarget.dataset.itemIndex);
     const blocks = deepClone(this.data.blocks);
     const items = blocks[blockIndex].items || [];
+
     if (itemIndex < 0 || itemIndex >= items.length - 1) return;
 
     const t = items[itemIndex + 1];
+
     items[itemIndex + 1] = items[itemIndex];
     items[itemIndex] = t;
 
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
@@ -1010,23 +1136,35 @@ Page({
     if (!blocks[blockIndex] || !blocks[blockIndex].items) return;
 
     blocks[blockIndex].items.splice(itemIndex, 1);
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
   saveBlockEdit(e) {
     const idx = Number(e.currentTarget.dataset.index);
     const blocks = deepClone(this.data.blocks);
-    const savedGuide = deepClone(this.data.savedGuide || { defaultLang: this.data.defaultLang, blocks: [] });
+    const savedGuide = deepClone(this.data.savedGuide || {
+      defaultLang: this.data.defaultLang,
+      blocks: []
+    });
     const target = blocks[idx];
+
     if (!target || !target.dirty) return;
 
     const savedIdx = savedGuide.blocks.findIndex((b) => String(b._id) === String(target._id));
     const cleanBlock = deepClone(target);
+
     cleanBlock.dirty = false;
 
-    if (savedIdx >= 0) savedGuide.blocks[savedIdx] = cleanBlock;
-    else savedGuide.blocks.push(cleanBlock);
+    if (savedIdx >= 0) {
+      savedGuide.blocks[savedIdx] = cleanBlock;
+    } else {
+      savedGuide.blocks.push(cleanBlock);
+    }
 
     const modified = Array.from(new Set([...(this.data.modifiedLangs || []), this.data.editLang]));
 
@@ -1039,13 +1177,18 @@ Page({
     });
 
     this.persistLocalDraft();
-    wx.showToast({ title: this.data.i18n.saved, icon: "success" });
+
+    wx.showToast({
+      title: this.data.i18n.saved,
+      icon: "success"
+    });
   },
 
   cancelBlockEdit(e) {
     const idx = Number(e.currentTarget.dataset.index);
     const blocks = deepClone(this.data.blocks);
     const target = blocks[idx];
+
     if (!target || !target.dirty) return;
 
     const savedGuide = this.data.savedGuide || { blocks: [] };
@@ -1058,50 +1201,64 @@ Page({
       blocks.splice(idx, 1);
     }
 
-    this.setData({ blocks: this.decorateBlocks(blocks, this.data.editLang) });
+    this.setData({
+      blocks: this.decorateBlocks(blocks, this.data.editLang)
+    });
+
     this.recomputeBlockDirty();
   },
 
   async previewDraftImage(e) {
     const url = String(e.currentTarget.dataset.url || "").trim();
     const fileId = String(e.currentTarget.dataset.fileid || "").trim();
+
     if (!url && !fileId) return;
-  
+
     try {
       if (fileId) {
         const tempUrl = await getTempUrlByFileId(fileId);
+
         await openImageUrl(tempUrl, [tempUrl]);
         return;
       }
-  
+
       await openImageUrl(url, [url]);
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.openImageFail, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.openImageFail,
+        icon: "none"
+      });
     }
   },
 
   async openDraftFile(e) {
     const url = String(e.currentTarget.dataset.url || "").trim();
     const fileId = String(e.currentTarget.dataset.fileid || "").trim();
+
     if (!url && !fileId) return;
-  
+
     try {
       if (fileId || isCloudFileId(url)) {
         const realFileId = fileId || url;
         const tempUrl = await getTempUrlByFileId(realFileId);
         const tempPath = await downloadToTempFile(tempUrl);
+
         await openDocumentFile(tempPath);
         return;
       }
-  
+
       await openDocumentFile(url);
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.openFileFail, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.openFileFail,
+        icon: "none"
+      });
     }
   },
 
   openMarkdownLink(rawUrl) {
     const url = String(rawUrl || "").trim();
+
     if (!url) return;
 
     if (/^https?:\/\//i.test(url)) {
@@ -1137,7 +1294,9 @@ Page({
 
   onTapMarkdownInlineLink(e) {
     const url = String((e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.url) || "").trim();
+
     if (!url) return;
+
     this.openMarkdownLink(url);
   }
 });

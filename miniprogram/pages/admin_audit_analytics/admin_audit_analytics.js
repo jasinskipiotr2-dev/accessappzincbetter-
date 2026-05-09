@@ -3,37 +3,12 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-function roleToText(role, i18n) {
-  if (role === "SUPER_ADMIN") return i18n.roleSuper || "Super Admin";
-  if (role === "SENIOR_ADMIN") return i18n.roleSenior || "Senior Admin";
-  return i18n.roleAdmin || "Admin";
-}
-
-function managedRolesText(arr, i18n) {
-  const list = Array.isArray(arr) ? arr : [];
-
-  if (list.length === 0) {
-    return i18n.allManagedRoles || "All";
-  }
-
-  return list.map((x) => {
-    if (x === "logistics") return i18n.roleLogistics || "Logistics";
-    if (x === "supplier") return i18n.roleSupplier || "Supplier";
-    if (x === "visitor") return i18n.roleVisitor || "Visitor";
-    return x;
-  }).join(" / ");
-}
+const {
+  safeArr,
+  fmtTime,
+  adminRoleToText,
+  managedRolesText
+} = require("../../utils/user-page-common");
 
 Page({
   data: {
@@ -192,12 +167,12 @@ Page({
   decorateItems(items, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
 
-    return (Array.isArray(items) ? items : []).map((x) => ({
+    return safeArr(items).map((x) => ({
       ...x,
       adminName: String(x.adminName || "").trim(),
-      roleText: roleToText(x.role, i18n),
+      roleText: adminRoleToText(x.role, i18n),
       managedRolesText: managedRolesText(x.managedRoles, i18n),
-      lastActionText: x.lastActionTs ? fmtTime(x.lastActionTs) : "-",
+      lastActionText: fmtTime(x.lastActionTs),
       rejectRateText: `${Number(x.rejectRate || 0)}%`
     }));
   },
@@ -219,13 +194,15 @@ Page({
         data: payload
       });
 
+      const items = safeArr(res && res.items);
+
       this.setData({
         loading: false,
-        kpi: res.kpi || this.data.kpi,
-        items: this.decorateItems(res.items || []),
-        itemsTotal: Number(res.itemsTotal || 0),
-        offset: Number((res.items || []).length || 0),
-        hasMore: !!res.itemsHasMore
+        kpi: (res && res.kpi) || this.data.kpi,
+        items: this.decorateItems(items),
+        itemsTotal: Number((res && res.itemsTotal) || 0),
+        offset: items.length,
+        hasMore: !!(res && res.itemsHasMore)
       });
     } catch (e) {
       this.setData({ loading: false });
@@ -249,15 +226,15 @@ Page({
         data: payload
       });
 
-      const incoming = this.decorateItems(res.items || []);
-      const merged = (this.data.items || []).concat(incoming);
+      const incoming = this.decorateItems((res && res.items) || []);
+      const merged = safeArr(this.data.items).concat(incoming);
 
       this.setData({
         loadingMore: false,
         items: merged,
-        itemsTotal: Number(res.itemsTotal || merged.length),
+        itemsTotal: Number((res && res.itemsTotal) || merged.length),
         offset: merged.length,
-        hasMore: !!res.itemsHasMore
+        hasMore: !!(res && res.itemsHasMore)
       });
     } catch (e) {
       this.setData({ loadingMore: false });
@@ -321,6 +298,7 @@ Page({
 
   openDetail(e) {
     const openid = e.currentTarget.dataset.openid;
+
     if (!openid) return;
 
     wx.navigateTo({

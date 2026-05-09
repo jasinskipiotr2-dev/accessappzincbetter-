@@ -3,16 +3,10 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
+const {
+  safeArr,
+  fmtTime
+} = require("../../utils/user-page-common");
 
 function badgeFromStatus(listStatus, i18n) {
   if (listStatus === "black") return { text: i18n.badgeBlack || "BLACK", cls: "black" };
@@ -240,7 +234,7 @@ Page({
   },
 
   decorateItems(raw) {
-    return (Array.isArray(raw) ? raw : []).map((x) => {
+    return safeArr(raw).map((x) => {
       const lastSeenTs = Number(x.lastSeenTs || 0);
       const listStatus = String(x.listStatus || "").trim();
       const b = badgeFromStatus(listStatus, this.data.i18n);
@@ -293,7 +287,7 @@ Page({
         alerts: 0
       };
 
-      const raw = Array.isArray(res && res.items) ? res.items : [];
+      const raw = safeArr(res && res.items);
       const items = this.decorateItems(raw);
       const total = Number(res && res.itemsTotal) || raw.length;
       const hasMore = !!(res && res.itemsHasMore);
@@ -333,11 +327,11 @@ Page({
         }
       });
 
-      const raw = Array.isArray(res && res.items) ? res.items : [];
+      const raw = safeArr(res && res.items);
       const more = this.decorateItems(raw);
       const total = Number(res && res.itemsTotal) || this.data.itemsTotal;
       const hasMore = !!(res && res.itemsHasMore);
-      const next = [...this.data.items, ...more];
+      const next = safeArr(this.data.items).concat(more);
 
       this.setData({
         items: next,

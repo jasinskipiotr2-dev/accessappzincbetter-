@@ -3,37 +3,34 @@ const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  safeArr,
+  fmtTime,
+  adminRoleToText,
+  userRoleToText
+} = require("../../utils/user-page-common");
 
 const ROLE_KEYS = ["logistics", "supplier", "visitor"];
 
 function canManageRole(requesterRole, targetRole) {
   if (requesterRole === "SUPER_ADMIN") return targetRole === "SENIOR_ADMIN" || targetRole === "ADMIN";
   if (requesterRole === "SENIOR_ADMIN") return targetRole === "ADMIN";
+
   return false;
 }
 
 function toSet(arr) {
-  return new Set((arr || []).map(String));
+  return new Set(safeArr(arr).map(String));
 }
 
 function hasOverlap(a, b) {
   const A = toSet(a);
 
-  for (const x of (b || [])) {
+  for (const x of safeArr(b)) {
     if (A.has(String(x))) return true;
   }
 
   return false;
-}
-
-function adminRoleToLabel(role, i18n) {
-  const r = String(role || "").trim();
-
-  if (r === "SUPER_ADMIN") return i18n.roleSuperAdmin || "Super Admin";
-  if (r === "SENIOR_ADMIN") return i18n.roleSeniorAdmin || "Senior Admin";
-  if (r === "ADMIN") return i18n.roleAdmin || "Admin";
-
-  return r || "-";
 }
 
 function adminRoleRank(role) {
@@ -52,24 +49,14 @@ function adminNameForSort(admin) {
   );
 }
 
-function roleKeyToLabel(k, i18n) {
-  const key = String(k || "").trim();
-
-  if (key === "logistics") return i18n.roleLogistics || "Logistics";
-  if (key === "supplier") return i18n.roleSupplier || "Supplier";
-  if (key === "visitor") return i18n.roleVisitor || "Visitor";
-
-  return key;
-}
-
 function formatManagedRolesText(roles, i18n) {
-  const arr = Array.isArray(roles) ? roles : [];
+  const arr = safeArr(roles);
 
   if (!arr.length) {
     return "-";
   }
 
-  return arr.map((k) => roleKeyToLabel(k, i18n)).join(", ");
+  return arr.map((k) => userRoleToText(k, i18n)).join(", ");
 }
 
 function formatStatus(status, i18n) {
@@ -81,24 +68,6 @@ function formatStatus(status, i18n) {
   if (s === "expired") return i18n.statusExpired || "Expired";
 
   return s || "-";
-}
-
-function formatTime(ts) {
-  const n = Number(ts || 0);
-  if (!n) return "-";
-
-  try {
-    const d = new Date(n);
-    const Y = d.getFullYear();
-    const M = `${d.getMonth() + 1}`.padStart(2, "0");
-    const D = `${d.getDate()}`.padStart(2, "0");
-    const h = `${d.getHours()}`.padStart(2, "0");
-    const m = `${d.getMinutes()}`.padStart(2, "0");
-
-    return `${Y}-${M}-${D} ${h}:${m}`;
-  } catch (_) {
-    return "-";
-  }
 }
 
 function normalizeDaysInput(v) {
@@ -118,7 +87,8 @@ function canManageAdminsFromAuth(auth) {
     return true;
   }
 
-  const scopes = Array.isArray(auth.scopes) ? auth.scopes.map(String) : [];
+  const scopes = safeArr(auth.scopes).map(String);
+
   return scopes.includes("admin_manage");
 }
 
@@ -191,7 +161,7 @@ Page({
     wx.showShareMenu({ withShareTicket: false });
 
     const meRole = String(auth.role || "ADMIN");
-    const myManaged = (auth.scopes || []).filter((x) => ROLE_KEYS.includes(String(x)));
+    const myManaged = safeArr(auth.scopes).filter((x) => ROLE_KEYS.includes(String(x)));
     const canManageAdmins = canManageAdminsFromAuth(auth);
 
     this.setData({
@@ -254,19 +224,19 @@ Page({
     const i18n = buildI18n("admin_manage");
 
     const editCheckedMap = new Map(
-      (this.data.managedRoleOptions || []).map((x) => [x.key, !!x.checked])
+      safeArr(this.data.managedRoleOptions).map((x) => [x.key, !!x.checked])
     );
     const inviteCheckedMap = new Map(
-      (this.data.inviteManagedRoleOptions || []).map((x) => [x.key, !!x.checked])
+      safeArr(this.data.inviteManagedRoleOptions).map((x) => [x.key, !!x.checked])
     );
 
-    const admins = (this.data.admins || []).map((a) => {
+    const admins = safeArr(this.data.admins).map((a) => {
       const canEdit = !!a.canEdit;
       const canDelete = !!a.canDelete;
 
       return {
         ...a,
-        roleText: adminRoleToLabel(a.role, i18n),
+        roleText: adminRoleToText(a.role, i18n),
         adminNameLabel: a.isSelf
           ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`)
           : (i18n.labelAdminName || "Admin Name"),
@@ -320,7 +290,7 @@ Page({
             .filter(([, checked]) => !!checked)
             .map(([key]) => key)
         )
-      : new Set(Array.isArray(adminManaged) ? adminManaged : []);
+      : new Set(safeArr(adminManaged));
 
     return ROLE_KEYS.map((k) => {
       const disabled = meRole !== "SUPER_ADMIN" && !myManagedSet.has(k);
@@ -335,10 +305,10 @@ Page({
 
   buildInviteManagedRoleOptions(i18n, checkedMap) {
     return ROLE_KEYS
-      .filter((k) => (this.data.myManaged || []).includes(k))
+      .filter((k) => safeArr(this.data.myManaged).includes(k))
       .map((k) => ({
         key: k,
-        label: roleKeyToLabel(k, i18n || {}),
+        label: userRoleToText(k, i18n || {}),
         checked: checkedMap ? !!checkedMap.get(k) : true
       }));
   },
@@ -402,9 +372,9 @@ Page({
           ? r.canManageAdmins
           : this.data.canManageAdmins;
 
-      const admins = (r.admins || []).map((a) => {
+      const admins = safeArr(r && r.admins).map((a) => {
         const actionOpenid = pickOpenid(a);
-        const roles = Array.isArray(a.managed_roles) ? a.managed_roles : [];
+        const roles = safeArr(a.managed_roles);
         const managed_roles_text = formatManagedRolesText(roles, i18n);
         const isSelf = !!actionOpenid && !!myOpenid && actionOpenid === myOpenid;
 
@@ -440,7 +410,7 @@ Page({
           adminNameLabel: isSelf
             ? (i18n.labelAdminNameSelf || `${i18n.labelAdminName || "Admin Name"} (You)`)
             : (i18n.labelAdminName || "Admin Name"),
-          roleText: adminRoleToLabel(a.role, i18n),
+          roleText: adminRoleToText(a.role, i18n),
           inviterName: String(a.inviterName || a.inviter_name || ""),
           managed_roles_text
         };
@@ -472,7 +442,7 @@ Page({
   decorateInviteRecords(records, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
 
-    return (records || []).map((x) => {
+    return safeArr(records).map((x) => {
       const inviteCode = String(x.invite_code || x.code || "").trim();
       const invitePath = String(x.path || "").trim();
       const inviteUrlLink = String(x.url_link || x.urlLink || "").trim();
@@ -480,16 +450,16 @@ Page({
 
       return {
         ...x,
-        target_role_text: adminRoleToLabel(x.target_role, i18n),
+        target_role_text: adminRoleToText(x.target_role, i18n),
         invite_code_text: inviteCode || "-",
         path: invitePath,
         url_link: inviteUrlLink,
         inviteLink,
         managed_roles_text: formatManagedRolesText(x.managed_roles, i18n),
         status_text: formatStatus(x.status, i18n),
-        created_at_text: formatTime(x.created_at),
-        expires_at_text: formatTime(x.expires_at),
-        redeemed_at_text: formatTime(x.redeemed_at),
+        created_at_text: fmtTime(x.created_at),
+        expires_at_text: fmtTime(x.expires_at),
+        redeemed_at_text: fmtTime(x.redeemed_at),
         redeemed_name: String(x.redeemed_name || x.redeemed_by_name || "").trim(),
         hasInviteCode: !!inviteCode,
         hasExternalLink: !!inviteUrlLink,
@@ -559,6 +529,7 @@ Page({
 
   toggleInviteRoleDropdown() {
     const roleOptions = this.data.roleOptions || [];
+
     if (!roleOptions.length) return;
 
     this.setData({
@@ -586,6 +557,7 @@ Page({
     if (!this.data.editCanEditRole) return;
 
     const roleOptions = this.data.roleOptions || [];
+
     if (!roleOptions.length) return;
 
     this.setData({
@@ -606,8 +578,8 @@ Page({
   },
 
   onInviteManagedChange(e) {
-    const selected = new Set(((e && e.detail && e.detail.value) || []).map(String));
-    const next = (this.data.inviteManagedRoleOptions || []).map((x) => ({
+    const selected = new Set(safeArr(e && e.detail && e.detail.value).map(String));
+    const next = safeArr(this.data.inviteManagedRoleOptions).map((x) => ({
       ...x,
       checked: selected.has(x.key)
     }));
@@ -630,7 +602,7 @@ Page({
     }
 
     const target_role = roleOptions[this.data.inviteRoleIndex]?.value || "ADMIN";
-    const managed_roles = (this.data.inviteManagedRoleOptions || [])
+    const managed_roles = safeArr(this.data.inviteManagedRoleOptions)
       .filter((x) => x.checked)
       .map((x) => x.key);
 
@@ -691,6 +663,7 @@ Page({
       console.error("[admin_manage] generateInvite failed:", e);
 
       this.setData({ generatingInvite: false });
+
       wx.showToast({
         title: e.message || i18n.toastGenerateFailed || "Generate failed",
         icon: "none"
@@ -810,7 +783,7 @@ Page({
 
     if (!openid) return;
 
-    const admin = (this.data.admins || []).find(
+    const admin = safeArr(this.data.admins).find(
       (x) => String(x.actionOpenid || x.openid || "") === openid
     );
 
@@ -865,10 +838,9 @@ Page({
   onManagedRolesChange(e) {
     if (!this.data.editCanEditRole) return;
 
-    const val = (e && e.detail && e.detail.value) || [];
-    const selected = new Set(val.map(String));
+    const selected = new Set(safeArr(e && e.detail && e.detail.value).map(String));
 
-    const next = (this.data.managedRoleOptions || []).map((x) => {
+    const next = safeArr(this.data.managedRoleOptions).map((x) => {
       if (x.disabled) return x;
 
       return {
@@ -907,7 +879,7 @@ Page({
       } else {
         const role = (this.data.roleOptions[this.data.editRoleIndex] || {}).value || "ADMIN";
 
-        const editableSelected = (this.data.managedRoleOptions || [])
+        const editableSelected = safeArr(this.data.managedRoleOptions)
           .filter((x) => !x.disabled && x.checked)
           .map((x) => x.key);
 
@@ -951,7 +923,7 @@ Page({
 
     if (!openid) return;
 
-    const admin = (this.data.admins || []).find(
+    const admin = safeArr(this.data.admins).find(
       (x) => String(x.actionOpenid || x.openid || "") === openid
     );
     const isSelf = !!(admin && admin.isSelf);

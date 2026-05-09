@@ -3,6 +3,7 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { isAdminFromAuth } = require("../../utils/user-page-common");
 const {
   getTempUrlByFileId,
   downloadToTempFile,
@@ -16,20 +17,6 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(`OB_SAFETY_RECORD_ID_V1_${role}`);
   wx.removeStorageSync(`BF_DRAFT_V1_${role}`);
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 Page({

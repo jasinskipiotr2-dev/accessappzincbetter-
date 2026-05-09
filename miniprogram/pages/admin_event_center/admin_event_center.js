@@ -3,42 +3,15 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  safeArr,
+  fmtTime,
+  statusMeta,
+  userRoleToText
+} = require("../../utils/user-page-common");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-  const pad = (n) => String(n).padStart(2, "0");
-
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function statusMetaForAdminTab(status, evI18n) {
-  const i18n = evI18n || {};
-  const map = {
-    entry_pending: { text: i18n.statusEntryPending || "Entry pending", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending: { text: i18n.statusExitPending || "Exit pending", class: "pending" },
-    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
-    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
-    submitted: { text: i18n.statusEntryPending || "Entry pending", class: "pending" }
-  };
-
-  return map[status] || { text: i18n.statusUnknown || "Unknown", class: "pending" };
-}
-
-function roleToText(role, i18n) {
-  const t = i18n || {};
-
-  if (role === "logistics") return t.roleLogistics || "Logistics";
-  if (role === "supplier") return t.roleSupplier || "Supplier";
-  if (role === "visitor") return t.roleVisitor || "Visitor";
-
-  return t.roleUnknown || "Unknown";
-}
 
 function listBadgeFromStatus(listStatus, i18n) {
   const st = String(listStatus || "").trim();
@@ -52,7 +25,7 @@ function listBadgeFromStatus(listStatus, i18n) {
 
 function mapEventForUI(ev, i18n, evI18n) {
   const st = String((ev && ev.status) || "entry_pending");
-  const meta = statusMetaForAdminTab(st, evI18n);
+  const meta = statusMeta(st, evI18n);
 
   const nameRaw = String((ev && ev.personName) || "").trim();
   const plateRaw = String((ev && ev.plateNumber) || "").trim();
@@ -73,7 +46,7 @@ function mapEventForUI(ev, i18n, evI18n) {
     createdAtText: fmtTime((ev && (ev.created_at || ev.createdAt)) || Date.now()),
     statusText: meta.text,
     statusClass: meta.class,
-    roleText: roleToText(String((ev && ev.role) || "").trim(), i18n),
+    roleText: userRoleToText(String((ev && ev.role) || "").trim(), i18n),
 
     nameText,
     plateText,
@@ -94,6 +67,7 @@ function dateToStartMs(dateStr) {
   if (!isValidDateStr(dateStr)) return 0;
 
   const [y, m, d] = dateStr.split("-").map(Number);
+
   return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
 }
 
@@ -101,6 +75,7 @@ function dateToEndMs(dateStr) {
   if (!isValidDateStr(dateStr)) return 0;
 
   const [y, m, d] = dateStr.split("-").map(Number);
+
   return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
 }
 
@@ -210,12 +185,12 @@ Page({
     const noMore = { ...(this.data.noMore || {}) };
     const cursors = { ...(this.data.cursors || {}) };
 
-    for (const t of tabs) {
+    tabs.forEach((t) => {
       if (!Array.isArray(lists[t.key])) lists[t.key] = [];
       if (typeof loading[t.key] !== "boolean") loading[t.key] = false;
       if (typeof noMore[t.key] !== "boolean") noMore[t.key] = false;
       if (typeof cursors[t.key] !== "number") cursors[t.key] = 0;
-    }
+    });
 
     const key = forceKey || this.data.currentKey || "pending";
     const idx = Math.max(0, tabs.findIndex((x) => x.key === key));
@@ -248,16 +223,16 @@ Page({
     const i18n = this.data.i18n || {};
     const evI18n = this.data.evI18n || {};
 
-    for (const key of Object.keys(lists)) {
-      const arr = Array.isArray(lists[key]) ? lists[key] : [];
-      lists[key] = arr.map((ev) => mapEventForUI(ev, i18n, evI18n));
-    }
+    Object.keys(lists).forEach((key) => {
+      lists[key] = safeArr(lists[key]).map((ev) => mapEventForUI(ev, i18n, evI18n));
+    });
 
     this.setData({ lists });
   },
 
   refreshIfDirty() {
     const dirty = wx.getStorageSync(AEC_DIRTY_KEY);
+
     if (!dirty) return;
 
     wx.removeStorageSync(AEC_DIRTY_KEY);
@@ -272,7 +247,7 @@ Page({
     const noMore = { ...(this.data.noMore || {}) };
     const loading = { ...(this.data.loading || {}) };
 
-    (this.data.tabs || []).forEach((t) => {
+    safeArr(this.data.tabs).forEach((t) => {
       lists[t.key] = [];
       cursors[t.key] = 0;
       noMore[t.key] = false;
@@ -307,11 +282,12 @@ Page({
     this.closeFilter();
 
     const index = e.detail.current || 0;
-    const tab = (this.data.tabs || [])[index];
+    const tab = safeArr(this.data.tabs)[index];
 
     if (!tab) return;
 
     const key = tab.key;
+
     if (key === this.data.currentKey) return;
 
     this.setData({
@@ -374,16 +350,19 @@ Page({
 
   onSearchInput(e) {
     const v = (e && e.detail && e.detail.value) || "";
+
     this.setData({ "filters.q": v });
   },
 
   onStartDateChange(e) {
     const v = (e && e.detail && e.detail.value) || "";
+
     this.setData({ "filters.startDate": v });
   },
 
   onEndDateChange(e) {
     const v = (e && e.detail && e.detail.value) || "";
+
     this.setData({ "filters.endDate": v });
   },
 
@@ -476,12 +455,12 @@ Page({
         }
       });
 
-      const arr = (res && res.events) || [];
+      const arr = safeArr(res && res.events);
       const i18n = this.data.i18n || {};
       const evI18n = this.data.evI18n || {};
       const mapped = arr.map((ev) => mapEventForUI(ev, i18n, evI18n));
 
-      lists[key] = reset ? mapped : (lists[key] || []).concat(mapped);
+      lists[key] = reset ? mapped : safeArr(lists[key]).concat(mapped);
       cursors[key] = (res && typeof res.nextCursor === "number")
         ? res.nextCursor
         : cursor + mapped.length;
@@ -508,6 +487,7 @@ Page({
 
   openEvent(e) {
     const id = e.currentTarget.dataset.id;
+
     if (!id) return;
 
     wx.navigateTo({

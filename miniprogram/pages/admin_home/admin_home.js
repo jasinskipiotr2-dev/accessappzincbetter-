@@ -3,21 +3,16 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { adminRoleToText } = require("../../utils/user-page-common");
 
 function isSeniorPlus(role) {
   return role === "SUPER_ADMIN" || role === "SENIOR_ADMIN";
 }
 
-function roleToText(role, i18n) {
-  if (role === "SUPER_ADMIN") return i18n.roleSuper || "Super Admin";
-  if (role === "SENIOR_ADMIN") return i18n.roleSenior || "Senior Admin";
-  if (role === "ADMIN") return i18n.roleAdmin || "Admin";
-  return i18n.roleAdmin || "Admin";
-}
-
 function roleToClass(role) {
   if (role === "SUPER_ADMIN") return "super";
   if (role === "SENIOR_ADMIN") return "senior";
+
   return "admin";
 }
 
@@ -100,7 +95,7 @@ Page({
       i18n,
       common: buildI18n("common"),
       appVersion: APP_VERSION,
-      adminRoleText: roleToText(role, i18n)
+      adminRoleText: adminRoleToText(role, i18n)
     });
   },
 
@@ -110,7 +105,7 @@ Page({
 
     this.setData({
       adminRole: role,
-      adminRoleText: roleToText(role, i18n),
+      adminRoleText: adminRoleToText(role, i18n),
       adminRoleClass: roleToClass(role),
       isSeniorPlus: isSeniorPlus(role)
     });
@@ -129,7 +124,6 @@ Page({
   openModule(e) {
     const key = e.currentTarget.dataset.key;
     const i18n = this.data.i18n || {};
-
     const auth = wx.getStorageSync("auth");
 
     if (!auth || !auth.isAdmin) {

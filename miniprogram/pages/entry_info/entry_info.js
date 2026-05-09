@@ -5,6 +5,15 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { parseMarkdown } = require("../../utils/md");
 const {
+  safeStr,
+  safeArr,
+  pad2,
+  fmtTime,
+  isAdminFromAuth,
+  pickFontSizeByLen,
+  statusMeta
+} = require("../../utils/user-page-common");
+const {
   getTempUrlByFileId,
   downloadToTempFile,
   openDocumentFile,
@@ -12,21 +21,6 @@ const {
   inferFileExt,
   isImageExt
 } = require("../../utils/draft-upload");
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(ts);
-  const y = d.getFullYear();
-  const m = pad2(d.getMonth() + 1);
-  const day = pad2(d.getDate());
-  const hh = pad2(d.getHours());
-  const mm = pad2(d.getMinutes());
-
-  return `${y}-${m}-${day} ${hh}:${mm}`;
-}
 
 function fmtLiveClock(ts) {
   const d = new Date(ts);
@@ -44,32 +38,6 @@ function fmtLiveClock(ts) {
   };
 }
 
-function statusMeta(status, i18n) {
-  const map = {
-    entry_pending: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending: { text: i18n.statusExitPending || "Exit pending review", class: "pending" },
-    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
-    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
-    submitted: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" }
-  };
-
-  return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
-}
-
-function pickFontSizeByLen(text, rules, fallback) {
-  const s = String(text || "");
-  const n = s.length;
-
-  for (const r of rules) {
-    if (n <= r.max) return r.size;
-  }
-
-  return fallback;
-}
-
 function computeApplyExitBtnFontSize(i18n) {
   const text = (i18n && i18n.applyExit) || "Apply Exit";
 
@@ -83,28 +51,6 @@ function computeApplyExitBtnFontSize(i18n) {
     ],
     30
   );
-}
-
-function safeStr(x) {
-  return String(x || "").trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 function normalizeContents(contents) {

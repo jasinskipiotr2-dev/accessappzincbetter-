@@ -2,6 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { safeArr } = require("../../utils/user-page-common");
 const {
   getTempUrlByFileId,
   downloadToTempFile,
@@ -11,7 +12,7 @@ const {
 function buildReadStateMap(docs, prevMap) {
   const next = {};
 
-  (docs || []).forEach((doc) => {
+  safeArr(docs).forEach((doc) => {
     const key = String((doc && doc.docKey) || "").trim();
 
     if (!key) return;
@@ -23,7 +24,7 @@ function buildReadStateMap(docs, prevMap) {
 }
 
 function computeHasRead(docs, readMap) {
-  const requiredKeys = (docs || [])
+  const requiredKeys = safeArr(docs)
     .map((x) => String((x && x.docKey) || "").trim())
     .filter(Boolean);
 
@@ -42,7 +43,7 @@ function buildDocTitleClass(title) {
 }
 
 function decorateDocs(docs, i18n) {
-  return (docs || []).map((x) => {
+  return safeArr(docs).map((x) => {
     const title = String(
       x && (
         x.title ||
@@ -167,7 +168,7 @@ Page({
   },
 
   recomputeHasRead() {
-    const docs = this.data.docs || [];
+    const docs = safeArr(this.data.docs);
     const readMap = this.data.readMap || {};
     const hasDocs = docs.length > 0;
     const hasRead = hasDocs ? computeHasRead(docs, readMap) : false;

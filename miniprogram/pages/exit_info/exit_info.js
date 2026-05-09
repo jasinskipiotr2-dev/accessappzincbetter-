@@ -4,45 +4,19 @@ const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
+  fmtTime,
+  isAdminFromAuth
+} = require("../../utils/user-page-common");
+const {
   statLocalFileSize,
   downloadToTempFile,
   openDocumentFile
 } = require("../../utils/draft-upload");
 
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  if (!ts) return "-";
-
-  const n = Number(ts);
-
-  if (!n) return "-";
-
-  const d = new Date(n);
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
 function normalizeText(v) {
   const s = String(v == null ? "" : v);
 
   return s.trim() ? s : "-";
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
 }
 
 function sleep(ms) {

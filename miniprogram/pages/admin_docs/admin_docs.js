@@ -1,8 +1,8 @@
 // miniprogram/pages/admin_docs/admin_docs.js
 import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
-const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { APP_VERSION } = require("../../config/app-version");
+const { applyTopbarLayout } = require("../../utils/topbar-layout");
 
 Page({
   data: {
@@ -16,7 +16,10 @@ Page({
     this.refreshI18n();
 
     try {
-      const auth = await callFunction({ name: "authLogin", data: {} });
+      const auth = await callFunction({
+        name: "authLogin",
+        data: {}
+      });
 
       wx.setStorageSync("auth", auth);
 

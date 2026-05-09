@@ -3,16 +3,10 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
+const {
+  safeArr,
+  fmtTime
+} = require("../../utils/user-page-common");
 
 function badgeFromStatus(listStatus, i18n) {
   if (listStatus === "black") return { text: i18n.badgeBlack || "BLACK", cls: "black" };
@@ -50,8 +44,7 @@ function decorateHistory(historyRaw) {
     auditTrail: []
   };
 
-  const auditTrailRaw = Array.isArray(h.auditTrail) ? h.auditTrail : [];
-  const auditTrail = auditTrailRaw.map((x) => ({
+  const auditTrail = safeArr(h.auditTrail).map((x) => ({
     ts: Number(x.ts || 0),
     tsText: x.ts ? fmtTime(x.ts) : "-",
     msg: String(x.msg || "")
@@ -71,7 +64,7 @@ function decorateHistory(historyRaw) {
 }
 
 function decorateEvents(eventsRaw, i18n) {
-  return (Array.isArray(eventsRaw) ? eventsRaw : []).map((x) => ({
+  return safeArr(eventsRaw).map((x) => ({
     _id: String(x._id || ""),
     role: String(x.role || ""),
     personName: String(x.personName || (i18n.unknownName || "Unknown")),
@@ -380,7 +373,7 @@ Page({
       const more = decorateEvents(res && res.events, i18n);
       const total = Number(res && res.eventsTotal) || this.data.eventsTotal;
       const hasMore = !!(res && res.eventsHasMore);
-      const next = [...this.data.events, ...more];
+      const next = safeArr(this.data.events).concat(more);
 
       this.setData({
         events: next,

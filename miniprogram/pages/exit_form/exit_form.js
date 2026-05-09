@@ -6,6 +6,16 @@ const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getExitSchema } = require("./schema");
 const {
+  safeTrim,
+  safeArr,
+  isAdminFromAuth,
+  is11Digits,
+  normalizeDraftObject,
+  pickAttachmentPath,
+  pickAttachmentFileId,
+  pickAttachmentName
+} = require("../../utils/user-page-common");
+const {
   readJsonStorage,
   writeJsonStorage,
   removeStorage,
@@ -31,41 +41,6 @@ function exitRecordIdKey(role, eventId) {
 
 function exitDirtyKey(eventId) {
   return `EX_DIRTY_EVT_V1_${eventId}`;
-}
-
-function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
-}
-
-function normalizeDraftObject(parsed) {
-  if (!parsed || typeof parsed !== "object") return null;
-  if (parsed.form && typeof parsed.form === "object") return parsed.form;
-
-  return parsed;
-}
-
-function is11Digits(s) {
-  const v = String(s || "").trim();
-
-  return /^\d{11}$/.test(v);
 }
 
 function buildDefaultForm(schema) {
@@ -124,41 +99,6 @@ function validateByExitSchema(schema, form, i18n) {
   if (attArr.length > 5) return t.errAttachmentsMax || "You can upload up to 5 attachments";
 
   return "";
-}
-
-function isCloudFileId(s) {
-  return /^cloud:\/\//.test(String(s || "").trim());
-}
-
-function pickAttachmentPath(item) {
-  const it = item || {};
-
-  return String(
-    it.url ||
-    it.path ||
-    it.tempFilePath ||
-    it.localPath ||
-    ""
-  ).trim();
-}
-
-function pickAttachmentFileId(item) {
-  const it = item || {};
-  const direct = String(it.fileId || it.fileID || "").trim();
-
-  if (direct) return direct;
-
-  const url = String(it.url || "").trim();
-
-  if (isCloudFileId(url)) return url;
-
-  return "";
-}
-
-function pickAttachmentName(item, fallbackKey) {
-  const it = item || {};
-
-  return String(it.name || it.fileName || `${fallbackKey || "file"}-${Date.now()}`).trim();
 }
 
 function exitFormResSafe(res) {

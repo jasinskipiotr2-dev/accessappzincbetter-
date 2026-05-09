@@ -4,6 +4,12 @@ const { buildI18n, getContentLangOptions, getLang: getUiLang } = require("../../
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
+  safeArr,
+  fmtTime,
+  deepClone,
+  normalizeContentLangOptions
+} = require("../../utils/user-page-common");
+const {
   canUseWxCloudUpload,
   uploadLocalFileToCloud,
   getTempUrlByFileId,
@@ -17,50 +23,48 @@ const {
 
 const VERSIONS_ORDER_KEY_PREFIX = "ASR_VERSIONS_ORDER_V1_";
 
-function fmtTime(ts) {
-  const d = new Date(Number(ts || 0));
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${y}-${m}-${day} ${hh}:${mm}`;
-}
-
 function normalizePublishList(list) {
-  const arr = Array.isArray(list) ? list : [];
   const map = new Map();
-  arr.forEach((x) => {
+
+  safeArr(list).forEach((x) => {
     if (!x || !x.docId || !x.versionId) return;
+
     map.set(String(x.docId), {
       docId: String(x.docId),
       versionId: String(x.versionId),
       order: Number(x.order || 0)
     });
   });
+
   return Array.from(map.values()).sort((a, b) => (a.order - b.order) || (a.docId > b.docId ? 1 : -1));
 }
 
 function samePublish(a, b) {
   const A = normalizePublishList(a);
   const B = normalizePublishList(b);
+
   if (A.length !== B.length) return false;
+
   for (let i = 0; i < A.length; i++) {
     if (A[i].docId !== B[i].docId) return false;
     if (A[i].versionId !== B[i].versionId) return false;
     if (Number(A[i].order || 0) !== Number(B[i].order || 0)) return false;
   }
+
   return true;
 }
 
 function filePresent(f) {
   const ff = f || {};
+
   return !!(String(ff.fileId || "").trim() || String(ff.localPath || "").trim() || String(ff.localKey || "").trim());
 }
 
 function pickFirstLex(arr) {
-  const a = (arr || []).map((x) => String(x || "").trim()).filter(Boolean);
+  const a = safeArr(arr).map((x) => String(x || "").trim()).filter(Boolean);
+
   a.sort((x, y) => (x > y ? 1 : x < y ? -1 : 0));
+
   return a[0] || "";
 }
 
@@ -75,6 +79,7 @@ function pickFileForDisplay(filesByLang, defaultLang, wantLang) {
 
   const exist = Object.keys(files).filter((k) => filePresent(files[k]));
   const first = pickFirstLex(exist);
+
   if (first && filePresent(files[first])) return { langUsed: first, file: files[first] };
 
   return { langUsed: want || def || "eng", file: {} };
@@ -82,6 +87,7 @@ function pickFileForDisplay(filesByLang, defaultLang, wantLang) {
 
 async function uploadPdfToCloud(localPath, docId, lang) {
   const p = String(localPath || "").trim();
+
   if (!p) throw new Error("Missing pdf path");
 
   const safeDocId = String(docId || "doc").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -112,25 +118,27 @@ async function uploadPdfToCloud(localPath, docId, lang) {
 }
 
 function buildContentLangOptions() {
-  const opts = (getContentLangOptions && getContentLangOptions()) || [];
-  const cleaned = opts
-    .map((x) => ({ code: String(x.code || "").trim(), label: String(x.label || "").trim() }))
-    .filter((x) => x.code);
-
-  return cleaned.length ? cleaned : [{ code: "eng", label: "English" }];
+  return normalizeContentLangOptions(
+    (getContentLangOptions && getContentLangOptions()) || []
+  );
 }
 
 function labelOfLang(opts, code) {
   const c = String(code || "").trim();
-  const hit = (opts || []).find((x) => x.code === c);
+  const hit = safeArr(opts).find((x) => x.code === c);
+
   return hit ? `${hit.label} (${c})` : c;
 }
 
 function moveInArray(arr, from, to) {
-  const a = (arr || []).slice();
+  const a = safeArr(arr).slice();
+
   if (from < 0 || to < 0 || from >= a.length || to >= a.length) return a;
+
   const x = a.splice(from, 1)[0];
+
   a.splice(to, 0, x);
+
   return a;
 }
 
@@ -250,7 +258,10 @@ Page({
 
   onPageScroll(e) {
     const topbar = this.selectComponent("#topbar");
-    if (topbar && topbar.onPageScroll) topbar.onPageScroll(e.scrollTop);
+
+    if (topbar && topbar.onPageScroll) {
+      topbar.onPageScroll(e.scrollTop);
+    }
   },
 
   onTopbarLayoutChange(e) {
@@ -265,9 +276,12 @@ Page({
 
   onAbout() {
     const modal = this.selectComponent("#aboutModal");
-    if (modal && modal.show) modal.show();
+
+    if (modal && modal.show) {
+      modal.show();
+    }
   },
-  
+
   refreshI18n() {
     this.setData({
       i18n: buildI18n("admin_safety_rules"),
@@ -279,6 +293,7 @@ Page({
 
   async setRole(e) {
     const role = String(e.currentTarget.dataset.role || "").trim();
+
     if (!role || role === this.data.role) return;
 
     this.setData({
@@ -317,15 +332,19 @@ Page({
 
   async load() {
     this.setData({ loading: true });
+
     try {
       const res = await callFunction({
         name: "adminSafetyDocsList",
-        data: { role: this.data.role, includeArchived: this.data.showArchivedDocs }
+        data: {
+          role: this.data.role,
+          includeArchived: this.data.showArchivedDocs
+        }
       });
 
-      const docsRaw = Array.isArray(res && res.docs) ? res.docs : [];
+      const docsRaw = safeArr(res && res.docs);
       const versionsByDocRaw = (res && res.versionsByDoc) || {};
-      const publishRaw = Array.isArray(res && res.publish) ? res.publish : [];
+      const publishRaw = safeArr(res && res.publish);
 
       this.setData({
         serverDocsRaw: docsRaw,
@@ -342,7 +361,11 @@ Page({
         dirty: false
       });
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastLoadFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastLoadFail,
+        icon: "none"
+      });
+
       this.setData({
         serverDocsRaw: [],
         serverVersionsByDocRaw: {},
@@ -352,7 +375,10 @@ Page({
         dirty: false
       });
     } finally {
-      this.setData({ loading: false, publishing: false });
+      this.setData({
+        loading: false,
+        publishing: false
+      });
     }
   },
 
@@ -362,9 +388,9 @@ Page({
 
     return base
       .map((p) => {
-        const doc = docsRaw.find((d) => d && d._id === p.docId);
+        const doc = safeArr(docsRaw).find((d) => d && d._id === p.docId);
         const vers = versionsByDocRaw[p.docId] || [];
-        const ver = vers.find((v) => v && v._id === p.versionId);
+        const ver = safeArr(vers).find((v) => v && v._id === p.versionId);
 
         const picked = pickFileForDisplay((ver && ver.filesByLang) || {}, (ver && ver.defaultLang) || "", uiLang);
         const f = picked.file || {};
@@ -391,9 +417,9 @@ Page({
   },
 
   buildDocsLibrary(docsRaw, draftPublish) {
-    const appliedSet = new Set((draftPublish || []).map((x) => String(x.docId)));
+    const appliedSet = new Set(safeArr(draftPublish).map((x) => String(x.docId)));
 
-    const arr = (Array.isArray(docsRaw) ? docsRaw : []).map((d, i) => ({
+    const arr = safeArr(docsRaw).map((d, i) => ({
       _id: String((d && d._id) || ""),
       adminTitle: String((d && d.adminTitle) || ""),
       isArchived: !!(d && d.isArchived),
@@ -408,6 +434,7 @@ Page({
 
       const aHas = ao > 0;
       const bHas = bo > 0;
+
       if (aHas && bHas) return (ao - bo) || (a._id > b._id ? 1 : -1);
       if (aHas) return -1;
       if (bHas) return 1;
@@ -421,6 +448,7 @@ Page({
   recomputeDirty(nextDraft) {
     const server = normalizePublishList(this.data.serverPublishRaw || []);
     const draft = normalizePublishList(nextDraft || []);
+
     this.setData({ dirty: !samePublish(server, draft) });
   },
 
@@ -432,6 +460,7 @@ Page({
     if (fileId) {
       const tempUrl = await getTempUrlByFileId(fileId);
       const tempPath = await downloadToTempFile(tempUrl);
+
       await openDocumentFile(tempPath, "pdf");
       return;
     }
@@ -448,6 +477,7 @@ Page({
     const opts = this.data.contentLangOptions || [];
     const files = filesByLang || {};
     const titles = titleByLang || {};
+
     return opts
       .filter((o) => filePresent(files[o.code]))
       .map((o) => ({
@@ -459,48 +489,75 @@ Page({
 
   openLangPick(ctx, filesByLang, titleByLang) {
     const list = this.buildLangPickListFromFiles(filesByLang, titleByLang);
+
     if (!list.length) {
-      wx.showToast({ title: this.data.i18n.toastNoPdf, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastNoPdf,
+        icon: "none"
+      });
       return;
     }
-    this.setData({ langPickOpen: true, langPickList: list, langPickCtx: ctx });
+
+    this.setData({
+      langPickOpen: true,
+      langPickList: list,
+      langPickCtx: ctx
+    });
   },
 
   closeLangPick() {
-    this.setData({ langPickOpen: false, langPickList: [], langPickCtx: null });
+    this.setData({
+      langPickOpen: false,
+      langPickList: [],
+      langPickCtx: null
+    });
   },
 
   async confirmLangPick(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
     const ctx = this.data.langPickCtx;
+
     this.closeLangPick();
+
     if (!lang || !ctx) return;
 
     try {
       if (ctx.type === "published") {
-        const item = (this.data.draftPublish || []).find((x) => x && x.docId === ctx.docId);
+        const item = safeArr(this.data.draftPublish).find((x) => x && x.docId === ctx.docId);
+
         if (!item) return;
+
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
+
         await this.openPdfFileObj(picked.file || {});
         return;
       }
 
       if (ctx.type === "chooseVer") {
-        const item = (this.data.chooseVerList || []).find((x) => x && x._id === ctx.versionId);
+        const item = safeArr(this.data.chooseVerList).find((x) => x && x._id === ctx.versionId);
+
         if (!item) return;
+
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
+
         await this.openPdfFileObj(picked.file || {});
         return;
       }
 
       if (ctx.type === "manageVer") {
-        const item = (this.data.manageVersions || []).find((x) => x && x._id === ctx.versionId);
+        const item = safeArr(this.data.manageVersions).find((x) => x && x._id === ctx.versionId);
+
         if (!item) return;
+
         const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", lang);
+
         await this.openPdfFileObj(picked.file || {});
       }
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.toastOpenFail, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastOpenFail,
+        icon: "none"
+      });
     }
   },
 
@@ -514,9 +571,10 @@ Page({
 
   startReorderPublish() {
     this.closePublishHeaderMore();
+
     this.setData({
       reorderPublish: true,
-      reorderPublishBackup: JSON.parse(JSON.stringify(this.data.draftPublish || [])),
+      reorderPublishBackup: deepClone(this.data.draftPublish || []),
       publishMoreOpen: false,
       docMoreOpen: false
     });
@@ -530,31 +588,40 @@ Page({
   },
 
   cancelReorderPublish() {
-    const backup = JSON.parse(JSON.stringify(this.data.reorderPublishBackup || []));
+    const backup = deepClone(this.data.reorderPublishBackup || []);
+
     this.setData({
       draftPublish: backup,
       reorderPublish: false,
       reorderPublishBackup: []
     });
+
     this.recomputeDirty(backup);
   },
 
   renumberPublishOrders(list) {
-    const arr = (list || []).slice();
-    for (let i = 0; i < arr.length; i++) arr[i].order = (i + 1) * 10;
+    const arr = safeArr(list).slice();
+
+    for (let i = 0; i < arr.length; i++) {
+      arr[i].order = (i + 1) * 10;
+    }
+
     return arr;
   },
 
   movePublishItem(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
     const dir = String(e.currentTarget.dataset.dir || "").trim();
+
     if (!docId || !dir) return;
 
-    const arr = (this.data.draftPublish || []).slice().sort((a, b) => (a.order - b.order) || (a.docId > b.docId ? 1 : -1));
+    const arr = safeArr(this.data.draftPublish).slice().sort((a, b) => (a.order - b.order) || (a.docId > b.docId ? 1 : -1));
     const idx = arr.findIndex((x) => x && x.docId === docId);
+
     if (idx < 0) return;
 
     const to = dir === "up" ? idx - 1 : idx + 1;
+
     if (to < 0 || to >= arr.length) return;
 
     const moved = moveInArray(arr, idx, to);
@@ -566,34 +633,57 @@ Page({
 
   previewPublished(e) {
     if (this.data.reorderPublish) return;
+
     const docId = String(e.currentTarget.dataset.docid || "").trim();
-    const item = (this.data.draftPublish || []).find((x) => x && x.docId === docId);
+    const item = safeArr(this.data.draftPublish).find((x) => x && x.docId === docId);
+
     if (!item) return;
-    this.openLangPick({ type: "published", docId }, item.filesByLang || {}, item.titleByLang || {});
+
+    this.openLangPick(
+      { type: "published", docId },
+      item.filesByLang || {},
+      item.titleByLang || {}
+    );
   },
 
   openPublishMore(e) {
     if (this.data.reorderPublish) return;
+
     const docId = String(e.currentTarget.dataset.docid || "").trim();
+
     if (!docId) return;
-    this.setData({ publishMoreOpen: true, publishMoreDocId: docId });
+
+    this.setData({
+      publishMoreOpen: true,
+      publishMoreDocId: docId
+    });
   },
 
   closePublishMore() {
-    this.setData({ publishMoreOpen: false, publishMoreDocId: "" });
+    this.setData({
+      publishMoreOpen: false,
+      publishMoreDocId: ""
+    });
   },
 
   async onPublishMoreAct(e) {
     const act = String(e.currentTarget.dataset.act || "").trim();
     const docId = this.data.publishMoreDocId;
+
     this.closePublishMore();
+
     if (!docId) return;
 
     if (act === "withdraw") {
-      const next = (this.data.draftPublish || []).filter((x) => x && x.docId !== docId);
+      const next = safeArr(this.data.draftPublish).filter((x) => x && x.docId !== docId);
       const ren = this.renumberPublishOrders(next);
-      const docs = (this.data.docs || []).map((d) => (d._id === docId ? { ...d, applied: false } : d));
-      this.setData({ draftPublish: ren, docs });
+      const docs = safeArr(this.data.docs).map((d) => (d._id === docId ? { ...d, applied: false } : d));
+
+      this.setData({
+        draftPublish: ren,
+        docs
+      });
+
       this.recomputeDirty(ren);
       return;
     }
@@ -613,16 +703,17 @@ Page({
 
   startReorderDocs() {
     this.closeDocsHeaderMore();
+
     this.setData({
       reorderDocs: true,
-      reorderDocsBackup: JSON.parse(JSON.stringify(this.data.docs || [])),
+      reorderDocsBackup: deepClone(this.data.docs || []),
       publishMoreOpen: false,
       docMoreOpen: false
     });
   },
 
   async doneReorderDocs() {
-    const ids = (this.data.docs || []).map((d) => String(d._id)).filter(Boolean);
+    const ids = safeArr(this.data.docs).map((d) => String(d._id)).filter(Boolean);
 
     this.setData({ reorderDocs: false });
 
@@ -645,13 +736,15 @@ Page({
         title: (e && e.message) || this.data.i18n.toastSaveFail,
         icon: "none"
       });
+
       this.setData({ reorderDocsBackup: [] });
       await this.load();
     }
   },
 
   cancelReorderDocs() {
-    const backup = JSON.parse(JSON.stringify(this.data.reorderDocsBackup || []));
+    const backup = deepClone(this.data.reorderDocsBackup || []);
+
     this.setData({
       docs: backup,
       reorderDocs: false,
@@ -662,16 +755,20 @@ Page({
   moveDocItem(e) {
     const docId = String(e.currentTarget.dataset.docid || "").trim();
     const dir = String(e.currentTarget.dataset.dir || "").trim();
+
     if (!docId || !dir) return;
 
-    const arr = (this.data.docs || []).slice();
+    const arr = safeArr(this.data.docs).slice();
     const idx = arr.findIndex((x) => x && x._id === docId);
+
     if (idx < 0) return;
 
     const to = dir === "up" ? idx - 1 : idx + 1;
+
     if (to < 0 || to >= arr.length) return;
 
     const moved = moveInArray(arr, idx, to);
+
     this.setData({ docs: moved });
   },
 
@@ -679,24 +776,30 @@ Page({
     if (this.data.reorderDocs) return;
 
     const docId = String(e.currentTarget.dataset.docid || "").trim();
+
     if (!docId) return;
 
-    const doc = (this.data.docs || []).find((d) => d && d._id === docId);
+    const doc = safeArr(this.data.docs).find((d) => d && d._id === docId);
+
     if (!doc || doc.isArchived || doc.applied) return;
 
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
-    const vers = (versionsByDoc[docId] || []).slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    const vers = safeArr(versionsByDoc[docId]).slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
     const latest = vers.find((v) => v && !v.isArchived);
+
     if (!latest) {
-      wx.showToast({ title: this.data.i18n.toastNoVersion, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastNoVersion,
+        icon: "none"
+      });
       return;
     }
 
     const picked = pickFileForDisplay((latest && latest.filesByLang) || {}, (latest && latest.defaultLang) || "", "eng");
     const f = picked.file || {};
-
     const order = this.nextOrder();
-    const next = (this.data.draftPublish || []).concat([
+
+    const next = safeArr(this.data.draftPublish).concat([
       {
         docId,
         versionId: latest._id,
@@ -715,11 +818,15 @@ Page({
     ]);
 
     next.sort((a, b) => (a.order - b.order) || (a.docId > b.docId ? 1 : -1));
+
     const ren = this.renumberPublishOrders(next);
+    const docs = safeArr(this.data.docs).map((d) => (d._id === docId ? { ...d, applied: true } : d));
 
-    const docs = (this.data.docs || []).map((d) => (d._id === docId ? { ...d, applied: true } : d));
+    this.setData({
+      draftPublish: ren,
+      docs
+    });
 
-    this.setData({ draftPublish: ren, docs });
     this.recomputeDirty(ren);
   },
 
@@ -727,12 +834,14 @@ Page({
     if (this.data.reorderDocs) return;
 
     const docId = String(e.currentTarget.dataset.docid || "").trim();
+
     if (!docId) return;
 
-    const doc = (this.data.docs || []).find((d) => d && d._id === docId);
+    const doc = safeArr(this.data.docs).find((d) => d && d._id === docId);
+
     if (!doc) return;
 
-    const applied = (this.data.draftPublish || []).some((x) => x && x.docId === docId);
+    const applied = safeArr(this.data.draftPublish).some((x) => x && x.docId === docId);
     const isArchived = !!doc.isArchived;
 
     this.setData({
@@ -761,6 +870,7 @@ Page({
     const isArchived = !!this.data.docMoreIsArchived;
 
     this.closeDocMore();
+
     if (!docId) return;
 
     if (act === "manage") {
@@ -778,20 +888,33 @@ Page({
     if (this.data.publishing || !this.data.dirty) return;
 
     const draft = normalizePublishList(this.data.draftPublish || []);
+
     this.setData({ publishing: true });
+
     try {
       await callFunction({
         name: "adminSafetyDocsPublishSet",
         data: {
           role: this.data.role,
-          publish: draft.map((x) => ({ docId: x.docId, versionId: x.versionId, order: Number(x.order || 0) }))
+          publish: draft.map((x) => ({
+            docId: x.docId,
+            versionId: x.versionId,
+            order: Number(x.order || 0)
+          }))
         }
       });
 
-      wx.showToast({ title: this.data.i18n.toastPublished, icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.toastPublished,
+        icon: "success"
+      });
+
       await this.load();
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastPublishFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastPublishFail,
+        icon: "none"
+      });
     } finally {
       this.setData({ publishing: false });
     }
@@ -803,12 +926,13 @@ Page({
 
   nextOrder() {
     const arr = this.data.draftPublish || [];
-    const max = arr.reduce((m, x) => Math.max(m, Number((x && x.order) || 0)), 0);
-    return (max || 0) + 10;
+
+    return arr.reduce((m, x) => Math.max(m, Number((x && x.order) || 0)), 0) + 10;
   },
 
   toggleCreateDoc() {
     const open = !this.data.createDocOpen;
+
     this.setData({
       createDocOpen: open,
       newAdminTitle: open ? (this.data.newAdminTitle || "") : "",
@@ -818,25 +942,51 @@ Page({
 
   onNewAdminTitle(e) {
     const v = String((e && e.detail && e.detail.value) || "");
-    this.setData({ newAdminTitle: v, createDocCanSubmit: !!v.trim() });
+
+    this.setData({
+      newAdminTitle: v,
+      createDocCanSubmit: !!v.trim()
+    });
   },
 
   async createDoc() {
     if (this.data.creatingDoc) return;
+
     const title = String(this.data.newAdminTitle || "").trim();
+
     if (!title) {
-      wx.showToast({ title: this.data.i18n.toastMissingTitle, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastMissingTitle,
+        icon: "none"
+      });
       return;
     }
 
     this.setData({ creatingDoc: true });
+
     try {
-      await callFunction({ name: "adminSafetyDocCreate", data: { adminTitle: title } });
-      wx.showToast({ title: this.data.i18n.toastCreated, icon: "success" });
-      this.setData({ newAdminTitle: "", createDocOpen: false, createDocCanSubmit: false });
+      await callFunction({
+        name: "adminSafetyDocCreate",
+        data: { adminTitle: title }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastCreated,
+        icon: "success"
+      });
+
+      this.setData({
+        newAdminTitle: "",
+        createDocOpen: false,
+        createDocCanSubmit: false
+      });
+
       await this.load();
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastCreateFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastCreateFail,
+        icon: "none"
+      });
     } finally {
       this.setData({ creatingDoc: false });
     }
@@ -844,24 +994,42 @@ Page({
 
   async setDocArchived(docId, archived) {
     const id = String(docId || "").trim();
+
     if (!id) return;
 
     try {
-      await callFunction({ name: "adminSafetyDocSetArchived", data: { docId: id, archived: !!archived } });
-      wx.showToast({ title: archived ? this.data.i18n.toastArchived : this.data.i18n.toastUnarchived, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocSetArchived",
+        data: {
+          docId: id,
+          archived: !!archived
+        }
+      });
+
+      wx.showToast({
+        title: archived ? this.data.i18n.toastArchived : this.data.i18n.toastUnarchived,
+        icon: "success"
+      });
 
       const keepManage = this.data.manageOpen && this.data.manageDocId === id;
+
       await this.load();
-      if (keepManage) this.openDocManage(id);
+
+      if (keepManage) {
+        this.openDocManage(id);
+      }
     } catch (err) {
-      wx.showToast({ title: (err && err.message) || this.data.i18n.toastOpFail, icon: "none" });
+      wx.showToast({
+        title: (err && err.message) || this.data.i18n.toastOpFail,
+        icon: "none"
+      });
     }
   },
 
   openDocManage(docId) {
     const id = String(docId || "").trim();
-    const docsRaw = this.data.serverDocsRaw || [];
-    const docRaw = docsRaw.find((d) => d && d._id === id);
+    const docRaw = safeArr(this.data.serverDocsRaw).find((d) => d && d._id === id);
+
     if (!docRaw) return;
 
     this.setData(
@@ -900,24 +1068,25 @@ Page({
     });
   },
 
-  noop() {},
-
   refreshManageVersions() {
     const docId = this.data.manageDocId;
+
     if (!docId) return;
 
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
-    const all = (versionsByDoc[docId] || []).slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    const all = safeArr(versionsByDoc[docId]).slice().sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
     const filtered = all.filter((v) => (this.data.showArchivedVersions ? true : !v.isArchived));
 
     const stored = readJsonStorage(this.storageKeyVersionsOrder(docId), []);
     const idxMap = new Map();
-    (Array.isArray(stored) ? stored : []).forEach((id, i) => idxMap.set(String(id), i));
+
+    safeArr(stored).forEach((id, i) => idxMap.set(String(id), i));
 
     const vers = filtered
       .map((v) => {
         const picked = pickFileForDisplay((v && v.filesByLang) || {}, (v && v.defaultLang) || "", "eng");
         const f = picked.file || {};
+
         return {
           _id: v._id,
           isArchived: !!v.isArchived,
@@ -937,27 +1106,50 @@ Page({
   },
 
   onToggleArchivedVersions(e) {
-    this.setData({ showArchivedVersions: !!(e && e.detail && e.detail.value) }, () => this.refreshManageVersions());
+    this.setData({
+      showArchivedVersions: !!(e && e.detail && e.detail.value)
+    }, () => this.refreshManageVersions());
   },
 
   onEditAdminTitle(e) {
-    this.setData({ editAdminTitle: (e && e.detail && e.detail.value) || "" });
+    this.setData({
+      editAdminTitle: (e && e.detail && e.detail.value) || ""
+    });
   },
 
   async saveAdminTitle() {
     const docId = this.data.manageDocId;
     const title = String(this.data.editAdminTitle || "").trim();
+
     if (!docId || !title) {
-      wx.showToast({ title: this.data.i18n.toastMissingTitle, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastMissingTitle,
+        icon: "none"
+      });
       return;
     }
+
     try {
-      await callFunction({ name: "adminSafetyDocRenameTitle", data: { docId, adminTitle: title } });
-      wx.showToast({ title: this.data.i18n.toastSaved, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocRenameTitle",
+        data: {
+          docId,
+          adminTitle: title
+        }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastSaved,
+        icon: "success"
+      });
+
       await this.load();
       this.openDocManage(docId);
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastSaveFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastSaveFail,
+        icon: "none"
+      });
     }
   },
 
@@ -976,65 +1168,89 @@ Page({
 
   doneReorderVersions() {
     const docId = this.data.manageDocId;
+
     if (docId) {
-      const ids = (this.data.manageVersions || []).map((v) => String(v._id));
+      const ids = safeArr(this.data.manageVersions).map((v) => String(v._id));
+
       writeJsonStorage(this.storageKeyVersionsOrder(docId), ids);
     }
+
     this.setData({ reorderVersions: false });
   },
 
   moveVersionItem(e) {
     const vid = String(e.currentTarget.dataset.vid || "").trim();
     const dir = String(e.currentTarget.dataset.dir || "").trim();
+
     if (!vid || !dir) return;
 
-    const arr = (this.data.manageVersions || []).slice();
+    const arr = safeArr(this.data.manageVersions).slice();
     const idx = arr.findIndex((x) => x && x._id === vid);
+
     if (idx < 0) return;
 
     const to = dir === "up" ? idx - 1 : idx + 1;
+
     if (to < 0 || to >= arr.length) return;
 
     const moved = moveInArray(arr, idx, to);
+
     this.setData({ manageVersions: moved });
   },
 
   previewVersion(e) {
     if (this.data.reorderVersions) return;
+
     const vid = String(e.currentTarget.dataset.vid || "").trim();
-    const v = (this.data.manageVersions || []).find((x) => x && x._id === vid);
+    const v = safeArr(this.data.manageVersions).find((x) => x && x._id === vid);
+
     if (!v) return;
-    this.openLangPick({ type: "manageVer", versionId: vid }, v.filesByLang || {}, v.titleByLang || {});
+
+    this.openLangPick(
+      { type: "manageVer", versionId: vid },
+      v.filesByLang || {},
+      v.titleByLang || {}
+    );
   },
 
   openVersionMore(e) {
     if (this.data.reorderVersions) return;
+
     const vid = String(e.currentTarget.dataset.vid || "").trim();
+
     if (!vid) return;
 
     const docId = this.data.manageDocId;
-    const cur = (this.data.draftPublish || []).find((x) => x && x.docId === docId);
+    const cur = safeArr(this.data.draftPublish).find((x) => x && x.docId === docId);
     const selectedVersionId = String((cur && cur.versionId) || "");
+
     this.setData({
       verMoreOpen: true,
       verMoreVersionId: vid,
-      verMoreArchiveDisabled: (vid === selectedVersionId)
+      verMoreArchiveDisabled: vid === selectedVersionId
     });
   },
 
   closeVerMore() {
-    this.setData({ verMoreOpen: false, verMoreVersionId: "", verMoreArchiveDisabled: false });
+    this.setData({
+      verMoreOpen: false,
+      verMoreVersionId: "",
+      verMoreArchiveDisabled: false
+    });
   },
 
   onVerMoreAct(e) {
     const act = String(e.currentTarget.dataset.act || "").trim();
     const vid = this.data.verMoreVersionId;
     const disableArchive = !!this.data.verMoreArchiveDisabled;
+
     this.closeVerMore();
+
     if (!vid) return;
 
     if (act === "rename") {
-      const v = (this.data.manageVersions || []).find((x) => x && x._id === vid);
+      const v = safeArr(this.data.manageVersions).find((x) => x && x._id === vid);
+
       this.setData({
         renameOpen: true,
         renameVersionId: vid,
@@ -1045,6 +1261,7 @@ Page({
 
     if (act === "archive") {
       if (disableArchive) return;
+
       this.archiveVersion(vid);
       return;
     }
@@ -1055,61 +1272,108 @@ Page({
   },
 
   closeRename() {
-    this.setData({ renameOpen: false, renameVersionId: "", renameValue: "", renaming: false });
+    this.setData({
+      renameOpen: false,
+      renameVersionId: "",
+      renameValue: "",
+      renaming: false
+    });
   },
 
   onRenameInput(e) {
-    this.setData({ renameValue: (e && e.detail && e.detail.value) || "" });
+    this.setData({
+      renameValue: (e && e.detail && e.detail.value) || ""
+    });
   },
 
   async confirmRename() {
     if (this.data.renaming) return;
+
     const versionId = this.data.renameVersionId;
     const name = String(this.data.renameValue || "").trim();
+
     if (!versionId) return;
 
     this.setData({ renaming: true });
+
     try {
-      await callFunction({ name: "adminSafetyDocVersionRename", data: { versionId, versionName: name } });
-      wx.showToast({ title: this.data.i18n.toastSaved, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocVersionRename",
+        data: {
+          versionId,
+          versionName: name
+        }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastSaved,
+        icon: "success"
+      });
+
       this.closeRename();
       await this.load();
-      if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
+      if (this.data.manageDocId) {
+        this.openDocManage(this.data.manageDocId);
+      }
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastSaveFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastSaveFail,
+        icon: "none"
+      });
+
       this.setData({ renaming: false });
     }
   },
 
   async archiveVersion(versionId) {
     const vid = String(versionId || "").trim();
+
     if (!vid) return;
 
     try {
-      await callFunction({ name: "adminSafetyDocVersionSetArchived", data: { versionId: vid, archived: true } });
-      wx.showToast({ title: this.data.i18n.toastArchived, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocVersionSetArchived",
+        data: {
+          versionId: vid,
+          archived: true
+        }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastArchived,
+        icon: "success"
+      });
+
       await this.load();
-      if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
+      if (this.data.manageDocId) {
+        this.openDocManage(this.data.manageDocId);
+      }
     } catch (err) {
-      wx.showToast({ title: (err && err.message) || this.data.i18n.toastOpFail, icon: "none" });
+      wx.showToast({
+        title: (err && err.message) || this.data.i18n.toastOpFail,
+        icon: "none"
+      });
     }
   },
 
   async openChooseVersion(docId) {
     const docsRaw = this.data.serverDocsRaw || [];
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
-    const doc = docsRaw.find((d) => d && d._id === docId);
+    const doc = safeArr(docsRaw).find((d) => d && d._id === docId);
 
-    const chosen = (this.data.draftPublish || []).find((x) => x && x.docId === docId);
+    const chosen = safeArr(this.data.draftPublish).find((x) => x && x.docId === docId);
     const selectedId = String((chosen && chosen.versionId) || "");
 
-    const all = (versionsByDoc[docId] || []).slice();
+    const all = safeArr(versionsByDoc[docId]).slice();
     const list = all
       .filter((v) => (this.data.chooseVerShowArchived ? true : !v.isArchived))
       .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
       .map((v) => {
         const picked = pickFileForDisplay((v && v.filesByLang) || {}, (v && v.defaultLang) || "", "eng");
         const f = picked.file || {};
+
         return {
           _id: v._id,
           createdAtText: fmtTime(v.created_at || 0),
@@ -1143,30 +1407,43 @@ Page({
 
   onToggleChooseVerArchived(e) {
     const checked = !!(e && e.detail && e.detail.value);
+
     this.setData({ chooseVerShowArchived: checked });
+
     const docId = this.data.chooseVerDocId;
+
     if (docId) this.openChooseVersion(docId);
   },
 
   previewChooseVer(e) {
     const vid = String(e.currentTarget.dataset.vid || "").trim();
-    const item = (this.data.chooseVerList || []).find((x) => x && x._id === vid);
+    const item = safeArr(this.data.chooseVerList).find((x) => x && x._id === vid);
+
     if (!item) return;
-    this.openLangPick({ type: "chooseVer", versionId: vid }, item.filesByLang || {}, item.titleByLang || {});
+
+    this.openLangPick(
+      { type: "chooseVer", versionId: vid },
+      item.filesByLang || {},
+      item.titleByLang || {}
+    );
   },
 
   selectChooseVer(e) {
     const vid = String(e.currentTarget.dataset.vid || "").trim();
+
     if (!vid) return;
 
-    const item = (this.data.chooseVerList || []).find((x) => x && x._id === vid);
+    const item = safeArr(this.data.chooseVerList).find((x) => x && x._id === vid);
+
     if (!item || item.isArchived) return;
 
     const docId = this.data.chooseVerDocId;
-    const next = (this.data.draftPublish || []).map((p) => {
+    const next = safeArr(this.data.draftPublish).map((p) => {
       if (!p || p.docId !== docId) return p;
+
       const picked = pickFileForDisplay(item.filesByLang || {}, item.defaultLang || "", "eng");
       const f = picked.file || {};
+
       return {
         ...p,
         versionId: vid,
@@ -1179,7 +1456,11 @@ Page({
       };
     });
 
-    this.setData({ draftPublish: next, chooseVerSelectedId: vid });
+    this.setData({
+      draftPublish: next,
+      chooseVerSelectedId: vid
+    });
+
     this.recomputeDirty(next);
   },
 
@@ -1194,36 +1475,46 @@ Page({
   recomputeCreateVerCanSubmit() {
     const map = this.data.pickedFilesByLang || {};
     const langs = Object.keys(map).filter((k) => map[k] && map[k].tempPath);
+
     if (!langs.length) {
       this.setData({ createVerCanSubmit: false });
       return;
     }
 
     const titles = this.data.pickedTitlesByLang || {};
+
     for (const lang of langs) {
       if (!String(titles[lang] || "").trim()) {
         this.setData({ createVerCanSubmit: false });
         return;
       }
     }
+
     this.setData({ createVerCanSubmit: true });
   },
 
   onNewVersionName(e) {
-    this.setData({ newVersionName: (e && e.detail && e.detail.value) || "" });
+    this.setData({
+      newVersionName: (e && e.detail && e.detail.value) || ""
+    });
   },
 
   onPickedTitleInput(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
     const v = String((e && e.detail && e.detail.value) || "");
+
     if (!lang) return;
+
     const next = { ...(this.data.pickedTitlesByLang || {}) };
+
     next[lang] = v;
+
     this.setData({ pickedTitlesByLang: next }, () => this.recomputeCreateVerCanSubmit());
   },
 
   async pickPdfForLang(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
+
     if (!lang) return;
 
     try {
@@ -1238,48 +1529,71 @@ Page({
       });
 
       const file = chooseRes && chooseRes.tempFiles && chooseRes.tempFiles[0];
+
       if (!file || !file.path) return;
 
       const name = String(file.name || "file.pdf");
       const size = Number(file.size || 0);
+
       if (size > 10 * 1024 * 1024) {
-        wx.showToast({ title: this.data.i18n.toastFileTooLarge, icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.toastFileTooLarge,
+          icon: "none"
+        });
         return;
       }
 
       const next = { ...(this.data.pickedFilesByLang || {}) };
-      next[lang] = { tempPath: file.path, name };
+
+      next[lang] = {
+        tempPath: file.path,
+        name
+      };
 
       let def = String(this.data.defaultLangPick || "").trim();
+
       if (!def) def = lang;
 
-      this.setData({ pickedFilesByLang: next, defaultLangPick: def }, () => {
+      this.setData({
+        pickedFilesByLang: next,
+        defaultLangPick: def
+      }, () => {
         this.refreshPickedSummaryAndPicker();
         this.recomputeCreateVerCanSubmit();
       });
     } catch (err) {
       const msg = (err && (err.errMsg || err.message)) || "";
+
       if (msg.includes("cancel")) return;
-      wx.showToast({ title: this.data.i18n.toastChooseFail, icon: "none" });
+
+      wx.showToast({
+        title: this.data.i18n.toastChooseFail,
+        icon: "none"
+      });
     }
   },
 
   refreshPickedSummaryAndPicker() {
     const opts = this.data.contentLangOptions || [];
     const map = this.data.pickedFilesByLang || {};
-
     const langs = Object.keys(map).filter((k) => map[k] && map[k].tempPath);
     const pickedLangCount = langs.length;
 
     const summary = langs.map((lang) => {
       const o = opts.find((x) => x.code === lang);
-      return { lang, label: (o && o.label) || lang, fileName: String((map[lang] && map[lang].name) || "") };
+
+      return {
+        lang,
+        label: (o && o.label) || lang,
+        fileName: String((map[lang] && map[lang].name) || "")
+      };
     });
 
     const labels = langs.map((lang) => labelOfLang(opts, lang));
 
     const def = String(this.data.defaultLangPick || "").trim();
     let idx = Math.max(0, langs.indexOf(def));
+
     if (idx < 0) idx = 0;
 
     this.setData({
@@ -1296,19 +1610,29 @@ Page({
     const langs = Object.keys(map).filter((k) => map[k] && map[k].tempPath).sort((a, b) => (a > b ? 1 : -1));
 
     const picked = langs[idx] || langs[0] || "";
+
     if (!picked) return;
 
-    this.setData({ defaultLangPick: picked, defaultLangPickerIndex: idx });
+    this.setData({
+      defaultLangPick: picked,
+      defaultLangPickerIndex: idx
+    });
   },
 
   async createVersionMultiLang() {
     if (this.data.creatingVer) return;
+
     const docId = this.data.manageDocId;
+
     if (!docId) return;
 
     this.recomputeCreateVerCanSubmit();
+
     if (!this.data.createVerCanSubmit) {
-      wx.showToast({ title: this.data.i18n.toastMissingPdfOrTitle, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastMissingPdfOrTitle,
+        icon: "none"
+      });
       return;
     }
 
@@ -1316,8 +1640,10 @@ Page({
     const langs = Object.keys(map).filter((k) => map[k] && map[k].tempPath);
 
     this.setData({ creatingVer: true });
+
     try {
       const filesByLang = {};
+
       for (const lang of langs) {
         const temp = String(map[lang].tempPath || "").trim();
         const name = String(map[lang].name || "file.pdf");
@@ -1355,7 +1681,10 @@ Page({
         }
       });
 
-      wx.showToast({ title: this.data.i18n.toastCreated, icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.toastCreated,
+        icon: "success"
+      });
 
       this.setData({
         createVerOpen: false,
@@ -1371,9 +1700,13 @@ Page({
       });
 
       await this.load();
+
       if (docId) this.openDocManage(docId);
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastCreateFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastCreateFail,
+        icon: "none"
+      });
     } finally {
       this.setData({ creatingVer: false });
     }
@@ -1381,11 +1714,13 @@ Page({
 
   openEditVersionFiles(versionId) {
     const vid = String(versionId || "").trim();
+
     if (!vid) return;
 
     const docId = this.data.manageDocId;
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
-    const ver = (versionsByDoc[docId] || []).find((v) => v && v._id === vid);
+    const ver = safeArr(versionsByDoc[docId]).find((v) => v && v._id === vid);
+
     if (!ver) return;
 
     const opts = this.data.contentLangOptions || [];
@@ -1394,13 +1729,13 @@ Page({
     const def = String((ver && ver.defaultLang) || "").trim();
 
     const existLangs = Object.keys(files).filter((k) => filePresent(files[k]));
-    const onlyOne = (existLangs.length <= 1);
+    const onlyOne = existLangs.length <= 1;
 
     const rows = opts.map((o) => {
       const lang = String(o.code || "").trim();
       const f = files[lang] || {};
       const hasFile = filePresent(f);
-      const isDefault = (lang === def && hasFile);
+      const isDefault = lang === def && hasFile;
 
       return {
         lang,
@@ -1413,7 +1748,7 @@ Page({
         title: String(titles[lang] || ""),
 
         canDelete: hasFile && !onlyOne,
-        canSetDefault: hasFile && (existLangs.length > 1) && !isDefault
+        canSetDefault: hasFile && existLangs.length > 1 && !isDefault
       };
     });
 
@@ -1449,32 +1784,43 @@ Page({
   async editVerPreviewLang(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
     const vid = String(this.data.editVerVersionId || "").trim();
+
     if (!lang || !vid) return;
 
     const docId = this.data.manageDocId;
     const versionsByDoc = this.data.serverVersionsByDocRaw || {};
-    const ver = (versionsByDoc[docId] || []).find((v) => v && v._id === vid);
+    const ver = safeArr(versionsByDoc[docId]).find((v) => v && v._id === vid);
+
     if (!ver) return;
 
     const picked = pickFileForDisplay((ver && ver.filesByLang) || {}, (ver && ver.defaultLang) || "", lang);
     const f = picked.file || {};
+
     if (!f || (!f.fileId && !f.localPath)) {
-      wx.showToast({ title: this.data.i18n.toastNoPdf, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastNoPdf,
+        icon: "none"
+      });
       return;
     }
 
     try {
       await this.openPdfFileObj(f);
     } catch (_) {
-      wx.showToast({ title: this.data.i18n.toastOpenFail, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastOpenFail,
+        icon: "none"
+      });
     }
   },
 
   openEditVerMore(e) {
     const lang = String(e.currentTarget.dataset.lang || "").trim();
+
     if (!lang) return;
 
-    const row = (this.data.editVerLangRows || []).find((x) => x && x.lang === lang);
+    const row = safeArr(this.data.editVerLangRows).find((x) => x && x.lang === lang);
+
     if (!row) return;
 
     this.setData({
@@ -1500,6 +1846,7 @@ Page({
     const act = String(e.currentTarget.dataset.act || "").trim();
     const lang = String(this.data.editVerMoreLang || "").trim();
     const vid = String(this.data.editVerVersionId || "").trim();
+
     this.closeEditVerMore();
 
     if (!act || !lang || !vid) return;
@@ -1519,13 +1866,16 @@ Page({
           fail: () => resolve(false)
         });
       });
+
       if (!ok) return;
+
       return this.editVerDeleteLang(lang);
     }
   },
 
   async editVerPickReplace(lang) {
     const vid = String(this.data.editVerVersionId || "").trim();
+
     if (!lang || !vid) return;
 
     try {
@@ -1540,12 +1890,17 @@ Page({
       });
 
       const file = chooseRes && chooseRes.tempFiles && chooseRes.tempFiles[0];
+
       if (!file || !file.path) return;
 
       const name = String(file.name || "file.pdf");
       const size = Number(file.size || 0);
+
       if (size > 10 * 1024 * 1024) {
-        wx.showToast({ title: this.data.i18n.toastFileTooLarge, icon: "none" });
+        wx.showToast({
+          title: this.data.i18n.toastFileTooLarge,
+          icon: "none"
+        });
         return;
       }
 
@@ -1575,50 +1930,96 @@ Page({
         }
       });
 
-      wx.showToast({ title: this.data.i18n.toastSaved, icon: "success" });
+      wx.showToast({
+        title: this.data.i18n.toastSaved,
+        icon: "success"
+      });
+
       await this.load();
+
       if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
       this.openEditVersionFiles(vid);
     } catch (err) {
       const msg = (err && (err.errMsg || err.message)) || "";
+
       if (msg.includes("cancel")) return;
-      wx.showToast({ title: msg || this.data.i18n.toastOpFail, icon: "none" });
+
+      wx.showToast({
+        title: msg || this.data.i18n.toastOpFail,
+        icon: "none"
+      });
     }
   },
 
   async editVerSetDefault(lang) {
     const vid = String(this.data.editVerVersionId || "").trim();
+
     if (!lang || !vid) return;
 
     try {
-      await callFunction({ name: "adminSafetyDocVersionSetDefaultLang", data: { versionId: vid, defaultLang: lang } });
-      wx.showToast({ title: this.data.i18n.toastUpdated, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocVersionSetDefaultLang",
+        data: {
+          versionId: vid,
+          defaultLang: lang
+        }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastUpdated,
+        icon: "success"
+      });
+
       await this.load();
+
       if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
       this.openEditVersionFiles(vid);
     } catch (err) {
-      wx.showToast({ title: (err && err.message) || this.data.i18n.toastOpFail, icon: "none" });
+      wx.showToast({
+        title: (err && err.message) || this.data.i18n.toastOpFail,
+        icon: "none"
+      });
     }
   },
 
   async editVerDeleteLang(lang) {
     const vid = String(this.data.editVerVersionId || "").trim();
+
     if (!lang || !vid) return;
 
     try {
-      await callFunction({ name: "adminSafetyDocVersionDeleteLangFile", data: { versionId: vid, lang } });
-      wx.showToast({ title: this.data.i18n.toastDeleted, icon: "success" });
+      await callFunction({
+        name: "adminSafetyDocVersionDeleteLangFile",
+        data: {
+          versionId: vid,
+          lang
+        }
+      });
+
+      wx.showToast({
+        title: this.data.i18n.toastDeleted,
+        icon: "success"
+      });
+
       await this.load();
+
       if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
       this.openEditVersionFiles(vid);
     } catch (err) {
-      wx.showToast({ title: (err && err.message) || this.data.i18n.toastOpFail, icon: "none" });
+      wx.showToast({
+        title: (err && err.message) || this.data.i18n.toastOpFail,
+        icon: "none"
+      });
     }
   },
 
   openEditLangTitle(lang) {
     const opts = this.data.contentLangOptions || [];
-    const row = (this.data.editVerLangRows || []).find((x) => x && x.lang === lang);
+    const row = safeArr(this.data.editVerLangRows).find((x) => x && x.lang === lang);
+
     this.setData({
       editLangTitleOpen: true,
       editLangTitleLang: lang,
@@ -1639,32 +2040,54 @@ Page({
   },
 
   onEditLangTitleInput(e) {
-    this.setData({ editLangTitleValue: (e && e.detail && e.detail.value) || "" });
+    this.setData({
+      editLangTitleValue: (e && e.detail && e.detail.value) || ""
+    });
   },
 
   async saveEditLangTitle() {
     if (this.data.editLangTitleSaving) return;
+
     const vid = String(this.data.editVerVersionId || "").trim();
     const lang = String(this.data.editLangTitleLang || "").trim();
     const title = String(this.data.editLangTitleValue || "").trim();
+
     if (!vid || !lang || !title) {
-      wx.showToast({ title: this.data.i18n.toastMissingTitle, icon: "none" });
+      wx.showToast({
+        title: this.data.i18n.toastMissingTitle,
+        icon: "none"
+      });
       return;
     }
 
     this.setData({ editLangTitleSaving: true });
+
     try {
       await callFunction({
         name: "adminSafetyDocVersionSetTitleByLang",
-        data: { versionId: vid, titleByLang: { [lang]: title } }
+        data: {
+          versionId: vid,
+          titleByLang: { [lang]: title }
+        }
       });
-      wx.showToast({ title: this.data.i18n.toastSaved, icon: "success" });
+
+      wx.showToast({
+        title: this.data.i18n.toastSaved,
+        icon: "success"
+      });
+
       this.closeEditLangTitle();
       await this.load();
+
       if (this.data.manageDocId) this.openDocManage(this.data.manageDocId);
+
       this.openEditVersionFiles(vid);
     } catch (e) {
-      wx.showToast({ title: (e && e.message) || this.data.i18n.toastSaveFail, icon: "none" });
+      wx.showToast({
+        title: (e && e.message) || this.data.i18n.toastSaveFail,
+        icon: "none"
+      });
+
       this.setData({ editLangTitleSaving: false });
     }
   }

@@ -4,6 +4,10 @@ const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
+  isAdminFromAuth,
+  pickFontSizeByLen
+} = require("../../utils/user-page-common");
+const {
   readJsonStorage,
   writeJsonStorage,
   removeStorage,
@@ -12,20 +16,6 @@ const {
   uploadLocalFileToCloud,
   uploadDraftAttachmentList
 } = require("../../utils/draft-upload");
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
-}
 
 function keyBasicDone(role, eventId) {
   return eventId ? `OB_BASIC_DONE_EVT_V1_${eventId}` : `OB_BASIC_DONE_V1_${role}`;
@@ -155,17 +145,6 @@ function backToEventsOrFallback(role) {
   }
 
   wx.redirectTo({ url: `/pages/events/events?role=${role}` });
-}
-
-function pickFontSizeByLen(text, rules, fallback) {
-  const s = String(text || "");
-  const n = s.length;
-
-  for (const r of rules) {
-    if (n <= r.max) return r.size;
-  }
-
-  return fallback;
 }
 
 function computeBtnState(isExistingEvent, i18n) {

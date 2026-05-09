@@ -6,6 +6,16 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { getSchema } = require("./schema");
 const { PROVINCES, REGION_LETTERS, provinceLabel } = require("../../data/plate_prefixes");
 const {
+  safeTrim,
+  safeArr,
+  isAdminFromAuth,
+  isPhone11,
+  normalizeDraftObject,
+  pickAttachmentPath,
+  pickAttachmentFileId,
+  pickAttachmentName
+} = require("../../utils/user-page-common");
+const {
   readJsonStorage,
   writeJsonStorage,
   removeStorage,
@@ -16,14 +26,6 @@ const {
   inferFileExt,
   isImageExt
 } = require("../../utils/draft-upload");
-
-function safeTrim(v) {
-  return String(v == null ? "" : v).trim();
-}
-
-function safeArr(x) {
-  return Array.isArray(x) ? x : [];
-}
 
 function draftKey(role, eventId) {
   return eventId ? `BF_DRAFT_EVT_V1_${eventId}` : `BF_DRAFT_V1_${role}`;
@@ -39,27 +41,6 @@ function recordIdKey(role, eventId) {
 
 function dirtyKey(eventId) {
   return `BF_DIRTY_EVT_V1_${eventId}`;
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
-}
-
-function normalizeDraftObject(parsed) {
-  if (!parsed || typeof parsed !== "object") return null;
-  if (parsed.form && typeof parsed.form === "object") return parsed.form;
-
-  return parsed;
 }
 
 function basicFormResSafe(res) {
@@ -110,12 +91,6 @@ function buildAttachmentBlocks(schema, i18n) {
     label: (a.labelKey && t[a.labelKey]) || a.key,
     errKey: a.errKey || ""
   }));
-}
-
-function isPhone11(v) {
-  const s = String(v || "").replace(/\s+/g, "");
-
-  return s.length === 11;
 }
 
 function validateBySchema(schema, form, i18n) {
@@ -180,41 +155,6 @@ function buildPlateHint(i18n, provinceCode, letter) {
   if (!provinceCode || !letter) return "";
 
   return (t.plateHint || "Selected: {{prefix}}").replace("{{prefix}}", `${provinceCode}${letter}`);
-}
-
-function isCloudFileId(s) {
-  return /^cloud:\/\//.test(String(s || "").trim());
-}
-
-function pickAttachmentPath(item) {
-  const it = item || {};
-
-  return String(
-    it.url ||
-    it.path ||
-    it.tempFilePath ||
-    it.localPath ||
-    ""
-  ).trim();
-}
-
-function pickAttachmentFileId(item) {
-  const it = item || {};
-  const direct = String(it.fileId || it.fileID || "").trim();
-
-  if (direct) return direct;
-
-  const url = String(it.url || "").trim();
-
-  if (isCloudFileId(url)) return url;
-
-  return "";
-}
-
-function pickAttachmentName(item, fallbackKey) {
-  const it = item || {};
-
-  return String(it.name || it.fileName || `${fallbackKey || "file"}-${Date.now()}`).trim();
 }
 
 Page({

@@ -3,49 +3,14 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-
-function fmtTime(ts) {
-  const d = new Date(Number(ts) || Date.now());
-
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
-
-function roleToText(role, i18n) {
-  if (role === "SUPER_ADMIN") return i18n.roleSuper || "Super Admin";
-  if (role === "SENIOR_ADMIN") return i18n.roleSenior || "Senior Admin";
-  return i18n.roleAdmin || "Admin";
-}
-
-function managedRolesText(arr, i18n) {
-  const list = Array.isArray(arr) ? arr : [];
-
-  if (list.length === 0) {
-    return i18n.allManagedRoles || "All";
-  }
-
-  return list.map((x) => {
-    if (x === "logistics") return i18n.roleLogistics || "Logistics";
-    if (x === "supplier") return i18n.roleSupplier || "Supplier";
-    if (x === "visitor") return i18n.roleVisitor || "Visitor";
-    return x;
-  }).join(" / ");
-}
-
-function sceneText(scene, i18n) {
-  if (scene === "entry") return i18n.sceneEntry || "Entry";
-  if (scene === "exit") return i18n.sceneExit || "Exit";
-  return i18n.unknown || "Unknown";
-}
-
-function decisionText(decision, i18n) {
-  if (decision === "approve") return i18n.decisionApprove || "Approve";
-  if (decision === "reject") return i18n.decisionReject || "Reject";
-  return i18n.unknown || "Unknown";
-}
+const {
+  safeArr,
+  fmtTime,
+  adminRoleToText,
+  managedRolesText,
+  sceneText,
+  decisionText
+} = require("../../utils/user-page-common");
 
 Page({
   data: {
@@ -146,7 +111,7 @@ Page({
   refreshI18n() {
     const i18n = buildI18n("admin_audit_analytics_detail");
     const nextProfile = this.data.profile ? this.decorateProfile(this.data.profile, i18n) : null;
-    const nextRecords = Array.isArray(this.data.records) ? this.decorateRecords(this.data.records, i18n) : [];
+    const nextRecords = safeArr(this.data.records).length ? this.decorateRecords(this.data.records, i18n) : [];
 
     this.setData({
       i18n,
@@ -211,18 +176,18 @@ Page({
     return {
       ...profile,
       adminName: String(profile.adminName || "").trim(),
-      roleText: roleToText(profile.role, i18n),
+      roleText: adminRoleToText(profile.role, i18n),
       managedRolesText: managedRolesText(profile.managedRoles, i18n),
-      lastActionText: profile.lastActionTs ? fmtTime(profile.lastActionTs) : "-"
+      lastActionText: fmtTime(profile.lastActionTs)
     };
   },
 
   decorateRecords(records, i18nArg) {
     const i18n = i18nArg || this.data.i18n || {};
 
-    return (Array.isArray(records) ? records : []).map((x) => ({
+    return safeArr(records).map((x) => ({
       ...x,
-      timeText: x.ts ? fmtTime(x.ts) : "-",
+      timeText: fmtTime(x.ts),
       sceneText: sceneText(x.scene, i18n),
       decisionText: decisionText(x.decision, i18n)
     }));
@@ -244,14 +209,16 @@ Page({
         data: this.buildPayload({ offset: 0 })
       });
 
+      const records = safeArr(res && res.records);
+
       this.setData({
         loading: false,
-        profile: this.decorateProfile(res.profile || null),
-        kpi: res.kpi || this.data.kpi,
-        records: this.decorateRecords(res.records || []),
-        recordsTotal: Number(res.recordsTotal || 0),
-        offset: Number((res.records || []).length || 0),
-        hasMore: !!res.recordsHasMore
+        profile: this.decorateProfile((res && res.profile) || null),
+        kpi: (res && res.kpi) || this.data.kpi,
+        records: this.decorateRecords(records),
+        recordsTotal: Number((res && res.recordsTotal) || 0),
+        offset: records.length,
+        hasMore: !!(res && res.recordsHasMore)
       });
     } catch (e) {
       this.setData({ loading: false });
@@ -274,15 +241,15 @@ Page({
         data: this.buildPayload()
       });
 
-      const incoming = this.decorateRecords(res.records || []);
-      const merged = (this.data.records || []).concat(incoming);
+      const incoming = this.decorateRecords((res && res.records) || []);
+      const merged = safeArr(this.data.records).concat(incoming);
 
       this.setData({
         loadingMore: false,
         records: merged,
-        recordsTotal: Number(res.recordsTotal || merged.length),
+        recordsTotal: Number((res && res.recordsTotal) || merged.length),
         offset: merged.length,
-        hasMore: !!res.recordsHasMore
+        hasMore: !!(res && res.recordsHasMore)
       });
     } catch (e) {
       this.setData({ loadingMore: false });
@@ -341,6 +308,7 @@ Page({
 
   openEvent(e) {
     const id = e.currentTarget.dataset.id;
+
     if (!id) return;
 
     wx.navigateTo({

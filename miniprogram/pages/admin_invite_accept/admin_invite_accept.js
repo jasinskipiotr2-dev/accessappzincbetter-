@@ -2,6 +2,7 @@
 const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const { isAdminFromAuth } = require("../../utils/user-page-common");
 
 const RANDOM_NAME_FIRST = [
   "adam", "allen", "ben", "bruce", "carl", "david", "eric", "frank",
@@ -29,6 +30,7 @@ function decodeScene(scene) {
 
     parts.forEach(([k, v]) => {
       if (!k) return;
+
       obj[String(k)] = v == null ? "" : String(v);
     });
 
@@ -66,27 +68,6 @@ function formatManagedRolesText(inv, i18n) {
   }
 
   return roles.map((k) => roleKeyToLabel(k, i18n)).join(", ");
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-
-  if (auth.isAdmin === true) return true;
-  if (auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-
-  if (roles.map((x) => String(x).toUpperCase()).includes("ADMIN")) {
-    return true;
-  }
-
-  return false;
 }
 
 Page({
@@ -146,7 +127,6 @@ Page({
 
   refreshI18n() {
     const i18n = buildI18n("admin_invite_accept");
-
     let invite = this.data.invite;
 
     if (invite) {
@@ -180,6 +160,7 @@ Page({
       }
 
       const inv = r.invite || {};
+
       inv.managed_roles_text = formatManagedRolesText(inv, i18n);
 
       this.setData({
@@ -259,10 +240,8 @@ Page({
         });
       }
 
-      const isAdmin = isAdminFromAuth(auth);
-
       wx.reLaunch({
-        url: isAdmin ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
+        url: isAdminFromAuth(auth) ? "/pages/admin_home/admin_home" : "/pages/user_home/user_home"
       });
     } catch (err) {
       wx.showToast({

@@ -3,19 +3,13 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
+const {
+  fmtTime,
+  isAdminFromAuth,
+  statusMeta
+} = require("../../utils/user-page-common");
 
 const PAGE_SIZE = 10;
-
-function fmtTime(ts) {
-  const d = new Date(ts);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-
-  return `${y}-${m}-${day} ${hh}:${mm}`;
-}
 
 function clearDraftByRole(role) {
   wx.removeStorageSync(`OB_BASIC_DONE_V1_${role}`);
@@ -24,35 +18,6 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(`OB_SAFETY_RECORD_ID_V1_${role}`);
   wx.removeStorageSync(`BF_DRAFT_V1_${role}`);
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
-}
-
-function isAdminFromAuth(auth) {
-  if (!auth) return false;
-  if (auth.isAdmin === true || auth.is_admin === true) return true;
-
-  const role = String(auth.role || "").toUpperCase();
-
-  if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "SENIOR_ADMIN") {
-    return true;
-  }
-
-  const roles = Array.isArray(auth.roles) ? auth.roles : [];
-  return roles.map((x) => String(x).toUpperCase()).includes("ADMIN");
-}
-
-function statusMeta(status, i18n) {
-  const map = {
-    entry_pending: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" },
-    entry_approved: { text: i18n.statusEntryApproved || "Entry approved", class: "ok" },
-    exit_pending: { text: i18n.statusExitPending || "Exit pending review", class: "pending" },
-    exit_approved: { text: i18n.statusExitApproved || "Exit approved", class: "ok" },
-    entry_rejected: { text: i18n.statusEntryRejected || "Entry rejected", class: "reject" },
-    exit_rejected: { text: i18n.statusExitRejected || "Exit rejected", class: "reject" },
-    cancelled: { text: i18n.statusCancelled || "Cancelled", class: "cancel" },
-    submitted: { text: i18n.statusEntryPending || "Entry pending review", class: "pending" }
-  };
-
-  return map[status] || { text: i18n.statusUnknown || "Unknown status", class: "pending" };
 }
 
 Page({
