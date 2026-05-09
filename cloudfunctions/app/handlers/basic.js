@@ -26,8 +26,14 @@ async function basicSubmit(ctx) {
     form
   };
 
-  const r = await store.collection("basic_forms").add({ data: record });
-  return { ok: true, id: r._id };
+  const r = await store.collection("basic_forms").add({
+    data: record
+  });
+
+  return {
+    ok: true,
+    id: r._id
+  };
 }
 
 async function basicGet(ctx) {
@@ -36,14 +42,19 @@ async function basicGet(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const id = String(payload.id || "").trim();
+
   if (!id) throw new Error("Missing id");
 
   const doc = await safeGetOneById(db, "basic_forms", id);
+
   if (!doc || doc.openid !== requesterOpenid || doc.role !== role) {
     throw new Error("Basic form not found");
   }
 
-  return { ok: true, basicForm: doc };
+  return {
+    ok: true,
+    basicForm: doc
+  };
 }
 
 module.exports = {

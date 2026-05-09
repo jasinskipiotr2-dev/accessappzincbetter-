@@ -16,6 +16,7 @@ function lower(x) {
 
 function hasAuditAccess(role) {
   const r = safeStr(role);
+
   return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
@@ -27,36 +28,49 @@ function rangeToWindow(rangeKey) {
   if (key === "all") return { sinceTs: 0, untilTs };
   if (key === "today") return { sinceTs: untilTs - day, untilTs };
   if (key === "30d") return { sinceTs: untilTs - 30 * day, untilTs };
+
   return { sinceTs: untilTs - 7 * day, untilTs };
 }
 
 async function getAdminMap(db) {
   const map = {};
+
   safeArr(await listAdminUsers(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
+
     if (!oid) return;
+
     map[oid] = x;
   });
+
   return map;
 }
 
 async function getProfileMap(db) {
   const map = {};
+
   safeArr(await listProfiles(db)).forEach((x) => {
     const oid = safeStr(x && x.openid);
+
     if (!oid) return;
+
     map[oid] = x;
   });
+
   return map;
 }
 
 async function getEventsMap(db) {
   const map = {};
+
   safeArr(await listEvents(db)).forEach((x) => {
     const id = safeStr(x && x._id);
+
     if (!id) return;
+
     map[id] = x;
   });
+
   return map;
 }
 
@@ -84,6 +98,7 @@ function pickAdminName(admin, profile) {
 
 function pickManagedRoles(admin) {
   const arr = Array.isArray(admin && admin.managed_roles) ? admin.managed_roles : [];
+
   return arr.map((x) => safeStr(x)).filter(Boolean);
 }
 
@@ -95,23 +110,28 @@ function deriveScene(record, event) {
   if (msg.includes("entry_")) return "entry";
   if (evStatus.includes("exit_")) return "exit";
   if (evStatus.includes("entry_")) return "entry";
+
   return "unknown";
 }
 
 function deriveDecision(record) {
   const act = safeStr(record && record.action).toLowerCase();
+
   if (act === "approve") return "approve";
   if (act === "reject") return "reject";
+
   return "unknown";
 }
 
 function isAuditReviewRecord(record) {
   const act = safeStr(record && record.action).toLowerCase();
+
   return act === "approve" || act === "reject";
 }
 
 function matchKeyword(summary, keyword) {
   const kw = lower(keyword);
+
   if (!kw) return true;
 
   const hay = lower([
@@ -125,6 +145,7 @@ function matchKeyword(summary, keyword) {
 
 function matchRecordKeyword(rec, keyword) {
   const kw = lower(keyword);
+
   if (!kw) return true;
 
   const hay = lower([
@@ -189,7 +210,7 @@ async function buildFilteredRecords(db, data) {
     ? { sinceTs: 0, untilTs: now() }
     : rangeToWindow(rangeKey);
 
-  const records = safeArr(await listEventRecords(db))
+  return safeArr(await listEventRecords(db))
     .filter((r) => r && isAuditReviewRecord(r))
     .map((r) => buildAuditRecord(r, adminMap, profileMap, eventsMap))
     .filter((r) => !!r.openid)
@@ -200,14 +221,13 @@ async function buildFilteredRecords(db, data) {
     .filter((r) => (decisionKey === "all" ? true : r.decision === decisionKey))
     .filter((r) => matchRecordKeyword(r, keyword))
     .sort((a, b) => Number(b.ts) - Number(a.ts));
-
-  return records;
 }
 
 async function adminAuditAnalyticsOverview(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
+
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
   const offset = Math.max(0, Number(data && data.offset) || 0);
@@ -245,7 +265,9 @@ async function adminAuditAnalyticsOverview(ctx) {
     }
 
     const it = agg[r.openid];
+
     it.totalReviews += 1;
+
     if (r.decision === "approve") it.approvedCount += 1;
     if (r.decision === "reject") it.rejectedCount += 1;
 
@@ -253,20 +275,25 @@ async function adminAuditAnalyticsOverview(ctx) {
       it.entryApproved += 1;
       entryApproved += 1;
     }
+
     if (r.scene === "entry" && r.decision === "reject") {
       it.entryRejected += 1;
       entryRejected += 1;
     }
+
     if (r.scene === "exit" && r.decision === "approve") {
       it.exitApproved += 1;
       exitApproved += 1;
     }
+
     if (r.scene === "exit" && r.decision === "reject") {
       it.exitRejected += 1;
       exitRejected += 1;
     }
 
-    if (r.ts > it.lastActionTs) it.lastActionTs = r.ts;
+    if (r.ts > it.lastActionTs) {
+      it.lastActionTs = r.ts;
+    }
   });
 
   const all = Object.values(agg)
@@ -281,6 +308,7 @@ async function adminAuditAnalyticsOverview(ctx) {
       if (Number(b.totalReviews) !== Number(a.totalReviews)) {
         return Number(b.totalReviews) - Number(a.totalReviews);
       }
+
       return Number(b.lastActionTs) - Number(a.lastActionTs);
     });
 
@@ -309,9 +337,11 @@ async function adminAuditAnalyticsGetDetail(ctx) {
   const { db, data, requesterOpenid } = ctx;
 
   const me = requireAdmin(await findMe(db, requesterOpenid));
+
   if (!hasAuditAccess(me.role)) throw new Error("Permission denied");
 
   const targetOpenid = safeStr(data && data.openid);
+
   if (!targetOpenid) throw new Error("Missing openid");
 
   const offset = Math.max(0, Number(data && data.offset) || 0);
@@ -322,7 +352,8 @@ async function adminAuditAnalyticsGetDetail(ctx) {
 
   const admin = adminMap[targetOpenid] || null;
   const profileRaw = profileMap[targetOpenid] || null;
-  const allRecords = (await buildFilteredRecords(db, data)).filter((r) => r.openid === targetOpenid);
+  const allRecords = (await buildFilteredRecords(db, data))
+    .filter((r) => r.openid === targetOpenid);
 
   let entryApproved = 0;
   let entryRejected = 0;

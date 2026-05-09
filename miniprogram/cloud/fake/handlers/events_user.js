@@ -7,6 +7,13 @@ function getStore(db) {
   return db;
 }
 
+function buildSummary(form, fallback = "") {
+  const f = form || {};
+  const raw = f.purpose || f.cargoInfo || f.visitPurpose || fallback || "";
+
+  return String(raw || "").slice(0, 40);
+}
+
 async function eventCreate(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
@@ -22,25 +29,25 @@ async function eventCreate(ctx) {
   const bf = (store.basic_forms || []).find(
     (x) => x && x._id === basicFormId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!bf) throw new Error("Basic form not found");
 
-  const saById = (store.safety_agreements || []).find((x) => x && x._id === safetyAgreementId);
+  const saById = (store.safety_agreements || []).find(
+    (x) => x && x._id === safetyAgreementId
+  );
+
   if (!saById) throw new Error("Safety agreement id does not exist");
   if (saById.openid !== requesterOpenid) throw new Error("Safety agreement openid mismatch");
-  if (saById.role !== role) {
-    throw new Error(`Safety agreement role mismatch: expected ${role}, got ${saById.role}`);
-  }
+  if (saById.role !== role) throw new Error(`Safety agreement role mismatch: expected ${role}, got ${saById.role}`);
 
+  const t = now();
   const np = deriveNamePlate(role, bf.form || {});
-  const summary =
-    bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
-      ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
-      : "";
+  const summary = buildSummary(bf.form || "");
 
   const ev = {
     _id: genId("ev"),
-    created_at: now(),
-    updated_at: now(),
+    created_at: t,
+    updated_at: t,
     openid: requesterOpenid,
     role,
     status: "entry_pending",
@@ -59,8 +66,8 @@ async function eventCreate(ctx) {
   store.event_records.unshift({
     _id: genId("er"),
     event_id: ev._id,
-    ts: ev.created_at,
-    created_at: ev.created_at,
+    ts: t,
+    created_at: t,
     actor: requesterOpenid,
     action: "create",
     msg: "Created / submitted"
@@ -68,7 +75,11 @@ async function eventCreate(ctx) {
   store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
   setDb(store);
-  return { ok: true, id: ev._id };
+
+  return {
+    ok: true,
+    id: ev._id
+  };
 }
 
 async function eventsList(ctx) {
@@ -87,13 +98,13 @@ async function eventsList(ctx) {
     .filter((ev) => ev && ev.openid === requesterOpenid && ev.role === role)
     .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
 
-  const slice = all.slice(cursor, cursor + limit);
-  const nextCursor = cursor + slice.length;
+  const events = all.slice(cursor, cursor + limit);
+  const nextCursor = cursor + events.length;
   const hasMore = nextCursor < all.length;
 
   return {
     ok: true,
-    events: slice,
+    events,
     nextCursor,
     hasMore
   };
@@ -105,11 +116,13 @@ async function eventGet(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const eventId = String((data && data.eventId) || "").trim();
+
   if (!eventId) throw new Error("Missing eventId");
 
   const ev = (store.events || []).find(
     (x) => x && x._id === eventId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!ev) throw new Error("Event not found");
 
   const st = String(ev.status || "");
@@ -136,7 +149,10 @@ async function eventGet(ctx) {
     setDb(store);
   }
 
-  return { ok: true, event: ev };
+  return {
+    ok: true,
+    event: ev
+  };
 }
 
 async function eventCancel(ctx) {
@@ -145,27 +161,32 @@ async function eventCancel(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const eventId = String((data && data.eventId) || "").trim();
+
   if (!eventId) throw new Error("Missing eventId");
 
   const ev = (store.events || []).find(
     (x) => x && x._id === eventId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!ev) throw new Error("Event not found");
 
   const st = String(ev.status || "");
+
   if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
     throw new Error("This event cannot be cancelled");
   }
 
+  const t = now();
+
   ev.status = "cancelled";
-  ev.updated_at = now();
+  ev.updated_at = t;
 
   store.event_records = store.event_records || [];
   store.event_records.unshift({
     _id: genId("er"),
     event_id: eventId,
-    ts: now(),
-    created_at: now(),
+    ts: t,
+    created_at: t,
     actor: requesterOpenid,
     action: "cancel",
     msg: `CANCEL: ${st} -> cancelled`
@@ -173,6 +194,7 @@ async function eventCancel(ctx) {
   store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
   setDb(store);
+
   return { ok: true };
 }
 
@@ -191,9 +213,11 @@ async function eventResubmit(ctx) {
   const ev = (store.events || []).find(
     (x) => x && x._id === eventId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!ev) throw new Error("Event not found");
 
   const st = String(ev.status || "");
+
   if (st !== "entry_rejected") {
     throw new Error("Resubmit is only allowed when entry is rejected");
   }
@@ -201,18 +225,18 @@ async function eventResubmit(ctx) {
   const bf = (store.basic_forms || []).find(
     (x) => x && x._id === basicFormId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!bf) throw new Error("Basic form not found");
 
   const sa = (store.safety_agreements || []).find(
     (x) => x && x._id === safetyAgreementId && x.openid === requesterOpenid && x.role === role
   );
+
   if (!sa) throw new Error("Safety agreement not found");
 
+  const t = now();
   const np = deriveNamePlate(role, bf.form || {});
-  const summary =
-    bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
-      ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
-      : ev.summary || "";
+  const summary = buildSummary(bf.form || {}, ev.summary || "");
 
   ev.basicFormId = basicFormId;
   ev.safetyAgreementId = safetyAgreementId;
@@ -220,14 +244,14 @@ async function eventResubmit(ctx) {
   ev.plateNumber = np.plate;
   ev.summary = summary;
   ev.status = "entry_pending";
-  ev.updated_at = now();
+  ev.updated_at = t;
 
   store.event_records = store.event_records || [];
   store.event_records.unshift({
     _id: genId("er"),
     event_id: eventId,
-    ts: now(),
-    created_at: now(),
+    ts: t,
+    created_at: t,
     actor: requesterOpenid,
     action: "resubmit",
     msg: "RESUBMIT: entry_rejected -> entry_pending"
@@ -235,6 +259,7 @@ async function eventResubmit(ctx) {
   store.event_records = store.event_records.slice(0, DB_CAP.event_records);
 
   setDb(store);
+
   return { ok: true };
 }
 

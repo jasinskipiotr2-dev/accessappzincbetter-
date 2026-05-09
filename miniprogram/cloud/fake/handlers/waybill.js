@@ -1,12 +1,4 @@
 // miniprogram/cloud/fake/handlers/waybill.js
-//
-// FAKE waybill generator.
-// - Aligns REAL waybill output structure.
-// - Uses exit_form_schema as data source.
-// - Uses waybill_schema as PDF display schema.
-// - Generates local PDF via raw PDF syntax.
-// - Uses built-in CJK Type0 font when possible, so Chinese labels can be displayed.
-
 const { getExitSchema } = require("../exit_form_schema");
 const { getWaybillSchema } = require("../waybill_schema");
 const { findMe } = require("../db");
@@ -22,9 +14,6 @@ function getStore(db) {
   return db;
 }
 
-// -------------------------
-// Waybill helpers
-// -------------------------
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
@@ -35,6 +24,7 @@ function pad2(n) {
 
 function fmtDateTime(ts) {
   const d = new Date(Number(ts || Date.now()));
+
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
@@ -43,20 +33,24 @@ async function getFreshTempFileURL(_ctx, _fileID) {
 }
 
 function buildGeneratedWaybillCloudPath(eventId) {
-  const id = safeStr(eventId);
+  const id = safeStr(eventId || "NO_EVENT");
   const stamp = now();
+
   return `fake/waybills/${id}_${stamp}.pdf`;
 }
 
 async function isAdminAllowed(db, requesterOpenid, eventRole) {
-  const oid = String(requesterOpenid || "");
+  const oid = safeStr(requesterOpenid);
+
   if (!oid) return false;
 
   try {
     const me = await findMe(db, oid);
+
     if (!me) return false;
 
     const allowedRoles = getAllowedRolesForAdmin(requireAdmin(me));
+
     return Array.isArray(allowedRoles) && allowedRoles.includes(String(eventRole || ""));
   } catch (_) {
     return false;
@@ -64,17 +58,21 @@ async function isAdminAllowed(db, requesterOpenid, eventRole) {
 }
 
 function pickFormValue(form, key) {
-  const k = String(key || "").trim();
+  const k = safeStr(key);
+
   if (!k) return "";
+
   const v = form ? form[k] : "";
+
   if (Array.isArray(v)) return "";
+
   return v == null ? "" : String(v);
 }
 
 function buildSectionsFromWaybillSchema(exitSchema, waybillSchema, exitForm) {
   const form = (exitForm && exitForm.form) || {};
   const exitFields = Array.isArray(exitSchema && exitSchema.fields) ? exitSchema.fields : [];
-  const fieldSet = new Set(exitFields.map((f) => String((f && f.key) || "")).filter(Boolean));
+  const fieldSet = new Set(exitFields.map((f) => safeStr(f && f.key)).filter(Boolean));
 
   const labels = (waybillSchema && waybillSchema.labels) || {};
   const sections = Array.isArray(waybillSchema && waybillSchema.sections) ? waybillSchema.sections : [];
@@ -82,10 +80,12 @@ function buildSectionsFromWaybillSchema(exitSchema, waybillSchema, exitForm) {
   const groups = {};
 
   sections.forEach((sec) => {
-    const secKey = String((sec && sec.key) || "").trim();
+    const secKey = safeStr(sec && sec.key);
+
     if (!secKey) return;
 
     const fields = Array.isArray(sec.fields) ? sec.fields : [];
+
     groups[secKey] = fields
       .filter((key) => fieldSet.has(String(key)))
       .map((key) => ({
@@ -99,12 +99,12 @@ function buildSectionsFromWaybillSchema(exitSchema, waybillSchema, exitForm) {
   const attKey = attDefs[0] && attDefs[0].key ? String(attDefs[0].key) : "attachments";
   const attachments = Array.isArray(form[attKey]) ? form[attKey] : [];
 
-  return { groups, attachments };
+  return {
+    groups,
+    attachments
+  };
 }
 
-// -------------------------
-// Raw PDF helpers
-// -------------------------
 function normalizePdfText(s) {
   return String(s == null ? "" : normalizeText(s)).replace(/\r/g, "");
 }
@@ -115,6 +115,7 @@ function utf16beHex(s) {
 
   for (let i = 0; i < str.length; i++) {
     const code = str.charCodeAt(i);
+
     hex += code.toString(16).padStart(4, "0").toUpperCase();
   }
 
@@ -127,6 +128,7 @@ function estimateWidth(text, fontSize) {
 
   for (const ch of Array.from(s)) {
     const code = ch.charCodeAt(0);
+
     units += code > 127 ? 1.0 : 0.55;
   }
 
@@ -136,16 +138,18 @@ function estimateWidth(text, fontSize) {
 function wrapText(text, maxWidth, fontSize) {
   const raw = normalizePdfText(text);
   const parts = raw.split("\n");
-
   const lines = [];
+
   parts.forEach((para) => {
     const p = String(para || "");
+
     if (!p.trim()) {
       lines.push("");
       return;
     }
 
     const hasSpaces = p.includes(" ");
+
     if (hasSpaces) {
       const words = p.split(/\s+/).filter(Boolean);
       let cur = "";
@@ -160,15 +164,19 @@ function wrapText(text, maxWidth, fontSize) {
 
           if (estimateWidth(w, fontSize) > maxWidth) {
             let buf = "";
+
             for (const ch of Array.from(w)) {
               const n2 = buf + ch;
+
               if (estimateWidth(n2, fontSize) <= maxWidth) {
                 buf = n2;
               } else {
                 if (buf) lines.push(buf);
+
                 buf = ch;
               }
             }
+
             cur = buf;
           } else {
             cur = w;
@@ -181,12 +189,15 @@ function wrapText(text, maxWidth, fontSize) {
     }
 
     let buf = "";
+
     for (const ch of Array.from(p)) {
       const n2 = buf + ch;
+
       if (estimateWidth(n2, fontSize) <= maxWidth) {
         buf = n2;
       } else {
         if (buf) lines.push(buf);
+
         buf = ch;
       }
     }
@@ -195,6 +206,34 @@ function wrapText(text, maxWidth, fontSize) {
   });
 
   return lines;
+}
+
+function writeWaybillRecord(store, eventId, actor, stamp) {
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
+    _id: `er_${stamp}`,
+    event_id: eventId,
+    ts: stamp,
+    created_at: stamp,
+    actor,
+    action: "waybill_generate",
+    msg: "WAYBILL_GENERATE: generated PDF from exit form"
+  });
+}
+
+function updateWaybillOnEvent(store, eventId, waybill) {
+  const idx = (store.events || []).findIndex((x) => String(x._id) === String(eventId));
+
+  if (idx < 0) return;
+
+  store.events[idx] = {
+    ...store.events[idx],
+    waybill: {
+      ...waybill,
+      generated_at: Number(waybill.generated_at || waybill.generatedAt || 0) || now()
+    },
+    updated_at: now()
+  };
 }
 
 function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
@@ -217,6 +256,7 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const SECTION_GAP_AFTER = 14;
 
   const exitSchema = getExitSchema("logistics");
+
   if (!exitSchema) throw new Error("Exit schema not found");
 
   const waybillSchema = getWaybillSchema();
@@ -241,23 +281,27 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
 
   const drawRect = (x, yTop, w, h, width) => {
     const yBottom = yTop - h;
+
     setLineWidth(width || 1);
     pageStream += `${x.toFixed(2)} ${yBottom.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S\n`;
   };
 
   const pushPage = () => {
     if (pageStream) streams.push(pageStream);
+
     pageStream = "";
   };
 
   const drawHeader = () => {
     const meta = waybillSchema.metaLabels || {};
+
     drawText(
       M,
       y,
       FONT_SMALL,
       `${waybillSchema.title || "出厂货物单"}    ${meta.eventId || "事件编号"}：${eventId}    ${meta.generatedAt || "生成时间"}：${fmtDateTime(Date.now())}`
     );
+
     y -= FONT_SMALL + 8;
     drawLine(M, y, PAGE_W - M, y, 1);
     y -= 14;
@@ -266,6 +310,7 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const newPage = (withHeader) => {
     pushPage();
     y = PAGE_H - M;
+
     if (withHeader) drawHeader();
   };
 
@@ -276,15 +321,17 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   const measureKVHeight = (pairs, labelW, valueW, font, rowGap) => {
     let h = BOX_PAD_TOP;
 
-    pairs.forEach(([_, value]) => {
+    pairs.forEach(([, value]) => {
       const v = safeStr(value) || "-";
       const lines = wrapText(v, valueW, font);
       const safeLines = lines.length ? lines : ["-"];
       const rowH = safeLines.length * (font + LINE_GAP) + rowGap;
+
       h += rowH;
     });
 
     h += BOX_PAD_BOTTOM;
+
     return h;
   };
 
@@ -299,12 +346,14 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
       drawText(M + BOX_PAD_LEFT, cy, font, String(label || ""));
 
       let vy = cy;
+
       safeLines.forEach((ln) => {
         drawText(M + BOX_PAD_LEFT + labelW, vy, font, ln);
         vy -= font + LINE_GAP;
       });
 
       const rowH = safeLines.length * (font + LINE_GAP) + rowGap;
+
       cy -= rowH;
     });
   };
@@ -319,19 +368,20 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
 
     const boxH = measureKVHeight(pairs, labelW, valueW, font, rowGap);
     const need = FONT_H2 + TITLE_GAP_BELOW + boxH + SECTION_GAP_AFTER;
+
     ensureSpace(need);
 
     drawText(M, y, FONT_H2, title);
     y -= FONT_H2 + TITLE_GAP_BELOW;
 
     const boxTopY = y;
+
     drawRect(M, boxTopY, CONTENT_W, boxH, 0.9);
     renderKVInBox(pairs, boxTopY, labelW, valueW, font, rowGap);
 
     y = boxTopY - boxH - SECTION_GAP_AFTER;
   };
 
-  // First page
   newPage(false);
 
   ensureSpace(80);
@@ -362,10 +412,12 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   y -= 16;
 
   (waybillSchema.sections || []).forEach((sec) => {
-    const key = String((sec && sec.key) || "").trim();
+    const key = safeStr(sec && sec.key);
+
     if (!key) return;
 
     const pairs = (groups[key] || []).map((x) => [x.label, x.value]);
+
     if (pairs.length) drawBoxedBlock(sec.title || key, pairs);
   });
 
@@ -448,6 +500,7 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   pageObjs.forEach((x) => objects.push(x));
 
   const catalogId = startObj + streams.length * 2;
+
   objects.push({
     id: catalogId,
     body: "<< /Type /Catalog /Pages 2 0 R >>"
@@ -469,6 +522,7 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
 
   for (let i = 1; i <= maxId; i++) {
     const off = String(offsets[i] || 0).padStart(10, "0");
+
     pdf += `${off} 00000 n \n`;
   }
 
@@ -478,18 +532,36 @@ function buildWaybillPdfBuffer({ eventId, ev, exitForm }) {
   return new Uint8Array(Array.from(pdf).map((ch) => ch.charCodeAt(0) & 0xff));
 }
 
+async function writeLocalFile(filePath, bytesU8) {
+  const ab = bytesU8.buffer.slice(bytesU8.byteOffset, bytesU8.byteOffset + bytesU8.byteLength);
+  const fsm = wx.getFileSystemManager();
+
+  await new Promise((resolve, reject) => {
+    fsm.writeFile({
+      filePath,
+      data: ab,
+      encoding: "binary",
+      success: resolve,
+      fail: reject
+    });
+  });
+}
+
 async function waybillGenerate(ctx) {
   const { db, requesterOpenid, data, setDb } = ctx || {};
   const store = getStore(db);
   const payload = data || {};
 
   const eventId = safeStr(payload.eventId || payload.id);
+
   assert(eventId, "Missing eventId");
 
   const ev = (store.events || []).find((x) => String(x._id) === String(eventId)) || null;
+
   if (!ev) throw new Error("Event not found");
 
   const roleFromPayload = safeStr(payload.role);
+
   if (roleFromPayload && roleFromPayload !== String(ev.role || "")) {
     throw new Error("Role mismatch");
   }
@@ -500,14 +572,20 @@ async function waybillGenerate(ctx) {
 
   const isOwner = String(ev.openid || "") === String(requesterOpenid || "");
   const adminOk = await isAdminAllowed(store, requesterOpenid, ev.role);
+
   if (!isOwner && !adminOk) throw new Error("Permission denied");
 
   if (String(ev.status || "") !== "exit_approved") {
-    return { ok: true, ready: false, reason: "NOT_APPROVED_YET" };
+    return {
+      ok: true,
+      ready: false,
+      reason: "NOT_APPROVED_YET"
+    };
   }
 
   const existing = ev.waybill || {};
   const existingLocal = safeStr(existing.localFilePath);
+
   if (existingLocal && fileExists(existingLocal)) {
     return {
       ok: true,
@@ -523,11 +601,17 @@ async function waybillGenerate(ctx) {
   const exitForm = ev.exitFormId
     ? (store.exit_forms || []).find((x) => String(x._id) === String(ev.exitFormId))
     : null;
+
   if (!exitForm) throw new Error("Exit form not found");
 
-  const bytesU8 = buildWaybillPdfBuffer({ eventId, ev, exitForm });
+  const bytesU8 = buildWaybillPdfBuffer({
+    eventId,
+    ev,
+    exitForm
+  });
 
   const dir = buildUserDataPath("waybills");
+
   ensureDir(dir);
 
   const stamp = now();
@@ -535,50 +619,26 @@ async function waybillGenerate(ctx) {
   const cloudPath = buildGeneratedWaybillCloudPath(eventId);
   const localFilePath = `${dir}/waybill_${eventId}_${stamp}.pdf`;
 
-  const ab = bytesU8.buffer.slice(bytesU8.byteOffset, bytesU8.byteOffset + bytesU8.byteLength);
-
-  const fsm = wx.getFileSystemManager();
-  await new Promise((resolve, reject) => {
-    fsm.writeFile({
-      filePath: localFilePath,
-      data: ab,
-      encoding: "binary",
-      success: resolve,
-      fail: reject
-    });
-  });
+  await writeLocalFile(localFilePath, bytesU8);
 
   const waybill = {
     fileID,
-    tempFileURL: "",
+    tempFileURL: await getFreshTempFileURL(ctx, fileID),
     cloudPath,
     localFilePath,
     generated_at: stamp
   };
 
-  const idx = (store.events || []).findIndex((x) => String(x._id) === String(eventId));
-  if (idx >= 0) {
-    store.events[idx] = {
-      ...store.events[idx],
-      waybill,
-      updated_at: now()
-    };
-  }
-
-  store.event_records = store.event_records || [];
-  store.event_records.unshift({
-    _id: `er_${stamp}`,
-    event_id: eventId,
-    ts: stamp,
-    created_at: stamp,
-    actor: requesterOpenid,
-    action: "waybill_generate",
-    msg: "WAYBILL_GENERATE: generated PDF from exit form"
-  });
+  updateWaybillOnEvent(store, eventId, waybill);
+  writeWaybillRecord(store, eventId, requesterOpenid, stamp);
 
   setDb(store);
 
-  return { ok: true, ready: true, ...waybill };
+  return {
+    ok: true,
+    ready: true,
+    ...waybill
+  };
 }
 
 module.exports = {

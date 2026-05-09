@@ -34,7 +34,11 @@ async function basicSubmit(ctx) {
   store.basic_forms = store.basic_forms.slice(0, DB_CAP.basic_forms);
 
   setDb(store);
-  return { ok: true, id: record._id };
+
+  return {
+    ok: true,
+    id: record._id
+  };
 }
 
 async function basicGet(ctx) {
@@ -44,6 +48,7 @@ async function basicGet(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const id = String(payload.id || "").trim();
+
   if (!id) throw new Error("Missing id");
 
   const record = (store.basic_forms || []).find(
@@ -56,7 +61,10 @@ async function basicGet(ctx) {
 
   if (!record) throw new Error("Basic form not found");
 
-  return { ok: true, basicForm: record };
+  return {
+    ok: true,
+    basicForm: record
+  };
 }
 
 module.exports = {

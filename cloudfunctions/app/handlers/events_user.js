@@ -6,6 +6,13 @@ function getStore(db) {
   return db || cloudDb;
 }
 
+function buildSummary(form, fallback = "") {
+  const f = form || {};
+  const raw = f.purpose || f.cargoInfo || f.visitPurpose || fallback || "";
+
+  return String(raw || "").slice(0, 40);
+}
+
 async function eventCreate(ctx) {
   const { db, data, requesterOpenid } = ctx;
   const store = getStore(db);
@@ -19,22 +26,24 @@ async function eventCreate(ctx) {
   }
 
   const bf = await safeGetOneById(db, "basic_forms", basicFormId);
-  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) throw new Error("Basic form not found");
+
+  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) {
+    throw new Error("Basic form not found");
+  }
 
   const sa = await safeGetOneById(db, "safety_agreements", safetyAgreementId);
+
   if (!sa) throw new Error("Safety agreement id does not exist");
   if (sa.openid !== requesterOpenid) throw new Error("Safety agreement openid mismatch");
   if (sa.role !== role) throw new Error(`Safety agreement role mismatch: expected ${role}, got ${sa.role}`);
 
+  const t = now();
   const np = deriveNamePlate(role, bf.form || {});
-  const summary =
-    bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
-      ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
-      : "";
+  const summary = buildSummary(bf.form || "");
 
   const ev = {
-    created_at: now(),
-    updated_at: now(),
+    created_at: t,
+    updated_at: t,
     openid: requesterOpenid,
     role,
     status: "entry_pending",
@@ -45,20 +54,25 @@ async function eventCreate(ctx) {
     summary
   };
 
-  const r = await store.collection("events").add({ data: ev });
+  const r = await store.collection("events").add({
+    data: ev
+  });
 
   await store.collection("event_records").add({
     data: {
       event_id: r._id,
-      ts: ev.created_at,
-      created_at: ev.created_at,
+      ts: t,
+      created_at: t,
       actor: requesterOpenid,
       action: "create",
       msg: "Created / submitted"
     }
   });
 
-  return { ok: true, id: r._id };
+  return {
+    ok: true,
+    id: r._id
+  };
 }
 
 async function eventsList(ctx) {
@@ -72,7 +86,6 @@ async function eventsList(ctx) {
 
   const limit = Math.max(1, Math.min(50, Number.isFinite(limitRaw) ? limitRaw : 10));
   const cursor = Math.max(0, Number.isFinite(cursorRaw) ? cursorRaw : 0);
-
   const limitPlus = limit + 1;
 
   const res = await store
@@ -102,10 +115,14 @@ async function eventGet(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const eventId = String((data && data.eventId) || "").trim();
+
   if (!eventId) throw new Error("Missing eventId");
 
   const ev = await safeGetOneById(db, "events", eventId);
-  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
+
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
+    throw new Error("Event not found");
+  }
 
   const st = String(ev.status || "");
   const hasEntry = !!(ev.entryApprovedAt || ev.entry_approved_at);
@@ -127,17 +144,26 @@ async function eventGet(ctx) {
   }
 
   if (patch) {
+    const t = now();
+
     try {
       await store.collection("events").doc(eventId).update({
-        data: { ...patch, updated_at: now() }
+        data: {
+          ...patch,
+          updated_at: t
+        }
       });
-      Object.assign(ev, patch, { updated_at: now() });
+
+      Object.assign(ev, patch, { updated_at: t });
     } catch (_) {
       Object.assign(ev, patch);
     }
   }
 
-  return { ok: true, event: ev };
+  return {
+    ok: true,
+    event: ev
+  };
 }
 
 async function eventCancel(ctx) {
@@ -146,25 +172,35 @@ async function eventCancel(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const eventId = String((data && data.eventId) || "").trim();
+
   if (!eventId) throw new Error("Missing eventId");
 
   const ev = await safeGetOneById(db, "events", eventId);
-  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
+
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
+    throw new Error("Event not found");
+  }
 
   const st = String(ev.status || "");
+
   if (!(st === "entry_pending" || st === "entry_rejected" || st === "submitted")) {
     throw new Error("This event cannot be cancelled");
   }
 
+  const t = now();
+
   await store.collection("events").doc(eventId).update({
-    data: { status: "cancelled", updated_at: now() }
+    data: {
+      status: "cancelled",
+      updated_at: t
+    }
   });
 
   await store.collection("event_records").add({
     data: {
       event_id: eventId,
-      ts: now(),
-      created_at: now(),
+      ts: t,
+      created_at: t,
       actor: requesterOpenid,
       action: "cancel",
       msg: `CANCEL: ${st} -> cancelled`
@@ -187,24 +223,32 @@ async function eventResubmit(ctx) {
   if (!basicFormId || !safetyAgreementId) throw new Error("Missing basicFormId or safetyAgreementId");
 
   const ev = await safeGetOneById(db, "events", eventId);
-  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) throw new Error("Event not found");
+
+  if (!ev || ev.openid !== requesterOpenid || ev.role !== role) {
+    throw new Error("Event not found");
+  }
 
   const st = String(ev.status || "");
+
   if (st !== "entry_rejected") {
     throw new Error("Resubmit is only allowed when entry is rejected");
   }
 
   const bf = await safeGetOneById(db, "basic_forms", basicFormId);
-  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) throw new Error("Basic form not found");
+
+  if (!bf || bf.openid !== requesterOpenid || bf.role !== role) {
+    throw new Error("Basic form not found");
+  }
 
   const sa = await safeGetOneById(db, "safety_agreements", safetyAgreementId);
-  if (!sa || sa.openid !== requesterOpenid || sa.role !== role) throw new Error("Safety agreement not found");
 
+  if (!sa || sa.openid !== requesterOpenid || sa.role !== role) {
+    throw new Error("Safety agreement not found");
+  }
+
+  const t = now();
   const np = deriveNamePlate(role, bf.form || {});
-  const summary =
-    bf.form && (bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "")
-      ? String(bf.form.purpose || bf.form.cargoInfo || bf.form.visitPurpose || "").slice(0, 40)
-      : ev.summary || "";
+  const summary = buildSummary(bf.form || {}, ev.summary || "");
 
   await store.collection("events").doc(eventId).update({
     data: {
@@ -214,15 +258,15 @@ async function eventResubmit(ctx) {
       plateNumber: np.plate,
       summary,
       status: "entry_pending",
-      updated_at: now()
+      updated_at: t
     }
   });
 
   await store.collection("event_records").add({
     data: {
       event_id: eventId,
-      ts: now(),
-      created_at: now(),
+      ts: t,
+      created_at: t,
       actor: requesterOpenid,
       action: "resubmit",
       msg: "RESUBMIT: entry_rejected -> entry_pending"

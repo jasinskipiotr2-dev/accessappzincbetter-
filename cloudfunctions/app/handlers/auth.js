@@ -13,21 +13,23 @@ async function authLogin(ctx) {
   const openid = requesterOpenid;
 
   try {
-    // ensure profile exists (wechatId simulation)
     const defaultWechatId = `wx_${openid}`;
-    await ensureProfile(store, { openid, wechatId: defaultWechatId });
+
+    await ensureProfile(store, {
+      openid,
+      wechatId: defaultWechatId
+    });
 
     const profile = await getProfileByOpenid(store, openid);
     const wechatId = profile ? (profile.wechatId || defaultWechatId) : defaultWechatId;
-
     const me = await findMe(store, openid);
 
     if (me) {
       const scopes = Array.isArray(me.scopes) ? me.scopes : [];
-      const managed_roles =
-        normalizeManagedRoles(me.managed_roles).length > 0
-          ? normalizeManagedRoles(me.managed_roles)
-          : managedRolesFromScopes(scopes);
+      const normalizedManagedRoles = normalizeManagedRoles(me.managed_roles);
+      const managed_roles = normalizedManagedRoles.length > 0
+        ? normalizedManagedRoles
+        : managedRolesFromScopes(scopes);
 
       return {
         openid,
@@ -49,10 +51,11 @@ async function authLogin(ctx) {
     };
   } catch (e) {
     const msg = String((e && (e.errMsg || e.message)) || "");
+
     console.error("[authLogin] error:", e);
 
+    // Treat missing collections as a fresh environment.
     if (msg.includes("DATABASE_COLLECTION_NOT_EXIST") || msg.includes("collection not exists")) {
-      // collection missing -> treat as fresh env
       return {
         openid,
         wechatId: `wx_${openid}`,
@@ -62,6 +65,7 @@ async function authLogin(ctx) {
         managed_roles: []
       };
     }
+
     throw e;
   }
 }

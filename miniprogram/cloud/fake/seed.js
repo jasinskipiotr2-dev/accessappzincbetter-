@@ -3,37 +3,33 @@ const { genId, upsertAdmin, ensureProfile } = require("./db");
 const { ROLE, DEMO_USERS, DB_CAP } = require("./constants");
 const { now, deriveNamePlate } = require("./utils");
 const { validateBySchema, validateExitForm } = require("./validators");
-
-// ✅ 讀 exit_form schema，用來產生 demo exit form
 const { getExitSchema } = require("./exit_form_schema");
 
 function ensureSeedAdmin(db, record) {
   db.admin_users = db.admin_users || [];
+
   const openid = String(record.openid || "").trim();
+
   if (!openid) return;
 
   const idx = db.admin_users.findIndex((u) => u && u.openid === openid);
-  if (idx >= 0) {
-    // ✅ already exists → DO NOT overwrite anything (role/scopes/status all keep)
-    return;
-  }
 
-  // ✅ not exists → create with defaults
+  if (idx >= 0) return;
+
   upsertAdmin(db, record);
 }
 
 function genDemoValueByKey(key) {
   const k = String(key || "");
 
-  // ---- you can customize demo values here ----
   if (k === "trackingNumber") return "TRK-DEMO-0001";
 
   if (k === "senderName") return "Sender Demo";
-  if (k === "senderPhone") return "15123456789"; // ✅ 11 digits
+  if (k === "senderPhone") return "15123456789";
   if (k === "senderAddress") return "Sender Address Demo\nNo.1, Demo Rd.";
 
   if (k === "receiverName") return "Receiver Demo";
-  if (k === "receiverPhone") return "16123456789"; // ✅ 11 digits
+  if (k === "receiverPhone") return "16123456789";
   if (k === "receiverAddress") return "Receiver Address Demo\nNo.2, Demo St.";
 
   if (k === "cargoDesc") return "Demo cargo: cartons x 20";
@@ -48,24 +44,22 @@ function genDemoValueByKey(key) {
   if (k === "hsCode") return "8471.30";
   if (k === "specialMarks") return "fragile";
 
-  // fallback
   return "demo";
 }
 
 function genDemoExitFormBySchema(role) {
   const schema = getExitSchema(role);
+
   if (!schema) return null;
 
   const form = {};
 
-  // fields: give demo values (required + optional)
   (schema.fields || []).forEach((f) => {
     if (!f || !f.key) return;
+
     form[f.key] = genDemoValueByKey(f.key);
   });
 
-  // ✅ attachments: keep schema satisfied but REMOVE demo-attachment.jpg image
-  // If validator requires at least one attachment, provide a harmless placeholder PDF link.
   (schema.attachments || []).forEach((a) => {
     if (!a || !a.key) return;
 
@@ -81,39 +75,43 @@ function genDemoExitFormBySchema(role) {
   return form;
 }
 
+function textMap(eng, chs, cht) {
+  return {
+    eng: eng || "",
+    chs: chs || "",
+    cht: cht || ""
+  };
+}
+
+function textItem(eng, chs, cht) {
+  return {
+    _id: genId("egi"),
+    type: "text",
+    textByLang: textMap(eng, chs, cht)
+  };
+}
+
+function imageItem(url, name, engDesc, chsDesc, chtDesc) {
+  return {
+    _id: genId("egi"),
+    type: "image",
+    url,
+    name: name || "",
+    descByLang: textMap(engDesc, chsDesc, chtDesc)
+  };
+}
+
+function fileItem(url, name, engDesc, chsDesc, chtDesc) {
+  return {
+    _id: genId("egf"),
+    type: "file",
+    url,
+    name: name || "",
+    descByLang: textMap(engDesc, chsDesc, chtDesc)
+  };
+}
+
 function genDemoEntryGuideBlocks(role) {
-  function textMap(eng, chs, cht) {
-    return { eng: eng || "", chs: chs || "", cht: cht || "" };
-  }
-
-  function textItem(eng, chs, cht) {
-    return {
-      _id: genId("egi"),
-      type: "text",
-      textByLang: textMap(eng, chs, cht)
-    };
-  }
-
-  function imageItem(url, name, engDesc, chsDesc, chtDesc) {
-    return {
-      _id: genId("egi"),
-      type: "image",
-      url,
-      name: name || "",
-      descByLang: textMap(engDesc, chsDesc, chtDesc)
-    };
-  }
-
-  function fileItem(url, name, engDesc, chsDesc, chtDesc) {
-    return {
-      _id: genId("egf"),
-      type: "file",
-      url,
-      name: name || "",
-      descByLang: textMap(engDesc, chsDesc, chtDesc)
-    };
-  }
-
   if (role === "logistics") {
     return [
       {
@@ -240,6 +238,7 @@ function ensureDemoEntryGuides(db) {
   if (db.__seed.demo_entry_guides_v1) return;
 
   const t = now();
+
   ["logistics", "supplier", "visitor"].forEach((role) => {
     db.entry_guides.push({
       _id: genId("eg"),
@@ -255,13 +254,6 @@ function ensureDemoEntryGuides(db) {
   db.__seed.demo_entry_guides_v1 = true;
 }
 
-/**
- * ✅ demo entry blocks（給 entry_info 顯示用）
- * 未來 admin 編輯頁也可沿用同樣結構：
- * - text   : title + contents[]
- * - images : title + items[]
- * - files  : title + items[]
- */
 function genDemoEntryBlocks(role) {
   if (role === "logistics") {
     return [
@@ -404,9 +396,370 @@ function genDemoEntryBlocks(role) {
   ];
 }
 
-/**
- * ✅ 一次性 demo seed：建立 demo events
- */
+function buildDemoSafetyAgreement(openid, role, ts, suffix) {
+  return {
+    _id: genId("sa"),
+    created_at: ts,
+    updated_at: ts,
+    openid,
+    role,
+    agree: true,
+    rulesText: `Demo safety rules (${role})${suffix ? ` - ${suffix}` : ""}.`,
+    signature: {
+      type: "localTempPath",
+      value: `demo://signature-${role}${suffix ? `-${suffix}` : ""}.png`
+    }
+  };
+}
+
+function buildDemoEvent({ openid, role, status, basicFormId, safetyAgreementId, form, ts, reviewer, summary, entryBlocks }) {
+  const np = deriveNamePlate(role, form);
+
+  const base = {
+    _id: genId("ev"),
+    created_at: ts,
+    updated_at: ts,
+    openid,
+    role,
+    status,
+    basicFormId,
+    safetyAgreementId,
+    personName: np.name,
+    plateNumber: np.plate,
+    summary: String(summary || form.visitPurpose || form.cargoInfo || "").slice(0, 40)
+  };
+
+  if (reviewer) {
+    base.reviewed_by = reviewer;
+  }
+
+  if (entryBlocks) {
+    base.entry_blocks = entryBlocks;
+    base.entry_gate = role === "logistics"
+      ? "Gate A / Logistics Lane"
+      : role === "supplier"
+      ? "Gate B / Supplier Entry"
+      : "Gate C / Visitor Entry";
+    base.entry_note = role === "logistics"
+      ? "Show approval page to the guard and proceed to the assigned loading dock."
+      : role === "supplier"
+      ? "Check in at supplier reception and wait for your host."
+      : "Check in at visitor reception and wait for the invited contact.";
+    base.entry_map_url = role === "logistics"
+      ? "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"
+      : role === "supplier"
+      ? "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide"
+      : "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map";
+  }
+
+  return base;
+}
+
+function pushEventRecord(db, eventId, ts, actor, action, msg) {
+  db.event_records = db.event_records || [];
+  db.event_records.unshift({
+    _id: genId("er"),
+    event_id: eventId,
+    ts,
+    created_at: ts,
+    actor,
+    action,
+    msg
+  });
+}
+
+function seedPendingDemoEvents(db, baseTs) {
+  const logisticsForm = {
+    name: "Demo User L",
+    phone: "13123456789",
+    logCompany: "Demo Logistics Co.",
+    cargoInfo: "Demo cargo: cartons x 20",
+    plate: "京A12345",
+    loadType: "load",
+    vehicleWeight: "3.5T",
+    cargoWeight: "1.2T",
+    waybill: [
+      {
+        name: "demo-waybill.jpg",
+        type: "image",
+        url: "demo://waybill.jpg"
+      }
+    ]
+  };
+
+  validateBySchema("logistics", logisticsForm);
+
+  const bfLog = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 12,
+    updated_at: baseTs - 1000 * 60 * 12,
+    openid: DEMO_USERS.logistics,
+    role: "logistics",
+    form: logisticsForm
+  };
+
+  db.basic_forms.unshift(bfLog);
+
+  const saLog = buildDemoSafetyAgreement(
+    DEMO_USERS.logistics,
+    "logistics",
+    baseTs - 1000 * 60 * 11,
+    ""
+  );
+
+  db.safety_agreements.unshift(saLog);
+
+  const evLog = buildDemoEvent({
+    openid: DEMO_USERS.logistics,
+    role: "logistics",
+    status: "entry_pending",
+    basicFormId: bfLog._id,
+    safetyAgreementId: saLog._id,
+    form: logisticsForm,
+    ts: baseTs - 1000 * 60 * 10,
+    summary: logisticsForm.cargoInfo
+  });
+
+  db.events.unshift(evLog);
+
+  const supplierForm = {
+    name: "Demo User S",
+    phone: "13876543210",
+    companyName: "Demo Supplier Inc.",
+    visitPurpose: "Deliver components to warehouse",
+    plate: "沪B67890",
+    invitee: "Warehouse / Bob"
+  };
+
+  validateBySchema("supplier", supplierForm);
+
+  const bfSup = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 9,
+    updated_at: baseTs - 1000 * 60 * 9,
+    openid: DEMO_USERS.supplier,
+    role: "supplier",
+    form: supplierForm
+  };
+
+  db.basic_forms.unshift(bfSup);
+
+  const saSup = buildDemoSafetyAgreement(
+    DEMO_USERS.supplier,
+    "supplier",
+    baseTs - 1000 * 60 * 8,
+    ""
+  );
+
+  db.safety_agreements.unshift(saSup);
+
+  const evSup = buildDemoEvent({
+    openid: DEMO_USERS.supplier,
+    role: "supplier",
+    status: "entry_pending",
+    basicFormId: bfSup._id,
+    safetyAgreementId: saSup._id,
+    form: supplierForm,
+    ts: baseTs - 1000 * 60 * 7,
+    summary: supplierForm.visitPurpose
+  });
+
+  db.events.unshift(evSup);
+
+  const visitorForm = {
+    name: "Demo User V",
+    phone: "13900111222",
+    companyName: "Demo Visitor Co.",
+    invitee: "HR / Alice",
+    visitPurpose: "Interview / meeting",
+    plate: "粤C13579"
+  };
+
+  validateBySchema("visitor", visitorForm);
+
+  const bfVis = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 6,
+    updated_at: baseTs - 1000 * 60 * 6,
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    form: visitorForm
+  };
+
+  db.basic_forms.unshift(bfVis);
+
+  const saVis = buildDemoSafetyAgreement(
+    DEMO_USERS.visitor,
+    "visitor",
+    baseTs - 1000 * 60 * 5,
+    ""
+  );
+
+  db.safety_agreements.unshift(saVis);
+
+  const evVis = buildDemoEvent({
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    status: "entry_pending",
+    basicFormId: bfVis._id,
+    safetyAgreementId: saVis._id,
+    form: visitorForm,
+    ts: baseTs - 1000 * 60 * 4,
+    summary: visitorForm.visitPurpose
+  });
+
+  db.events.unshift(evVis);
+
+  [evLog, evSup, evVis].forEach((ev) => {
+    pushEventRecord(
+      db,
+      ev._id,
+      ev.created_at,
+      ev.openid,
+      "create",
+      "Created / submitted"
+    );
+  });
+}
+
+function seedApprovedAndExitPending(db, role, openid, baseTs) {
+  const reviewer = "fake-admin-logistics";
+  const formApproved = role === "logistics"
+    ? {
+        name: "Demo User L",
+        phone: "14123456789",
+        logCompany: "Demo Logistics Co.",
+        cargoInfo: "Approved cargo: pallets x 5",
+        plate: "沪B67890",
+        loadType: "load",
+        vehicleWeight: "3.5T",
+        cargoWeight: "1.2T",
+        waybill: [
+          {
+            name: "approved-waybill.jpg",
+            type: "image",
+            url: "demo://approved-waybill.jpg"
+          }
+        ]
+      }
+    : role === "supplier"
+    ? {
+        name: "Demo User S",
+        phone: "13876543210",
+        companyName: "Demo Supplier Inc.",
+        visitPurpose: "Approved delivery",
+        plate: "京A12345",
+        invitee: "Warehouse / Bob"
+      }
+    : {
+        name: "Demo User V",
+        phone: "13900111222",
+        companyName: "Demo Visitor Co.",
+        visitPurpose: "Approved visit",
+        plate: "粤C13579",
+        invitee: "HR / Alice"
+      };
+
+  validateBySchema(role, formApproved);
+
+  const bfA = {
+    _id: genId("bf"),
+    created_at: baseTs - 1000 * 60 * 3,
+    updated_at: baseTs - 1000 * 60 * 3,
+    openid,
+    role,
+    form: formApproved
+  };
+
+  db.basic_forms.unshift(bfA);
+
+  const saA = buildDemoSafetyAgreement(
+    openid,
+    role,
+    baseTs - 1000 * 60 * 3 + 1000,
+    "approved"
+  );
+
+  db.safety_agreements.unshift(saA);
+
+  const entryBlocks = genDemoEntryBlocks(role);
+  const evApproved = buildDemoEvent({
+    openid,
+    role,
+    status: "entry_approved",
+    basicFormId: bfA._id,
+    safetyAgreementId: saA._id,
+    form: formApproved,
+    ts: baseTs - 1000 * 60 * 2,
+    reviewer,
+    summary: formApproved.visitPurpose || formApproved.cargoInfo,
+    entryBlocks
+  });
+
+  db.events.unshift(evApproved);
+
+  pushEventRecord(
+    db,
+    evApproved._id,
+    evApproved.created_at,
+    reviewer,
+    "approve",
+    "APPROVE: entry_pending -> entry_approved (seed)"
+  );
+
+  let exitFormId = "";
+
+  if (role === "logistics") {
+    const exitForm = genDemoExitFormBySchema(role);
+
+    validateExitForm(role, exitForm);
+
+    const xf = {
+      _id: genId("xf"),
+      created_at: baseTs - 1000 * 60,
+      updated_at: baseTs - 1000 * 60,
+      openid,
+      role,
+      eventId: "",
+      form: exitForm
+    };
+
+    db.exit_forms.unshift(xf);
+    exitFormId = xf._id;
+  }
+
+  const evExitPending = buildDemoEvent({
+    openid,
+    role,
+    status: "exit_pending",
+    basicFormId: bfA._id,
+    safetyAgreementId: saA._id,
+    form: formApproved,
+    ts: baseTs - 1000 * 60,
+    summary: "Exit submitted (demo)",
+    entryBlocks
+  });
+
+  if (exitFormId) {
+    evExitPending.exitFormId = exitFormId;
+
+    const xf = db.exit_forms.find((x) => x._id === exitFormId);
+
+    if (xf) xf.eventId = evExitPending._id;
+  }
+
+  db.events.unshift(evExitPending);
+
+  pushEventRecord(
+    db,
+    evExitPending._id,
+    evExitPending.created_at,
+    openid,
+    "exit_submit",
+    "EXIT_SUBMIT: entry_approved -> exit_pending (seed)"
+  );
+}
+
 function ensureDemoEvents(db) {
   db.__seed = db.__seed || {};
 
@@ -417,368 +770,26 @@ function ensureDemoEvents(db) {
   db.dev_user_openids = db.dev_user_openids || [];
   db.event_records = db.event_records || [];
 
-  // demo openid 出現在 devListLoginOpenids
   Object.values(DEMO_USERS).forEach((oid) => {
-    if (!db.dev_user_openids.includes(oid)) db.dev_user_openids.unshift(oid);
+    if (!db.dev_user_openids.includes(oid)) {
+      db.dev_user_openids.unshift(oid);
+    }
   });
+
   db.dev_user_openids = db.dev_user_openids.slice(0, DB_CAP.dev_user_openids);
 
   const baseTs = now();
 
-  // v1: entry_pending
   if (!db.__seed.demo_events_v1) {
-    // 1) logistics
-    const logisticsForm = {
-      name: "Demo User L",
-      phone: "13123456789", // ✅ 11 digits
-      logCompany: "Demo Logistics Co.",
-      cargoInfo: "Demo cargo: cartons x 20",
-
-      // ✅ schema now requires single plate field
-      plate: "京A12345",
-
-      loadType: "load",
-      vehicleWeight: "3.5T",
-      cargoWeight: "1.2T",
-      waybill: [{ name: "demo-waybill.jpg", type: "image", url: "demo://waybill.jpg" }]
-    };
-    validateBySchema("logistics", logisticsForm);
-
-    const bfLog = {
-      _id: genId("bf"),
-      created_at: baseTs - 1000 * 60 * 12,
-      updated_at: baseTs - 1000 * 60 * 12,
-      openid: DEMO_USERS.logistics,
-      role: "logistics",
-      form: logisticsForm
-    };
-    db.basic_forms.unshift(bfLog);
-
-    const saLog = {
-      _id: genId("sa"),
-      created_at: baseTs - 1000 * 60 * 11,
-      updated_at: baseTs - 1000 * 60 * 11,
-      openid: DEMO_USERS.logistics,
-      role: "logistics",
-      agree: true,
-      rulesText: "Demo safety rules (logistics).",
-      signature: { type: "localTempPath", value: "demo://signature-logistics.png" }
-    };
-    db.safety_agreements.unshift(saLog);
-
-    const npLog = deriveNamePlate("logistics", logisticsForm);
-    const evLog = {
-      _id: genId("ev"),
-      created_at: baseTs - 1000 * 60 * 10,
-      updated_at: baseTs - 1000 * 60 * 10,
-      openid: DEMO_USERS.logistics,
-      role: "logistics",
-      status: "entry_pending",
-      basicFormId: bfLog._id,
-      safetyAgreementId: saLog._id,
-      personName: npLog.name,
-      plateNumber: npLog.plate,
-      summary: String(logisticsForm.cargoInfo || "").slice(0, 40)
-    };
-    db.events.unshift(evLog);
-
-    // 2) supplier
-    const supplierForm = {
-      name: "Demo User S",
-      phone: "13876543210", // ✅ 11 digits
-      companyName: "Demo Supplier Inc.",
-      visitPurpose: "Deliver components to warehouse",
-
-      // ✅ schema requires plate (type=plate)
-      plate: "沪B67890",
-
-      // ✅ schema requires invitee
-      invitee: "Warehouse / Bob"
-    };
-    validateBySchema("supplier", supplierForm);
-
-    const bfSup = {
-      _id: genId("bf"),
-      created_at: baseTs - 1000 * 60 * 9,
-      updated_at: baseTs - 1000 * 60 * 9,
-      openid: DEMO_USERS.supplier,
-      role: "supplier",
-      form: supplierForm
-    };
-    db.basic_forms.unshift(bfSup);
-
-    const saSup = {
-      _id: genId("sa"),
-      created_at: baseTs - 1000 * 60 * 8,
-      updated_at: baseTs - 1000 * 60 * 8,
-      openid: DEMO_USERS.supplier,
-      role: "supplier",
-      agree: true,
-      rulesText: "Demo safety rules (supplier).",
-      signature: { type: "localTempPath", value: "demo://signature-supplier.png" }
-    };
-    db.safety_agreements.unshift(saSup);
-
-    const npSup = deriveNamePlate("supplier", supplierForm);
-    const evSup = {
-      _id: genId("ev"),
-      created_at: baseTs - 1000 * 60 * 7,
-      updated_at: baseTs - 1000 * 60 * 7,
-      openid: DEMO_USERS.supplier,
-      role: "supplier",
-      status: "entry_pending",
-      basicFormId: bfSup._id,
-      safetyAgreementId: saSup._id,
-      personName: npSup.name,
-      plateNumber: npSup.plate,
-      summary: String(supplierForm.visitPurpose || "").slice(0, 40)
-    };
-    db.events.unshift(evSup);
-
-    // 3) visitor
-    const visitorForm = {
-      name: "Demo User V",
-      phone: "13900111222", // ✅ 11 digits
-      companyName: "Demo Visitor Co.", // ✅ schema requires companyName
-      invitee: "HR / Alice",
-      visitPurpose: "Interview / meeting",
-
-      // ✅ schema requires plate
-      plate: "粤C13579"
-    };
-    validateBySchema("visitor", visitorForm);
-
-    const bfVis = {
-      _id: genId("bf"),
-      created_at: baseTs - 1000 * 60 * 6,
-      updated_at: baseTs - 1000 * 60 * 6,
-      openid: DEMO_USERS.visitor,
-      role: "visitor",
-      form: visitorForm
-    };
-    db.basic_forms.unshift(bfVis);
-
-    const saVis = {
-      _id: genId("sa"),
-      created_at: baseTs - 1000 * 60 * 5,
-      updated_at: baseTs - 1000 * 60 * 5,
-      openid: DEMO_USERS.visitor,
-      role: "visitor",
-      agree: true,
-      rulesText: "Demo safety rules (visitor).",
-      signature: { type: "localTempPath", value: "demo://signature-visitor.png" }
-    };
-    db.safety_agreements.unshift(saVis);
-
-    const npVis = deriveNamePlate("visitor", visitorForm);
-    const evVis = {
-      _id: genId("ev"),
-      created_at: baseTs - 1000 * 60 * 4,
-      updated_at: baseTs - 1000 * 60 * 4,
-      openid: DEMO_USERS.visitor,
-      role: "visitor",
-      status: "entry_pending",
-      basicFormId: bfVis._id,
-      safetyAgreementId: saVis._id,
-      personName: npVis.name,
-      plateNumber: npVis.plate,
-      summary: String(visitorForm.visitPurpose || "").slice(0, 40)
-    };
-    db.events.unshift(evVis);
-
+    seedPendingDemoEvents(db, baseTs);
     db.__seed.demo_events_v1 = true;
-
-    [evLog, evSup, evVis].forEach((ev) => {
-      db.event_records.unshift({
-        _id: genId("er"),
-        event_id: ev._id,
-        ts: ev.created_at,
-        created_at: ev.created_at,
-        actor: ev.openid,
-        action: "create",
-        msg: "Created / submitted"
-      });
-    });
     db.event_records = db.event_records.slice(0, DB_CAP.event_records);
   }
 
-  // v2: entry_approved + exit_pending
   if (!db.__seed.demo_events_v2) {
-    const reviewer = "fake-admin-logistics";
-
-    function seedApprovedAndExitPending(role, openid) {
-      const formApproved =
-        role === "logistics"
-          ? {
-              name: "Demo User L",
-              phone: "14123456789", // ✅ 11 digits
-              logCompany: "Demo Logistics Co.",
-              cargoInfo: "Approved cargo: pallets x 5",
-              plate: "沪B67890",
-              loadType: "load",
-              vehicleWeight: "3.5T",
-              cargoWeight: "1.2T",
-              waybill: [{ name: "approved-waybill.jpg", type: "image", url: "demo://approved-waybill.jpg" }]
-            }
-          : role === "supplier"
-          ? {
-              name: "Demo User S",
-              phone: "13876543210",
-              companyName: "Demo Supplier Inc.",
-              visitPurpose: "Approved delivery",
-              plate: "京A12345",
-              invitee: "Warehouse / Bob"
-            }
-          : {
-              name: "Demo User V",
-              phone: "13900111222",
-              companyName: "Demo Visitor Co.",
-              visitPurpose: "Approved visit",
-              plate: "粤C13579",
-              invitee: "HR / Alice"
-            };
-
-      validateBySchema(role, formApproved);
-
-      const bfA = {
-        _id: genId("bf"),
-        created_at: baseTs - 1000 * 60 * 3,
-        updated_at: baseTs - 1000 * 60 * 3,
-        openid,
-        role,
-        form: formApproved
-      };
-      db.basic_forms.unshift(bfA);
-
-      const saA = {
-        _id: genId("sa"),
-        created_at: baseTs - 1000 * 60 * 3 + 1000,
-        updated_at: baseTs - 1000 * 60 * 3 + 1000,
-        openid,
-        role,
-        agree: true,
-        rulesText: `Demo safety rules (${role}) - approved.`,
-        signature: { type: "localTempPath", value: `demo://signature-${role}-approved.png` }
-      };
-      db.safety_agreements.unshift(saA);
-
-      const npA = deriveNamePlate(role, formApproved);
-      const entryBlocks = genDemoEntryBlocks(role);
-
-      const evApproved = {
-        _id: genId("ev"),
-        created_at: baseTs - 1000 * 60 * 2,
-        updated_at: baseTs - 1000 * 60 * 2,
-        openid,
-        role,
-        status: "entry_approved",
-        basicFormId: bfA._id,
-        safetyAgreementId: saA._id,
-        personName: npA.name,
-        plateNumber: npA.plate,
-        summary: String(formApproved.visitPurpose || formApproved.cargoInfo || "").slice(0, 40),
-        reviewed_by: reviewer,
-
-        // ✅ 給 entry_info 的可編輯進場說明範例
-        entry_blocks: entryBlocks,
-
-        // ✅ 保留舊欄位，讓舊頁面或 fallback 仍可運作
-        entry_gate: role === "logistics" ? "Gate A / Logistics Lane" : role === "supplier" ? "Gate B / Supplier Entry" : "Gate C / Visitor Entry",
-        entry_note: role === "logistics"
-          ? "Show approval page to the guard and proceed to the assigned loading dock."
-          : role === "supplier"
-          ? "Check in at supplier reception and wait for your host."
-          : "Check in at visitor reception and wait for the invited contact.",
-        entry_map_url:
-          role === "logistics"
-            ? "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"
-            : role === "supplier"
-            ? "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide"
-            : "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map"
-      };
-      db.events.unshift(evApproved);
-
-      db.event_records.unshift({
-        _id: genId("er"),
-        event_id: evApproved._id,
-        ts: evApproved.created_at,
-        created_at: evApproved.created_at,
-        actor: reviewer,
-        action: "approve",
-        msg: "APPROVE: entry_pending -> entry_approved (seed)"
-      });
-
-      let exitFormId = "";
-      if (role === "logistics") {
-        // ✅ schema-driven demo exit form
-        const exitForm = genDemoExitFormBySchema(role);
-        validateExitForm(role, exitForm);
-
-        const xf = {
-          _id: genId("xf"),
-          created_at: baseTs - 1000 * 60 * 1,
-          updated_at: baseTs - 1000 * 60 * 1,
-          openid,
-          role,
-          eventId: "",
-          form: exitForm
-        };
-        db.exit_forms.unshift(xf);
-        exitFormId = xf._id;
-      }
-
-      const evExitPending = {
-        _id: genId("ev"),
-        created_at: baseTs - 1000 * 60 * 1,
-        updated_at: baseTs - 1000 * 60 * 1,
-        openid,
-        role,
-        status: "exit_pending",
-        basicFormId: bfA._id,
-        safetyAgreementId: saA._id,
-        exitFormId: exitFormId || undefined,
-        personName: npA.name,
-        plateNumber: npA.plate,
-        summary: "Exit submitted (demo)",
-
-        // ✅ exit_pending 也沿用同一份進場資訊，方便頁面測試
-        entry_blocks: entryBlocks,
-
-        // ✅ 保留舊欄位，讓舊頁面或 fallback 仍可運作
-        entry_gate: role === "logistics" ? "Gate A / Logistics Lane" : role === "supplier" ? "Gate B / Supplier Entry" : "Gate C / Visitor Entry",
-        entry_note: role === "logistics"
-          ? "Show approval page to the guard and proceed to the assigned loading dock."
-          : role === "supplier"
-          ? "Check in at supplier reception and wait for your host."
-          : "Check in at visitor reception and wait for the invited contact.",
-        entry_map_url:
-          role === "logistics"
-            ? "https://dummyimage.com/1200x720/e8f5e9/1b5e20&text=Logistics+Entry+Map"
-            : role === "supplier"
-            ? "https://dummyimage.com/1200x720/e3f2fd/0d47a1&text=Supplier+Entrance+Guide"
-            : "https://dummyimage.com/1200x720/fff3e0/e65100&text=Visitor+Route+Map"
-      };
-      db.events.unshift(evExitPending);
-
-      if (role === "logistics" && exitFormId) {
-        const xf = db.exit_forms.find((x) => x._id === exitFormId);
-        if (xf) xf.eventId = evExitPending._id;
-      }
-
-      db.event_records.unshift({
-        _id: genId("er"),
-        event_id: evExitPending._id,
-        ts: evExitPending.created_at,
-        created_at: evExitPending.created_at,
-        actor: openid,
-        action: "exit_submit",
-        msg: "EXIT_SUBMIT: entry_approved -> exit_pending (seed)"
-      });
-    }
-
-    seedApprovedAndExitPending("logistics", DEMO_USERS.logistics);
-    seedApprovedAndExitPending("supplier", DEMO_USERS.supplier);
-    seedApprovedAndExitPending("visitor", DEMO_USERS.visitor);
+    seedApprovedAndExitPending(db, "logistics", DEMO_USERS.logistics, baseTs);
+    seedApprovedAndExitPending(db, "supplier", DEMO_USERS.supplier, baseTs);
+    seedApprovedAndExitPending(db, "visitor", DEMO_USERS.visitor, baseTs);
 
     db.__seed.demo_events_v2 = true;
     db.event_records = db.event_records.slice(0, DB_CAP.event_records);
@@ -794,7 +805,6 @@ function runSeed(db) {
   db.__seed = db.__seed || {};
   db.__seed.seed_admins_once = db.__seed.seed_admins_once || false;
 
-  // SUPER_ADMIN
   if (!db.__seed.seed_admins_once) {
     ensureSeedAdmin(db, {
       openid: "fake-super-admin",
@@ -812,20 +822,28 @@ function runSeed(db) {
       created_by: "system"
     });
 
-    // SENIOR_ADMIN
     ensureSeedAdmin(db, {
       openid: "fake-senior-admin",
       role: ROLE.SENIOR,
-      scopes: ["logistics", "supplier", "visitor", "admin_manage", "template_manage", "event_audit"],
+      scopes: [
+        "logistics",
+        "supplier",
+        "visitor",
+        "admin_manage",
+        "template_manage",
+        "event_audit"
+      ],
       status: "active",
       created_by: "fake-super-admin"
     });
 
-    // sample ADMIN
     ensureSeedAdmin(db, {
       openid: "fake-admin-logistics",
       role: ROLE.ADMIN,
-      scopes: ["logistics", "event_audit"],
+      scopes: [
+        "logistics",
+        "event_audit"
+      ],
       status: "active",
       created_by: "fake-super-admin"
     });
@@ -833,7 +851,6 @@ function runSeed(db) {
     db.__seed.seed_admins_once = true;
   }
 
-  // ✅ create profiles for known accounts (wechatId simulation)
   const knownOpenids = [
     "fake-super-admin",
     "fake-senior-admin",
@@ -845,7 +862,10 @@ function runSeed(db) {
   ];
 
   knownOpenids.forEach((oid) => {
-    ensureProfile(db, { openid: oid, wechatId: `wx_${oid}` });
+    ensureProfile(db, {
+      openid: oid,
+      wechatId: `wx_${oid}`
+    });
   });
 
   ensureDemoEvents(db);

@@ -14,17 +14,16 @@ const adminVisitorAnalytics = require("./handlers/admin_visitor_analytics");
 const adminAuditAnalytics = require("./handlers/admin_audit_analytics");
 const privacyDocs = require("./handlers/privacy_docs");
 
-// action -> handler
 const ROUTES = {
   // Auth
   authLogin: auth.authLogin,
 
-  // Privacy consent (user)
+  // Privacy consent
   privacyConsentStatusGet: privacyDocs.privacyConsentStatusGet,
   privacyConsentGetCurrent: privacyDocs.privacyConsentGetCurrent,
   privacyConsentSubmit: privacyDocs.privacyConsentSubmit,
 
-  // Privacy docs (admin)
+  // Privacy docs
   adminPrivacyDocsGet: privacyDocs.adminPrivacyDocsGet,
   adminPrivacyDocVersionCreate: privacyDocs.adminPrivacyDocVersionCreate,
   adminPrivacyDocVersionUpdateContent: privacyDocs.adminPrivacyDocVersionUpdateContent,
@@ -40,12 +39,10 @@ const ROUTES = {
   basicSubmit: basic.basicSubmit,
   basicGet: basic.basicGet,
 
-  // Safety (user)
+  // Safety docs
   safetyGetContent: safety.safetyGetContent,
   safetySubmit: safety.safetySubmit,
   safetyGet: safety.safetyGet,
-
-  // Safety (admin)
   adminSafetyDocsList: safety.adminSafetyDocsList,
   adminSafetyDocCreate: safety.adminSafetyDocCreate,
   adminSafetyDocRenameTitle: safety.adminSafetyDocRenameTitle,
@@ -62,17 +59,20 @@ const ROUTES = {
   adminSafetyLangOptionsGet: safety.adminSafetyLangOptionsGet,
   adminSafetyDocsPublishSet: safety.adminSafetyDocsPublishSet,
 
-  // ===== Entry guide =====
+  // Entry guide
   entryGuideGet: entryGuide.entryGuideGet,
   adminEntryGuideGet: entryGuide.adminEntryGuideGet,
   adminEntryGuideSave: entryGuide.adminEntryGuideSave,
 
-  // Events (user)
+  // Events
   eventCreate: eventsUser.eventCreate,
   eventsList: eventsUser.eventsList,
   eventGet: eventsUser.eventGet,
   eventCancel: eventsUser.eventCancel,
   eventResubmit: eventsUser.eventResubmit,
+  adminEventsList: adminEvents.adminEventsList,
+  adminEventGetDetail: adminEvents.adminEventGetDetail,
+  adminEventReview: adminEvents.adminEventReview,
 
   // Exit flow
   exitFormSubmit: exit.exitFormSubmit,
@@ -81,19 +81,12 @@ const ROUTES = {
   eventExitResubmit: exit.eventExitResubmit,
   eventExitCancel: exit.eventExitCancel,
 
-  // Admin events
-  adminEventsList: adminEvents.adminEventsList,
-  adminEventGetDetail: adminEvents.adminEventGetDetail,
-  adminEventReview: adminEvents.adminEventReview,
-
-  // Admin users (legacy)
+  // Admin users and invites
   adminListUsers: adminUsers.adminListUsers,
   adminCreateUser: adminUsers.adminCreateUser,
   adminDeleteUser: adminUsers.adminDeleteUser,
   adminSetStatus: adminUsers.adminSetStatus,
   adminUpdateScopes: adminUsers.adminUpdateScopes,
-
-  // Admin invites
   adminInviteCreate: adminInvites.adminInviteCreate,
   adminInviteList: adminInvites.adminInviteList,
   adminInviteRevoke: adminInvites.adminInviteRevoke,
@@ -109,12 +102,10 @@ const ROUTES = {
   // Waybill
   waybillGenerate: waybill.waybillGenerate,
 
-  // Visitor analytics
+  // Analytics
   adminVisitorAnalyticsOverview: adminVisitorAnalytics.adminVisitorAnalyticsOverview,
   adminVisitorAnalyticsGetProfile: adminVisitorAnalytics.adminVisitorAnalyticsGetProfile,
   adminVisitorAnalyticsSetListStatus: adminVisitorAnalytics.adminVisitorAnalyticsSetListStatus,
-
-  // Audit analytics
   adminAuditAnalyticsOverview: adminAuditAnalytics.adminAuditAnalyticsOverview,
   adminAuditAnalyticsGetDetail: adminAuditAnalytics.adminAuditAnalyticsGetDetail
 };

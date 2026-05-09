@@ -11,15 +11,17 @@ async function main(event, context) {
 
   try {
     const handler = ROUTES[action];
+
     if (!handler) throw new Error(`Unknown action: ${action}`);
 
     const ctx = {
       name: action,
       data,
       requesterOpenid,
-      // REAL: handlers write through db helpers / collection operations directly.
-      // Keep setDb for interface alignment with FAKE.
+
+      // Keep the REAL/FAKE handler context interface aligned.
       setDb: () => {},
+
       event,
       context,
       cloud
@@ -28,7 +30,9 @@ async function main(event, context) {
     return await handler(ctx);
   } catch (e) {
     const msg = String((e && (e.errMsg || e.message)) || "Unknown error");
+
     console.error(`[app] action=${action} openid=${requesterOpenid} error=`, e);
+
     throw new Error(msg);
   }
 }

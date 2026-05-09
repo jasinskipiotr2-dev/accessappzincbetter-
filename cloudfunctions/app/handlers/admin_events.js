@@ -10,7 +10,7 @@ const {
 } = require("../db");
 const { now, safeStr, safeTrim } = require("../utils");
 const { requireAdmin, getAllowedRolesForAdmin } = require("../validators");
-const { pickCloudRef } = require("./_filekit");
+const { pickCloudRef, pickFileSmart } = require("./_filekit");
 
 function getStore(db) {
   return db || cloudDb;
@@ -57,16 +57,14 @@ function matchByQ({ ev, basicForm, q }) {
   return hay.includes(qq);
 }
 
-/* =========================
- * ✅ visitor list helpers
- * ========================= */
 async function getLatestBasicFormByOpenid(db) {
   const store = getStore(db);
   const res = await store.collection("basic_forms").limit(1000).get();
-
   const map = {};
+
   (res.data || []).forEach((bf) => {
     if (!bf) return;
+
     const oid = safeTrim(bf.openid);
     if (!oid) return;
 
@@ -74,7 +72,9 @@ async function getLatestBasicFormByOpenid(db) {
     const prev = map[oid];
     const prevTs = prev ? Number(prev.updated_at || prev.created_at || 0) : 0;
 
-    if (!prev || ts >= prevTs) map[oid] = bf;
+    if (!prev || ts >= prevTs) {
+      map[oid] = bf;
+    }
   });
 
   return map;
@@ -87,7 +87,9 @@ async function getVisitorListMap(db) {
 
   (res.data || []).forEach((r) => {
     const pk = safeTrim(r && r.personKey);
+
     if (!pk) return;
+
     map[pk] = r;
   });
 
@@ -114,43 +116,6 @@ function attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap) {
   };
 }
 
-/* =========================
- * ✅ safety helpers
- * ========================= */
-function filePresent(f) {
-  const ff = f || {};
-  return !!safeTrim(
-    ff.fileId ||
-    ff.fileID ||
-    ff.localKey ||
-    ff.cloudPath ||
-    ff.localPath ||
-    ff.localFilePath
-  );
-}
-
-function pickFirstLex(langs) {
-  const arr = (langs || []).map((x) => safeTrim(x)).filter(Boolean);
-  arr.sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
-  return arr[0] || "";
-}
-
-function pickSafetyFile(ver, lang) {
-  const files = (ver && ver.filesByLang) || {};
-  const want = safeTrim(lang);
-  const def = safeTrim(ver && ver.defaultLang);
-
-  if (want && filePresent(files[want])) return { langUsed: want, file: files[want] };
-  if (def && filePresent(files[def])) return { langUsed: def, file: files[def] };
-  if (filePresent(files.eng)) return { langUsed: "eng", file: files.eng };
-
-  const exist = Object.keys(files).filter((k) => filePresent(files[k]));
-  const first = pickFirstLex(exist);
-  if (first && filePresent(files[first])) return { langUsed: first, file: files[first] };
-
-  return { langUsed: want || def || "eng", file: {} };
-}
-
 function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
   const t = (ver && ver.titleByLang) || {};
   const want = safeTrim(requestedLang);
@@ -171,6 +136,7 @@ function pickSafetyTitle(doc, ver, requestedLang, langUsed) {
 async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
   const store = getStore(db);
   const list = Array.isArray(snapshot) ? snapshot : [];
+
   if (!list.length) return [];
 
   const docIds = Array.from(new Set(list.map((x) => safeTrim(x && x.docId)).filter(Boolean)));
@@ -181,12 +147,17 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
 
   if (docIds.length) {
     const BATCH = 20;
+
     for (let i = 0; i < docIds.length; i += BATCH) {
       const chunk = docIds.slice(i, i + BATCH);
+
       try {
         const r = await store.collection("safety_docs").where({ _id: store.command.in(chunk) }).get();
+
         (r.data || []).forEach((d) => {
-          if (d && d._id) docMap.set(String(d._id), d);
+          if (d && d._id) {
+            docMap.set(String(d._id), d);
+          }
         });
       } catch (_) {}
     }
@@ -194,12 +165,17 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
 
   if (verIds.length) {
     const BATCH = 20;
+
     for (let i = 0; i < verIds.length; i += BATCH) {
       const chunk = verIds.slice(i, i + BATCH);
+
       try {
         const r = await store.collection("safety_doc_versions").where({ _id: store.command.in(chunk) }).get();
+
         (r.data || []).forEach((v) => {
-          if (v && v._id) verMap.set(String(v._id), v);
+          if (v && v._id) {
+            verMap.set(String(v._id), v);
+          }
         });
       } catch (_) {}
     }
@@ -214,12 +190,11 @@ async function resolveSafetyDocsSnapshot(db, snapshot, requestedLang) {
     const doc = docMap.get(docId) || null;
     const ver = verMap.get(versionId) || null;
 
-    const picked = pickSafetyFile(ver, wantLang);
+    const picked = pickFileSmart(ver, wantLang);
     const file = picked.file || {};
     const langUsed = picked.langUsed || wantLang || safeTrim(ver && ver.defaultLang) || "eng";
     const title = pickSafetyTitle(doc, ver, wantLang, langUsed);
 
-    // ✅ 兼容舊 docsSnapshot 與新版本 filesByLang
     const currentFileId = safeTrim(file.fileId || file.fileID);
     const currentCloudRef = pickCloudRef(file.cloudPath, file.localKey);
 
@@ -279,14 +254,14 @@ async function getTempUrlMapByFileIds(fileIds) {
       const status = Number((x && x.status) || 0);
       const errMsg = safeTrim(x && (x.errMsg || x.errmsg));
 
-      if (fileId) {
-        out[fileId] = {
-          tempFileURL: tempUrl,
-          tempFileUrl: tempUrl,
-          tempUrlStatus: status,
-          tempUrlError: errMsg
-        };
-      }
+      if (!fileId) return;
+
+      out[fileId] = {
+        tempFileURL: tempUrl,
+        tempFileUrl: tempUrl,
+        tempUrlStatus: status,
+        tempUrlError: errMsg
+      };
     });
   } catch (e) {
     console.error("[admin_events] getTempFileURL failed:", e);
@@ -350,6 +325,7 @@ function attachSignatureTempUrl(agreement, tempMap) {
   if (!agreement || !agreement.signature) return agreement;
 
   const sig = agreement.signature || {};
+
   if (String(sig.type || "").trim() !== "cloudFileID") return agreement;
 
   const fileId = safeTrim(sig.value || sig.fileId || sig.fileID);
@@ -405,20 +381,29 @@ async function adminEventsList(ctx) {
     );
 
     const bfById = new Map();
+
     if (bfIds.length > 0) {
       const BATCH = 20;
+
       for (let i = 0; i < bfIds.length; i += BATCH) {
         const chunk = bfIds.slice(i, i + BATCH);
+
         try {
           const r = await store.collection("basic_forms").where({ _id: store.command.in(chunk) }).get();
+
           (r.data || []).forEach((bf) => {
-            if (bf && bf._id) bfById.set(String(bf._id), bf);
+            if (bf && bf._id) {
+              bfById.set(String(bf._id), bf);
+            }
           });
         } catch (_) {
           for (const id of chunk) {
             try {
               const bf = await safeGetOneById(db, "basic_forms", id);
-              if (bf && bf._id) bfById.set(String(bf._id), bf);
+
+              if (bf && bf._id) {
+                bfById.set(String(bf._id), bf);
+              }
             } catch (_) {}
           }
         }
@@ -427,18 +412,20 @@ async function adminEventsList(ctx) {
 
     list = list.filter((ev) => {
       const bf = bfById.get(String(ev.basicFormId || "")) || null;
+
       return matchByQ({ ev, basicForm: bf, q });
     });
   }
 
   const basicByOpenid = await getLatestBasicFormByOpenid(db);
   const listMap = await getVisitorListMap(db);
+
   list = list.map((ev) => attachVisitorListStatusToEvent(db, ev, basicByOpenid, listMap));
 
   const slice = list.slice(cursor, cursor + limit);
   const events = slice.map((ev) => ev);
-
   const nextCursor = cursor + events.length;
+
   return {
     ok: true,
     events,
@@ -453,13 +440,14 @@ async function adminEventGetDetail(ctx) {
   const me = requireAdmin(await findMe(db, requesterOpenid));
   const id = String((data && data.id) || "").trim();
   const requestedLang = safeTrim(data && data.lang) || "eng";
+
   if (!id) throw new Error("Missing id");
 
   const allowedRoles = getAllowedRolesForAdmin(me);
 
   const ev = await safeGetOneById(db, "events", id);
-  if (!ev) return { ok: true, event: null };
 
+  if (!ev) return { ok: true, event: null };
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
   let basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
@@ -482,6 +470,7 @@ async function adminEventGetDetail(ctx) {
   let exitForm = ev.exitFormId ? await safeGetOneById(db, "exit_forms", ev.exitFormId) : null;
 
   const fileIds = [];
+
   collectFileIdsDeep(basicForm, fileIds);
   collectFileIdsDeep(safetyAgreement, fileIds);
   collectFileIdsDeep(exitForm, fileIds);
@@ -504,20 +493,24 @@ async function adminEventGetDetail(ctx) {
   const totalByPlate = ev.plateNumber ? await safeCountEventsBy(db, { plateNumber: ev.plateNumber }) : 0;
 
   let rejectedCount = 0;
+
   try {
     const store = getStore(db);
     const r = await store.collection("events").where({ openid: ev.openid }).limit(500).get();
     const arr = r.data || [];
+
     rejectedCount = arr.filter((x) => String(x.status || "").includes("rejected")).length;
   } catch (_) {
     rejectedCount = 0;
   }
 
   let auditTrail = [];
+
   try {
     const store = getStore(db);
     const tr = await store.collection("event_records").where({ event_id: id }).limit(200).get();
     const raw = tr.data || [];
+
     if (raw.length > 0) {
       auditTrail = raw
         .map((r) => ({
@@ -580,10 +573,12 @@ async function adminEventReview(ctx) {
   const allowedRoles = getAllowedRolesForAdmin(me);
 
   const ev = await safeGetOneById(db, "events", id);
+
   if (!ev) throw new Error("Event not found");
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
   const st = String(ev.status || "entry_pending");
+
   if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
     throw new Error("This event cannot be reviewed");
   }
@@ -592,8 +587,8 @@ async function adminEventReview(ctx) {
   const role = String(ev.role || "");
   const isSupplierOrVisitor = role === "supplier" || role === "visitor";
 
-  if (isExit && act === "approve" && isSupplierOrVisitor) {
-    if (!noteInput) throw new Error("Exit note is required before approving this exit request");
+  if (isExit && act === "approve" && isSupplierOrVisitor && !noteInput) {
+    throw new Error("Exit note is required before approving this exit request");
   }
 
   const nextStatus =
@@ -602,8 +597,8 @@ async function adminEventReview(ctx) {
         ? "exit_approved"
         : "entry_approved"
       : isExit
-      ? "exit_rejected"
-      : "entry_rejected";
+        ? "exit_rejected"
+        : "entry_rejected";
 
   const tnow = now();
 
@@ -614,21 +609,24 @@ async function adminEventReview(ctx) {
   };
 
   let writeNoteRecord = false;
+
   if (isExit && noteInput) {
     updateData.exitNote = noteInput;
-    if (String(ev.exitNote || "") !== noteInput) writeNoteRecord = true;
+
+    if (String(ev.exitNote || "") !== noteInput) {
+      writeNoteRecord = true;
+    }
   }
 
-  if (act === "approve" && !isExit) {
-    if (!ev.entryApprovedAt && !ev.entry_approved_at) {
-      updateData.entryApprovedAt = tnow;
-    }
+  if (act === "approve" && !isExit && !ev.entryApprovedAt && !ev.entry_approved_at) {
+    updateData.entryApprovedAt = tnow;
   }
 
   if (act === "approve" && isExit) {
     if (!ev.exitApprovedAt && !ev.exit_approved_at) {
       updateData.exitApprovedAt = tnow;
     }
+
     if (!ev.entryApprovedAt && !ev.entry_approved_at) {
       updateData.entryApprovedAt = Number(ev.updated_at || ev.created_at || tnow);
     }
@@ -665,17 +663,20 @@ async function adminEventReview(ctx) {
   try {
     const count = await store.collection("event_records").count();
     const total = Number((count && count.total) || 0);
+
     if (total > DB_CAP.event_records) {
       const overflow = total - DB_CAP.event_records;
+
       if (overflow > 0) {
         const oldest = await store.collection("event_records").orderBy("created_at", "asc").limit(overflow).get();
         const rows = oldest.data || [];
+
         for (const row of rows) {
-          if (row && row._id) {
-            try {
-              await store.collection("event_records").doc(row._id).remove();
-            } catch (_) {}
-          }
+          if (!row || !row._id) continue;
+
+          try {
+            await store.collection("event_records").doc(row._id).remove();
+          } catch (_) {}
         }
       }
     }

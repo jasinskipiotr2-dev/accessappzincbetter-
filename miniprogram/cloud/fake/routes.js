@@ -15,17 +15,18 @@ const AdminAuditAnalytics = require("./handlers/admin_audit_analytics");
 const PrivacyDocs = require("./handlers/privacy_docs");
 
 const ROUTES = {
+  // Auth
   authLogin: Auth.authLogin,
   devListLoginOpenids: Auth.devListLoginOpenids,
   devGenerateUserOpenid: Auth.devGenerateUserOpenid,
   devDeleteUserOpenid: Auth.devDeleteUserOpenid,
 
-  // Privacy consent (user)
+  // Privacy consent
   privacyConsentStatusGet: PrivacyDocs.privacyConsentStatusGet,
   privacyConsentGetCurrent: PrivacyDocs.privacyConsentGetCurrent,
   privacyConsentSubmit: PrivacyDocs.privacyConsentSubmit,
 
-  // Privacy docs (admin)
+  // Privacy docs
   adminPrivacyDocsGet: PrivacyDocs.adminPrivacyDocsGet,
   adminPrivacyDocVersionCreate: PrivacyDocs.adminPrivacyDocVersionCreate,
   adminPrivacyDocVersionUpdateContent: PrivacyDocs.adminPrivacyDocVersionUpdateContent,
@@ -37,88 +38,77 @@ const ROUTES = {
   adminPrivacyDocVersionDelete: PrivacyDocs.adminPrivacyDocVersionDelete,
   adminPrivacyDocVersionsReorder: PrivacyDocs.adminPrivacyDocVersionsReorder,
 
-  adminListUsers: AdminUsers.adminListUsers,
-  adminCreateUser: AdminUsers.adminCreateUser,
-  adminDeleteUser: AdminUsers.adminDeleteUser,
-  adminSetStatus: AdminUsers.adminSetStatus,
-  adminUpdateScopes: AdminUsers.adminUpdateScopes,
-
-  adminEventsList: AdminEvents.adminEventsList,
-  adminEventGetDetail: AdminEvents.adminEventGetDetail,
-  adminEventReview: AdminEvents.adminEventReview,
-
-  adminManageList: AdminManage.adminManageList,
-  adminManageUpdate: AdminManage.adminManageUpdate,
-  adminManageDelete: AdminManage.adminManageDelete,
-  adminSearchWechatId: AdminManage.adminSearchWechatId,
-
-  adminInviteCreate: AdminInvites.adminInviteCreate,
-  adminInviteList: AdminInvites.adminInviteList,
-  adminInviteRevoke: AdminInvites.adminInviteRevoke,
-  inviteGetByCode: AdminInvites.inviteGetByCode,
-  inviteRedeemCode: AdminInvites.inviteRedeemCode,
-
+  // Basic form
   basicSubmit: Basic.basicSubmit,
   basicGet: Basic.basicGet,
 
+  // Safety docs
   safetyGetContent: Safety.safetyGetContent,
   safetySubmit: Safety.safetySubmit,
   safetyGet: Safety.safetyGet,
-
-  // ===== Safety admin: docs =====
   adminSafetyDocsList: Safety.adminSafetyDocsList,
   adminSafetyDocCreate: Safety.adminSafetyDocCreate,
   adminSafetyDocRenameTitle: Safety.adminSafetyDocRenameTitle,
   adminSafetyDocSetArchived: Safety.adminSafetyDocSetArchived,
   adminSafetyDocsReorder: Safety.adminSafetyDocsReorder,
-
-  // ===== Safety admin: versions =====
   adminSafetyDocVersionCreate: Safety.adminSafetyDocVersionCreate,
   adminSafetyDocVersionSetArchived: Safety.adminSafetyDocVersionSetArchived,
-
-  // rename version
   adminSafetyDocVersionRename: Safety.adminSafetyDocVersionRename,
   adminSafetyDocVersionRenameName: Safety.adminSafetyDocVersionRename,
-
-  // per-lang files
   adminSafetyDocVersionUpsertLangFile: Safety.adminSafetyDocVersionUpsertLangFile,
   adminSafetyDocVersionSetDefaultLang: Safety.adminSafetyDocVersionSetDefaultLang,
   adminSafetyDocVersionDeleteLangFile: Safety.adminSafetyDocVersionDeleteLangFile,
-
-  // ✅ NEW: per-lang titles
   adminSafetyDocVersionSetTitleByLang: Safety.adminSafetyDocVersionSetTitleByLang,
-
-  // lang options
   adminSafetyLangOptionsGet: Safety.adminSafetyLangOptionsGet,
-
-  // publish
   adminSafetyDocsPublishSet: Safety.adminSafetyDocsPublishSet,
 
-  // ===== Entry guide =====
+  // Entry guide
   entryGuideGet: EntryGuide.entryGuideGet,
   adminEntryGuideGet: EntryGuide.adminEntryGuideGet,
   adminEntryGuideSave: EntryGuide.adminEntryGuideSave,
 
+  // Events
+  eventCreate: EventsUser.eventCreate,
   eventsList: EventsUser.eventsList,
   eventGet: EventsUser.eventGet,
-  eventCreate: EventsUser.eventCreate,
-  eventResubmit: EventsUser.eventResubmit,
   eventCancel: EventsUser.eventCancel,
+  eventResubmit: EventsUser.eventResubmit,
+  adminEventsList: AdminEvents.adminEventsList,
+  adminEventGetDetail: AdminEvents.adminEventGetDetail,
+  adminEventReview: AdminEvents.adminEventReview,
 
+  // Exit flow
   exitFormSubmit: Exit.exitFormSubmit,
   exitFormGet: Exit.exitFormGet,
   eventExitSubmit: Exit.eventExitSubmit,
   eventExitResubmit: Exit.eventExitResubmit,
   eventExitCancel: Exit.eventExitCancel,
 
+  // Admin users and invites
+  adminListUsers: AdminUsers.adminListUsers,
+  adminCreateUser: AdminUsers.adminCreateUser,
+  adminDeleteUser: AdminUsers.adminDeleteUser,
+  adminSetStatus: AdminUsers.adminSetStatus,
+  adminUpdateScopes: AdminUsers.adminUpdateScopes,
+  adminInviteCreate: AdminInvites.adminInviteCreate,
+  adminInviteList: AdminInvites.adminInviteList,
+  adminInviteRevoke: AdminInvites.adminInviteRevoke,
+  inviteGetByCode: AdminInvites.inviteGetByCode,
+  inviteRedeemCode: AdminInvites.inviteRedeemCode,
+
+  // Admin manage
+  adminManageList: AdminManage.adminManageList,
+  adminManageUpdate: AdminManage.adminManageUpdate,
+  adminManageDelete: AdminManage.adminManageDelete,
+  adminSearchWechatId: AdminManage.adminSearchWechatId,
+
+  // Waybill
   waybillGenerate: Waybill.waybillGenerate,
 
-  // visitor analytics
+  // Analytics
   adminVisitorAnalyticsOverview: AdminVisitorAnalytics.adminVisitorAnalyticsOverview,
   adminVisitorAnalyticsGetProfile: AdminVisitorAnalytics.adminVisitorAnalyticsGetProfile,
   adminVisitorAnalyticsSetListStatus: AdminVisitorAnalytics.adminVisitorAnalyticsSetListStatus,
-
-  // audit analytics
   adminAuditAnalyticsOverview: AdminAuditAnalytics.adminAuditAnalyticsOverview,
   adminAuditAnalyticsGetDetail: AdminAuditAnalytics.adminAuditAnalyticsGetDetail
 };

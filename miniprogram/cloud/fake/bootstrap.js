@@ -3,11 +3,10 @@ const { dbGet, dbSet, ensureDbShape } = require("./db");
 const { DEV_OPENID_KEY } = require("./constants");
 const { runSeed } = require("./seed");
 
-// FAKE: keep the same export shape as REAL.
-// There is no real cloud runtime here, so expose null as compatibility stub.
+// Compatibility stub for modules that import cloud from bootstrap.
 const cloud = null;
 
-// FAKE: initialize local db shape, seed demo data, and ensure a current dev openid.
+// Initialize local DB shape, seed demo data, and ensure a current dev OpenID.
 function ensureBootstrap() {
   const db = ensureDbShape(dbGet());
 
@@ -21,7 +20,7 @@ function ensureBootstrap() {
   return db;
 }
 
-// FAKE: current openid comes from local dev storage.
+// OpenID is provided by local dev storage in fake mode.
 function getOpenid() {
   return wx.getStorageSync(DEV_OPENID_KEY) || "";
 }

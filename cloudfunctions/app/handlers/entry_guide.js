@@ -4,80 +4,104 @@ const { ROLE } = require("../constants");
 const { db: cloudDb, findMe } = require("../db");
 const { now, ensureAllowedRole } = require("../utils");
 const { requireAdmin } = require("../validators");
-const { safeStr, safeArr, getContentLangCodes, normalizeLangTextMap } = require("./_content_lang");
-const { isCloudFileId, basenameFromPathLike, fnv1a32 } = require("./_filekit");
+const {
+  safeStr,
+  safeArr,
+  getContentLangCodes,
+  normalizeLangTextMap
+} = require("./_content_lang");
+const {
+  isCloudFileId,
+  basenameFromPathLike,
+  fnv1a32
+} = require("./_filekit");
+
+const COL_ENTRY_GUIDES = "entry_guides";
 
 function getStore(db) {
   return db || cloudDb;
 }
 
-const COL_ENTRY_GUIDES = "entry_guides";
+function randomId(prefix) {
+  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
 
 function isSeniorPlus(role) {
   const r = String(role || "");
+
   return r === ROLE.SUPER || r === ROLE.SENIOR;
 }
 
 async function assertSeniorPlus(db, openid) {
   const me = requireAdmin(await findMe(db, openid));
-  if (!isSeniorPlus(me && me.role)) throw new Error("Permission denied");
+
+  if (!isSeniorPlus(me && me.role)) {
+    throw new Error("Permission denied");
+  }
+
   return me;
+}
+
+function normalizeTextItem(it) {
+  return {
+    _id: safeStr(it && it._id) || randomId("egi"),
+    type: "text",
+    textByLang: normalizeLangTextMap(it && it.textByLang)
+  };
+}
+
+function normalizeImageItem(it) {
+  const rawUrl = safeStr(it && it.url);
+  const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
+
+  if (!fileId) throw new Error("Entry guide image must use cloud fileID");
+
+  const fileName = safeStr(it && it.fileName) || basenameFromPathLike(fileId) || "image";
+  const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
+
+  return {
+    _id: safeStr(it && it._id) || randomId("egi"),
+    type: "image",
+    fileId,
+    fileName,
+    fileHash
+  };
+}
+
+function normalizeFileItem(it) {
+  const rawUrl = safeStr(it && it.url);
+  const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
+
+  if (!fileId) throw new Error("Entry guide file must use cloud fileID");
+
+  const name =
+    safeStr(it && it.name) ||
+    safeStr(it && it.fileName) ||
+    basenameFromPathLike(fileId) ||
+    "file";
+  const fileName = safeStr(it && it.fileName) || name;
+  const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
+
+  return {
+    _id: safeStr(it && it._id) || randomId("egi"),
+    type: "file",
+    fileId,
+    fileName,
+    fileHash,
+    name
+  };
 }
 
 function normalizeGuideBlocksForStorage(blocks) {
   return safeArr(blocks).map((b) => ({
-    _id: safeStr(b && b._id) || `egb_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
+    _id: safeStr(b && b._id) || randomId("egb"),
     titleByLang: normalizeLangTextMap(b && b.titleByLang),
     items: safeArr(b && b.items).map((it) => {
       const type = safeStr(it && it.type).toLowerCase();
 
-      if (type === "text") {
-        return {
-          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
-          type: "text",
-          textByLang: normalizeLangTextMap(it && it.textByLang)
-        };
-      }
-
-      if (type === "image") {
-        const rawUrl = safeStr(it && it.url);
-        const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
-        if (!fileId) throw new Error("Entry guide image must use cloud fileID");
-
-        const fileName = safeStr(it && it.fileName) || basenameFromPathLike(fileId) || "image";
-        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
-
-        return {
-          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
-          type: "image",
-          fileId,
-          fileName,
-          fileHash
-        };
-      }
-
-      if (type === "file") {
-        const rawUrl = safeStr(it && it.url);
-        const fileId = isCloudFileId(rawUrl) ? rawUrl : safeStr(it && it.fileId);
-        if (!fileId) throw new Error("Entry guide file must use cloud fileID");
-
-        const name =
-          safeStr(it && it.name) ||
-          safeStr(it && it.fileName) ||
-          basenameFromPathLike(fileId) ||
-          "file";
-        const fileName = safeStr(it && it.fileName) || name;
-        const fileHash = safeStr(it && it.fileHash) || fnv1a32(`${fileId}|${fileName}`);
-
-        return {
-          _id: safeStr(it && it._id) || `egi_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
-          type: "file",
-          fileId,
-          fileName,
-          fileHash,
-          name
-        };
-      }
+      if (type === "text") return normalizeTextItem(it);
+      if (type === "image") return normalizeImageItem(it);
+      if (type === "file") return normalizeFileItem(it);
 
       throw new Error("Unsupported entry guide item type");
     })
@@ -90,7 +114,9 @@ async function getGuideByRole(db, role) {
 
   try {
     const res = await store.collection(COL_ENTRY_GUIDES).doc(rid).get();
+
     if (!res || !res.data) return null;
+
     return {
       _id: rid,
       ...res.data
@@ -103,7 +129,8 @@ async function getGuideByRole(db, role) {
 async function createGuideIfMissing(db, role, createdBy) {
   const store = getStore(db);
   const rid = ensureAllowedRole(role);
-  let guide = await getGuideByRole(store, rid);
+  const guide = await getGuideByRole(store, rid);
+
   if (guide) return guide;
 
   const langs = getContentLangCodes();
@@ -129,7 +156,14 @@ async function createGuideIfMissing(db, role, createdBy) {
 }
 
 async function getTempUrlMap(fileIds) {
-  const ids = Array.from(new Set(safeArr(fileIds).map((x) => safeStr(x)).filter(Boolean)));
+  const ids = Array.from(
+    new Set(
+      safeArr(fileIds)
+        .map((x) => safeStr(x))
+        .filter(Boolean)
+    )
+  );
+
   if (!ids.length) return {};
 
   const res = await cloud.getTempFileURL({
@@ -138,68 +172,81 @@ async function getTempUrlMap(fileIds) {
 
   const arr = (res && res.fileList) || [];
   const out = {};
+
   arr.forEach((x) => {
     const fid = safeStr(x.fileID);
     const temp = safeStr(x.tempFileURL);
-    if (fid) out[fid] = temp || "";
+
+    if (fid) {
+      out[fid] = temp || "";
+    }
   });
+
   return out;
 }
 
-async function materializeGuideForResponse(db, guide) {
-  const src = guide || {};
-  const rawBlocks = safeArr(src.blocks);
-
+function collectGuideFileIds(blocks) {
   const fileIds = [];
-  rawBlocks.forEach((b) => {
+
+  safeArr(blocks).forEach((b) => {
     safeArr(b && b.items).forEach((it) => {
       const type = safeStr(it && it.type).toLowerCase();
+
       if (type === "image" || type === "file") {
         const fid = safeStr(it && (it.fileId || it.url));
+
         if (fid) fileIds.push(fid);
       }
     });
   });
 
-  const tempMap = await getTempUrlMap(fileIds);
+  return fileIds;
+}
+
+function materializeGuideItem(it, tempMap) {
+  const type = safeStr(it && it.type).toLowerCase();
+
+  if (type === "text") {
+    return {
+      _id: safeStr(it && it._id),
+      type: "text",
+      textByLang: normalizeLangTextMap(it && it.textByLang)
+    };
+  }
+
+  const fileId = safeStr(it && (it.fileId || it.url));
+
+  if (type === "image") {
+    return {
+      _id: safeStr(it && it._id),
+      type: "image",
+      url: tempMap[fileId] || "",
+      fileId,
+      fileName: safeStr(it && it.fileName),
+      fileHash: safeStr(it && it.fileHash)
+    };
+  }
+
+  return {
+    _id: safeStr(it && it._id),
+    type: "file",
+    url: tempMap[fileId] || "",
+    fileId,
+    fileName: safeStr(it && it.fileName),
+    fileHash: safeStr(it && it.fileHash),
+    name: safeStr(it && it.name)
+  };
+}
+
+async function materializeGuideForResponse(db, guide) {
+  const src = guide || {};
+  const rawBlocks = safeArr(src.blocks);
+  const tempMap = await getTempUrlMap(collectGuideFileIds(rawBlocks));
 
   const blocks = rawBlocks.map((b) => ({
     _id: safeStr(b && b._id),
     titleByLang: normalizeLangTextMap(b && b.titleByLang),
-    items: safeArr(b && b.items).map((it) => {
-      const type = safeStr(it && it.type).toLowerCase();
-
-      if (type === "text") {
-        return {
-          _id: safeStr(it && it._id),
-          type: "text",
-          textByLang: normalizeLangTextMap(it && it.textByLang)
-        };
-      }
-
-      if (type === "image") {
-        const fileId = safeStr(it && (it.fileId || it.url));
-        return {
-          _id: safeStr(it && it._id),
-          type: "image",
-          url: tempMap[fileId] || "",
-          fileId,
-          fileName: safeStr(it && it.fileName),
-          fileHash: safeStr(it && it.fileHash)
-        };
-      }
-
-      const fileId = safeStr(it && (it.fileId || it.url));
-      return {
-        _id: safeStr(it && it._id),
-        type: "file",
-        url: tempMap[fileId] || "",
-        fileId,
-        fileName: safeStr(it && it.fileName),
-        fileHash: safeStr(it && it.fileHash),
-        name: safeStr(it && it.name)
-      };
-    })
+    items: safeArr(b && b.items).map((it) => materializeGuideItem(it, tempMap))
   }));
 
   return {
@@ -219,7 +266,11 @@ async function entryGuideGet(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const guide = await createGuideIfMissing(store, role, "system");
-  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+
+  return {
+    ok: true,
+    guide: await materializeGuideForResponse(store, guide)
+  };
 }
 
 async function adminEntryGuideGet(ctx) {
@@ -230,7 +281,11 @@ async function adminEntryGuideGet(ctx) {
 
   const role = ensureAllowedRole((data && data.role) || "");
   const guide = await createGuideIfMissing(store, role, requesterOpenid);
-  return { ok: true, guide: await materializeGuideForResponse(store, guide) };
+
+  return {
+    ok: true,
+    guide: await materializeGuideForResponse(store, guide)
+  };
 }
 
 async function adminEntryGuideSave(ctx) {
@@ -254,7 +309,11 @@ async function adminEntryGuideSave(ctx) {
   });
 
   const saved = await getGuideByRole(store, role);
-  return { ok: true, guide: await materializeGuideForResponse(store, saved) };
+
+  return {
+    ok: true,
+    guide: await materializeGuideForResponse(store, saved)
+  };
 }
 
 module.exports = {

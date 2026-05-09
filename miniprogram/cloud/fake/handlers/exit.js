@@ -8,6 +8,48 @@ function getStore(db) {
   return db;
 }
 
+function assertOwnedEvent(store, eventId, requesterOpenid, role) {
+  const ev = (store.events || []).find(
+    (x) =>
+      x &&
+      x._id === eventId &&
+      x.openid === requesterOpenid &&
+      x.role === role
+  );
+
+  if (!ev) throw new Error("Event not found");
+
+  return ev;
+}
+
+function assertOwnedExitForm(store, exitFormId, requesterOpenid, role) {
+  const xf = (store.exit_forms || []).find(
+    (x) =>
+      x &&
+      x._id === exitFormId &&
+      x.openid === requesterOpenid &&
+      x.role === role
+  );
+
+  if (!xf) throw new Error("Exit form not found");
+
+  return xf;
+}
+
+function writeEventRecord(store, eventId, ts, actor, action, msg) {
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
+    _id: genId("er"),
+    event_id: eventId,
+    ts,
+    created_at: ts,
+    actor,
+    action,
+    msg
+  });
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+}
+
 async function exitFormSubmit(ctx) {
   const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
@@ -20,16 +62,9 @@ async function exitFormSubmit(ctx) {
   if (!eventId) throw new Error("Missing eventId");
   if (role !== "logistics") throw new Error("Exit form not required for this role");
 
-  const ev = (store.events || []).find(
-    (x) =>
-      x &&
-      x._id === eventId &&
-      x.openid === requesterOpenid &&
-      x.role === role
-  );
-  if (!ev) throw new Error("Event not found");
-
+  const ev = assertOwnedEvent(store, eventId, requesterOpenid, role);
   const st = String(ev.status || "");
+
   if (!(st === "entry_approved" || st === "exit_rejected")) {
     throw new Error("Exit form cannot be edited in current status");
   }
@@ -56,7 +91,11 @@ async function exitFormSubmit(ctx) {
   ev.updated_at = ts;
 
   setDb(store);
-  return { ok: true, id: record._id };
+
+  return {
+    ok: true,
+    id: record._id
+  };
 }
 
 async function exitFormGet(ctx) {
@@ -66,6 +105,7 @@ async function exitFormGet(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const id = String(payload.id || "").trim();
+
   if (!id) throw new Error("Missing id");
 
   const rec = (store.exit_forms || []).find(
@@ -75,9 +115,13 @@ async function exitFormGet(ctx) {
       x.openid === requesterOpenid &&
       x.role === role
   );
+
   if (!rec) throw new Error("Exit form not found");
 
-  return { ok: true, exitForm: rec };
+  return {
+    ok: true,
+    exitForm: rec
+  };
 }
 
 async function eventExitSubmit(ctx) {
@@ -91,51 +135,39 @@ async function eventExitSubmit(ctx) {
 
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (store.events || []).find(
-    (x) =>
-      x &&
-      x._id === eventId &&
-      x.openid === requesterOpenid &&
-      x.role === role
-  );
-  if (!ev) throw new Error("Event not found");
-
+  const ev = assertOwnedEvent(store, eventId, requesterOpenid, role);
   const st = String(ev.status || "");
+
   if (st !== "entry_approved") throw new Error("Exit submit not allowed");
 
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = (store.exit_forms || []).find(
-      (x) =>
-        x &&
-        x._id === exitFormId &&
-        x.openid === requesterOpenid &&
-        x.role === role
-    );
-    if (!xf) throw new Error("Exit form not found");
+    assertOwnedExitForm(store, exitFormId, requesterOpenid, role);
 
     ev.exitFormId = exitFormId;
   }
 
   const ts = now();
+
   ev.status = "exit_pending";
   ev.updated_at = ts;
 
-  store.event_records = store.event_records || [];
-  store.event_records.unshift({
-    _id: genId("er"),
-    event_id: eventId,
+  writeEventRecord(
+    store,
+    eventId,
     ts,
-    created_at: ts,
-    actor: requesterOpenid,
-    action: "exit_submit",
-    msg: "EXIT_SUBMIT: entry_approved -> exit_pending"
-  });
-  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+    requesterOpenid,
+    "exit_submit",
+    "EXIT_SUBMIT: entry_approved -> exit_pending"
+  );
 
   setDb(store);
-  return { ok: true, status: ev.status };
+
+  return {
+    ok: true,
+    status: ev.status
+  };
 }
 
 async function eventExitResubmit(ctx) {
@@ -149,51 +181,39 @@ async function eventExitResubmit(ctx) {
 
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (store.events || []).find(
-    (x) =>
-      x &&
-      x._id === eventId &&
-      x.openid === requesterOpenid &&
-      x.role === role
-  );
-  if (!ev) throw new Error("Event not found");
-
+  const ev = assertOwnedEvent(store, eventId, requesterOpenid, role);
   const st = String(ev.status || "");
+
   if (st !== "exit_rejected") throw new Error("Exit resubmit not allowed");
 
   if (role === "logistics") {
     if (!exitFormId) throw new Error("Missing exitFormId");
 
-    const xf = (store.exit_forms || []).find(
-      (x) =>
-        x &&
-        x._id === exitFormId &&
-        x.openid === requesterOpenid &&
-        x.role === role
-    );
-    if (!xf) throw new Error("Exit form not found");
+    assertOwnedExitForm(store, exitFormId, requesterOpenid, role);
 
     ev.exitFormId = exitFormId;
   }
 
   const ts = now();
+
   ev.status = "exit_pending";
   ev.updated_at = ts;
 
-  store.event_records = store.event_records || [];
-  store.event_records.unshift({
-    _id: genId("er"),
-    event_id: eventId,
+  writeEventRecord(
+    store,
+    eventId,
     ts,
-    created_at: ts,
-    actor: requesterOpenid,
-    action: "exit_resubmit",
-    msg: "EXIT_RESUBMIT: exit_rejected -> exit_pending"
-  });
-  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+    requesterOpenid,
+    "exit_resubmit",
+    "EXIT_RESUBMIT: exit_rejected -> exit_pending"
+  );
 
   setDb(store);
-  return { ok: true, status: ev.status };
+
+  return {
+    ok: true,
+    status: ev.status
+  };
 }
 
 async function eventExitCancel(ctx) {
@@ -203,40 +223,36 @@ async function eventExitCancel(ctx) {
   const payload = data || {};
   const role = ensureAllowedRole(payload.role);
   const eventId = String(payload.eventId || "").trim();
+
   if (!eventId) throw new Error("Missing eventId");
 
-  const ev = (store.events || []).find(
-    (x) =>
-      x &&
-      x._id === eventId &&
-      x.openid === requesterOpenid &&
-      x.role === role
-  );
-  if (!ev) throw new Error("Event not found");
-
+  const ev = assertOwnedEvent(store, eventId, requesterOpenid, role);
   const st = String(ev.status || "");
+
   if (!(st === "exit_pending" || st === "exit_rejected")) {
     throw new Error("Exit cancel not allowed");
   }
 
   const ts = now();
+
   ev.status = "entry_approved";
   ev.updated_at = ts;
 
-  store.event_records = store.event_records || [];
-  store.event_records.unshift({
-    _id: genId("er"),
-    event_id: eventId,
+  writeEventRecord(
+    store,
+    eventId,
     ts,
-    created_at: ts,
-    actor: requesterOpenid,
-    action: "exit_cancel",
-    msg: `EXIT_CANCEL: ${st} -> entry_approved`
-  });
-  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+    requesterOpenid,
+    "exit_cancel",
+    `EXIT_CANCEL: ${st} -> entry_approved`
+  );
 
   setDb(store);
-  return { ok: true, status: ev.status };
+
+  return {
+    ok: true,
+    status: ev.status
+  };
 }
 
 module.exports = {
