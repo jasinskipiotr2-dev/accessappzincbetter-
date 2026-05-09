@@ -14,7 +14,7 @@ const {
   pickAttachmentPath,
   pickAttachmentFileId,
   pickAttachmentName
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   readJsonStorage,
   writeJsonStorage,

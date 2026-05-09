@@ -12,7 +12,7 @@ const {
   isAdminFromAuth,
   pickFontSizeByLen,
   statusMeta
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   getTempUrlByFileId,
   downloadToTempFile,

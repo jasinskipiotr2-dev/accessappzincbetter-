@@ -3,7 +3,7 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-const { isAdminFromAuth } = require("../../utils/user-page-common");
+const { isAdminFromAuth } = require("../../utils/page-common");
 const {
   readJsonStorage,
   writeJsonStorage,

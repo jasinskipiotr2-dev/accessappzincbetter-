@@ -2,7 +2,7 @@
 import { callFunction } from "../../cloud/index";
 const { buildI18n, getLang } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-const { safeArr } = require("../../utils/user-page-common");
+const { safeArr } = require("../../utils/page-common");
 const {
   getTempUrlByFileId,
   downloadToTempFile,

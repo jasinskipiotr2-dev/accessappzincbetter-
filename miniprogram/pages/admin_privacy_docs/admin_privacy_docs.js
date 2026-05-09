@@ -6,7 +6,7 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const { 
   deepClone, 
   fmtTime 
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   canUseWxCloudUpload,
   uploadLocalFileToCloud,

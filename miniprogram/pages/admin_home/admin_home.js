@@ -3,7 +3,7 @@ import { callFunction } from "../../cloud/index";
 const { buildI18n } = require("../../i18n/index");
 const { APP_VERSION } = require("../../config/app-version");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-const { adminRoleToText } = require("../../utils/user-page-common");
+const { adminRoleToText } = require("../../utils/page-common");
 
 function isSeniorPlus(role) {
   return role === "SUPER_ADMIN" || role === "SENIOR_ADMIN";

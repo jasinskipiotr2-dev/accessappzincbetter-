@@ -2,7 +2,7 @@
 const { callFunction } = require("../../cloud/index");
 const { buildI18n } = require("../../i18n/index");
 const { applyTopbarLayout } = require("../../utils/topbar-layout");
-const { isAdminFromAuth } = require("../../utils/user-page-common");
+const { isAdminFromAuth } = require("../../utils/page-common");
 
 const RANDOM_NAME_FIRST = [
   "adam", "allen", "ben", "bruce", "carl", "david", "eric", "frank",

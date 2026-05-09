@@ -10,7 +10,7 @@ const {
   managedRolesText,
   sceneText,
   decisionText
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 Page({
   data: {

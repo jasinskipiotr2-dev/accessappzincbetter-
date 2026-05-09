@@ -6,7 +6,7 @@ const { applyTopbarLayout } = require("../../utils/topbar-layout");
 const {
   safeArr,
   fmtTime
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 function badgeFromStatus(listStatus, i18n) {
   if (listStatus === "black") return { text: i18n.badgeBlack || "BLACK", cls: "black" };

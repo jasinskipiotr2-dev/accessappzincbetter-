@@ -12,7 +12,7 @@ const {
   isCloudFileId,
   isLocalDraftPath,
   normalizeContentLangOptions
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   canUseWxCloudUpload,
   safeFileName,

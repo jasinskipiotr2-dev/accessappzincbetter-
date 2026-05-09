@@ -8,7 +8,7 @@ const {
   fmtTime,
   statusMeta,
   userRoleToText
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";

@@ -10,7 +10,7 @@ const {
   isAdminFromAuth,
   is11Digits,
   pickFontSizeByLen
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   readJsonStorage,
   writeJsonStorage,

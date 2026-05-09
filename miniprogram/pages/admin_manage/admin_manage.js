@@ -8,7 +8,7 @@ const {
   fmtTime,
   adminRoleToText,
   userRoleToText
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 const ROLE_KEYS = ["logistics", "supplier", "visitor"];
 

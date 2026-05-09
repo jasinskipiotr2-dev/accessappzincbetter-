@@ -10,7 +10,7 @@ const {
   fmtTime,
   statusMeta,
   userRoleToText
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 const {
   statLocalFileSize,
   inferFileExt,
