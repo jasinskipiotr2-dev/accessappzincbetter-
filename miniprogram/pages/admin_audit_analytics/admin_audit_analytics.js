@@ -8,7 +8,7 @@ const {
   fmtTime,
   adminRoleToText,
   managedRolesText
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 Page({
   data: {

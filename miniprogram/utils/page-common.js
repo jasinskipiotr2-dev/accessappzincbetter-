@@ -1,4 +1,4 @@
-// miniprogram/utils/user-page-common.js
+// miniprogram/utils/page-common.js
 
 function safeTrim(v) {
   return String(v == null ? "" : v).trim();

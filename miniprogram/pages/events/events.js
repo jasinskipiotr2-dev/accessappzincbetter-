@@ -7,7 +7,7 @@ const {
   fmtTime,
   isAdminFromAuth,
   statusMeta
-} = require("../../utils/user-page-common");
+} = require("../../utils/page-common");
 
 const PAGE_SIZE = 10;
 
