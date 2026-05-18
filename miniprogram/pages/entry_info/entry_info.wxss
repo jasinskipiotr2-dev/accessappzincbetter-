@@ -311,3 +311,5 @@
 .ei-md-list.ei-md-align-center .ei-md-list-content { text-align: center; }
 .ei-md-list.ei-md-align-right .ei-md-list-content { text-align: right; }
 .ei-md-list.ei-md-align-justify .ei-md-list-content { text-align: justify; text-justify: inter-word; }
+
+.ei-action-wrap { margin-top: 18rpx; }

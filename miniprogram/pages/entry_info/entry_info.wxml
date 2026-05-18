@@ -228,15 +228,16 @@
         </view>
       </block>
 
-      <button
-        wx:if="{{canApplyExit}}"
-        class="ei-btn ei-primary"
-        type="primary"
-        bindtap="goOffboarding"
-        style="font-size: {{applyExitBtnFontSize}}rpx;"
-      >
-        {{i18n.applyExit}}
-      </button>
+      <view wx:if="{{canApplyExit}}" class="ei-action-wrap">
+        <button
+          class="ei-btn ei-primary"
+          type="primary"
+          bindtap="goOffboarding"
+          style="font-size: {{applyExitBtnFontSize}}rpx;"
+        >
+          {{i18n.applyExit}}
+        </button>
+      </view>
 
       <view wx:if="{{showExitPendingHint}}" class="ei-hint">
         {{i18n.exitPendingHint}}
