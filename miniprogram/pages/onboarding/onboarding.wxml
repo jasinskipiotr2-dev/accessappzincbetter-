@@ -4,7 +4,7 @@
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
-    backFallbackUrl="/pages/role/role"
+    backFallbackUrl="/pages/user_home/user_home"
     showAbout="{{true}}"
     showSwitchAdmin="{{canSwitchAdmin}}"
     switchAdminUrl="/pages/admin_home/admin_home"
@@ -19,6 +19,99 @@
   <view class="ob-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
   <view class="ob-content">
+    <view class="ob-meta-card">
+      <text class="ob-meta-title">{{i18n.applicationInfoTitle}}</text>
+
+      <view class="ob-field">
+        <text class="ob-field-label">{{i18n.entryDateLabel}}</text>
+
+        <view
+          class="ob-picker {{canEditApplicationMeta ? '' : 'disabled'}}"
+          bindtap="toggleCalendar"
+        >
+          <text class="ob-picker-text">{{plannedEntryDate}}</text>
+          <text class="ob-picker-arrow {{calendarOpen ? 'open' : ''}}">›</text>
+        </view>
+
+        <view wx:if="{{calendarOpen}}" class="ob-calendar">
+          <view class="ob-cal-head">
+            <view class="ob-cal-nav" bindtap="calendarPrev">‹</view>
+
+            <view class="ob-cal-title" bindtap="calendarTitleTap">
+              {{calendarTitle}}
+            </view>
+
+            <view class="ob-cal-nav" bindtap="calendarNext">›</view>
+          </view>
+
+          <view wx:if="{{calendarMode === 'day'}}" class="ob-cal-week">
+            <text wx:for="{{calendarWeekdays}}" wx:key="*this" class="ob-cal-weekday">
+              {{item}}
+            </text>
+          </view>
+
+          <view wx:if="{{calendarMode === 'day'}}" class="ob-cal-grid day">
+            <view
+              wx:for="{{calendarDays}}"
+              wx:key="key"
+              class="ob-cal-cell day-cell {{item.inMonth ? '' : 'muted'}} {{item.disabled ? 'disabled' : ''}} {{item.selected ? 'selected' : ''}} {{item.today ? 'today' : ''}}"
+              data-date="{{item.date}}"
+              data-disabled="{{item.disabled}}"
+              bindtap="selectCalendarDay"
+            >
+              {{item.day}}
+            </view>
+          </view>
+
+          <view wx:elif="{{calendarMode === 'month'}}" class="ob-cal-grid month">
+            <view
+              wx:for="{{calendarMonths}}"
+              wx:key="value"
+              class="ob-cal-cell month-cell {{item.disabled ? 'disabled' : ''}} {{item.selected ? 'selected' : ''}}"
+              data-month="{{item.value}}"
+              data-disabled="{{item.disabled}}"
+              bindtap="selectCalendarMonth"
+            >
+              {{item.label}}
+            </view>
+          </view>
+
+          <view wx:elif="{{calendarMode === 'year'}}" class="ob-cal-grid year">
+            <view
+              wx:for="{{calendarYears}}"
+              wx:key="value"
+              class="ob-cal-cell year-cell {{item.disabled ? 'disabled' : ''}} {{item.selected ? 'selected' : ''}}"
+              data-year="{{item.value}}"
+              data-disabled="{{item.disabled}}"
+              bindtap="selectCalendarYear"
+            >
+              {{item.label}}
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="ob-field">
+        <text class="ob-field-label">{{i18n.roleLabel}}</text>
+
+        <view class="ob-role-tabs">
+          <view
+            wx:for="{{roleOptions}}"
+            wx:key="value"
+            class="ob-role-tab {{role === item.value ? 'active' : ''}} {{canEditApplicationMeta ? '' : 'disabled'}}"
+            data-role="{{item.value}}"
+            bindtap="onRoleTap"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </view>
+
+      <text wx:if="{{!canEditApplicationMeta}}" class="ob-meta-hint">
+        {{i18n.applicationMetaLockedHint}}
+      </text>
+    </view>
+
     <view class="ob-card" bindtap="goBasicForm">
       <view class="ob-card-left">
         <text class="ob-card-title">{{i18n.stepBasicTitle}}</text>

@@ -14,7 +14,7 @@ module.exports = {
   },
 
   login: {
-    button: "Log In",
+    button: "Apply for Entry",
     loggingIn: "Logging in..."
   },
 
@@ -52,15 +52,35 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "Select Role",
+    topBarTitle: "Entry Application",
+
+    applyEntry: "Apply for Entry",
+    applyHint: "Apply for today or a future entry date.",
+
+    upcomingTitle: "Today / Upcoming Applications",
+    emptyUpcomingTitle: "No upcoming applications",
+    entryApprovedOverdueHint: "This approved entry is past its planned entry date. If you have already entered, please complete the exit request.",
+
+    todayLabel: "Today",
+    defaultEventTitle: "Entry application",
+    defaultLogisticsTitle: "Logistics entry",
+    defaultSupplierTitle: "Supplier entry",
+    defaultVisitorTitle: "Visitor entry",
 
     logistics: "Logistics",
     supplier: "Supplier",
     visitor: "Visitor",
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+    roleUnknown: "Unknown",
 
     emergencyTitle: "Emergency Contact",
     emergencyDesc: "Tap to call",
-    emergencyPhone: "18695630504",
+    emergencyPhone: "17720667001",
+
+    historyTitle: "View history records",
+    historyDesc: "Check past entry and exit applications",
 
     consentTitle: "Agreement & Privacy",
     consentVersionLabel: "Version",
@@ -79,6 +99,20 @@ module.exports = {
     modalCancel: "Cancel",
     btnVerifyInvite: "Verify Code",
 
+    loading: "Loading...",
+    loadFail: "Failed to load",
+    itemSummaryFallback: "Tap to view details",
+    todoOpenDetail: "This status is not available yet",
+
+    statusEntryPending: "Entry pending review",
+    statusEntryApproved: "Entry approved",
+    statusExitPending: "Exit pending review",
+    statusExitApproved: "Exit approved",
+    statusEntryRejected: "Entry rejected",
+    statusExitRejected: "Exit rejected",
+    statusCancelled: "Cancelled",
+    statusUnknown: "Unknown status",
+
     toastMissingInviteCode: "Please enter invite code",
     toastInviteInvalid: "Invalid or expired invite code",
     toastInviteVerifyFailed: "Failed to verify invite"
@@ -86,6 +120,37 @@ module.exports = {
 
   onboarding: {
     topBarTitle: "Onboarding",
+
+    applicationInfoTitle: "Application Information",
+    entryDateLabel: "Entry date",
+    roleLabel: "Role",
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+    applicationMetaLockedHint: "Role and entry date cannot be changed for an existing application.",
+    switchRoleTitle: "Switch role",
+    switchRoleConfirm: "Switching role will clear the current draft. Continue?",
+
+    weekSun: "Sun",
+    weekMon: "Mon",
+    weekTue: "Tue",
+    weekWed: "Wed",
+    weekThu: "Thu",
+    weekFri: "Fri",
+    weekSat: "Sat",
+
+    monthJan: "Jan",
+    monthFeb: "Feb",
+    monthMar: "Mar",
+    monthApr: "Apr",
+    monthMay: "May",
+    monthJun: "Jun",
+    monthJul: "Jul",
+    monthAug: "Aug",
+    monthSep: "Sep",
+    monthOct: "Oct",
+    monthNov: "Nov",
+    monthDec: "Dec",
 
     stepBasicTitle: "Fill Basic Information",
     stepBasicDesc: "Complete the required fields and submit.",
@@ -217,16 +282,25 @@ module.exports = {
   },
 
   events: {
-    topBarTitle: "Events",
+    topBarTitle: "History Records",
 
     loading: "Loading...",
-    loadFail: "Failed to load events",
-    emptyTitle: "No events yet",
-    emptyDesc: "Tap + to start a new event",
+    loadFail: "Failed to load records",
+    emptyTitle: "No history records",
+    emptyDesc: "Past applications will appear here after their entry date has passed.",
     noMore: "No more records",
 
     itemSummaryFallback: "Tap to view details",
     todoOpenDetail: "This status is not available yet",
+
+    roleLogistics: "Logistics",
+    roleSupplier: "Supplier",
+    roleVisitor: "Visitor",
+    roleUnknown: "Unknown",
+    defaultEventTitle: "Entry application",
+    defaultLogisticsTitle: "Logistics entry",
+    defaultSupplierTitle: "Supplier entry",
+    defaultVisitorTitle: "Visitor entry",
 
     statusEntryPending: "Entry pending review",
     statusEntryApproved: "Entry approved",
@@ -248,12 +322,19 @@ module.exports = {
 
     approvedHeroText: "APPROVED",
     approvedTitle: "Entry Approved",
-    approvedDesc: "Please show this page at the gate. The live time below updates every second.",
+    approvedDesc: "Please show this page at the gate.",
+    approvedDescCompact: "Please present this live pass at the gate.",
     approvedPendingDesc: "Please follow the latest status shown on this page.",
+
+    passKicker: "ENTRY PASS",
+    passSubtitle: "Live on-site verification",
+    liveClockLabel: "Live verification time",
+    passIdLabel: "Pass ID",
+    gateShowHint: "Present this page to site staff",
 
     statusLabel: "Status",
     approvalTimeLabel: "Submitted",
-    liveClockHint: "Live time refreshes every second",
+    liveClockHint: "Live verification time",
     scrollForEntryInfo: "Scroll down for entry instructions",
 
     entryGuideTitle: "Entry Guide",
@@ -474,8 +555,13 @@ module.exports = {
     invalidDate: "Invalid date range",
     filterOn: "Filter enabled",
 
+    plannedEntryDateLabel: "Entry date",
+    submittedAtLabel: "Submitted",
+    overdueExitHint: "This approved entry is past its planned entry date and has not submitted an exit request.",
+
     unknownName: "Unknown",
     unknownPlate: "No plate",
+    unknownDate: "Unknown date",
     top: "Top",
     todoOpenDetail: "Detail page (todo)",
     badgeBlack: "Blacklisted",
@@ -494,9 +580,13 @@ module.exports = {
     role: "Identity",
     name: "Name",
     plate: "Plate number",
+    plannedEntryDate: "Entry date",
+    unknownDate: "Unknown date",
     submittedAt: "Submitted at",
     updatedAt: "Updated at",
     eventId: "Event ID",
+    overdueExitHint: "This approved entry is past its planned entry date and has not submitted an exit request.",
+    autoCancelledHint: "This entry request was automatically cancelled because it passed the planned entry date before approval.",
 
     basicTitle: "Basic Form",
     noBasic: "No basic form data",
@@ -522,6 +612,7 @@ module.exports = {
 
     exitNoteTitle: "Admin record",
     exitNoteHint: "Supplier/Visitor: required. Logistics: optional.",
+    exitNoteRequiredHint: "This note is required before approving Supplier/Visitor exit requests.",
     exitNotePlaceholder: "E.g., maintenance items, meeting topics, visit summary…",
     exitNoteRequired: "Please fill the note",
     exitNoteSave: "Save",
@@ -542,6 +633,8 @@ module.exports = {
     adminTitle: "Admin Info",
     openid: "OpenID",
     status: "Status",
+    cancelReason: "Cancel reason",
+    cancelReasonExpiredEntryPending: "Expired before approval",
     reviewedBy: "Reviewed by",
     reviewNote: "Review note",
     violationCount: "Violation count",

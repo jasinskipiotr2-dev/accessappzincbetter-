@@ -4,7 +4,7 @@
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
-    backFallbackUrl="/pages/role/role"
+    backFallbackUrl="/pages/user_home/user_home"
     showAbout="{{true}}"
     showSwitchAdmin="{{canSwitchAdmin}}"
     switchAdminUrl="/pages/admin_home/admin_home"
@@ -43,16 +43,26 @@
         wx:key="_id"
         bindtap="openEvent"
         data-id="{{item._id}}"
+        data-role="{{item.role}}"
         data-status="{{item.status}}"
       >
         <view class="ev-row">
+          <text class="ev-date">{{item.plannedEntryDateText}}</text>
           <view class="ev-status {{item.statusClass}}">
             {{item.statusText}}
           </view>
         </view>
 
         <view class="ev-row2">
-          <text class="ev-time-main">{{item.createdAtText}}</text>
+          <view class="ev-title-wrap">
+            <text class="ev-title">{{item.displayTitle}}</text>
+            <view class="ev-subline">
+              <text class="ev-role">{{item.roleText}}</text>
+              <text class="ev-dot">·</text>
+              <text class="ev-created">{{item.createdAtText}}</text>
+            </view>
+          </view>
+
           <text class="ev-arrow">›</text>
         </view>
 
@@ -61,19 +71,11 @@
         </view>
       </view>
 
-      <view wx:if="{{loading}}" class="ev-tip">
-        {{i18n.loading}}
-      </view>
-
-      <view wx:if="{{noMore}}" class="ev-tip">
+      <view class="ev-tip">
         {{i18n.noMore}}
       </view>
 
       <view style="height: 60rpx;"></view>
     </view>
   </scroll-view>
-
-  <view class="ev-fab" bindtap="newEvent">
-    <image class="ev-fab-icon" src="/assets/icons/add.png" mode="aspectFit" />
-  </view>
 </view>

@@ -36,25 +36,6 @@ function exitDirtyKey(eventId) {
   return `EX_DIRTY_EVT_V1_${eventId}`;
 }
 
-function backToEventsOrFallback(role) {
-  const pages = getCurrentPages() || [];
-
-  if (pages.length >= 2) {
-    for (let i = pages.length - 2; i >= 0; i -= 1) {
-      const p = pages[i];
-
-      if (p && p.route === "pages/events/events") {
-        const delta = (pages.length - 1) - i;
-
-        wx.navigateBack({ delta });
-        return;
-      }
-    }
-  }
-
-  wx.redirectTo({ url: `/pages/events/events?role=${role}` });
-}
-
 function computeBtnState(i18n, status) {
   const submitText = status === "exit_rejected"
     ? ((i18n && i18n.resubmit) || "Modify and resubmit")
@@ -467,7 +448,9 @@ Page({
       });
 
       setTimeout(() => {
-        backToEventsOrFallback(role);
+        wx.redirectTo({
+          url: "/pages/user_home/user_home"
+        });
       }, 300);
     } catch (e) {
       wx.showToast({

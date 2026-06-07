@@ -14,7 +14,7 @@ module.exports = {
   },
 
   login: {
-    button: "登录",
+    button: "申请入厂",
     loggingIn: "正在登录..."
   },
 
@@ -52,15 +52,35 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "选择身份",
+    topBarTitle: "入厂申请",
+
+    applyEntry: "申请入厂",
+    applyHint: "申请今天或未来的入厂日期。",
+
+    upcomingTitle: "今日 / 即将到来的申请",
+    emptyUpcomingTitle: "没有即将到来的申请",
+    entryApprovedOverdueHint: "该入厂申请已超过预计入厂日期。如已入厂，请完成出厂申请。",
+
+    todayLabel: "今日",
+    defaultEventTitle: "入厂申请",
+    defaultLogisticsTitle: "物流入厂",
+    defaultSupplierTitle: "供应商入厂",
+    defaultVisitorTitle: "访客入厂",
 
     logistics: "物流",
     supplier: "供应商",
     visitor: "访客",
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+    roleUnknown: "未知",
 
     emergencyTitle: "紧急联系人",
     emergencyDesc: "点击拨打",
-    emergencyPhone: "18695630504",
+    emergencyPhone: "17720667001",
+
+    historyTitle: "查看历史纪录",
+    historyDesc: "查看过去的入厂与出厂申请",
 
     consentTitle: "服务协议与隐私政策",
     consentVersionLabel: "版本",
@@ -79,6 +99,20 @@ module.exports = {
     modalCancel: "取消",
     btnVerifyInvite: "验证邀请码",
 
+    loading: "加载中...",
+    loadFail: "加载失败",
+    itemSummaryFallback: "点击查看详情",
+    todoOpenDetail: "当前状态暂不支持操作",
+
+    statusEntryPending: "入厂审核中",
+    statusEntryApproved: "入厂核准",
+    statusExitPending: "出厂审核中",
+    statusExitApproved: "出厂核准",
+    statusEntryRejected: "入厂拒绝",
+    statusExitRejected: "出厂拒绝",
+    statusCancelled: "已取消",
+    statusUnknown: "未知状态",
+
     toastMissingInviteCode: "请输入邀请码",
     toastInviteInvalid: "邀请码无效或已过期",
     toastInviteVerifyFailed: "验证邀请码失败"
@@ -86,6 +120,37 @@ module.exports = {
 
   onboarding: {
     topBarTitle: "入场流程",
+
+    applicationInfoTitle: "申请信息",
+    entryDateLabel: "入厂日期",
+    roleLabel: "身份",
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+    applicationMetaLockedHint: "既有申请不可修改身份与入厂日期。",
+    switchRoleTitle: "切换身份",
+    switchRoleConfirm: "切换身份会清除目前填写内容，是否继续？",
+
+    weekSun: "日",
+    weekMon: "一",
+    weekTue: "二",
+    weekWed: "三",
+    weekThu: "四",
+    weekFri: "五",
+    weekSat: "六",
+
+    monthJan: "1月",
+    monthFeb: "2月",
+    monthMar: "3月",
+    monthApr: "4月",
+    monthMay: "5月",
+    monthJun: "6月",
+    monthJul: "7月",
+    monthAug: "8月",
+    monthSep: "9月",
+    monthOct: "10月",
+    monthNov: "11月",
+    monthDec: "12月",
 
     stepBasicTitle: "填写基础资料",
     stepBasicDesc: "填写必填信息并提交。",
@@ -217,16 +282,25 @@ module.exports = {
   },
 
   events: {
-    topBarTitle: "入场记录",
+    topBarTitle: "历史纪录",
 
     loading: "加载中...",
     loadFail: "加载记录失败",
-    emptyTitle: "暂无记录",
-    emptyDesc: "点击右下角“+”创建新的入场事件",
+    emptyTitle: "暂无历史纪录",
+    emptyDesc: "入厂日期结束后的申请会显示在这里。",
     noMore: "没有更多记录",
 
     itemSummaryFallback: "点击查看详情",
     todoOpenDetail: "当前状态暂不支持操作",
+
+    roleLogistics: "物流",
+    roleSupplier: "供应商",
+    roleVisitor: "访客",
+    roleUnknown: "未知",
+    defaultEventTitle: "入厂申请",
+    defaultLogisticsTitle: "物流入厂",
+    defaultSupplierTitle: "供应商入厂",
+    defaultVisitorTitle: "访客入厂",
 
     statusEntryPending: "入厂审核中",
     statusEntryApproved: "入厂核准",
@@ -248,12 +322,19 @@ module.exports = {
 
     approvedHeroText: "已核准",
     approvedTitle: "入场已核准",
-    approvedDesc: "请在门口出示此页面，下方时间会每秒实时更新。",
+    approvedDesc: "请于门口向现场人员出示本页。",
+    approvedDescCompact: "请于门口向现场人员出示本页。",
     approvedPendingDesc: "请以此页面显示的最新状态为准。",
+
+    passKicker: "入厂通行凭证",
+    passSubtitle: "现场实时验证",
+    liveClockLabel: "现场验证时间",
+    passIdLabel: "凭证编号",
+    gateShowHint: "请向现场人员出示本页",
 
     statusLabel: "状态",
     approvalTimeLabel: "提交时间",
-    liveClockHint: "当前时间每秒实时更新",
+    liveClockHint: "现场验证时间",
     scrollForEntryInfo: "向下滑动查看入场指引",
 
     entryGuideTitle: "入场指引",
@@ -474,8 +555,13 @@ module.exports = {
     invalidDate: "日期范围不正确",
     filterOn: "已启用筛选",
 
+    plannedEntryDateLabel: "入厂日期",
+    submittedAtLabel: "提交时间",
+    overdueExitHint: "该入厂申请已超过预计入厂日期，且尚未提交出厂申请。",
+
     unknownName: "未知姓名",
     unknownPlate: "无车牌",
+    unknownDate: "未知日期",
     top: "Top",
     todoOpenDetail: "详情页（待做）",
     badgeBlack: "黑名单",
@@ -494,9 +580,13 @@ module.exports = {
     role: "身份",
     name: "姓名",
     plate: "车牌号",
+    plannedEntryDate: "入厂日期",
+    unknownDate: "未知日期",
     submittedAt: "提交时间",
     updatedAt: "更新时间",
     eventId: "事件ID",
+    overdueExitHint: "该入厂申请已超过预计入厂日期，且尚未提交出厂申请。",
+    autoCancelledHint: "该入厂申请因超过预计入厂日期且尚未审核，已由系统自动取消。",
 
     basicTitle: "基本表单",
     noBasic: "暂无基本表单数据",
@@ -522,6 +612,7 @@ module.exports = {
 
     exitNoteTitle: "管理员记录",
     exitNoteHint: "供应商/访客必填；物流可选。",
+    exitNoteRequiredHint: "批准供应商/访客出厂申请前必须填写记录。",
     exitNotePlaceholder: "例如：维修项、会议主题、来访摘要…",
     exitNoteRequired: "请先填写记录",
     exitNoteSave: "保存",
@@ -542,6 +633,8 @@ module.exports = {
     adminTitle: "管理信息",
     openid: "OpenID",
     status: "状态",
+    cancelReason: "取消原因",
+    cancelReasonExpiredEntryPending: "超过入厂日期未审核",
     reviewedBy: "审核人",
     reviewNote: "审核备注",
     violationCount: "违规次数",

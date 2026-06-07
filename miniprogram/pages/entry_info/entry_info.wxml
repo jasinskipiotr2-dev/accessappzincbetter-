@@ -4,7 +4,7 @@
     id="topbar"
     title="{{i18n.topBarTitle}}"
     showBack="{{true}}"
-    backFallbackUrl="/pages/events/events?role={{role}}"
+    backFallbackUrl="/pages/user_home/user_home"
     showAbout="{{true}}"
     showSwitchAdmin="{{canSwitchAdmin}}"
     switchAdminUrl="/pages/admin_home/admin_home"
@@ -28,12 +28,25 @@
 
     <view wx:else>
       <view class="ei-hero">
-        <view class="ei-hero-badge-wrap">
-          <view class="ei-hero-badge {{event.statusClass}}">
-            <text class="ei-hero-badge-mark">✓</text>
-            <text class="ei-hero-badge-text">
-              {{event.isApproved ? i18n.approvedHeroText : event.statusText}}
-            </text>
+        <view class="ei-hero-bg-mark ei-hero-bg-mark-a">ENTRY</view>
+        <view class="ei-hero-bg-mark ei-hero-bg-mark-b">PASS</view>
+
+        <view class="ei-pass-head">
+          <image
+            class="ei-company-logo"
+            src="/images/company_logo-removebg.png"
+            mode="aspectFit"
+          />
+
+          <view class="ei-pass-head-text">
+            <text class="ei-pass-kicker">{{i18n.passKicker}}</text>
+            <text class="ei-pass-subtitle">{{i18n.passSubtitle}}</text>
+          </view>
+        </view>
+
+        <view class="ei-pass-seal {{event.statusClass}}">
+          <view class="ei-pass-seal-ring">
+            <text class="ei-pass-check">✓</text>
           </view>
         </view>
 
@@ -42,29 +55,35 @@
         </text>
 
         <text class="ei-hero-sub">
-          {{event.isApproved ? i18n.approvedDesc : i18n.approvedPendingDesc}}
+          {{event.isApproved ? i18n.approvedDescCompact : i18n.approvedPendingDesc}}
         </text>
 
-        <view class="ei-live-clock">
-          <text class="ei-live-clock-date">{{clockDateText}}</text>
+        <view class="ei-live-panel">
+          <view class="ei-live-top">
+            <text class="ei-live-label">{{i18n.liveClockLabel}}</text>
+            <view class="ei-live-dot"></view>
+          </view>
+
           <text class="ei-live-clock-time">{{clockTimeText}}</text>
-          <text class="ei-live-clock-sub">{{clockSubText}}</text>
+          <text class="ei-live-clock-date">{{clockDateText}}</text>
+
+          <view class="ei-scanline"></view>
         </view>
 
-        <view class="ei-hero-meta">
-          <view class="ei-hero-meta-item">
-            <text class="ei-hero-meta-label">{{i18n.statusLabel}}</text>
-            <text class="ei-hero-meta-value">{{event.statusText}}</text>
+        <view class="ei-pass-info-grid">
+          <view class="ei-pass-info-item">
+            <text class="ei-pass-info-label">{{i18n.approvalTimeLabel}}</text>
+            <text class="ei-pass-info-value">{{event.createdAtText}}</text>
           </view>
 
-          <view class="ei-hero-meta-item">
-            <text class="ei-hero-meta-label">{{i18n.approvalTimeLabel}}</text>
-            <text class="ei-hero-meta-value">{{event.createdAtText}}</text>
+          <view class="ei-pass-info-item">
+            <text class="ei-pass-info-label">{{i18n.passIdLabel}}</text>
+            <text class="ei-pass-info-value">{{eventShortId}}</text>
           </view>
         </view>
 
-        <view class="ei-scroll-hint">
-          <text class="ei-scroll-hint-text">{{i18n.scrollForEntryInfo}}</text>
+        <view class="ei-pass-footer">
+          <text class="ei-pass-footer-text">{{i18n.gateShowHint}}</text>
         </view>
       </view>
 

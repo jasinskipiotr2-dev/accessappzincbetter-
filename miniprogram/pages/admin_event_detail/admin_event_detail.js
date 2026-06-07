@@ -24,6 +24,71 @@ const {
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyFromTs(ts) {
+  const n = Number(ts);
+
+  if (!n) return "";
+
+  const d = new Date(n);
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function readPlannedEntryDate(ev) {
+  const direct = safeStr(
+    ev && (
+      ev.plannedEntryDate ||
+      ev.planned_entry_date ||
+      ev.entryDate ||
+      ev.entry_date ||
+      ""
+    )
+  );
+
+  if (direct) return direct;
+
+  return dateKeyFromTs((ev && (ev.created_at || ev.createdAt || ev.updated_at || ev.updatedAt)) || 0);
+}
+
+function isOverdueExitEvent(ev, today) {
+  const st = safeStr(ev && ev.status);
+  const plannedEntryDate = readPlannedEntryDate(ev);
+
+  return st === "entry_approved" &&
+    !!plannedEntryDate &&
+    plannedEntryDate < today;
+}
+
+function isAutoCancelledEvent(ev) {
+  return safeStr(ev && ev.status) === "cancelled" &&
+    safeStr(ev && ev.cancelReason) === "expired_entry_pending";
+}
+
+function cancelReasonText(ev, i18n) {
+  const reason = safeStr(ev && ev.cancelReason);
+
+  if (!reason) return "";
+  if (reason === "expired_entry_pending") {
+    return (i18n && i18n.cancelReasonExpiredEntryPending) || "Expired entry request";
+  }
+
+  return reason;
+}
+
 function labelFromSchemaField(f, langCode, dict) {
   const field = f || {};
   const t = dict || {};
@@ -673,6 +738,11 @@ Page({
 
       const personName = resolvePersonName(ev, basicForm, this.data.i18n);
       const plateNumber = resolvePlateNumber(ev, basicForm, this.data.i18n);
+      const plannedEntryDate = readPlannedEntryDate(ev);
+      const today = todayDateKey();
+      const isOverdueExit = isOverdueExitEvent(ev, today);
+      const isAutoCancelled = isAutoCancelledEvent(ev);
+      const cancelReasonTextValue = cancelReasonText(ev, this.data.i18n);
 
       const listStatus = String(
         (ev && (ev.listStatus ?? ev.listType ?? ev.visitorListType ?? ev.visitor_list_type)) || ""
@@ -687,11 +757,16 @@ Page({
         roleText: userRoleToText(String(ev.role || ""), this.data.aecI18n),
         personName,
         plateNumber,
+        plannedEntryDate,
+        plannedEntryDateText: plannedEntryDate || (this.data.i18n.unknownDate || "-"),
         createdAtText: fmtTime(ev.created_at || ev.createdAt || Date.now()),
         updatedAtText: fmtTime(ev.updated_at || ev.updatedAt || ev.created_at || Date.now()),
         listStatus,
         listBadge: b.text,
-        listBadgeClass: b.cls
+        listBadgeClass: b.cls,
+        isOverdueExit,
+        isAutoCancelled,
+        cancelReasonText: cancelReasonTextValue
       };
 
       const { basicItems: bi, basicAttachments: ba } = this.buildBasicItems(ev.role, basicForm);

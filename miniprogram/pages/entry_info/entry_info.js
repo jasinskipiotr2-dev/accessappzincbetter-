@@ -33,9 +33,16 @@ function fmtLiveClock(ts) {
 
   return {
     dateText: `${y}-${m}-${day}`,
-    timeText: `${hh}:${mm}:${ss}`,
-    subText: "Live time refreshes every second"
+    timeText: `${hh}:${mm}:${ss}`
   };
+}
+
+function shortEventId(eventId) {
+  const s = safeStr(eventId);
+
+  if (!s) return "-";
+
+  return `#${s.slice(-6).toUpperCase()}`;
 }
 
 function computeApplyExitBtnFontSize(i18n) {
@@ -368,7 +375,8 @@ Page({
 
     clockDateText: "",
     clockTimeText: "",
-    clockSubText: "Live time refreshes every second"
+    clockSubText: "",
+    eventShortId: "-"
   },
 
   _clockTimer: null,
@@ -387,7 +395,8 @@ Page({
       eventsI18n,
       canSwitchAdmin: isAdminFromAuth(auth),
       appVersion: APP_VERSION,
-      applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n)
+      applyExitBtnFontSize: computeApplyExitBtnFontSize(i18n),
+      eventShortId: shortEventId(eventId)
     });
 
     this.updateClock();
@@ -474,22 +483,12 @@ Page({
   },
 
   updateClock() {
-    const lang = wx.getStorageSync("lang") || "eng";
-    const i18n = this.data.i18n || {};
-    const live = fmtLiveClock(Date.now());
-
-    let subText = i18n.liveClockHint || "Live time refreshes every second";
-
-    if (lang === "chs") {
-      subText = i18n.liveClockHint || "The current time updates every second";
-    } else if (lang === "cht") {
-      subText = i18n.liveClockHint || "The current time updates every second";
-    }
+    const nowTs = Date.now();
+    const live = fmtLiveClock(nowTs);
 
     this.setData({
       clockDateText: live.dateText,
-      clockTimeText: live.timeText,
-      clockSubText: subText
+      clockTimeText: live.timeText
     });
   },
 
@@ -571,6 +570,7 @@ Page({
 
       this.setData({
         event: mapped,
+        eventShortId: shortEventId(ev._id || this.data.eventId),
         entryBlocks,
         canApplyExit: st === "entry_approved",
         showExitPendingHint: st === "exit_pending"

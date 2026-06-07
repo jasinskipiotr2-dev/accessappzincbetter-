@@ -13,6 +13,55 @@ const {
 const AEC_DIRTY_KEY = "__AEC_DIRTY_V1__";
 const AEC_DIRTY_PAYLOAD_KEY = "__AEC_DIRTY_PAYLOAD_V1__";
 
+function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyFromTs(ts) {
+  const n = Number(ts);
+
+  if (!n) return "";
+
+  const d = new Date(n);
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function readPlannedEntryDate(ev) {
+  const direct = safeStr(
+    ev && (
+      ev.plannedEntryDate ||
+      ev.planned_entry_date ||
+      ev.entryDate ||
+      ev.entry_date ||
+      ""
+    )
+  );
+
+  if (direct) return direct;
+
+  return dateKeyFromTs((ev && (ev.created_at || ev.createdAt || ev.updated_at || ev.updatedAt)) || 0);
+}
+
+function isOverdueExitEvent(ev, today) {
+  const st = safeStr(ev && ev.status);
+  const plannedEntryDate = readPlannedEntryDate(ev);
+
+  return st === "entry_approved" &&
+    !!plannedEntryDate &&
+    plannedEntryDate < today;
+}
+
 function listBadgeFromStatus(listStatus, i18n) {
   const st = String(listStatus || "").trim();
   const t = i18n || {};
@@ -27,6 +76,9 @@ function mapEventForUI(ev, i18n, evI18n) {
   const st = String((ev && ev.status) || "entry_pending");
   const meta = statusMeta(st, evI18n);
 
+  const today = todayDateKey();
+  const plannedEntryDate = readPlannedEntryDate(ev);
+
   const nameRaw = String((ev && ev.personName) || "").trim();
   const plateRaw = String((ev && ev.plateNumber) || "").trim();
 
@@ -38,11 +90,14 @@ function mapEventForUI(ev, i18n, evI18n) {
   ).trim();
 
   const b = listBadgeFromStatus(listStatus, i18n);
+  const isOverdueExit = isOverdueExitEvent(ev, today);
 
   return {
     ...ev,
     status: st,
 
+    plannedEntryDate,
+    plannedEntryDateText: plannedEntryDate || ((i18n && i18n.unknownDate) || "-"),
     createdAtText: fmtTime((ev && (ev.created_at || ev.createdAt)) || Date.now()),
     statusText: meta.text,
     statusClass: meta.class,
@@ -55,7 +110,9 @@ function mapEventForUI(ev, i18n, evI18n) {
 
     listStatus,
     listBadge: b.text,
-    listBadgeClass: b.cls
+    listBadgeClass: b.cls,
+
+    isOverdueExit
   };
 }
 

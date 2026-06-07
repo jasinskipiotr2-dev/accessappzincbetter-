@@ -174,13 +174,33 @@
   background: #fff; border: 1rpx solid #eee; border-radius: 18rpx;
 }
 
+.aec-item.overdue {
+  border-color: rgba(178, 106, 0, 0.28);
+  background: linear-gradient(180deg, #fff 0%, #fffcf5 100%);
+}
+
 .aec-item:active { background: #f7f7f7; }
 
 .aec-row {
   display: flex; align-items: center; justify-content: space-between;
+  gap: 14rpx;
 }
 
-.aec-time { font-size: 28rpx; opacity: 0.75; }
+.aec-date-block {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 10rpx;
+}
+
+.aec-planned-label {
+  flex: 0 0 auto;
+  font-size: 26rpx; line-height: 1.35; color: #6b7280;
+}
+
+.aec-planned-date {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 30rpx; line-height: 1.35; font-weight: 750; color: #14532d;
+}
 
 .aec-row-right {
   flex: 0 0 auto;
@@ -241,6 +261,40 @@
 }
 
 .aec-arrow { font-size: 44rpx; opacity: 0.35; }
+
+.aec-meta-row {
+  display: flex; align-items: center; gap: 10rpx;
+  margin-top: 10rpx;
+}
+
+.aec-meta-label {
+  flex: 0 0 auto;
+  font-size: 26rpx; line-height: 1.35; color: #6b7280;
+}
+
+.aec-meta-value {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 26rpx; line-height: 1.35; color: #6b7280;
+}
+
+.aec-overdue-box {
+  display: flex; align-items: flex-start; gap: 10rpx;
+  margin-top: 12rpx; padding: 12rpx 14rpx; box-sizing: border-box;
+  background: rgba(178, 106, 0, 0.08);
+  border: 1rpx solid rgba(178, 106, 0, 0.18);
+  border-radius: 14rpx;
+}
+
+.aec-overdue-icon {
+  flex: 0 0 auto;
+  font-size: 26rpx; line-height: 1.45; color: #b26a00;
+}
+
+.aec-overdue-text {
+  flex: 1; min-width: 0;
+  font-size: 26rpx; line-height: 1.45; color: #8a5200;
+}
 
 .aec-end {
   padding: 26rpx 0 8rpx;

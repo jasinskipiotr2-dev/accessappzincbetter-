@@ -7,6 +7,108 @@ function getStore(db) {
   return db;
 }
 
+function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyFromTs(ts) {
+  const n = Number(ts);
+
+  if (!n) return "";
+
+  const d = new Date(n);
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function isDateKey(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
+}
+
+function normalizePlannedEntryDate(v) {
+  const s = safeStr(v);
+  const today = todayDateKey();
+
+  if (!s) return today;
+  if (!isDateKey(s)) throw new Error("Invalid plannedEntryDate");
+  if (s < today) throw new Error("plannedEntryDate cannot be earlier than today");
+
+  return s;
+}
+
+function readPlannedEntryDate(ev) {
+  const direct = safeStr(
+    ev && (
+      ev.plannedEntryDate ||
+      ev.planned_entry_date ||
+      ev.entryDate ||
+      ev.entry_date ||
+      ""
+    )
+  );
+
+  if (direct) return direct;
+
+  return dateKeyFromTs((ev && (ev.created_at || ev.updated_at)) || 0);
+}
+
+function ensurePlannedEntryDate(ev) {
+  if (!ev) return false;
+  if (ev.plannedEntryDate) return false;
+
+  const plannedEntryDate = readPlannedEntryDate(ev);
+
+  if (!plannedEntryDate) return false;
+
+  ev.plannedEntryDate = plannedEntryDate;
+  return true;
+}
+
+function isExpiredEntryPending(ev) {
+  const st = safeStr(ev && ev.status);
+  const plannedEntryDate = readPlannedEntryDate(ev);
+  const today = todayDateKey();
+
+  return !!plannedEntryDate &&
+    plannedEntryDate < today &&
+    (st === "entry_pending" || st === "submitted");
+}
+
+function autoCancelExpiredEntryPending(store, ev, actor) {
+  if (!ev || !isExpiredEntryPending(ev)) return false;
+
+  const oldStatus = safeStr(ev.status || "entry_pending");
+  const t = now();
+
+  ev.status = "cancelled";
+  ev.cancelReason = "expired_entry_pending";
+  ev.updated_at = t;
+
+  store.event_records = store.event_records || [];
+  store.event_records.unshift({
+    _id: genId("er"),
+    event_id: ev._id,
+    ts: t,
+    created_at: t,
+    actor: actor || "system",
+    action: "auto_cancel",
+    msg: `AUTO_CANCEL: ${oldStatus} expired`
+  });
+  store.event_records = store.event_records.slice(0, DB_CAP.event_records);
+
+  return true;
+}
+
 function buildSummary(form, fallback = "") {
   const f = form || {};
   const raw = f.purpose || f.cargoInfo || f.visitPurpose || fallback || "";
@@ -19,6 +121,7 @@ async function eventCreate(ctx) {
   const store = getStore(db);
 
   const role = ensureAllowedRole((data && data.role) || "");
+  const plannedEntryDate = normalizePlannedEntryDate(data && data.plannedEntryDate);
   const basicFormId = String((data && data.basicFormId) || "").trim();
   const safetyAgreementId = String((data && data.safetyAgreementId) || "").trim();
 
@@ -50,6 +153,7 @@ async function eventCreate(ctx) {
     updated_at: t,
     openid: requesterOpenid,
     role,
+    plannedEntryDate,
     status: "entry_pending",
     basicFormId,
     safetyAgreementId,
@@ -83,7 +187,7 @@ async function eventCreate(ctx) {
 }
 
 async function eventsList(ctx) {
-  const { db, data, requesterOpenid } = ctx;
+  const { db, data, requesterOpenid, setDb } = ctx;
   const store = getStore(db);
 
   const role = ensureAllowedRole((data && data.role) || "");
@@ -94,9 +198,29 @@ async function eventsList(ctx) {
   const limit = Math.max(1, Math.min(50, Number.isFinite(limitRaw) ? limitRaw : 10));
   const cursor = Math.max(0, Number.isFinite(cursorRaw) ? cursorRaw : 0);
 
+  let changed = false;
+
   const all = (store.events || [])
     .filter((ev) => ev && ev.openid === requesterOpenid && ev.role === role)
-    .sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+    .map((ev) => {
+      if (ensurePlannedEntryDate(ev)) changed = true;
+      if (autoCancelExpiredEntryPending(store, ev, requesterOpenid)) changed = true;
+      return ev;
+    })
+    .sort((a, b) => {
+      const ad = readPlannedEntryDate(a);
+      const bd = readPlannedEntryDate(b);
+
+      if (ad && bd && ad !== bd) return bd > ad ? 1 : -1;
+      if (ad && !bd) return -1;
+      if (!ad && bd) return 1;
+
+      return (b.created_at || 0) - (a.created_at || 0);
+    });
+
+  if (changed && setDb) {
+    setDb(store);
+  }
 
   const events = all.slice(cursor, cursor + limit);
   const nextCursor = cursor + events.length;
@@ -125,11 +249,14 @@ async function eventGet(ctx) {
 
   if (!ev) throw new Error("Event not found");
 
+  let changed = false;
+
+  if (ensurePlannedEntryDate(ev)) changed = true;
+  if (autoCancelExpiredEntryPending(store, ev, requesterOpenid)) changed = true;
+
   const st = String(ev.status || "");
   const hasEntry = !!(ev.entryApprovedAt || ev.entry_approved_at);
   const hasExit = !!(ev.exitApprovedAt || ev.exit_approved_at);
-
-  let changed = false;
 
   if (
     (st === "entry_approved" || st === "exit_pending" || st === "exit_approved" || st === "exit_rejected") &&
@@ -216,10 +343,17 @@ async function eventResubmit(ctx) {
 
   if (!ev) throw new Error("Event not found");
 
+  if (ensurePlannedEntryDate(ev)) setDb(store);
+
   const st = String(ev.status || "");
 
   if (st !== "entry_rejected") {
     throw new Error("Resubmit is only allowed when entry is rejected");
+  }
+
+  const plannedEntryDate = readPlannedEntryDate(ev);
+  if (plannedEntryDate && plannedEntryDate < todayDateKey()) {
+    throw new Error("Entry date has expired");
   }
 
   const bf = (store.basic_forms || []).find(

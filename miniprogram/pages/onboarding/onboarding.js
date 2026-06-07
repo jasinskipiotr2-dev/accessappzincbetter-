@@ -132,7 +132,7 @@ function setSafetyDraft(role, eventId, safetyRecord) {
   });
 }
 
-function backToEventsOrFallback(role) {
+function backToPortalOrEvents(role) {
   const pages = getCurrentPages();
 
   if (pages && pages.length >= 2) {
@@ -142,9 +142,14 @@ function backToEventsOrFallback(role) {
       wx.navigateBack({ delta: 1 });
       return;
     }
+
+    if (prev && prev.route === "pages/user_home/user_home") {
+      wx.navigateBack({ delta: 1 });
+      return;
+    }
   }
 
-  wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+  wx.redirectTo({ url: "/pages/user_home/user_home" });
 }
 
 function computeBtnState(isExistingEvent, i18n) {
@@ -178,6 +183,202 @@ function computeBtnState(isExistingEvent, i18n) {
     submitBtnFontSize,
     cancelEntryBtnFontSize
   };
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function buildRoleOptions(i18n) {
+  return [
+    {
+      value: "logistics",
+      label: i18n.roleLogistics || "Logistics"
+    },
+    {
+      value: "supplier",
+      label: i18n.roleSupplier || "Supplier"
+    },
+    {
+      value: "visitor",
+      label: i18n.roleVisitor || "Visitor"
+    }
+  ];
+}
+
+function pickEventPlannedEntryDate(ev) {
+  return safeStr(
+    ev && (
+      ev.plannedEntryDate ||
+      ev.planned_entry_date ||
+      ev.entryDate ||
+      ev.entry_date ||
+      ""
+    )
+  );
+}
+
+function dateKeyFromParts(year, month, day) {
+  return `${year}-${pad2(month + 1)}-${pad2(day)}`;
+}
+
+function parseDateKey(dateKey) {
+  const s = safeStr(dateKey);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+
+  if (!m) {
+    const d = new Date();
+
+    return {
+      year: d.getFullYear(),
+      month: d.getMonth(),
+      day: d.getDate()
+    };
+  }
+
+  return {
+    year: Number(m[1]),
+    month: Number(m[2]) - 1,
+    day: Number(m[3])
+  };
+}
+
+function monthTitle(year, month) {
+  return `${year}/${pad2(month + 1)}`;
+}
+
+function yearTitle(year) {
+  return String(year);
+}
+
+function yearRangeStart(year) {
+  return Math.floor(year / 12) * 12;
+}
+
+function isDisabledDatasetValue(v) {
+  return v === true || v === "true";
+}
+
+function buildCalendarWeekdays(i18n) {
+  return [
+    i18n.weekSun || "Sun",
+    i18n.weekMon || "Mon",
+    i18n.weekTue || "Tue",
+    i18n.weekWed || "Wed",
+    i18n.weekThu || "Thu",
+    i18n.weekFri || "Fri",
+    i18n.weekSat || "Sat"
+  ];
+}
+
+function buildCalendarDays(year, month, selectedDate, today) {
+  const first = new Date(year, month, 1);
+  const firstDay = first.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevDaysInMonth = new Date(year, month, 0).getDate();
+
+  const out = [];
+
+  for (let i = 0; i < 42; i += 1) {
+    const offset = i - firstDay;
+    let cellYear = year;
+    let cellMonth = month;
+    let day = offset + 1;
+
+    if (day <= 0) {
+      cellMonth = month - 1;
+
+      if (cellMonth < 0) {
+        cellMonth = 11;
+        cellYear -= 1;
+      }
+
+      day = prevDaysInMonth + day;
+    } else if (day > daysInMonth) {
+      cellMonth = month + 1;
+
+      if (cellMonth > 11) {
+        cellMonth = 0;
+        cellYear += 1;
+      }
+
+      day -= daysInMonth;
+    }
+
+    const date = dateKeyFromParts(cellYear, cellMonth, day);
+    const inMonth = cellYear === year && cellMonth === month;
+
+    out.push({
+      key: `${cellYear}-${cellMonth}-${day}`,
+      date,
+      day,
+      inMonth,
+      disabled: date < today,
+      selected: date === selectedDate,
+      today: date === today
+    });
+  }
+
+  return out;
+}
+
+function buildCalendarMonths(year, selectedDate, today, i18n) {
+  const selected = parseDateKey(selectedDate);
+  const todayParts = parseDateKey(today);
+  const labels = [
+    i18n.monthJan || "Jan",
+    i18n.monthFeb || "Feb",
+    i18n.monthMar || "Mar",
+    i18n.monthApr || "Apr",
+    i18n.monthMay || "May",
+    i18n.monthJun || "Jun",
+    i18n.monthJul || "Jul",
+    i18n.monthAug || "Aug",
+    i18n.monthSep || "Sep",
+    i18n.monthOct || "Oct",
+    i18n.monthNov || "Nov",
+    i18n.monthDec || "Dec"
+  ];
+
+  return labels.map((label, value) => {
+    const beforeCurrentMonth =
+      year < todayParts.year ||
+      (year === todayParts.year && value < todayParts.month);
+
+    return {
+      value,
+      label,
+      disabled: beforeCurrentMonth,
+      selected: selected.year === year && selected.month === value
+    };
+  });
+}
+
+function buildCalendarYears(baseYear, selectedDate, today) {
+  const selected = parseDateKey(selectedDate);
+  const todayParts = parseDateKey(today);
+  const start = yearRangeStart(baseYear);
+
+  return Array.from({ length: 12 }).map((_, i) => {
+    const value = start + i;
+
+    return {
+      value,
+      label: String(value),
+      disabled: value < todayParts.year,
+      selected: selected.year === value
+    };
+  });
 }
 
 function getLocalBasicDraft(role, eventId) {
@@ -337,12 +538,14 @@ async function submitSafetyToDB(role, eventId, openid) {
       throw new Error("Safety rule not published yet");
     }
 
-    const docsSnapshot = docs.map((x) => ({
-      docId: String(x.docId || "").trim(),
-      versionId: String(x.versionId || "").trim(),
-      fileHash: String(x.fileHash || "").trim(),
-      lang
-    })).filter((x) => x.docId && x.versionId);
+    const docsSnapshot = docs
+      .map((x) => ({
+        docId: String(x.docId || "").trim(),
+        versionId: String(x.versionId || "").trim(),
+        fileHash: String(x.fileHash || "").trim(),
+        lang
+      }))
+      .filter((x) => x.docId && x.versionId);
 
     if (!docsSnapshot.length) {
       throw new Error("Safety rule not published yet");
@@ -376,6 +579,21 @@ Page({
     topbarHeightPx: 98,
 
     role: "logistics",
+    plannedEntryDate: "",
+    todayDate: "",
+    roleOptions: [],
+    canEditApplicationMeta: true,
+
+    calendarOpen: false,
+    calendarMode: "day",
+    calendarYear: 0,
+    calendarMonth: 0,
+    calendarTitle: "",
+    calendarWeekdays: [],
+    calendarDays: [],
+    calendarMonths: [],
+    calendarYears: [],
+
     i18n: buildI18n("onboarding"),
     common: buildI18n("common"),
 
@@ -403,13 +621,16 @@ Page({
   },
 
   onLoad(options) {
-    const role = options.role || "logistics";
-    const isNew = String(options.new || "") === "1";
-    const eventId = String(options.eventId || "").trim();
-
     const i18n = buildI18n("onboarding");
     const common = buildI18n("common");
     const auth = wx.getStorageSync("auth");
+
+    const today = todayDateKey();
+    const role = options.role || "logistics";
+    const plannedEntryDate = safeStr(options.plannedEntryDate) || today;
+    const dateParts = parseDateKey(plannedEntryDate);
+    const isNew = String(options.new || "") === "1";
+    const eventId = safeStr(options.eventId);
 
     const isExistingEvent = !!eventId;
     const { submitText, submitBtnFontSize, cancelEntryBtnFontSize } =
@@ -418,10 +639,22 @@ Page({
     if (isExistingEvent) {
       this.setData({
         role,
+        plannedEntryDate,
+        todayDate: today,
+        roleOptions: buildRoleOptions(i18n),
+        canEditApplicationMeta: false,
+
+        calendarOpen: false,
+        calendarMode: "day",
+        calendarYear: dateParts.year,
+        calendarMonth: dateParts.month,
+        calendarWeekdays: buildCalendarWeekdays(i18n),
+
         i18n,
         common,
         canSwitchAdmin: isAdminFromAuth(auth),
         appVersion: APP_VERSION,
+
         isExistingEvent: true,
         eventId,
         submitText,
@@ -438,10 +671,22 @@ Page({
 
     this.setData({
       role,
+      plannedEntryDate,
+      todayDate: today,
+      roleOptions: buildRoleOptions(i18n),
+      canEditApplicationMeta: true,
+
+      calendarOpen: false,
+      calendarMode: "day",
+      calendarYear: dateParts.year,
+      calendarMonth: dateParts.month,
+      calendarWeekdays: buildCalendarWeekdays(i18n),
+
       i18n,
       common,
       canSwitchAdmin: isAdminFromAuth(auth),
       appVersion: APP_VERSION,
+
       isExistingEvent: false,
       eventId: "",
       eventStatus: "",
@@ -463,6 +708,8 @@ Page({
     this.setData({
       i18n,
       common,
+      roleOptions: buildRoleOptions(i18n),
+      todayDate: this.data.todayDate || todayDateKey(),
       canSwitchAdmin: isAdminFromAuth(auth),
       appVersion: APP_VERSION,
       _navigatingToChild: false,
@@ -470,6 +717,10 @@ Page({
       submitBtnFontSize,
       cancelEntryBtnFontSize
     });
+
+    if (this.data.calendarOpen) {
+      this.refreshCalendar();
+    }
 
     if (this.data.isExistingEvent) {
       await this.refreshExistingEvent();
@@ -516,12 +767,17 @@ Page({
     this.setData({
       i18n,
       common,
+      roleOptions: buildRoleOptions(i18n),
       canSwitchAdmin: isAdminFromAuth(auth),
       appVersion: APP_VERSION,
       submitText,
       submitBtnFontSize,
       cancelEntryBtnFontSize
     });
+
+    if (this.data.calendarOpen) {
+      this.refreshCalendar();
+    }
 
     if (this.data.isExistingEvent) {
       this.refreshExistingEvent();
@@ -538,6 +794,230 @@ Page({
     if (modal && modal.show) {
       modal.show();
     }
+  },
+
+  refreshCalendar() {
+    const i18n = this.data.i18n || {};
+    const today = this.data.todayDate || todayDateKey();
+    const selectedDate = this.data.plannedEntryDate || today;
+    const fallback = parseDateKey(selectedDate);
+    const year = Number(this.data.calendarYear || fallback.year);
+    const month = Number(this.data.calendarMonth || fallback.month);
+    const mode = this.data.calendarMode || "day";
+
+    let title = "";
+
+    if (mode === "day") {
+      title = monthTitle(year, month);
+    } else if (mode === "month") {
+      title = yearTitle(year);
+    } else {
+      const start = yearRangeStart(year);
+      title = `${start} - ${start + 11}`;
+    }
+
+    this.setData({
+      calendarTitle: title,
+      calendarWeekdays: buildCalendarWeekdays(i18n),
+      calendarDays: buildCalendarDays(year, month, selectedDate, today),
+      calendarMonths: buildCalendarMonths(year, selectedDate, today, i18n),
+      calendarYears: buildCalendarYears(year, selectedDate, today)
+    });
+  },
+
+  toggleCalendar() {
+    if (!this.data.canEditApplicationMeta) return;
+
+    const nextOpen = !this.data.calendarOpen;
+    const selected = parseDateKey(this.data.plannedEntryDate || todayDateKey());
+
+    this.setData({
+      calendarOpen: nextOpen,
+      calendarMode: "day",
+      calendarYear: selected.year,
+      calendarMonth: selected.month
+    }, () => {
+      if (nextOpen) this.refreshCalendar();
+    });
+  },
+
+  calendarTitleTap() {
+    if (!this.data.calendarOpen) return;
+
+    const mode = this.data.calendarMode;
+
+    if (mode === "day") {
+      this.setData({ calendarMode: "month" }, () => this.refreshCalendar());
+      return;
+    }
+
+    if (mode === "month") {
+      this.setData({ calendarMode: "year" }, () => this.refreshCalendar());
+    }
+  },
+
+  calendarPrev() {
+    if (!this.data.calendarOpen) return;
+
+    const mode = this.data.calendarMode;
+    let year = Number(this.data.calendarYear);
+    let month = Number(this.data.calendarMonth);
+
+    if (mode === "day") {
+      month -= 1;
+
+      if (month < 0) {
+        month = 11;
+        year -= 1;
+      }
+    } else if (mode === "month") {
+      year -= 1;
+    } else {
+      year -= 12;
+    }
+
+    this.setData({
+      calendarYear: year,
+      calendarMonth: month
+    }, () => this.refreshCalendar());
+  },
+
+  calendarNext() {
+    if (!this.data.calendarOpen) return;
+
+    const mode = this.data.calendarMode;
+    let year = Number(this.data.calendarYear);
+    let month = Number(this.data.calendarMonth);
+
+    if (mode === "day") {
+      month += 1;
+
+      if (month > 11) {
+        month = 0;
+        year += 1;
+      }
+    } else if (mode === "month") {
+      year += 1;
+    } else {
+      year += 12;
+    }
+
+    this.setData({
+      calendarYear: year,
+      calendarMonth: month
+    }, () => this.refreshCalendar());
+  },
+
+  selectCalendarDay(e) {
+    if (!this.data.calendarOpen) return;
+
+    const disabled = isDisabledDatasetValue(e.currentTarget.dataset.disabled);
+    const date = safeStr(e.currentTarget.dataset.date);
+
+    if (disabled || !date) return;
+
+    this.setData({
+      plannedEntryDate: date,
+      calendarOpen: false
+    });
+  },
+
+  selectCalendarMonth(e) {
+    if (!this.data.calendarOpen) return;
+
+    const disabled = isDisabledDatasetValue(e.currentTarget.dataset.disabled);
+    const month = Number(e.currentTarget.dataset.month);
+
+    if (disabled || Number.isNaN(month)) return;
+
+    const today = parseDateKey(this.data.todayDate || todayDateKey());
+    const year = Number(this.data.calendarYear);
+    let nextDate = dateKeyFromParts(year, month, 1);
+
+    if (year === today.year && month === today.month) {
+      nextDate = dateKeyFromParts(year, month, today.day);
+    }
+
+    this.setData({
+      calendarMode: "day",
+      calendarMonth: month,
+      plannedEntryDate: nextDate < this.data.todayDate ? this.data.todayDate : nextDate
+    }, () => this.refreshCalendar());
+  },
+
+  selectCalendarYear(e) {
+    if (!this.data.calendarOpen) return;
+
+    const disabled = isDisabledDatasetValue(e.currentTarget.dataset.disabled);
+    const year = Number(e.currentTarget.dataset.year);
+
+    if (disabled || Number.isNaN(year)) return;
+
+    const today = parseDateKey(this.data.todayDate || todayDateKey());
+    let month = Number(this.data.calendarMonth || 0);
+
+    if (year === today.year && month < today.month) {
+      month = today.month;
+    }
+
+    this.setData({
+      calendarMode: "month",
+      calendarYear: year,
+      calendarMonth: month
+    }, () => this.refreshCalendar());
+  },
+
+  onRoleTap(e) {
+    if (!this.data.canEditApplicationMeta) return;
+
+    const nextRole = safeStr(e.currentTarget.dataset.role);
+    const currentRole = this.data.role;
+
+    if (!nextRole || nextRole === currentRole) return;
+
+    const hasDraft = !!(
+      this.data.basicDone ||
+      this.data.safetyDone ||
+      getLocalBasicDraft(currentRole, "") ||
+      getLocalSafetyDraft(currentRole, "")
+    );
+
+    if (!hasDraft) {
+      clearDraftByRole(currentRole);
+      clearDraftByRole(nextRole);
+
+      this.setData({
+        role: nextRole,
+        basicDone: false,
+        safetyDone: false,
+        canSubmit: false,
+        calendarOpen: false
+      });
+      return;
+    }
+
+    const i18n = this.data.i18n || {};
+
+    wx.showModal({
+      title: i18n.switchRoleTitle || "Switch role",
+      content: i18n.switchRoleConfirm || "Switching role will clear the current draft. Continue?",
+      confirmText: i18n.confirm || "Confirm",
+      cancelText: i18n.cancel || "Cancel",
+      success: (res) => {
+        if (!res.confirm) return;
+
+        clearDraftByRole(currentRole);
+        clearDraftByRole(nextRole);
+
+        this.setData({
+          role: nextRole,
+          basicDone: false,
+          safetyDone: false,
+          canSubmit: false,
+          calendarOpen: false
+        });
+      }
+    });
   },
 
   refreshState() {
@@ -568,12 +1048,22 @@ Page({
       });
       const ev = res && res.event;
       const st = String((ev && ev.status) || "");
+      const plannedEntryDate =
+        pickEventPlannedEntryDate(ev) ||
+        this.data.plannedEntryDate ||
+        todayDateKey();
 
+      const dateParts = parseDateKey(plannedEntryDate);
       const canResubmit = st === "entry_rejected";
       const canCancel = st === "entry_pending" || st === "entry_rejected" || st === "submitted";
 
       this.setData({
         eventStatus: st,
+        plannedEntryDate,
+        calendarYear: dateParts.year,
+        calendarMonth: dateParts.month,
+        canEditApplicationMeta: false,
+        calendarOpen: false,
         canCancelEntry: canCancel,
         canShowSubmit: canResubmit
       });
@@ -697,7 +1187,9 @@ Page({
             icon: "success"
           });
 
-          backToEventsOrFallback(this.data.role);
+          wx.redirectTo({
+            url: "/pages/events/events"
+          });
         } catch (e) {
           wx.showToast({
             title: e.message || i18n.cancelFailed || "Cancel failed",
@@ -774,7 +1266,7 @@ Page({
         });
 
         setTimeout(() => {
-          backToEventsOrFallback(role);
+          backToPortalOrEvents(role);
         }, 300);
         return;
       }
@@ -783,6 +1275,7 @@ Page({
         name: "eventCreate",
         data: {
           role,
+          plannedEntryDate: this.data.plannedEntryDate || todayDateKey(),
           basicFormId,
           safetyAgreementId
         }
@@ -796,7 +1289,7 @@ Page({
         icon: "success"
       });
 
-      wx.redirectTo({ url: `/pages/events/events?role=${role}` });
+      wx.redirectTo({ url: "/pages/user_home/user_home" });
     } catch (e) {
       wx.showToast({
         title: (e && (e.message || e.errMsg)) || (i18n.errSubmitFail || "Submit failed"),

@@ -168,13 +168,33 @@ function buildI18n(namespace) {
       return {
         topBarTitle: t("userHome.topBarTitle"),
 
+        applyEntry: t("userHome.applyEntry"),
+        applyHint: t("userHome.applyHint"),
+
+        upcomingTitle: t("userHome.upcomingTitle"),
+        emptyUpcomingTitle: t("userHome.emptyUpcomingTitle"),
+        entryApprovedOverdueHint: t("userHome.entryApprovedOverdueHint"),
+
+        todayLabel: t("userHome.todayLabel"),
+        defaultEventTitle: t("userHome.defaultEventTitle"),
+        defaultLogisticsTitle: t("userHome.defaultLogisticsTitle"),
+        defaultSupplierTitle: t("userHome.defaultSupplierTitle"),
+        defaultVisitorTitle: t("userHome.defaultVisitorTitle"),
+
         logistics: t("userHome.logistics"),
         supplier: t("userHome.supplier"),
         visitor: t("userHome.visitor"),
+        roleLogistics: t("userHome.roleLogistics"),
+        roleSupplier: t("userHome.roleSupplier"),
+        roleVisitor: t("userHome.roleVisitor"),
+        roleUnknown: t("userHome.roleUnknown"),
 
         emergencyTitle: t("userHome.emergencyTitle"),
         emergencyDesc: t("userHome.emergencyDesc"),
         emergencyPhone: t("userHome.emergencyPhone"),
+
+        historyTitle: t("userHome.historyTitle"),
+        historyDesc: t("userHome.historyDesc"),
 
         consentTitle: t("userHome.consentTitle"),
         consentVersionLabel: t("userHome.consentVersionLabel"),
@@ -193,6 +213,20 @@ function buildI18n(namespace) {
         modalCancel: t("userHome.modalCancel"),
         btnVerifyInvite: t("userHome.btnVerifyInvite"),
 
+        loading: t("userHome.loading"),
+        loadFail: t("userHome.loadFail"),
+        itemSummaryFallback: t("userHome.itemSummaryFallback"),
+        todoOpenDetail: t("userHome.todoOpenDetail"),
+
+        statusEntryPending: t("userHome.statusEntryPending"),
+        statusEntryApproved: t("userHome.statusEntryApproved"),
+        statusExitPending: t("userHome.statusExitPending"),
+        statusExitApproved: t("userHome.statusExitApproved"),
+        statusEntryRejected: t("userHome.statusEntryRejected"),
+        statusExitRejected: t("userHome.statusExitRejected"),
+        statusCancelled: t("userHome.statusCancelled"),
+        statusUnknown: t("userHome.statusUnknown"),
+
         toastMissingInviteCode: t("userHome.toastMissingInviteCode"),
         toastInviteInvalid: t("userHome.toastInviteInvalid"),
         toastInviteVerifyFailed: t("userHome.toastInviteVerifyFailed")
@@ -201,6 +235,37 @@ function buildI18n(namespace) {
     case "onboarding":
       return {
         topBarTitle: t("onboarding.topBarTitle"),
+
+        applicationInfoTitle: t("onboarding.applicationInfoTitle"),
+        entryDateLabel: t("onboarding.entryDateLabel"),
+        roleLabel: t("onboarding.roleLabel"),
+        roleLogistics: t("onboarding.roleLogistics"),
+        roleSupplier: t("onboarding.roleSupplier"),
+        roleVisitor: t("onboarding.roleVisitor"),
+        applicationMetaLockedHint: t("onboarding.applicationMetaLockedHint"),
+        switchRoleTitle: t("onboarding.switchRoleTitle"),
+        switchRoleConfirm: t("onboarding.switchRoleConfirm"),
+
+        weekSun: t("onboarding.weekSun"),
+        weekMon: t("onboarding.weekMon"),
+        weekTue: t("onboarding.weekTue"),
+        weekWed: t("onboarding.weekWed"),
+        weekThu: t("onboarding.weekThu"),
+        weekFri: t("onboarding.weekFri"),
+        weekSat: t("onboarding.weekSat"),
+
+        monthJan: t("onboarding.monthJan"),
+        monthFeb: t("onboarding.monthFeb"),
+        monthMar: t("onboarding.monthMar"),
+        monthApr: t("onboarding.monthApr"),
+        monthMay: t("onboarding.monthMay"),
+        monthJun: t("onboarding.monthJun"),
+        monthJul: t("onboarding.monthJul"),
+        monthAug: t("onboarding.monthAug"),
+        monthSep: t("onboarding.monthSep"),
+        monthOct: t("onboarding.monthOct"),
+        monthNov: t("onboarding.monthNov"),
+        monthDec: t("onboarding.monthDec"),
 
         stepBasicTitle: t("onboarding.stepBasicTitle"),
         stepBasicDesc: t("onboarding.stepBasicDesc"),
@@ -341,6 +406,15 @@ function buildI18n(namespace) {
         itemSummaryFallback: t("events.itemSummaryFallback"),
         todoOpenDetail: t("events.todoOpenDetail"),
 
+        roleLogistics: t("events.roleLogistics"),
+        roleSupplier: t("events.roleSupplier"),
+        roleVisitor: t("events.roleVisitor"),
+        roleUnknown: t("events.roleUnknown"),
+        defaultEventTitle: t("events.defaultEventTitle"),
+        defaultLogisticsTitle: t("events.defaultLogisticsTitle"),
+        defaultSupplierTitle: t("events.defaultSupplierTitle"),
+        defaultVisitorTitle: t("events.defaultVisitorTitle"),
+
         statusEntryPending: t("events.statusEntryPending"),
         statusEntryApproved: t("events.statusEntryApproved"),
         statusExitPending: t("events.statusExitPending"),
@@ -363,7 +437,14 @@ function buildI18n(namespace) {
         approvedHeroText: t("entryInfo.approvedHeroText"),
         approvedTitle: t("entryInfo.approvedTitle"),
         approvedDesc: t("entryInfo.approvedDesc"),
+        approvedDescCompact: t("entryInfo.approvedDescCompact"),
         approvedPendingDesc: t("entryInfo.approvedPendingDesc"),
+
+        passKicker: t("entryInfo.passKicker"),
+        passSubtitle: t("entryInfo.passSubtitle"),
+        liveClockLabel: t("entryInfo.liveClockLabel"),
+        passIdLabel: t("entryInfo.passIdLabel"),
+        gateShowHint: t("entryInfo.gateShowHint"),
 
         statusLabel: t("entryInfo.statusLabel"),
         approvalTimeLabel: t("entryInfo.approvalTimeLabel"),
@@ -596,8 +677,13 @@ function buildI18n(namespace) {
         invalidDate: t("adminEventCenter.invalidDate"),
         filterOn: t("adminEventCenter.filterOn"),
 
+        plannedEntryDateLabel: t("adminEventCenter.plannedEntryDateLabel"),
+        submittedAtLabel: t("adminEventCenter.submittedAtLabel"),
+        overdueExitHint: t("adminEventCenter.overdueExitHint"),
+
         unknownName: t("adminEventCenter.unknownName"),
         unknownPlate: t("adminEventCenter.unknownPlate"),
+        unknownDate: t("adminEventCenter.unknownDate"),
         top: t("adminEventCenter.top"),
         todoOpenDetail: t("adminEventCenter.todoOpenDetail"),
         badgeBlack: t("adminEventCenter.badgeBlack"),
@@ -617,9 +703,13 @@ function buildI18n(namespace) {
         role: t("adminEventDetail.role"),
         name: t("adminEventDetail.name"),
         plate: t("adminEventDetail.plate"),
+        plannedEntryDate: t("adminEventDetail.plannedEntryDate"),
+        unknownDate: t("adminEventDetail.unknownDate"),
         submittedAt: t("adminEventDetail.submittedAt"),
         updatedAt: t("adminEventDetail.updatedAt"),
         eventId: t("adminEventDetail.eventId"),
+        overdueExitHint: t("adminEventDetail.overdueExitHint"),
+        autoCancelledHint: t("adminEventDetail.autoCancelledHint"),
 
         basicTitle: t("adminEventDetail.basicTitle"),
         noBasic: t("adminEventDetail.noBasic"),
@@ -645,6 +735,7 @@ function buildI18n(namespace) {
 
         exitNoteTitle: t("adminEventDetail.exitNoteTitle"),
         exitNoteHint: t("adminEventDetail.exitNoteHint"),
+        exitNoteRequiredHint: t("adminEventDetail.exitNoteRequiredHint"),
         exitNotePlaceholder: t("adminEventDetail.exitNotePlaceholder"),
         exitNoteRequired: t("adminEventDetail.exitNoteRequired"),
         exitNoteSave: t("adminEventDetail.exitNoteSave"),
@@ -665,6 +756,8 @@ function buildI18n(namespace) {
         adminTitle: t("adminEventDetail.adminTitle"),
         openid: t("adminEventDetail.openid"),
         status: t("adminEventDetail.status"),
+        cancelReason: t("adminEventDetail.cancelReason"),
+        cancelReasonExpiredEntryPending: t("adminEventDetail.cancelReasonExpiredEntryPending"),
         reviewedBy: t("adminEventDetail.reviewedBy"),
         reviewNote: t("adminEventDetail.reviewNote"),
         violationCount: t("adminEventDetail.violationCount"),

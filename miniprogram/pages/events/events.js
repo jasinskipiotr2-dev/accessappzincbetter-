@@ -9,7 +9,8 @@ const {
   statusMeta
 } = require("../../utils/page-common");
 
-const PAGE_SIZE = 10;
+const ROLE_LIST = ["logistics", "supplier", "visitor"];
+const PAGE_SIZE_PER_ROLE = 50;
 
 function clearDraftByRole(role) {
   wx.removeStorageSync(`OB_BASIC_DONE_V1_${role}`);
@@ -20,11 +21,110 @@ function clearDraftByRole(role) {
   wx.removeStorageSync(`SA_DRAFT_V1_${role}`);
 }
 
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyFromTs(ts) {
+  const n = Number(ts);
+
+  if (!n) return "";
+
+  const d = new Date(n);
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function safeStr(v) {
+  return String(v == null ? "" : v).trim();
+}
+
+function pickPlannedEntryDate(ev) {
+  return safeStr(
+    ev.plannedEntryDate ||
+    ev.planned_entry_date ||
+    ev.entryDate ||
+    ev.entry_date ||
+    ""
+  );
+}
+
+function eventDateKey(ev) {
+  return pickPlannedEntryDate(ev) || dateKeyFromTs(ev.created_at || ev.updated_at);
+}
+
+function shouldShowInHistory(ev, today) {
+  const st = safeStr(ev.status || "entry_pending");
+  const d = eventDateKey(ev);
+
+  if (st === "cancelled") return true;
+  if (st === "entry_rejected") return true;
+
+  if (st === "entry_approved") return false;
+  if (st === "exit_pending") return false;
+  if (st === "exit_rejected") return false;
+
+  if (st === "exit_approved") return !!d && d < today;
+
+  return !!d && d < today;
+}
+
+function compareHistoryEvents(a, b) {
+  const ad = eventDateKey(a);
+  const bd = eventDateKey(b);
+
+  if (ad !== bd) return ad > bd ? -1 : 1;
+
+  const at = Number(a.created_at || 0);
+  const bt = Number(b.created_at || 0);
+
+  return bt - at;
+}
+
+function roleText(role, i18n) {
+  if (role === "logistics") return i18n.roleLogistics || "Logistics";
+  if (role === "supplier") return i18n.roleSupplier || "Supplier";
+  if (role === "visitor") return i18n.roleVisitor || "Visitor";
+
+  return i18n.roleUnknown || role || "";
+}
+
+function pickDisplayTitle(ev, i18n) {
+  const title = safeStr(ev.eventTitle || ev.event_title || ev.title || "");
+
+  if (title) return title;
+
+  const role = safeStr(ev.role);
+
+  if (role === "logistics") return i18n.defaultLogisticsTitle || "Logistics entry";
+  if (role === "supplier") return i18n.defaultSupplierTitle || "Supplier entry";
+  if (role === "visitor") return i18n.defaultVisitorTitle || "Visitor entry";
+
+  return i18n.defaultEventTitle || "Entry application";
+}
+
+function displayMetaForEvent(ev, i18n) {
+  const st = safeStr(ev.status || "entry_pending");
+  const meta = statusMeta(st, i18n);
+
+  return {
+    status: st,
+    rawStatus: st,
+    statusText: meta.text,
+    statusClass: meta.class
+  };
+}
+
 Page({
   data: {
     topbarHeightPx: 98,
 
-    role: "logistics",
     i18n: buildI18n("events"),
     common: buildI18n("common"),
 
@@ -34,20 +134,16 @@ Page({
     loading: false,
     events: [],
 
-    cursor: 0,
-    noMore: false
+    loaded: false
   },
 
-  onLoad(options) {
-    const role = options.role || "logistics";
-
-    this.setData({ role });
+  onLoad() {
     this.refreshI18n();
   },
 
   onShow() {
     this.refreshI18n();
-    this.resetAndLoad();
+    this.loadHistoryEvents();
   },
 
   onPageScroll(e) {
@@ -64,7 +160,7 @@ Page({
 
   onLangChange() {
     this.refreshI18n();
-    this.resetAndLoad();
+    this.loadHistoryEvents();
   },
 
   refreshI18n() {
@@ -79,7 +175,7 @@ Page({
   },
 
   onLogout() {
-    ["logistics", "supplier", "visitor"].forEach(clearDraftByRole);
+    ROLE_LIST.forEach(clearDraftByRole);
   },
 
   onAbout() {
@@ -90,57 +186,67 @@ Page({
     }
   },
 
-  resetAndLoad() {
-    this.setData({
-      events: [],
-      cursor: 0,
-      noMore: false
-    }, () => {
-      this.loadMore(true);
-    });
-  },
-
-  async loadMore(reset = false) {
+  async loadHistoryEvents() {
     if (this.data.loading) return;
-    if (!reset && this.data.noMore) return;
 
-    this.setData({ loading: true });
+    this.setData({
+      loading: true,
+      loaded: false
+    });
 
     try {
-      const cursor = reset ? 0 : this.data.cursor;
-
-      const res = await callFunction({
-        name: "eventsList",
-        data: {
-          role: this.data.role,
-          limit: PAGE_SIZE,
-          cursor
-        }
-      });
-
-      const list = (res && res.events) || [];
+      const today = todayDateKey();
       const i18n = this.data.i18n || {};
 
+      const results = await Promise.all(
+        ROLE_LIST.map(async (role) => {
+          try {
+            const res = await callFunction({
+              name: "eventsList",
+              data: {
+                role,
+                limit: PAGE_SIZE_PER_ROLE,
+                cursor: 0
+              }
+            });
+
+            return ((res && res.events) || []).map((ev) => ({
+              ...ev,
+              role: ev.role || role
+            }));
+          } catch (_) {
+            return [];
+          }
+        })
+      );
+
+      const list = results
+        .reduce((acc, arr) => acc.concat(arr), [])
+        .filter((ev) => ev && ev._id)
+        .filter((ev) => shouldShowInHistory(ev, today))
+        .sort(compareHistoryEvents);
+
       const mapped = list.map((ev) => {
-        const st = String(ev.status || "entry_pending");
-        const meta = statusMeta(st, i18n);
+        const display = displayMetaForEvent(ev, i18n);
+        const planned = eventDateKey(ev);
 
         return {
           ...ev,
-          status: st,
-          createdAtText: fmtTime(ev.created_at || Date.now()),
-          statusText: meta.text,
-          statusClass: meta.class,
+          rawStatus: display.rawStatus,
+          status: display.status,
+          statusText: display.statusText,
+          statusClass: display.statusClass,
+          roleText: roleText(ev.role, i18n),
+          displayTitle: pickDisplayTitle(ev, i18n),
+          plannedEntryDateText: planned || "-",
+          createdAtText: fmtTime(ev.created_at || ev.updated_at || Date.now()),
           summary: ev.summary || i18n.itemSummaryFallback || ""
         };
       });
 
-      const newList = reset ? mapped : this.data.events.concat(mapped);
-
       this.setData({
-        events: newList,
-        cursor: cursor + mapped.length,
-        noMore: mapped.length < PAGE_SIZE
+        events: mapped,
+        loaded: true
       });
     } catch (e) {
       wx.showToast({
@@ -152,21 +258,12 @@ Page({
     }
   },
 
-  onListReachBottom() {
-    this.loadMore(false);
-  },
-
-  newEvent() {
-    const role = this.data.role;
-
-    clearDraftByRole(role);
-    wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&new=1` });
-  },
+  onListReachBottom() {},
 
   openEvent(e) {
     const id = e.currentTarget.dataset.id;
     const status = e.currentTarget.dataset.status;
-    const role = this.data.role;
+    const role = e.currentTarget.dataset.role || "logistics";
 
     if (status === "entry_pending" || status === "entry_rejected" || status === "submitted") {
       wx.navigateTo({ url: `/pages/onboarding/onboarding?role=${role}&eventId=${id}` });

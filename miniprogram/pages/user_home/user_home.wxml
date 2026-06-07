@@ -18,40 +18,101 @@
 
   <view class="uh-spacer" style="height: {{topbarHeightPx}}px;"></view>
 
-  <view class="uh-content">
-    <view class="uh-cards">
-      <view class="uh-card" bindtap="goLogistics">
-        <image class="uh-card-img" src="/assets/icons/logistics.png" mode="aspectFit" />
-        <text class="uh-card-text">{{i18n.logistics}}</text>
+  <scroll-view
+    class="uh-content"
+    scroll-y="true"
+    scroll-x="false"
+    enhanced="true"
+    show-scrollbar="false"
+    refresher-enabled="true"
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onPullRefresh"
+  >
+    <view class="uh-scroll-inner">
+      <view class="uh-upcoming">
+        <view wx:if="{{loadingEvents && upcomingEvents.length === 0}}" class="uh-status-line">
+          {{i18n.loading}}
+        </view>
+
+        <view wx:elif="{{upcomingEvents.length === 0}}" class="uh-status-line">
+          {{i18n.emptyUpcomingTitle}}
+        </view>
+
+        <block wx:else>
+          <view class="uh-section-head">
+            <text class="uh-section-title">{{i18n.upcomingTitle}}</text>
+          </view>
+
+          <view class="uh-event-list">
+            <view
+              wx:for="{{upcomingEvents}}"
+              wx:key="_id"
+              class="uh-event-card {{item.hasWarning ? 'warning' : ''}}"
+              data-id="{{item._id}}"
+              data-role="{{item.role}}"
+              data-status="{{item.status}}"
+              bindtap="openEvent"
+            >
+              <view class="uh-event-top">
+                <text class="uh-event-date">{{item.plannedEntryDateText}}</text>
+                <text class="uh-event-status {{item.statusClass}}">{{item.statusText}}</text>
+              </view>
+
+              <text class="uh-event-title">{{item.displayTitle}}</text>
+
+              <view class="uh-event-meta">
+                <text class="uh-event-role">{{item.roleText}}</text>
+                <text class="uh-event-dot">·</text>
+                <text class="uh-event-time">{{item.createdAtText}}</text>
+              </view>
+
+              <view wx:if="{{item.hasWarning}}" class="uh-event-warning">
+                <text class="uh-event-warning-icon">⚠</text>
+                <text class="uh-event-warning-text">{{item.warningText}}</text>
+              </view>
+
+              <text class="uh-event-summary">{{item.summary}}</text>
+            </view>
+          </view>
+        </block>
       </view>
 
-      <view class="uh-card" bindtap="goSupplier">
-        <image class="uh-card-img" src="/assets/icons/supplier.png" mode="aspectFit" />
-        <text class="uh-card-text">{{i18n.supplier}}</text>
+      <view class="uh-apply-card">
+        <button class="uh-apply-btn" bindtap="startEntryApplication">
+          {{i18n.applyEntry}}
+        </button>
+
+        <text class="uh-apply-hint">{{i18n.applyHint}}</text>
       </view>
 
-      <view class="uh-card" bindtap="goVisitor">
-        <image class="uh-card-img" src="/assets/icons/visitor.png" mode="aspectFit" />
-        <text class="uh-card-text">{{i18n.visitor}}</text>
+      <view class="uh-emergency-card" bindtap="callEmergency">
+        <view class="uh-emergency-left">
+          <text class="uh-emergency-title">{{i18n.emergencyTitle}}</text>
+          <text class="uh-emergency-sub">{{i18n.emergencyDesc}}</text>
+        </view>
+
+        <view class="uh-emergency-right">
+          <text class="uh-emergency-phone">{{emergencyPhone}}</text>
+          <text class="uh-emergency-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="uh-bottom-area">
+        <view class="uh-history-card" bindtap="goHistory">
+          <view class="uh-history-left">
+            <text class="uh-history-title">{{i18n.historyTitle}}</text>
+            <text class="uh-history-desc">{{i18n.historyDesc}}</text>
+          </view>
+
+          <text class="uh-history-arrow">›</text>
+        </view>
+
+        <view class="uh-bottom-links">
+          <text class="uh-link" bindtap="openTermsDoc">{{privacyI18n.termsLabel}}</text>
+          <text class="uh-link-divider"> | </text>
+          <text class="uh-link" bindtap="openPrivacyDoc">{{privacyI18n.privacyLabel}}</text>
+        </view>
       </view>
     </view>
-
-    <view class="uh-emergency-card" bindtap="callEmergency">
-      <view class="uh-emergency-left">
-        <text class="uh-emergency-title">{{i18n.emergencyTitle}}</text>
-        <text class="uh-emergency-sub">{{i18n.emergencyDesc}}</text>
-      </view>
-
-      <view class="uh-emergency-right">
-        <text class="uh-emergency-phone">{{emergencyPhone}}</text>
-        <text class="uh-emergency-arrow">›</text>
-      </view>
-    </view>
-
-    <view class="uh-bottom-links">
-      <text class="uh-link" bindtap="openTermsDoc">{{privacyI18n.termsLabel}}</text>
-      <text class="uh-link-divider"> | </text>
-      <text class="uh-link" bindtap="openPrivacyDoc">{{privacyI18n.privacyLabel}}</text>
-    </view>
-  </view>
+  </scroll-view>
 </view>

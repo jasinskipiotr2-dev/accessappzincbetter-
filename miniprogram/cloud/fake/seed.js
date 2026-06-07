@@ -412,7 +412,37 @@ function buildDemoSafetyAgreement(openid, role, ts, suffix) {
   };
 }
 
-function buildDemoEvent({ openid, role, status, basicFormId, safetyAgreementId, form, ts, reviewer, summary, entryBlocks }) {
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function dateKeyFromTs(ts) {
+  const d = new Date(Number(ts || now()));
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyDaysOffset(days) {
+  const d = new Date();
+
+  d.setDate(d.getDate() + Number(days || 0));
+
+  return dateKeyFromTs(d.getTime());
+}
+
+function buildDemoEvent({
+  openid,
+  role,
+  status,
+  basicFormId,
+  safetyAgreementId,
+  form,
+  ts,
+  reviewer,
+  summary,
+  entryBlocks,
+  plannedEntryDate
+}) {
   const np = deriveNamePlate(role, form);
 
   const base = {
@@ -421,6 +451,7 @@ function buildDemoEvent({ openid, role, status, basicFormId, safetyAgreementId, 
     updated_at: ts,
     openid,
     role,
+    plannedEntryDate: plannedEntryDate || dateKeyFromTs(ts),
     status,
     basicFormId,
     safetyAgreementId,
@@ -622,6 +653,65 @@ function seedPendingDemoEvents(db, baseTs) {
   });
 }
 
+function seedExpiredPendingDemoEvent(db, baseTs) {
+  const expiredTs = baseTs - 1000 * 60 * 60 * 24;
+  const expiredDate = dateKeyDaysOffset(-1);
+
+  const expiredForm = {
+    name: "Demo Expired Pending",
+    phone: "13000000001",
+    companyName: "Expired Pending Demo Co.",
+    visitPurpose: "Expired entry pending test",
+    plate: "测E00001",
+    invitee: "Admin / Test"
+  };
+
+  validateBySchema("visitor", expiredForm);
+
+  const bf = {
+    _id: genId("bf"),
+    created_at: expiredTs - 1000 * 60 * 3,
+    updated_at: expiredTs - 1000 * 60 * 3,
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    form: expiredForm
+  };
+
+  db.basic_forms.unshift(bf);
+
+  const sa = buildDemoSafetyAgreement(
+    DEMO_USERS.visitor,
+    "visitor",
+    expiredTs - 1000 * 60 * 2,
+    "expired-pending"
+  );
+
+  db.safety_agreements.unshift(sa);
+
+  const ev = buildDemoEvent({
+    openid: DEMO_USERS.visitor,
+    role: "visitor",
+    status: "entry_pending",
+    basicFormId: bf._id,
+    safetyAgreementId: sa._id,
+    form: expiredForm,
+    ts: expiredTs - 1000 * 60,
+    plannedEntryDate: expiredDate,
+    summary: expiredForm.visitPurpose
+  });
+
+  db.events.unshift(ev);
+
+  pushEventRecord(
+    db,
+    ev._id,
+    ev.created_at,
+    ev.openid,
+    "create",
+    "Created / submitted expired pending demo"
+  );
+}
+
 function seedApprovedAndExitPending(db, role, openid, baseTs) {
   const reviewer = "fake-admin-logistics";
   const formApproved = role === "logistics"
@@ -792,6 +882,13 @@ function ensureDemoEvents(db) {
     seedApprovedAndExitPending(db, "visitor", DEMO_USERS.visitor, baseTs);
 
     db.__seed.demo_events_v2 = true;
+    db.event_records = db.event_records.slice(0, DB_CAP.event_records);
+  }
+
+  if (!db.__seed.demo_events_v3) {
+    seedExpiredPendingDemoEvent(db, baseTs);
+
+    db.__seed.demo_events_v3 = true;
     db.event_records = db.event_records.slice(0, DB_CAP.event_records);
   }
 

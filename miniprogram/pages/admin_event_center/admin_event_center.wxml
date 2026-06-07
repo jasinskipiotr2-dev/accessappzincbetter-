@@ -113,7 +113,7 @@
 
         <view wx:else class="aec-list">
           <view
-            class="aec-item"
+            class="aec-item {{ev.isOverdueExit ? 'overdue' : ''}}"
             wx:for="{{lists[tab.key]}}"
             wx:for-item="ev"
             wx:key="_id"
@@ -121,7 +121,10 @@
             bindtap="openEvent"
           >
             <view class="aec-row">
-              <text class="aec-time">{{ev.createdAtText}}</text>
+              <view class="aec-date-block">
+                <text class="aec-planned-label">{{i18n.plannedEntryDateLabel}}</text>
+                <text class="aec-planned-date">{{ev.plannedEntryDateText}}</text>
+              </view>
 
               <view class="aec-row-right">
                 <view wx:if="{{ev.listBadge}}" class="aec-listbadge {{ev.listBadgeClass}}">
@@ -137,6 +140,16 @@
                 {{ev.roleText}} · {{ev.personName}} · {{ev.plateNumber}}
               </text>
               <text class="aec-arrow">›</text>
+            </view>
+
+            <view class="aec-meta-row">
+              <text class="aec-meta-label">{{i18n.submittedAtLabel}}</text>
+              <text class="aec-meta-value">{{ev.createdAtText}}</text>
+            </view>
+
+            <view wx:if="{{ev.isOverdueExit}}" class="aec-overdue-box">
+              <text class="aec-overdue-icon">⚠</text>
+              <text class="aec-overdue-text">{{i18n.overdueExitHint}}</text>
             </view>
           </view>
 

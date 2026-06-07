@@ -20,6 +20,104 @@ function normLower(v) {
   return safeTrim(v).toLowerCase();
 }
 
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+function todayDateKey() {
+  const d = new Date();
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function dateKeyFromTs(ts) {
+  const n = Number(ts);
+
+  if (!n) return "";
+
+  const d = new Date(n);
+
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function readPlannedEntryDate(ev) {
+  const direct = safeTrim(
+    ev && (
+      ev.plannedEntryDate ||
+      ev.planned_entry_date ||
+      ev.entryDate ||
+      ev.entry_date ||
+      ""
+    )
+  );
+
+  if (direct) return direct;
+
+  return dateKeyFromTs((ev && (ev.created_at || ev.updated_at)) || 0);
+}
+
+function withPlannedEntryDateFallback(ev) {
+  if (!ev) return ev;
+
+  const plannedEntryDate = readPlannedEntryDate(ev);
+
+  if (!plannedEntryDate) return ev;
+  if (ev.plannedEntryDate) return ev;
+
+  return {
+    ...ev,
+    plannedEntryDate
+  };
+}
+
+function isExpiredEntryPending(ev) {
+  const st = safeTrim(ev && ev.status);
+  const plannedEntryDate = readPlannedEntryDate(ev);
+  const today = todayDateKey();
+
+  return !!plannedEntryDate &&
+    plannedEntryDate < today &&
+    (st === "entry_pending" || st === "submitted");
+}
+
+async function autoCancelExpiredEntryPending(store, ev, actor) {
+  if (!ev || !isExpiredEntryPending(ev)) {
+    return withPlannedEntryDateFallback(ev);
+  }
+
+  const eventId = safeTrim(ev._id);
+  if (!eventId) return withPlannedEntryDateFallback(ev);
+
+  const oldStatus = safeTrim(ev.status || "entry_pending");
+  const t = now();
+
+  await store.collection("events").doc(eventId).update({
+    data: {
+      status: "cancelled",
+      cancelReason: "expired_entry_pending",
+      updated_at: t
+    }
+  });
+
+  await store.collection("event_records").add({
+    data: {
+      event_id: eventId,
+      ts: t,
+      created_at: t,
+      actor: actor || "system",
+      action: "auto_cancel",
+      msg: `AUTO_CANCEL: ${oldStatus} expired`
+    }
+  });
+
+  return withPlannedEntryDateFallback({
+    ...ev,
+    status: "cancelled",
+    cancelReason: "expired_entry_pending",
+    updated_at: t
+  });
+}
+
 function pickPlateFromBasicForm(form) {
   const f = form || {};
 
@@ -366,8 +464,15 @@ async function adminEventsList(ctx) {
 
   const res = await store.collection("events").orderBy("created_at", "desc").limit(500).get();
 
-  let list = (res.data || [])
-    .filter((ev) => ev && allowedRoles.includes(ev.role))
+  const rows = (res.data || []).filter((ev) => ev && allowedRoles.includes(ev.role));
+
+  const normalized = [];
+
+  for (const ev of rows) {
+    normalized.push(await autoCancelExpiredEntryPending(store, ev, requesterOpenid));
+  }
+
+  let list = normalized
     .filter((ev) => statusSet.includes(String(ev.status || "entry_pending")));
 
   if (startTime !== null) list = list.filter((ev) => Number(ev.created_at || 0) >= startTime);
@@ -445,10 +550,12 @@ async function adminEventGetDetail(ctx) {
 
   const allowedRoles = getAllowedRolesForAdmin(me);
 
-  const ev = await safeGetOneById(db, "events", id);
+  let ev = await safeGetOneById(db, "events", id);
 
   if (!ev) return { ok: true, event: null };
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
+
+  ev = await autoCancelExpiredEntryPending(getStore(db), ev, requesterOpenid);
 
   let basicForm = ev.basicFormId ? await safeGetOneById(db, "basic_forms", ev.basicFormId) : null;
 
@@ -572,12 +679,18 @@ async function adminEventReview(ctx) {
 
   const allowedRoles = getAllowedRolesForAdmin(me);
 
-  const ev = await safeGetOneById(db, "events", id);
+  let ev = await safeGetOneById(db, "events", id);
 
   if (!ev) throw new Error("Event not found");
   if (!allowedRoles.includes(ev.role)) throw new Error("Permission denied");
 
+  ev = await autoCancelExpiredEntryPending(store, ev, requesterOpenid);
+
   const st = String(ev.status || "entry_pending");
+
+  if (st === "cancelled" && ev.cancelReason === "expired_entry_pending") {
+    throw new Error("Entry request expired and has been cancelled");
+  }
 
   if (!(st === "entry_pending" || st === "exit_pending" || st === "submitted")) {
     throw new Error("This event cannot be reviewed");

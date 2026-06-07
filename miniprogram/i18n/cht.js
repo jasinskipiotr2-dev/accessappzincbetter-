@@ -14,7 +14,7 @@ module.exports = {
   },
 
   login: {
-    button: "登入",
+    button: "申請入廠",
     loggingIn: "登入中..."
   },
 
@@ -52,15 +52,35 @@ module.exports = {
   },
 
   userHome: {
-    topBarTitle: "選擇身分",
+    topBarTitle: "入廠申請",
+
+    applyEntry: "申請入廠",
+    applyHint: "申請今天或未來的入廠日期。",
+
+    upcomingTitle: "今日 / 即將到來的申請",
+    emptyUpcomingTitle: "沒有即將到來的申請",
+    entryApprovedOverdueHint: "此入廠申請已超過預計入廠日期。如已入廠，請完成出廠申請。",
+
+    todayLabel: "今日",
+    defaultEventTitle: "入廠申請",
+    defaultLogisticsTitle: "物流入廠",
+    defaultSupplierTitle: "供應商入廠",
+    defaultVisitorTitle: "訪客入廠",
 
     logistics: "物流",
     supplier: "供應商",
     visitor: "訪客",
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+    roleUnknown: "未知",
 
     emergencyTitle: "緊急聯絡人",
     emergencyDesc: "點擊撥打",
-    emergencyPhone: "18695630504",
+    emergencyPhone: "17720667001",
+
+    historyTitle: "查看歷史紀錄",
+    historyDesc: "查看過去的入廠與出廠申請",
 
     consentTitle: "服務協議與隱私政策",
     consentVersionLabel: "版本",
@@ -79,6 +99,20 @@ module.exports = {
     modalCancel: "取消",
     btnVerifyInvite: "驗證邀請碼",
 
+    loading: "載入中...",
+    loadFail: "載入失敗",
+    itemSummaryFallback: "點擊查看詳情",
+    todoOpenDetail: "目前狀態暫不支援操作",
+
+    statusEntryPending: "入廠審核中",
+    statusEntryApproved: "入廠核准",
+    statusExitPending: "出廠審核中",
+    statusExitApproved: "出廠核准",
+    statusEntryRejected: "入廠拒絕",
+    statusExitRejected: "出廠拒絕",
+    statusCancelled: "已取消",
+    statusUnknown: "未知狀態",
+
     toastMissingInviteCode: "請輸入邀請碼",
     toastInviteInvalid: "邀請碼無效或已過期",
     toastInviteVerifyFailed: "驗證邀請碼失敗"
@@ -86,6 +120,37 @@ module.exports = {
 
   onboarding: {
     topBarTitle: "入場流程",
+
+    applicationInfoTitle: "申請資訊",
+    entryDateLabel: "入廠日期",
+    roleLabel: "身分",
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+    applicationMetaLockedHint: "既有申請不可修改身分與入廠日期。",
+    switchRoleTitle: "切換身分",
+    switchRoleConfirm: "切換身分會清除目前填寫內容，是否繼續？",
+
+    weekSun: "日",
+    weekMon: "一",
+    weekTue: "二",
+    weekWed: "三",
+    weekThu: "四",
+    weekFri: "五",
+    weekSat: "六",
+
+    monthJan: "1月",
+    monthFeb: "2月",
+    monthMar: "3月",
+    monthApr: "4月",
+    monthMay: "5月",
+    monthJun: "6月",
+    monthJul: "7月",
+    monthAug: "8月",
+    monthSep: "9月",
+    monthOct: "10月",
+    monthNov: "11月",
+    monthDec: "12月",
 
     stepBasicTitle: "填寫基本資料",
     stepBasicDesc: "填寫必填資訊並提交。",
@@ -217,16 +282,25 @@ module.exports = {
   },
 
   events: {
-    topBarTitle: "入場紀錄",
+    topBarTitle: "歷史紀錄",
 
     loading: "載入中...",
     loadFail: "載入紀錄失敗",
-    emptyTitle: "目前沒有紀錄",
-    emptyDesc: "點擊右下角「+」建立新的入場事件",
+    emptyTitle: "目前沒有歷史紀錄",
+    emptyDesc: "入廠日期結束後的申請會顯示在這裡。",
     noMore: "沒有更多紀錄",
 
     itemSummaryFallback: "點擊查看詳情",
     todoOpenDetail: "目前狀態暫不支援操作",
+
+    roleLogistics: "物流",
+    roleSupplier: "供應商",
+    roleVisitor: "訪客",
+    roleUnknown: "未知",
+    defaultEventTitle: "入廠申請",
+    defaultLogisticsTitle: "物流入廠",
+    defaultSupplierTitle: "供應商入廠",
+    defaultVisitorTitle: "訪客入廠",
 
     statusEntryPending: "入廠審核中",
     statusEntryApproved: "入廠核准",
@@ -248,12 +322,19 @@ module.exports = {
 
     approvedHeroText: "已核准",
     approvedTitle: "入廠已核准",
-    approvedDesc: "請在門口出示此頁面，下方時間會每秒即時更新。",
+    approvedDesc: "請於門口向現場人員出示本頁。",
+    approvedDescCompact: "請於門口向現場人員出示本頁。",
     approvedPendingDesc: "請以此頁面顯示的最新狀態為準。",
+
+    passKicker: "入廠通行憑證",
+    passSubtitle: "現場即時驗證",
+    liveClockLabel: "現場驗證時間",
+    passIdLabel: "憑證編號",
+    gateShowHint: "請向現場人員出示本頁",
 
     statusLabel: "狀態",
     approvalTimeLabel: "提交時間",
-    liveClockHint: "目前時間每秒即時更新",
+    liveClockHint: "現場驗證時間",
     scrollForEntryInfo: "向下滑動查看入廠指引",
 
     entryGuideTitle: "入廠指引",
@@ -474,8 +555,13 @@ module.exports = {
     invalidDate: "日期範圍不正確",
     filterOn: "已啟用篩選",
 
+    plannedEntryDateLabel: "入廠日期",
+    submittedAtLabel: "提交時間",
+    overdueExitHint: "此入廠申請已超過預計入廠日期，且尚未提交出廠申請。",
+
     unknownName: "未知姓名",
     unknownPlate: "無車牌",
+    unknownDate: "未知日期",
     top: "Top",
     todoOpenDetail: "詳情頁（待做）",
     badgeBlack: "黑名單",
@@ -494,9 +580,13 @@ module.exports = {
     role: "身分",
     name: "姓名",
     plate: "車牌號",
+    plannedEntryDate: "入廠日期",
+    unknownDate: "未知日期",
     submittedAt: "送出時間",
     updatedAt: "更新時間",
     eventId: "事件ID",
+    overdueExitHint: "此入廠申請已超過預計入廠日期，且尚未提交出廠申請。",
+    autoCancelledHint: "此入廠申請因超過預計入廠日期且尚未審核，已由系統自動取消。",
 
     basicTitle: "基本表單",
     noBasic: "暫無基本表單資料",
@@ -522,6 +612,7 @@ module.exports = {
 
     exitNoteTitle: "管理員記錄",
     exitNoteHint: "供應商/訪客必填；物流可選。",
+    exitNoteRequiredHint: "核准供應商/訪客出廠申請前必須填寫記錄。",
     exitNotePlaceholder: "例如：維修項、會議主題、來訪摘要…",
     exitNoteRequired: "請先填寫記錄",
     exitNoteSave: "儲存",
@@ -542,6 +633,8 @@ module.exports = {
     adminTitle: "管理資訊",
     openid: "OpenID",
     status: "狀態",
+    cancelReason: "取消原因",
+    cancelReasonExpiredEntryPending: "超過入廠日期未審核",
     reviewedBy: "審核人",
     reviewNote: "審核備註",
     violationCount: "違規次數",
